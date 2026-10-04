@@ -116,6 +116,11 @@ export default function GuestRequestWizard({
   const autoAdvanceRef = useRef<number | null>(null);
   const formFiredOpenRef = useRef(false);
   const actionBarRef = useRef<HTMLDivElement | null>(null);
+  const handleNextRef = useRef<(silent?: boolean) => void>(() => {});
+  const latestAnswersRef = useRef<AnswersMap>({});
+  const latestCurrentKeyRef = useRef<string | null>(null);
+  const latestFormRef = useRef<AssessmentForm | null>(null);
+  const latestModeRef = useRef<'question' | 'review' | 'success' | 'error'>('question');
 
   useEffect(() => {
     const load = async () => {
@@ -182,7 +187,12 @@ export default function GuestRequestWizard({
     const initialAnswers: AnswersMap = { ...answers };
     if (preselectedServiceOptionId) {
       const firstQuestion = sortedQuestions[0];
-      if (firstQuestion && Number(firstQuestion.type) === QuestionType.MultipleChoice) {
+      const firstQType = normalizeQuestionType(firstQuestion?.type);
+      if (
+        firstQuestion &&
+        (firstQType === QuestionType.MultipleChoice ||
+          (firstQType === null && firstQuestion.options?.length))
+      ) {
         const match = firstQuestion.options?.find((o) => o.id === preselectedServiceOptionId);
         if (match) {
           initialAnswers[firstQuestion.questionId] = { questionId: firstQuestion.questionId, selectedOptionId: match.id };
@@ -205,6 +215,13 @@ export default function GuestRequestWizard({
       trackingCode,
     });
   }, [answers, currentKey, form, history, mode, trackingCode, sortedQuestions.length]);
+
+  useEffect(() => {
+    latestAnswersRef.current = answers;
+    latestCurrentKeyRef.current = currentKey;
+    latestFormRef.current = form;
+    latestModeRef.current = mode;
+  }, [answers, currentKey, form, mode]);
 
   useEffect(() => {
     return () => {
@@ -276,16 +293,26 @@ export default function GuestRequestWizard({
   const scheduleAutoAdvance = () => {
     if (autoAdvanceRef.current) window.clearTimeout(autoAdvanceRef.current);
     autoAdvanceRef.current = window.setTimeout(() => {
-      handleNext(true);
-    }, 320);
+      handleNextRef.current(true);
+    }, 380);
   };
 
   const handleNext = (silent = false) => {
-    if (!form || mode !== 'question' || !currentKey || !currentQuestion) return;
-    const required = isQuestionRequired(currentQuestion, form.questions, answers);
-    const validationError = validateQuestion(currentQuestion, answers[currentQuestion.questionId], required);
+    const curForm = latestFormRef.current ?? form;
+    const curMode = latestModeRef.current ?? mode;
+    const curKey = latestCurrentKeyRef.current ?? currentKey;
+    const curAnswers = Object.keys(latestAnswersRef.current).length ? latestAnswersRef.current : answers;
+    if (!curForm || !curForm?.questions || curMode !== 'question' || !curKey) return;
+    const qMap = new Map<string, Question>();
+    curForm.questions.forEach((q) => {
+      if (q.questionKey) qMap.set(q.questionKey, q);
+    });
+    const curQuestion = qMap.get(curKey);
+    if (!curQuestion) return;
+    const required = isQuestionRequired(curQuestion, curForm.questions, curAnswers);
+    const validationError = validateQuestion(curQuestion, curAnswers[curQuestion.questionId], required);
     if (validationError) {
-      setFieldErrors({ [currentQuestion.questionId]: validationError });
+      setFieldErrors({ [curQuestion.questionId]: validationError });
       if (!silent) toast.error(validationError);
       return;
     }
@@ -293,26 +320,30 @@ export default function GuestRequestWizard({
 
     try {
       track('request_form_step_completed', {
-        formId: form.id,
+        formId: curForm.id,
         totalSteps,
         step: currentStepIndex + 1,
-        questionKey: visibleCurrentQuestion?.questionKey,
+        questionKey: curQuestion?.questionKey,
         serviceSlug,
         landingPage,
-        answersCount: Object.keys(answers).length,
+        answersCount: Object.keys(curAnswers).length,
       });
     } catch {
       /* noop */
     }
 
-    const nextKey = resolveNextQuestionKey(currentQuestion, form.questions, answers);
+    const nextKey = resolveNextQuestionKey(curQuestion, curForm.questions, curAnswers);
     if (!nextKey) {
       setMode('review');
       return;
     }
-    setHistory((prev) => [...prev, currentKey]);
+    setHistory((prev) => [...prev, curKey]);
     setCurrentKey(nextKey);
   };
+
+  useEffect(() => {
+    handleNextRef.current = handleNext;
+  }, [handleNext]);
 
   const handleSubmit = async () => {
     if (!form || submitting) return;
@@ -1221,22 +1252,33 @@ function QuestionRenderer({
   if (question.options?.length && question.options.length === 2) {
     const firstOpt = question.options[0];
     const secondOpt = question.options[1];
-    const value = answer?.booleanResponse;
+    const isFirstSelected =
+      answer?.selectedOptionId === firstOpt.id || answer?.booleanResponse === true;
+    const isSecondSelected =
+      answer?.selectedOptionId === secondOpt.id || answer?.booleanResponse === false;
     return (
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <OptionChip
-          selected={value === true}
+          selected={isFirstSelected}
           onClick={() => {
-            onChange({ questionId: question.questionId, booleanResponse: true, selectedOptionId: value === true ? undefined : firstOpt.id });
+            onChange({
+              questionId: question.questionId,
+              booleanResponse: true,
+              selectedOptionId: firstOpt.id,
+            });
             onQuickAdvance();
           }}
         >
           {firstOpt.text}
         </OptionChip>
         <OptionChip
-          selected={value === false}
+          selected={isSecondSelected}
           onClick={() => {
-            onChange({ questionId: question.questionId, booleanResponse: false, selectedOptionId: value === false ? undefined : secondOpt.id });
+            onChange({
+              questionId: question.questionId,
+              booleanResponse: false,
+              selectedOptionId: secondOpt.id,
+            });
             onQuickAdvance();
           }}
         >
