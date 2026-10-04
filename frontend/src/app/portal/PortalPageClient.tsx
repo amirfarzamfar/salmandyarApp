@@ -213,7 +213,7 @@ export default function PortalPageClient() {
         profile={patientProfile}
       />
 
-      {/* Premium UI Control Toggles - Refined Look */}
+      {/* Premium UI Control Toggles - Refined Look
       <div className="fixed top-24 right-4 z-30 flex flex-col gap-3 md:top-10 md:right-10">
         <motion.button 
           whileHover={{ scale: 1.1 }}
@@ -239,7 +239,7 @@ export default function PortalPageClient() {
         >
           <Eye className="w-5 h-5" />
         </motion.button>
-      </div>
+      </div> */}
 
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <SmartHeader 
