@@ -389,12 +389,51 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     setField('certificates', next);
   };
 
+  const compressImageIfNeeded = async (file: File): Promise<File> => {
+    const maxSizeBytes = 5 * 1024 * 1024;
+    const isImage = file.type.startsWith('image/');
+    if (!isImage || file.size <= maxSizeBytes) return file;
+
+    try {
+      const imageBitmap = await createImageBitmap(file);
+      let { width, height } = imageBitmap;
+      const maxDim = 1920;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(imageBitmap, 0, 0, width, height);
+      const blob: Blob | null = await new Promise((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.8),
+      );
+      if (!blob) return file;
+      const newName = file.name.replace(/\.[^.]+$/, '.jpg');
+      return new File([blob], newName, { type: 'image/jpeg', lastModified: Date.now() });
+    } catch {
+      return file;
+    }
+  };
+
   const uploadDocument = async (documentType: string, file: File) => {
     try {
+      const maxAllowedSize = 15 * 1024 * 1024;
+      if (file.size > maxAllowedSize) {
+        toast.error('حجم فایل بیشتر از ۱۵ مگابایت است. لطفاً فایل کوچک‌تری انتخاب کنید.');
+        return;
+      }
+
       setUploadingDocumentId(documentType);
+      const processedFile = await compressImageIfNeeded(file);
       const document = adminUserId
-        ? await caregiverProfileService.uploadUserDocument(adminUserId, documentType, file)
-        : await caregiverProfileService.uploadMyDocument(documentType, file);
+        ? await caregiverProfileService.uploadUserDocument(adminUserId, documentType, processedFile)
+        : await caregiverProfileService.uploadMyDocument(documentType, processedFile);
 
       const nextDocuments = [
         ...form.documents.filter((item) => item.documentType !== documentType),
@@ -404,7 +443,8 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
       setField('documents', nextDocuments);
       toast.success('مدرک با موفقیت بارگذاری شد.');
     } catch (error: any) {
-      toast.error(error?.response?.data?.error ?? 'بارگذاری فایل انجام نشد.');
+      const msg = error?.response?.data?.error ?? error?.message ?? 'بارگذاری فایل انجام نشد.';
+      toast.error(msg);
     } finally {
       setUploadingDocumentId(null);
     }
@@ -1032,6 +1072,16 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+const truncateFileName = (name: string, maxLength = 28): string => {
+  if (!name) return '';
+  if (name.length <= maxLength) return name;
+  const extMatch = name.match(/\.[^.]+$/);
+  const ext = extMatch ? extMatch[0] : '';
+  const base = name.slice(0, name.length - ext.length);
+  const keep = Math.max(1, Math.floor((maxLength - ext.length - 3) / 2));
+  return `${base.slice(0, keep)}...${base.slice(-keep)}${ext}`;
+};
+
 function DocumentCard({
   documentType,
   document,
@@ -1049,6 +1099,7 @@ function DocumentCard({
   onReview: (documentId: number, payload: UpdateCaregiverDocumentStatusDto) => Promise<void>;
   isAdmin: boolean;
 }) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reviewNote, setReviewNote] = useState(document?.reviewNote ?? '');
   const [expireAt, setExpireAt] = useState(document?.expireAt ?? '');
 
@@ -1057,28 +1108,36 @@ function DocumentCard({
     setExpireAt(document?.expireAt ?? '');
   }, [document?.reviewNote, document?.expireAt]);
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    onUpload(file);
+    event.target.value = '';
+  };
+
   return (
-    <div className="rounded-[28px] border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
+    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="text-sm font-black text-slate-900 dark:text-white">{documentType}</div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-black text-slate-900 dark:text-white">{documentType}</div>
           <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{required ? 'الزامی' : 'اختیاری'}</div>
         </div>
-        <Badge className={cn('w-fit border', getDocumentStatusTone(document?.status))}>
+        <Badge className={cn('w-fit shrink-0 border', getDocumentStatusTone(document?.status))}>
           {document?.statusLabel ?? 'آپلود نشده'}
         </Badge>
       </div>
 
       {document ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
-            <FileCheck2 className="h-4 w-4" />
+          <div className="flex min-w-0 items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
+            <FileCheck2 className="h-4 w-4 shrink-0" />
             <span
-              className="min-w-0 flex-1 truncate"
+              className="block min-w-0 flex-1 truncate text-xs"
               title={document.fileName}
               dir="ltr"
             >
-              {document.fileName}
+              <span className="hidden sm:inline">{document.fileName}</span>
+              <span className="inline sm:hidden">{truncateFileName(document.fileName, 22)}</span>
             </span>
           </div>
           <div className="mt-2 text-slate-500 dark:text-slate-400">{new Date(document.uploadedAt).toLocaleString('fa-IR')}</div>
@@ -1097,21 +1156,22 @@ function DocumentCard({
         </div>
       )}
 
-      <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300">
+      <button
+        type="button"
+        onClick={() => fileInputRef.current?.click()}
+        disabled={uploading}
+        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 disabled:opacity-70 disabled:cursor-wait dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300"
+      >
         {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
         {document ? 'آپلود مجدد' : 'آپلود فایل'}
-        <input
-          type="file"
-          accept={CAREGIVER_DOCUMENT_ACCEPT}
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            onUpload(file);
-            event.target.value = '';
-          }}
-        />
-      </label>
+      </button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={CAREGIVER_DOCUMENT_ACCEPT}
+        className="hidden"
+        onChange={handleFileChange}
+      />
 
       {isAdmin && document && (
         <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
