@@ -7,12 +7,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  FileUp,
   Loader2,
   Lock,
   PartyPopper,
   PhoneCall,
   ShieldCheck,
   Sparkles,
+  Star,
   XCircle,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -26,8 +28,19 @@ import { track } from '@/lib/analytics';
 
 type AnswersMap = Record<number, AssessmentAnswerDto>;
 type FieldErrors = Record<number, string | null>;
+type FileAnswersMap = Record<number, File[]>;
 
 const storageKey = 'salmandyar_guest_request_draft_v1';
+
+function parseJsonArray(value?: string): number[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((v): v is number => typeof v === 'number') : [];
+  } catch {
+    return [];
+  }
+}
 
 type DraftPayload = {
   formId: number;
@@ -92,6 +105,7 @@ export default function GuestRequestWizard({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [answers, setAnswers] = useState<AnswersMap>({});
+  const [fileAnswers, setFileAnswers] = useState<FileAnswersMap>({});
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [history, setHistory] = useState<string[]>([]);
   const [currentKey, setCurrentKey] = useState<string | null>(null);
@@ -520,6 +534,8 @@ export default function GuestRequestWizard({
                     onChange={setAnswer}
                     onQuickAdvance={scheduleAutoAdvance}
                     fieldError={fieldErrors[visibleCurrentQuestion.questionId] || null}
+                    fileAnswers={fileAnswers}
+                    setFileAnswers={setFileAnswers}
                   />
                 </div>
                 {fieldErrors[visibleCurrentQuestion.questionId] && (
@@ -809,19 +825,64 @@ export default function GuestRequestWizard({
   );
 }
 
+function normalizeQuestionType(raw: unknown): number | null {
+    if (typeof raw === 'number' && !Number.isNaN(raw)) return raw;
+    if (typeof raw === 'string') {
+      const n = Number(raw);
+      if (!Number.isNaN(n)) return n;
+      const trimmed = raw.trim().toLowerCase();
+      const mapping: Record<string, number> = {
+        multiplechoice: 0,
+        'multiple-choice': 0,
+        mcq: 0,
+        truefalse: 1,
+        'true-false': 1,
+        boolean: 1,
+        shortanswer: 2,
+        'short-answer': 2,
+        text: 2,
+        longanswer: 3,
+        'long-answer': 3,
+        textarea: 3,
+        number: 4,
+        numeric: 4,
+        multiselect: 5,
+        'multi-select': 5,
+        date: 6,
+        file: 7,
+        image: 8,
+        slider: 9,
+        range: 9,
+        switch: 10,
+        toggle: 10,
+        rating: 11,
+        stars: 11,
+        time: 12,
+      };
+      if (mapping[trimmed] !== undefined) return mapping[trimmed];
+    }
+    return null;
+}
+
 function QuestionRenderer({
   question,
   answer,
   onChange,
   onQuickAdvance,
   fieldError,
+  fileAnswers,
+  setFileAnswers,
 }: {
   question: Question;
   answer?: AssessmentAnswerDto;
   onChange: (value: AssessmentAnswerDto) => void;
   onQuickAdvance: () => void;
   fieldError?: string | null;
+  fileAnswers: FileAnswersMap;
+  setFileAnswers: React.Dispatch<React.SetStateAction<FileAnswersMap>>;
 }) {
+  const qType = normalizeQuestionType(question.type) ?? (question.options?.length ? QuestionType.MultipleChoice : QuestionType.ShortAnswer);
+
   const baseMCQClass = cn(
     'group w-full relative overflow-hidden rounded-xl sm:rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-[17px] text-right text-[14px] sm:text-[15px] font-black transition-all duration-200 min-h-[50px] sm:min-h-[52px]',
     'outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-white focus:ring-teal-400',
@@ -832,7 +893,7 @@ function QuestionRenderer({
   const selectedMCQClass =
     '!border-teal-500 !bg-gradient-to-br !from-teal-50 !to-emerald-50 !text-teal-800 shadow-[0_8px_25px_-12px_rgba(13,148,136,0.45)] ring-2 ring-teal-500/20';
 
-  if (Number(question.type) === QuestionType.MultipleChoice) {
+  if (qType === QuestionType.MultipleChoice) {
     return (
       <div className="grid gap-2 sm:gap-2.5">
         {question.options.map((opt) => {
@@ -866,7 +927,7 @@ function QuestionRenderer({
     );
   }
 
-  if (Number(question.type) === QuestionType.TrueFalse) {
+  if (qType === QuestionType.TrueFalse) {
     const value = answer?.booleanResponse;
     return (
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
@@ -900,7 +961,7 @@ function QuestionRenderer({
       : 'border-slate-200 bg-white hover:border-slate-300',
   );
 
-  if (Number(question.type) === QuestionType.ShortAnswer) {
+  if (qType === QuestionType.ShortAnswer) {
     const isMobile = question.questionKey === 'contact_mobile' || question.questionKey === 'contact_phone';
     return (
       <input
@@ -918,7 +979,7 @@ function QuestionRenderer({
     );
   }
 
-  if (Number(question.type) === QuestionType.LongAnswer) {
+  if (qType === QuestionType.LongAnswer) {
     return (
       <textarea
         rows={3}
@@ -936,7 +997,7 @@ function QuestionRenderer({
     );
   }
 
-  if (Number(question.type) === QuestionType.Number) {
+  if (qType === QuestionType.Number) {
     return (
       <input
         type="number"
@@ -951,7 +1012,7 @@ function QuestionRenderer({
     );
   }
 
-  if (Number(question.type) === QuestionType.Date) {
+  if (qType === QuestionType.Date) {
     return (
       <input
         type="date"
@@ -962,10 +1023,297 @@ function QuestionRenderer({
     );
   }
 
+  if (qType === QuestionType.MultiSelect) {
+    const selectedValues = parseJsonArray(answer?.jsonResponse);
+    return (
+      <div className="grid gap-2 sm:gap-2.5">
+        {question.options.map((opt) => {
+          const checked = selectedValues.includes(opt.id);
+          return (
+            <motion.button
+              key={opt.id}
+              type="button"
+              whileTap={{ scale: 0.99 }}
+              onClick={() => {
+                const next = checked
+                  ? selectedValues.filter((id) => id !== opt.id)
+                  : [...selectedValues, opt.id];
+                onChange({
+                  questionId: question.questionId,
+                  jsonResponse: JSON.stringify(next),
+                });
+              }}
+              className={cn(baseMCQClass, checked && selectedMCQClass)}
+            >
+              <div className="flex items-center justify-between gap-3 sm:gap-4">
+                <span className="leading-7 sm:leading-8 break-words min-w-0">{opt.text}</span>
+                <div
+                  className={cn(
+                    'flex-shrink-0 h-5 w-5 sm:h-6 sm:w-6 rounded-md border-2 flex items-center justify-center transition',
+                    checked
+                      ? 'border-teal-500 bg-teal-500'
+                      : 'border-slate-300 group-hover:border-teal-400',
+                  )}
+                >
+                  {checked && <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" strokeWidth={3.2} />}
+                </div>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (qType === QuestionType.Switch) {
+    const value = answer?.booleanResponse;
+    return (
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <OptionChip
+          selected={value === true}
+          onClick={() => {
+            onChange({ questionId: question.questionId, booleanResponse: true });
+            onQuickAdvance();
+          }}
+        >
+          فعال
+        </OptionChip>
+        <OptionChip
+          selected={value === false}
+          onClick={() => {
+            onChange({ questionId: question.questionId, booleanResponse: false });
+            onQuickAdvance();
+          }}
+        >
+          غیرفعال
+        </OptionChip>
+      </div>
+    );
+  }
+
+  if (qType === QuestionType.Time) {
+    return (
+      <input
+        type="time"
+        value={answer?.textResponse || ''}
+        onChange={(event) => onChange({ questionId: question.questionId, textResponse: event.target.value })}
+        className={inputBase}
+      />
+    );
+  }
+
+  if (qType === QuestionType.Slider) {
+    const current = answer?.numberResponse ?? question.minValue ?? 0;
+    const min = question.minValue ?? 0;
+    const max = question.maxValue ?? 10;
+    return (
+      <div className="rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-4 sm:px-5 sm:py-5">
+        <input
+          type="range"
+          min={min}
+          max={max}
+          value={current}
+          onChange={(event) =>
+            onChange({ questionId: question.questionId, numberResponse: Number(event.target.value) })
+          }
+          className="w-full accent-teal-600"
+        />
+        <div className="mt-2 flex items-center justify-between text-xs font-bold text-slate-600">
+          <span>{min}</span>
+          <span className="text-teal-700">مقدار انتخاب‌شده: {current}</span>
+          <span>{max}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (qType === QuestionType.Rating) {
+    const maxStars = question.maxValue ?? 5;
+    const current = answer?.numberResponse ?? 0;
+    return (
+      <div className="flex items-center justify-center gap-1.5 sm:gap-2 py-2">
+        {Array.from({ length: maxStars }).map((_, index) => {
+          const value = index + 1;
+          const filled = current >= value;
+          return (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                onChange({ questionId: question.questionId, numberResponse: filled && current === value ? 0 : value });
+                onQuickAdvance();
+              }}
+              className="transition-transform active:scale-90"
+            >
+              <Star
+                className={cn(
+                  'h-8 w-8 sm:h-10 sm:w-10 transition',
+                  filled ? 'fill-amber-400 text-amber-400' : 'text-slate-300',
+                )}
+              />
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (qType === QuestionType.File || qType === QuestionType.Image) {
+    const files = fileAnswers[question.questionId] ?? [];
+    const isImageOnly = qType === QuestionType.Image;
+    return (
+      <div className="space-y-3">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl sm:rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-teal-400 hover:bg-teal-50/40">
+          <FileUp className="h-7 w-7 text-teal-600" />
+          <span className="font-bold text-slate-700">
+            {isImageOnly ? 'برای انتخاب عکس کلیک کنید' : 'برای انتخاب فایل کلیک کنید'}
+          </span>
+          <span className="text-xs text-slate-500">
+            {question.allowMultipleFiles ? 'امکان انتخاب چند فایل وجود دارد' : 'فقط یک فایل انتخاب شود'}
+          </span>
+          <input
+            type="file"
+            multiple={question.allowMultipleFiles}
+            accept={isImageOnly ? 'image/*' : undefined}
+            className="hidden"
+            onChange={(event) => {
+              const next = Array.from(event.target.files ?? []);
+              setFileAnswers((prev) => ({ ...prev, [question.questionId]: next }));
+              onChange({
+                questionId: question.questionId,
+                jsonResponse: JSON.stringify(next.map((f) => ({ name: f.name, size: f.size, type: f.type }))),
+              });
+            }}
+          />
+        </label>
+        {files.length > 0 && (
+          <div className="space-y-1.5">
+            {files.map((file, idx) => (
+              <div
+                key={`${file.name}-${idx}`}
+                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700"
+              >
+                <span className="min-w-0 flex-1 truncate" dir="ltr" title={file.name}>
+                  {file.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const remaining = files.filter((_, i) => i !== idx);
+                    setFileAnswers((prev) => ({ ...prev, [question.questionId]: remaining }));
+                    onChange({
+                      questionId: question.questionId,
+                      jsonResponse: JSON.stringify(remaining.map((f) => ({ name: f.name, size: f.size, type: f.type }))),
+                    });
+                  }}
+                  className="shrink-0 text-rose-600"
+                >
+                  حذف
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (question.options?.length && question.options.length === 2) {
+    const firstOpt = question.options[0];
+    const secondOpt = question.options[1];
+    const value = answer?.booleanResponse;
+    return (
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <OptionChip
+          selected={value === true}
+          onClick={() => {
+            onChange({ questionId: question.questionId, booleanResponse: true, selectedOptionId: value === true ? undefined : firstOpt.id });
+            onQuickAdvance();
+          }}
+        >
+          {firstOpt.text}
+        </OptionChip>
+        <OptionChip
+          selected={value === false}
+          onClick={() => {
+            onChange({ questionId: question.questionId, booleanResponse: false, selectedOptionId: value === false ? undefined : secondOpt.id });
+            onQuickAdvance();
+          }}
+        >
+          {secondOpt.text}
+        </OptionChip>
+      </div>
+    );
+  }
+
+  if (question.options?.length) {
+    return (
+      <div className="grid gap-2 sm:gap-2.5">
+        {question.options.map((opt) => {
+          const selected = answer?.selectedOptionId === opt.id;
+          return (
+            <motion.button
+              key={opt.id}
+              type="button"
+              whileTap={{ scale: 0.985 }}
+              onClick={() => {
+                onChange({ questionId: question.questionId, selectedOptionId: opt.id });
+                onQuickAdvance();
+              }}
+              className={cn(baseMCQClass, selected && selectedMCQClass)}
+            >
+              <div className="flex items-center justify-between gap-3 sm:gap-4">
+                <span className="leading-7 sm:leading-8 break-words min-w-0">{opt.text}</span>
+                <div
+                  className={cn(
+                    'flex-shrink-0 h-5 w-5 sm:h-6 sm:w-6 rounded-full border-2 flex items-center justify-center transition',
+                    selected ? 'border-teal-500 bg-teal-500' : 'border-slate-300 group-hover:border-teal-400',
+                  )}
+                >
+                  {selected && <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" strokeWidth={3.2} />}
+                </div>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const looksLikeLong =
+    (question.question?.length ?? 0) > 50 ||
+    String(question.questionKey || '').includes('description') ||
+    String(question.questionKey || '').includes('detail') ||
+    String(question.questionKey || '').includes('long');
+
+  if (looksLikeLong) {
+    return (
+      <textarea
+        rows={3}
+        value={answer?.textResponse || ''}
+        placeholder={question.placeholder || 'توضیح کوتاه...'}
+        onChange={(event) => onChange({ questionId: question.questionId, textResponse: event.target.value })}
+        className={cn(
+          'w-full resize-none rounded-xl sm:rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-4 text-[14px] sm:text-[15px] font-bold text-slate-900 leading-7 sm:leading-8 outline-none transition min-h-[100px] sm:min-h-[120px]',
+          'focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 focus:bg-teal-50/30',
+          fieldError ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200 bg-white hover:border-slate-300',
+        )}
+      />
+    );
+  }
+
+  const isPhoneField =
+    question.questionKey === 'contact_mobile' || question.questionKey === 'contact_phone';
   return (
-    <div className="rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50 px-3.5 sm:px-4 py-3 sm:py-3.5 text-[14px] sm:text-sm font-bold text-slate-600">
-      این نوع سؤال در این فرم پشتیبانی نمی‌شود.
-    </div>
+    <input
+      type={isPhoneField ? 'tel' : 'text'}
+      value={answer?.textResponse || ''}
+      placeholder={question.placeholder || 'پاسخ خود را وارد کنید...'}
+      dir={isPhoneField ? 'ltr' : 'rtl'}
+      inputMode={isPhoneField ? 'tel' : 'text'}
+      onChange={(event) => onChange({ questionId: question.questionId, textResponse: event.target.value })}
+      className={cn(inputBase, isPhoneField && 'text-left font-mono tracking-wide sm:tracking-wider')}
+    />
   );
 }
 
@@ -1050,14 +1398,23 @@ function resolveNextQuestionKey(currentQuestion: Question, allQuestions: Questio
 
   let nextKey = currentQuestion.nextQuestionKey;
 
-  if (Number(currentQuestion.type) === QuestionType.MultipleChoice && answer?.selectedOptionId) {
+  const currentQType = normalizeQuestionType(currentQuestion.type);
+
+  if ((currentQType === QuestionType.MultipleChoice || (currentQType === null && currentQuestion.options?.length && currentQuestion.options.length !== 2)) && answer?.selectedOptionId) {
     const selectedOpt = currentQuestion.options?.find((o) => o.id === answer.selectedOptionId);
     if (selectedOpt?.nextQuestionKey) nextKey = selectedOpt.nextQuestionKey;
   }
 
-  if (Number(currentQuestion.type) === QuestionType.TrueFalse && answer?.booleanResponse !== undefined) {
+  const isBooleanLike =
+    currentQType === QuestionType.TrueFalse ||
+    currentQType === QuestionType.Switch ||
+    (currentQType === null && currentQuestion.options?.length === 2);
+
+  if (isBooleanLike && answer?.booleanResponse !== undefined) {
     const expectedValue = answer.booleanResponse ? 1 : 0;
-    const selectedOpt = currentQuestion.options?.find((o) => o.value === expectedValue);
+    const selectedOpt =
+      currentQuestion.options?.find((o) => o.value === expectedValue) ||
+      currentQuestion.options?.[answer.booleanResponse ? 0 : 1];
     if (selectedOpt?.nextQuestionKey) nextKey = selectedOpt.nextQuestionKey;
   }
 
