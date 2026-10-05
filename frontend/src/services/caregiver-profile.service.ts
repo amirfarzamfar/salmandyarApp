@@ -209,10 +209,16 @@ export const caregiverProfileService = {
   async uploadMyDocument(documentType: string, file: File) {
     const formData = new FormData();
     formData.append('documentType', documentType);
-    formData.append('file', file, file.name);
+    // ⚠️ دقیقاً مطابق PatientProfileService — هیچ‌گاه ۳ورس filename صریح پاس ندهید.
+    // در iOS Safari / Chrome وقتی اسم فایل با file.name به صورت صریح پاس داده می‌شود،
+    // FormData Part را با Part Size = 0 می‌سازد و در نتیجه آپلود در گوشی شکست می‌خورد.
+    formData.append('file', file);
 
     const response = await api.post<CaregiverProfileDocumentDto>('/CaregiverProfiles/me/documents', formData, {
       timeout: 120000,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     });
     return response.data;
   },
@@ -240,10 +246,13 @@ export const caregiverProfileService = {
   async uploadUserDocument(userId: string, documentType: string, file: File) {
     const formData = new FormData();
     formData.append('documentType', documentType);
-    formData.append('file', file, file.name);
+    formData.append('file', file);
 
     const response = await api.post<CaregiverProfileDocumentDto>(`/CaregiverProfiles/user/${userId}/documents`, formData, {
       timeout: 120000,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     });
     return response.data;
   },

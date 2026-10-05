@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "sZl7hZNoOnrJML8AWXJZzXiXj3j1xlX5rNf/uQLCdzo=",
+  "Hash": "ADSoHQnClSPSd6kj4Xh49NL543+CV7h3KjGGZqj79Go=",
   "Source": "Salmandyar.API",
   "BasePath": "_content/Salmandyar.API",
   "Mode": "Default",
@@ -1098,6 +1098,25 @@
       "CopyToOutputDirectory": "Never",
       "CopyToPublishDirectory": "PreserveNewest",
       "OriginalItemSpec": "wwwroot\\uploads\\content\\inline\\1405\\06\\b73125e3ec1449b7932cfa92d29bb920_072110.webp"
+    },
+    {
+      "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\5e4d5a55-316b-422e-b76a-83903f180fe1_NationalId_87a2a701142341a3a91950c7b20fe02b.jpg",
+      "SourceId": "Salmandyar.API",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\",
+      "BasePath": "_content/Salmandyar.API",
+      "RelativePath": "uploads/patient-profiles/5e4d5a55-316b-422e-b76a-83903f180fe1_NationalId_87a2a701142341a3a91950c7b20fe02b.jpg",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\uploads\\patient-profiles\\5e4d5a55-316b-422e-b76a-83903f180fe1_NationalId_87a2a701142341a3a91950c7b20fe02b.jpg"
     },
     {
       "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\a8dbe0b9-791e-474b-8542-f65f7a3c09e0_Insurance_48ffa61680ec4067bee83fdd55209384.pdf",

@@ -511,12 +511,9 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     }
   };
 
-  const uploadDocument = async (documentType: string, file: File): Promise<void> => {
-    if (!file || typeof file.size !== 'number' || file.size <= 0) {
-      toast.error('فایل انتخاب‌شده خراب یا ناقص است. لطفاً عکس را دوباره از گالری انتخاب کنید.');
-      console.warn('[CaregiverUpload] Rejected zero-size file:', { name: file?.name, type: file?.type, size: file?.size });
-      return;
-    }
+  const uploadDocument = async (documentType: string, files: FileList | null): Promise<void> => {
+    const file = files?.[0];
+    if (!file) return;
 
     const validation = validateUploadFile(file);
     if (!validation.ok) {
@@ -524,29 +521,19 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
       return;
     }
 
-    const uploadToastId = toast.loading('در حال آماده‌سازی ' + truncateFileName(file.name, 18) + '...', { duration: 120000 });
-    setUploadingDocumentId(documentType);
     try {
-      const processedFile = await compressImageIfNeeded(file);
+      setUploadingDocumentId(documentType);
 
-      if (!processedFile || processedFile.size <= 0) {
-        throw new Error('فایل پردازش‌شده خالی است.');
-      }
-
-      toast.loading('در حال آپلود ' + truncateFileName(processedFile.name, 18) + '...', { id: uploadToastId, duration: 120000 });
-
-      console.info('[CaregiverUpload] Starting upload:', {
+      console.info('[CaregiverUpload] Starting upload (patient pattern):', {
         documentType,
-        originalName: file.name,
-        originalType: file.type,
-        originalSize: file.size,
-        processedName: processedFile === file ? file.name : processedFile.name,
-        processedSize: processedFile.size,
+        name: file.name,
+        type: file.type,
+        size: file.size,
       });
 
       const document = adminUserId
-        ? await caregiverProfileService.uploadUserDocument(adminUserId, documentType, processedFile)
-        : await caregiverProfileService.uploadMyDocument(documentType, processedFile);
+        ? await caregiverProfileService.uploadUserDocument(adminUserId, documentType, file)
+        : await caregiverProfileService.uploadMyDocument(documentType, file);
 
       console.info('[CaregiverUpload] Upload succeeded for', documentType, 'docId=', document.id);
 
@@ -559,44 +546,63 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
       queryClient.setQueryData<CaregiverProfileDto>(['caregiver-profile', adminUserId ?? 'me'], (prev) =>
         prev ? { ...prev, documents: nextDocuments } : prev,
       );
-      toast.success('مدرک با موفقیت بارگذاری شد.', { id: uploadToastId });
-    } catch (error: any) {
-      const status = error?.response?.status as number | undefined;
-      const data = error?.response?.data;
-      const isTimeout = Boolean(error?.code === 'ECONNABORTED') || Boolean(error?.message && String(error.message).toLowerCase().includes('timeout'));
-      const isNetwork = Boolean(error?.isAxiosError && !error?.response);
+      toast.success('مدرک با موفقیت بارگذاری شد.');
+    } catch (error: unknown) {
+      // ⚠️ نکته: وقتی خطا در موبایل iOS/Android یا درون FormData/Axios رخ می‌دهد،
+      // معمولاً یک Event یا Proxied object است که هیچ پراپرتی قابل شمارش (enumerable) ندارد
+      // و در نتیجه console.error({},) خالی به نظر می‌رسد.
+      // راه‌حل: دسترسی مستقیم به نام سازنده، رشته خطا، و stack.
+      const constructorName =
+        (error && typeof error === 'object' && (error as any).constructor?.name) ?? 'UnknownType';
+      const errorString = typeof error === 'object' && error !== null ? String(error) : String(error ?? 'null');
+      const stack = error instanceof Error ? error.stack : undefined;
+      const message = error instanceof Error ? error.message : undefined;
+
+      const status =
+        error && typeof error === 'object' && 'response' in error
+          ? ((error as any).response?.status as number | undefined)
+          : undefined;
+      const data =
+        error && typeof error === 'object' && 'response' in error ? (error as any).response?.data : undefined;
+      const code = error && typeof error === 'object' && 'code' in error ? ((error as any).code as string | undefined) : undefined;
+
       const serverMsg = data?.error ?? data?.message ?? data?.title;
 
-      console.error('[CaregiverUpload] FAILED upload', {
-        documentType,
-        fileName: file.name,
-        fileType: file.type,
-        fileSize: file.size,
-        status,
-        serverMsg,
-        errorMsg: error?.message,
-        code: error?.code,
-        isTimeout,
-        isNetwork,
-      });
+      console.groupCollapsed('[CaregiverUpload] FAILED upload');
+      console.error('error.constructor.name=', constructorName);
+      console.error('String(error)=', errorString);
+      console.error('instanceof Error?=', error instanceof Error);
+      console.error('message=', message ?? '(no message)');
+      console.error('code=', code ?? '(no code)');
+      console.error('status=', status ?? '(no status)');
+      console.error('documentType=', documentType);
+      console.error('fileName=', file.name);
+      console.error('fileSize=', file.size);
+      console.error('fileType=', file.type);
+      console.error('serverMsg=', serverMsg ?? '(no serverMsg)');
+      if (stack) console.error('stack=', stack);
+      console.error('raw=', error);
+      console.groupEnd();
 
       let userMsg = 'بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.';
-      if (isTimeout) {
+      if (code === 'ECONNABORTED' || (typeof message === 'string' && message.toLowerCase().includes('timeout'))) {
         userMsg = 'زمان بارگذاری به پایان رسید. لطفاً اینترنت خود را بررسی کرده یا فایل کوچک‌تری انتخاب کنید.';
-      } else if (isNetwork) {
+      } else if (error && typeof error === 'object' && 'isAxiosError' in error && (error as any).isAxiosError && !data) {
         userMsg = 'اتصال اینترنت قطع شد یا سرور در دسترس نیست. لطفاً اتصال خود را بررسی کنید.';
       } else if (typeof status === 'number') {
-        if (status === 413) userMsg = 'حجم فایل بیش از حد مجاز سرور است. لطفاً فایل کوچک‌تری انتخاب کنید.';
-        else if (status === 415) userMsg = 'فرمت فایل توسط سرور پشتیبانی نمی‌شود. لطفاً فرمت دیگری انتخاب کنید.';
-        else if (status === 401 || status === 403) userMsg = 'جلسه شما منقضی شده است. لطفاً وارد حساب کاربری شوید و دوباره تلاش کنید.';
+        if (status === 413) userMsg = 'حجم فایل بیش از حد مجاز است.';
+        else if (status === 415) userMsg = 'فرمت فایل پشتیبانی نمی‌شود.';
+        else if (status === 401 || status === 403) userMsg = 'جلسه شما منقضی شده است.';
         else if (status >= 500) userMsg = 'خطای سرور. لطفاً چند لحظه دیگر دوباره تلاش کنید.';
         else if (serverMsg) userMsg = String(serverMsg);
-      } else if (error && typeof error.message === 'string' && error.message.length > 0 && !error.isAxiosError) {
-        userMsg = error.message;
       } else if (serverMsg) {
         userMsg = String(serverMsg);
+      } else if (typeof message === 'string' && message.length > 0) {
+        userMsg = message;
+      } else if (errorString && errorString.length > 0 && errorString !== '[object Object]' && errorString !== 'Error') {
+        userMsg = errorString;
       }
-      toast.error(userMsg, { id: uploadToastId });
+      toast.error(userMsg);
     } finally {
       setUploadingDocumentId(null);
     }
@@ -994,7 +1000,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
                       document={uploaded}
                       required={documentType.required}
                       uploading={uploadingDocumentId === documentType.id}
-                      onUpload={(file) => uploadDocument(documentType.id, file)}
+                      onUpload={(files) => uploadDocument(documentType.id, files)}
                       onReview={updateDocumentStatus}
                       isAdmin={isAdminMode}
                     />
@@ -1247,70 +1253,18 @@ function DocumentCard({
   document?: CaregiverProfileDocumentDto;
   required: boolean;
   uploading: boolean;
-  onUpload: (file: File) => Promise<void> | void;
+  onUpload: (files: FileList | null) => Promise<void> | void;
   onReview: (documentId: number, payload: UpdateCaregiverDocumentStatusDto) => Promise<void>;
   isAdmin: boolean;
 }) {
-  const fileInputId = useMemo(() => 'doc-file-' + documentType + '-' + Math.random().toString(36).slice(2, 9), [documentType]);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reviewNote, setReviewNote] = useState(document?.reviewNote ?? '');
   const [expireAt, setExpireAt] = useState(document?.expireAt ?? '');
+  const inputId = 'doc-upload-' + documentType;
 
   useEffect(() => {
     setReviewNote(document?.reviewNote ?? '');
     setExpireAt(document?.expireAt ?? '');
   }, [document?.reviewNote, document?.expireAt]);
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const rawList = event.target.files;
-    const file = rawList ? rawList[0] : null;
-
-    try {
-      event.target.value = '';
-    } catch {
-      // no-op Safari
-    }
-    try {
-      if (fileInputRef.current) (fileInputRef.current as HTMLInputElement).value = '';
-    } catch {
-      // no-op
-    }
-
-    if (!file) {
-      return;
-    }
-
-    if (typeof file.size !== 'number' || file.size <= 0) {
-      toast.error('فایل انتخاب‌شده توسط سیستم خراب گزارش شد. لطفاً عکس را دوباره از گالری انتخاب یا با دوربین جدید بگیرید.');
-      console.warn('[CaregiverUpload] Mobile returned zero-size file. user aborted or gallery decode failed.', {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      });
-      return;
-    }
-
-    toast.success('فایل ' + truncateFileName(file.name, 20) + ' انتخاب شد. در حال آماده‌سازی...', { duration: 1800 });
-    console.info('[CaregiverUpload] File picked on mobile/desktop. Queuing upload.', {
-      name: file.name,
-      type: file.type,
-      size: file.size,
-    });
-
-    window.setTimeout(() => {
-      try {
-        const result = onUpload(file);
-        if (result && typeof (result as Promise<void>).catch === 'function') {
-          (result as Promise<void>).catch((err) => {
-            console.error('[CaregiverUpload] Unhandled upload promise rejection (already reported via toast):', err);
-          });
-        }
-      } catch (syncErr) {
-        console.error('[CaregiverUpload] Sync error dispatching upload:', syncErr);
-        toast.error('آپلود شروع نشد. لطفاً دوباره تلاش کنید.');
-      }
-    }, 30);
-  };
 
   return (
     <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
@@ -1353,39 +1307,32 @@ function DocumentCard({
         </div>
       )}
 
-      <label
-        htmlFor={fileInputId}
-        className="mt-4 block w-full cursor-pointer"
-        aria-label={document ? 'آپلود مجدد' : 'آپلود فایل'}
-      >
-        <span
-          aria-hidden
-          className={cn(
-            'flex w-full items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300',
-            uploading && 'opacity-70 pointer-events-none cursor-wait select-none',
-          )}
-          onClick={() => {
-            try {
-              if (fileInputRef.current && typeof window !== 'undefined' && window.document && typeof window.document.hasFocus === 'function' && window.document.hasFocus()) {
-                fileInputRef.current.click();
-              }
-            } catch {
-              /* no-op */
-            }
-          }}
-        >
-          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-          {document ? 'آپلود مجدد' : 'آپلود فایل'}
-        </span>
-      </label>
+      {/* ⚠️ دقیقاً مطابق الگوی بیمار ProfileWizardSteps.tsx:
+          - اول input بالای label قرار می‌گیرد
+          - onChange inline با ترتیب درست: اول void onUpload(e.target.files) بعد e.currentTarget.value=''
+          - className="hidden" نه sr-only
+          - هیچ ref / setTimeout / onClick دستی روی span وجود ندارد
+      */}
       <input
-        id={fileInputId}
-        ref={fileInputRef}
+        id={inputId}
         type="file"
         accept={CAREGIVER_DOCUMENT_ACCEPT}
-        className="sr-only"
-        onChange={handleFileChange}
+        className="hidden"
+        onChange={(e) => {
+          void onUpload(e.target.files);
+          e.currentTarget.value = '';
+        }}
       />
+      <label
+        htmlFor={inputId}
+        className={cn(
+          'mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300',
+          uploading && 'opacity-70 cursor-wait pointer-events-none select-none',
+        )}
+      >
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+        {document ? 'آپلود مجدد' : 'آپلود فایل'}
+      </label>
 
       {isAdmin && document && (
         <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
