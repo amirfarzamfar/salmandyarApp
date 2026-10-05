@@ -94,7 +94,7 @@ builder.Services.AddCors(options =>
             var origins = (allowedOrigins is { Length: > 0 }
                 ? allowedOrigins
                 : builder.Environment.IsDevelopment()
-                    ? ["http://localhost:3000", "http://localhost:3001"]
+                    ? ["http://localhost:3000", "http://localhost:3001", "http://localhost:5173", "http://192.168.1.102:3000", "http://192.168.1.102:3001", "http://192.168.1.102:5173"]
                     : [])
                 .Select(origin => origin.Trim().TrimEnd('/'))
                 .Where(origin => !string.IsNullOrWhiteSpace(origin))
