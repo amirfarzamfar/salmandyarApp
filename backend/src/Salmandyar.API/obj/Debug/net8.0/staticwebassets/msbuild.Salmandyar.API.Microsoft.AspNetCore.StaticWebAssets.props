@@ -752,6 +752,54 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardBack_3496e7d277ce4d4db31163e72f72ab23.jpg))</OriginalItemSpec>
     </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_087ff1082a66475aa87387134d251150.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/caregiver-profiles/d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_087ff1082a66475aa87387134d251150.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_087ff1082a66475aa87387134d251150.jpg))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_1813f5ef9e274a838192301ee06c12b7.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/caregiver-profiles/d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_1813f5ef9e274a838192301ee06c12b7.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_1813f5ef9e274a838192301ee06c12b7.jpg))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_41dd75b37a8847faa6d5572300f40c16.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/caregiver-profiles/d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_41dd75b37a8847faa6d5572300f40c16.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_41dd75b37a8847faa6d5572300f40c16.jpg))</OriginalItemSpec>
+    </StaticWebAsset>
     <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_7f14a3e2db194c389e3fc799c63a2d53.jpg))">
       <SourceType>Package</SourceType>
       <SourceId>Salmandyar.API</SourceId>
@@ -767,6 +815,70 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_7f14a3e2db194c389e3fc799c63a2d53.jpg))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_a615c1c1f149486a98da00e160f6f31a.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/caregiver-profiles/d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_a615c1c1f149486a98da00e160f6f31a.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_a615c1c1f149486a98da00e160f6f31a.jpg))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_d086975d42b04545b014794f14b68d4b.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/caregiver-profiles/d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_d086975d42b04545b014794f14b68d4b.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_d086975d42b04545b014794f14b68d4b.jpg))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_d56c52caf04545669028336da080cb23.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/caregiver-profiles/d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_d56c52caf04545669028336da080cb23.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_d56c52caf04545669028336da080cb23.jpg))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_fed236128dd44e149f6c505981ede37e.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/caregiver-profiles/d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_fed236128dd44e149f6c505981ede37e.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_NationalCardFront_fed236128dd44e149f6c505981ede37e.jpg))</OriginalItemSpec>
     </StaticWebAsset>
     <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\caregiver-profiles\d61c93db-9777-4449-a6cf-6e75a90e36a7_ProfilePhoto_9eb5c0414e354db984481ab32cc2710f.jpg))">
       <SourceType>Package</SourceType>
@@ -943,6 +1055,22 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\content\inline\1405\06\b73125e3ec1449b7932cfa92d29bb920_072110.webp))</OriginalItemSpec>
+    </StaticWebAsset>
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profiles\5e4d5a55-316b-422e-b76a-83903f180fe1_Insurance_bbae0bec71bc452d8c5537813114dbf1.jpg))">
+      <SourceType>Package</SourceType>
+      <SourceId>Salmandyar.API</SourceId>
+      <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
+      <BasePath>_content/Salmandyar.API</BasePath>
+      <RelativePath>uploads/patient-profiles/5e4d5a55-316b-422e-b76a-83903f180fe1_Insurance_bbae0bec71bc452d8c5537813114dbf1.jpg</RelativePath>
+      <AssetKind>All</AssetKind>
+      <AssetMode>All</AssetMode>
+      <AssetRole>Primary</AssetRole>
+      <RelatedAsset></RelatedAsset>
+      <AssetTraitName></AssetTraitName>
+      <AssetTraitValue></AssetTraitValue>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profiles\5e4d5a55-316b-422e-b76a-83903f180fe1_Insurance_bbae0bec71bc452d8c5537813114dbf1.jpg))</OriginalItemSpec>
     </StaticWebAsset>
     <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profiles\5e4d5a55-316b-422e-b76a-83903f180fe1_NationalId_87a2a701142341a3a91950c7b20fe02b.jpg))">
       <SourceType>Package</SourceType>

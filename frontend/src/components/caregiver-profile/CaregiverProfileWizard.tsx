@@ -108,43 +108,82 @@ const ALLOWED_UPLOAD_EXTENSIONS = [
   '.rar',
   '.7z',
 ];
-const MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024;
+const IMAGE_EXT_SET = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.bmp',
+  '.gif',
+  '.webp',
+  '.tif',
+  '.tiff',
+]);
 
-const validateUploadFile = (file: File): { ok: boolean; message?: string } => {
-  // ⚠️ گارد اول و بسیار مهم برای اندروید: بعضی عکس‌های گالری که در Google Photos
-  // یا حافظه ابری ذخیره هستند، با size=0 یا name خالی برمی‌گردند. باید سریع ریجکت شوند.
-  if (!file || typeof file.size !== 'number' || file.size <= 0) {
-    return {
-      ok: false,
-      message: 'فایل انتخاب‌شده کامل دانلود نشده یا خراب است. لطفاً ابتدا عکس را به صورت کامل روی گوشی ذخیره کنید و سپس انتخاب کنید.',
-    };
-  }
-  if (!file.name || file.name.trim() === '') {
-    return {
-      ok: false,
-      message: 'نام فایل از طرف گالری ارسال نشده است. لطفاً از فایل منیجر گوشی به‌جای گالری استفاده کنید.',
-    };
-  }
+// MAX 1MB مطابق درخواست کاربر برای همه‌ی فایل‌های تصویری (بعد از compress)
+// برای فرمت‌های غیر تصویری مثل PDF, Office, Zip: حداکثر 5MB (سقف منطقی و سرور ۵۰MB)
+const MAX_IMAGE_BYTES = 1 * 1024 * 1024;
+const MAX_OFFICE_BYTES = 5 * 1024 * 1024;
 
-  if (file.size > MAX_UPLOAD_SIZE_BYTES) {
-    const mb = (file.size / 1024 / 1024).toFixed(1);
-    return {
-      ok: false,
-      message: `حجم فایل انتخاب‌شده (${mb} مگابایت) بیشتر از حدمجاز ۱۵ مگابایت است. لطفاً فایل کوچک‌تری انتخاب کنید.`,
-    };
-  }
+// تشخیص سریع فرمت تصویر بر اساس پسوند نام فایل یا MIME type
+function isImageFile(file: File): boolean {
+  const ext = '.' + (file.name.split('.').pop()?.toLowerCase() ?? '');
+  if (IMAGE_EXT_SET.has(ext)) return true;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return false;
+}
 
-  // دقیقاً مثل ProfileWizardSteps.tsx در بیمار: پسوند را از نام فایل استخراج کن
-  const fileExtension = '.' + (file.name.split('.').pop()?.toLowerCase() ?? '');
-  if (!ALLOWED_UPLOAD_EXTENSIONS.includes(fileExtension)) {
-    return {
-      ok: false,
-      message: `فرمت فایل «${fileExtension || file.type || 'نامعلوم'}» پشتیبانی نمی‌شود. از فایل‌های رایج تصویری، PDF، آفیس یا آرشیو استفاده کنید.`,
-    };
-  }
+// فشرده‌سازی هوشمند تصاویر برای رسیدن به زیر 1MB با حفظ بیشترین خوانایی.
+// مطابق Lessons Learned: سقف ابعاد 1920px، کیفیت اولیه 0.82، در صورت بالا بودن حجم
+// مجدداً با کیفیت پایین‌تر compress می‌کند تا حتماً زیر 1MB قرار بگیرد.
+async function compressImageUnder1Mb(file: File): Promise<File> {
+  try {
+    if (typeof createImageBitmap !== 'function') return file;
+    if (typeof document !== 'object' || !document) return file;
 
-  return { ok: true };
-};
+    const img = await createImageBitmap(file);
+    let { width, height } = img;
+    const maxDim = 1920;
+    if (width > maxDim || height > maxDim) {
+      const ratio = Math.min(maxDim / width, maxDim / height);
+      width = Math.max(1, Math.round(width * ratio));
+      height = Math.max(1, Math.round(height * ratio));
+    }
+    const canvas = document.createElement('canvas');
+    if (!canvas || typeof canvas.getContext !== 'function') {
+      (img as any).close?.();
+      return file;
+    }
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      (img as any).close?.();
+      return file;
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+    (img as any).close?.();
+
+    const qualities = [0.82, 0.68, 0.55, 0.42, 0.3, 0.2];
+    for (const q of qualities) {
+      const blob: Blob | null = await new Promise<Blob | null>((resolve) => {
+        try { canvas.toBlob((result) => resolve(result), 'image/jpeg', q); }
+        catch { resolve(null); }
+      });
+      if (!blob) continue;
+      if (blob.size <= MAX_IMAGE_BYTES) {
+        const baseName = file.name.replace(/\.[^.]+$/, '') || file.name;
+        return new File([blob], baseName + '.jpg', {
+          type: 'image/jpeg',
+          lastModified: file.lastModified || Date.now(),
+        });
+      }
+    }
+
+    return file;
+  } catch {
+    return file;
+  }
+}
 
 const defaultProfile = (): CaregiverProfileDto => ({
   userId: '',
@@ -489,179 +528,53 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     setField('certificates', next);
   };
 
-  const compressImageIfNeeded = async (file: File): Promise<File> => {
-    const maxSizeBytes = 5 * 1024 * 1024;
-    const typeLower = (file.type || '').toLowerCase();
+  // ⚠️ جدیدترین و بهترین استاندارد آپلود در موبایل:
+  // 1. هیچ <label htmlFor=""> استفاده نمی‌کنیم (علت اصلی مشکل در WebView های اندروید)
+  // 2. فقط useRef + button معمولی برای تحریک دستی input file
+  // 3. compress تصاویر همیشه با حلقه‌ی تکرارشونده تا حتماً زیر 1MB برسد
+  // 4. FileList مستقیم به handler پاس داده می‌شود + value='' در همان بلوک sync
+  const handleFileInputChange = async (documentType: string, files: FileList | null): Promise<void> => {
+    let file = files?.[0];
+    if (!file || !file.name) return;
 
-    if (!typeLower.startsWith('image/')) return file;
-    if (file.size <= maxSizeBytes) return file;
-
-    // HEIC / HEIF / تصاویر که browser ممکن است decode نشوند
-    // فقط فرمت‌های مطمئن JPEG / PNG / WEBP / JPG را compress می‌کنیم
-    const isSafeImage =
-      typeLower === 'image/jpeg' ||
-      typeLower === 'image/png' ||
-      typeLower === 'image/webp' ||
-      typeLower === 'image/jpg';
-    if (!isSafeImage) {
-      console.warn('[CaregiverUpload] Skipping compression for unknown image type, sending original. type=', typeLower, 'name=', file.name);
-      return file;
-    }
-
-    try {
-      if (typeof createImageBitmap !== 'function') {
-        console.warn('[CaregiverUpload] createImageBitmap not supported; skip compression');
-        return file;
-      }
-      const imageBitmap = await createImageBitmap(file);
-      let { width, height } = imageBitmap;
-      const maxDim = 1920;
-      if (width > maxDim || height > maxDim) {
-        const ratio = Math.min(maxDim / width, maxDim / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-
-      const canvas = document.createElement('canvas');
-      if (!canvas || typeof canvas.getContext !== 'function') return file;
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        (imageBitmap as any).close?.();
-        return file;
-      }
-      ctx.drawImage(imageBitmap, 0, 0, width, height);
-      (imageBitmap as any).close?.();
-      const blob: Blob | null = await new Promise<Blob | null>((resolve) => {
-        try {
-          canvas.toBlob((result) => resolve(result), 'image/jpeg', 0.8);
-        } catch (err) {
-          console.warn('[CaregiverUpload] toBlob threw', err);
-          resolve(null);
-        }
-      });
-      if (!blob) return file;
-      const newName = file.name.replace(/\.[^.]+$/, '.jpg') || (file.name + '.jpg');
-      return new File([blob], newName, { type: 'image/jpeg', lastModified: file.lastModified || Date.now() });
-    } catch (err) {
-      console.warn('[CaregiverUpload] Compression failed, sending original file.', err);
-      return file;
-    }
-  };
-
-  const uploadDocument = async (documentType: string, files: FileList | null): Promise<void> => {
-    // ⚠️ لاگ خام قبل از هر کاری: مهم‌ترین لاگ برای دیباگ اندروید
-    console.groupCollapsed('[CaregiverUpload] ⬅️  Android Debug: FileList received from onChange');
-    console.log('documentType =', documentType);
-    console.log('files.length =', files?.length ?? 0);
-    if (files && files[0]) {
-      const f0 = files[0];
-      console.log('file.name =', f0.name);
-      console.log('file.type =', f0.type);
-      console.log('file.size (bytes) =', f0.size);
-      console.log('file.lastModified =', f0.lastModified);
-      console.log('file.constructor.name =', f0.constructor.name);
-      console.log('instanceof Blob =', f0 instanceof Blob);
-      console.log('instanceof File =', f0 instanceof File);
-    }
-    console.log('raw =', files);
-    console.groupEnd();
-
-    const file = files?.[0];
-    if (!file) {
+    const fileExtension = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+    if (!ALLOWED_UPLOAD_EXTENSIONS.includes(fileExtension)) {
+      toast.error('این فرمت پشتیبانی نمی‌شود. از فایل‌های رایج تصویری، PDF، آفیس یا آرشیو استفاده کنید.');
       return;
     }
 
-    const validation = validateUploadFile(file);
-    if (!validation.ok) {
-      console.warn('[CaregiverUpload] ❌ validateUploadFile REJECTED:', validation);
-      toast.error(validation.message ?? 'فایل قابل قبول نیست.');
-      return;
-    }
-
+    const isImage = isImageFile(file);
     try {
+      if (isImage) {
+        file = await compressImageUnder1Mb(file);
+      }
+
+      const maxBytes = isImage ? MAX_IMAGE_BYTES : MAX_OFFICE_BYTES;
+      if (file.size > maxBytes) {
+        const mb = (file.size / 1024 / 1024).toFixed(1);
+        const limitMb = isImage ? '۱' : '۵';
+        toast.error(`حجم فایل (${mb}MB) از حدمجاز (${limitMb}MB) بیشتر است. لطفاً فایل کوچک‌تری انتخاب کنید.`);
+        return;
+      }
+
       setUploadingDocumentId(documentType);
 
-      console.info('[CaregiverUpload] ▶️  Starting upload (patient pattern):', {
-        documentType,
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      });
-
-      const document = adminUserId
+      const uploaded = adminUserId
         ? await caregiverProfileService.uploadUserDocument(adminUserId, documentType, file)
         : await caregiverProfileService.uploadMyDocument(documentType, file);
 
-      console.info('[CaregiverUpload] Upload succeeded for', documentType, 'docId=', document.id);
-
-      const nextDocuments = [
+      const next = [
         ...form.documents.filter((item) => item.documentType !== documentType),
-        document,
+        uploaded,
       ].sort((a, b) => a.documentType.localeCompare(b.documentType, 'fa'));
 
-      setDocumentsSilently(nextDocuments);
+      setDocumentsSilently(next);
       queryClient.setQueryData<CaregiverProfileDto>(['caregiver-profile', adminUserId ?? 'me'], (prev) =>
-        prev ? { ...prev, documents: nextDocuments } : prev,
+        prev ? { ...prev, documents: next } : prev,
       );
-      toast.success('مدرک با موفقیت بارگذاری شد.');
-    } catch (error: unknown) {
-      // ⚠️ نکته: وقتی خطا در موبایل iOS/Android یا درون FormData/Axios رخ می‌دهد،
-      // معمولاً یک Event یا Proxied object است که هیچ پراپرتی قابل شمارش (enumerable) ندارد
-      // و در نتیجه console.error({},) خالی به نظر می‌رسد.
-      // راه‌حل: دسترسی مستقیم به نام سازنده، رشته خطا، و stack.
-      const constructorName =
-        (error && typeof error === 'object' && (error as any).constructor?.name) ?? 'UnknownType';
-      const errorString = typeof error === 'object' && error !== null ? String(error) : String(error ?? 'null');
-      const stack = error instanceof Error ? error.stack : undefined;
-      const message = error instanceof Error ? error.message : undefined;
-
-      const status =
-        error && typeof error === 'object' && 'response' in error
-          ? ((error as any).response?.status as number | undefined)
-          : undefined;
-      const data =
-        error && typeof error === 'object' && 'response' in error ? (error as any).response?.data : undefined;
-      const code = error && typeof error === 'object' && 'code' in error ? ((error as any).code as string | undefined) : undefined;
-
-      const serverMsg = data?.error ?? data?.message ?? data?.title;
-
-      console.groupCollapsed('[CaregiverUpload] FAILED upload');
-      console.error('error.constructor.name=', constructorName);
-      console.error('String(error)=', errorString);
-      console.error('instanceof Error?=', error instanceof Error);
-      console.error('message=', message ?? '(no message)');
-      console.error('code=', code ?? '(no code)');
-      console.error('status=', status ?? '(no status)');
-      console.error('documentType=', documentType);
-      console.error('fileName=', file.name);
-      console.error('fileSize=', file.size);
-      console.error('fileType=', file.type);
-      console.error('serverMsg=', serverMsg ?? '(no serverMsg)');
-      if (stack) console.error('stack=', stack);
-      console.error('raw=', error);
-      console.groupEnd();
-
-      let userMsg = 'بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.';
-      if (code === 'ECONNABORTED' || (typeof message === 'string' && message.toLowerCase().includes('timeout'))) {
-        userMsg = 'زمان بارگذاری به پایان رسید. لطفاً اینترنت خود را بررسی کرده یا فایل کوچک‌تری انتخاب کنید.';
-      } else if (error && typeof error === 'object' && 'isAxiosError' in error && (error as any).isAxiosError && !data) {
-        userMsg = 'اتصال اینترنت قطع شد یا سرور در دسترس نیست. لطفاً اتصال خود را بررسی کنید.';
-      } else if (typeof status === 'number') {
-        if (status === 413) userMsg = 'حجم فایل بیش از حد مجاز است.';
-        else if (status === 415) userMsg = 'فرمت فایل پشتیبانی نمی‌شود.';
-        else if (status === 401 || status === 403) userMsg = 'جلسه شما منقضی شده است.';
-        else if (status >= 500) userMsg = 'خطای سرور. لطفاً چند لحظه دیگر دوباره تلاش کنید.';
-        else if (serverMsg) userMsg = String(serverMsg);
-      } else if (serverMsg) {
-        userMsg = String(serverMsg);
-      } else if (typeof message === 'string' && message.length > 0) {
-        userMsg = message;
-      } else if (errorString && errorString.length > 0 && errorString !== '[object Object]' && errorString !== 'Error') {
-        userMsg = errorString;
-      }
-      toast.error(userMsg);
+      toast.success('فایل با موفقیت بارگذاری شد.');
+    } catch {
+      toast.error('بارگذاری فایل انجام نشد.');
     } finally {
       setUploadingDocumentId(null);
     }
@@ -1055,11 +968,12 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
                   return (
                     <DocumentCard
                       key={documentType.id}
-                      documentType={documentType.label}
+                      documentTypeId={documentType.id}
+                      documentTitle={documentType.label}
                       document={uploaded}
                       required={documentType.required}
                       uploading={uploadingDocumentId === documentType.id}
-                      onUpload={(files) => uploadDocument(documentType.id, files)}
+                      onUpload={(files) => handleFileInputChange(documentType.id, files)}
                       onReview={updateDocumentStatus}
                       isAdmin={isAdminMode}
                     />
@@ -1300,7 +1214,8 @@ const truncateFileName = (name: string, maxLength = 28): string => {
 };
 
 function DocumentCard({
-  documentType,
+  documentTypeId,
+  documentTitle,
   document,
   required,
   uploading,
@@ -1308,7 +1223,8 @@ function DocumentCard({
   onReview,
   isAdmin,
 }: {
-  documentType: string;
+  documentTypeId: string;
+  documentTitle: string;
   document?: CaregiverProfileDocumentDto;
   required: boolean;
   uploading: boolean;
@@ -1318,18 +1234,32 @@ function DocumentCard({
 }) {
   const [reviewNote, setReviewNote] = useState(document?.reviewNote ?? '');
   const [expireAt, setExpireAt] = useState(document?.expireAt ?? '');
-  const inputId = 'doc-upload-' + documentType;
+  // ✅ مهم‌ترین و پایدارترین الگو برای همه دستگاه‌ها (طبق Lessons Learned پروژه):
+  //    استفاده از useRef + button معمولی (بدون <label htmlFor>)
+  //    در WebView های قدیمی اندروید/ios به هیچ وجه به الگوی label + htmlFor اعتماد نکنید.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setReviewNote(document?.reviewNote ?? '');
     setExpireAt(document?.expireAt ?? '');
   }, [document?.reviewNote, document?.expireAt]);
 
+  const openFilePicker = () => {
+    if (uploading) return;
+    // مطابق Project Memory: قبل از click.current، value=null تا وقتی کاربر همان فایل
+    // را دوباره بخواهد انتخاب کند، onChange همیشه تریگر شود (حتی اگر همان فایل قبلی باشد).
+    const input = fileInputRef.current;
+    if (input) {
+      try { input.value = ''; } catch { /* برخی مرورگرهای قدیمی اجازه دسترسی مستقیم نمی‌دهند */ }
+      input.click();
+    }
+  };
+
   return (
     <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-black text-slate-900 dark:text-white">{documentType}</div>
+          <div className="truncate text-sm font-black text-slate-900 dark:text-white">{documentTitle}</div>
           <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{required ? 'الزامی' : 'اختیاری'}</div>
         </div>
         <Badge className={cn('w-fit shrink-0 border', getDocumentStatusTone(document?.status))}>
@@ -1356,7 +1286,12 @@ function DocumentCard({
               {document.reviewNote}
             </div>
           )}
-          <a href={resolveApiUrl(document.fileUrl)} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-teal-700 dark:text-teal-300">
+          <a
+            href={resolveApiUrl(document.fileUrl)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex text-teal-700 dark:text-teal-300"
+          >
             مشاهده فایل
           </a>
         </div>
@@ -1366,32 +1301,34 @@ function DocumentCard({
         </div>
       )}
 
-      {/* ⚠️ دقیقاً مطابق الگوی بیمار ProfileWizardSteps.tsx:
-          - اول input بالای label قرار می‌گیرد
-          - onChange inline با ترتیب درست: اول void onUpload(e.target.files) بعد e.currentTarget.value=''
-          - className="hidden" نه sr-only
-          - هیچ ref / setTimeout / onClick دستی روی span وجود ندارد
+      {/* ✅ استاندارد طلایی برای همه دستگاه‌ها:
+          - Input با useRef کاملاً پنهان (className="hidden")
+          - هیچ label htmlFor نیست → هیچ تداخلی با WebView وجود ندارد
+          - یک Button معمولی (نه span نه div) با type="button" که فقط ref.click() را اجرا می‌کند
+          - value قبل از click ریست می‌شود تا انتخاب مجدد همان فایل هم onChange تریگر شود
       */}
       <input
-        id={inputId}
+        ref={fileInputRef}
         type="file"
         accept={CAREGIVER_DOCUMENT_ACCEPT}
         className="hidden"
         onChange={(e) => {
           void onUpload(e.target.files);
-          e.currentTarget.value = '';
+          try { e.currentTarget.value = ''; } catch { /* ignore */ }
         }}
       />
-      <label
-        htmlFor={inputId}
+      <button
+        type="button"
+        onClick={openFilePicker}
+        disabled={uploading}
         className={cn(
-          'mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300',
+          'mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 active:scale-[0.995] dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300 dark:hover:bg-teal-900/40',
           uploading && 'opacity-70 cursor-wait pointer-events-none select-none',
         )}
       >
         {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
         {document ? 'آپلود مجدد' : 'آپلود فایل'}
-      </label>
+      </button>
 
       {isAdmin && document && (
         <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
