@@ -212,22 +212,38 @@ export const caregiverProfileService = {
     return response.data;
   },
 
-  async uploadMyDocument(documentType: string, file: File) {
-    const formData = new FormData();
-    formData.append('documentType', documentType);
-    // ⚠️ دقیقاً مطابق PatientProfileService — هیچ‌گاه ۳ورس filename صریح پاس ندهید.
-    // در iOS Safari / Chrome وقتی اسم فایل با file.name به صورت صریح پاس داده می‌شود،
-    // FormData Part را با Part Size = 0 می‌سازد و در نتیجه آپلود در گوشی شکست می‌خورد.
-    formData.append('file', file);
+  // async uploadMyDocument(documentType: string, file: File) {
+  //   const formData = new FormData();
+  //   formData.append('documentType', documentType);
+  //   // ⚠️ دقیقاً مطابق PatientProfileService — هیچ‌گاه ۳ورس filename صریح پاس ندهید.
+  //   // در iOS Safari / Chrome وقتی اسم فایل با file.name به صورت صریح پاس داده می‌شود،
+  //   // FormData Part را با Part Size = 0 می‌سازد و در نتیجه آپلود در گوشی شکست می‌خورد.
+  //   formData.append('file', file);
 
-    const response = await api.post<CaregiverProfileDocumentDto>('/CaregiverProfiles/me/documents', formData, {
+  //   const response = await api.post<CaregiverProfileDocumentDto>('/CaregiverProfiles/me/documents', formData, {
+  //     timeout: 120000,
+  //     headers: {
+  //       'Content-Type': 'multipart/form-data',
+  //     },
+  //   });
+  //   return response.data;
+  // },
+  async uploadMyDocument(documentType: string, file: File) {
+  const formData = new FormData();
+
+  formData.append('documentType', documentType);
+  formData.append('file', file, file.name);
+
+  const response = await api.post<CaregiverProfileDocumentDto>(
+    '/CaregiverProfiles/me/documents',
+    formData,
+    {
       timeout: 120000,
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
-  },
+    }
+  );
+
+  return response.data;
+},
 
   async getUserProfile(userId: string) {
     const response = await api.get<CaregiverProfileDto>(`/CaregiverProfiles/user/${userId}`);
@@ -249,19 +265,35 @@ export const caregiverProfileService = {
     return response.data;
   },
 
-  async uploadUserDocument(userId: string, documentType: string, file: File) {
-    const formData = new FormData();
-    formData.append('documentType', documentType);
-    formData.append('file', file);
+  // async uploadUserDocument(userId: string, documentType: string, file: File) {
+  //   const formData = new FormData();
+  //   formData.append('documentType', documentType);
+  //   formData.append('file', file);
 
-    const response = await api.post<CaregiverProfileDocumentDto>(`/CaregiverProfiles/user/${userId}/documents`, formData, {
+  //   const response = await api.post<CaregiverProfileDocumentDto>(`/CaregiverProfiles/user/${userId}/documents`, formData, {
+  //     timeout: 120000,
+  //     headers: {
+  //       'Content-Type': 'multipart/form-data',
+  //     },
+  //   });
+  //   return response.data;
+  // },
+  async uploadUserDocument(userId: string, documentType: string, file: File) {
+  const formData = new FormData();
+
+  formData.append('documentType', documentType);
+  formData.append('file', file, file.name);
+
+  const response = await api.post<CaregiverProfileDocumentDto>(
+    `/CaregiverProfiles/user/${userId}/documents`,
+    formData,
+    {
       timeout: 120000,
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
-  },
+    }
+  );
+
+  return response.data;
+},
 
   async updateDocumentStatus(userId: string, documentId: number, payload: UpdateCaregiverDocumentStatusDto) {
     const response = await api.patch<CaregiverProfileDocumentDto>(`/CaregiverProfiles/user/${userId}/documents/${documentId}/status`, payload);
