@@ -416,6 +416,7 @@ export default function HomeCareRequestWizardPage() {
         backHref="/portal/home-care"
         backLabel="بازگشت به خدمات منزل"
         badge={<p className="text-sm font-bold text-teal-600">Smart Wizard</p>}
+        className="hidden sm:flex"
       />
 
       {!selectedService && (

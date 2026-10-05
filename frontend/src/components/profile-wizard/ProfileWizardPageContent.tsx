@@ -292,7 +292,7 @@ function ProfileWizardPageInner({
             backHref={backHref}
             backLabel={backLabel}
             breadcrumbs={breadcrumbs}
-            className="mb-0"
+            className={isAdminEdit ? 'mb-0' : 'mb-0 hidden sm:flex'}
           />
         </div>
 

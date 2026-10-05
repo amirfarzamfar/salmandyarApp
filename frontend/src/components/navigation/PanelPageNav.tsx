@@ -25,7 +25,11 @@ export function PanelPageNav({
       description={nav.description}
       backHref={nav.backHref}
       breadcrumbs={nav.breadcrumbs}
-      className={cn(dense ? "mb-4" : "mb-6", className)}
+      className={cn(
+        dense ? "mb-4" : "mb-6",
+        panel === "portal" && "hidden sm:flex",
+        className
+      )}
     />
   );
 }
