@@ -504,7 +504,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
       });
       if (!blob) return file;
       const newName = file.name.replace(/\.[^.]+$/, '.jpg') || (file.name + '.jpg');
-      return new File([blob], newName, { type: 'image/jpeg', lastModified: Date.now() });
+      return new File([blob], newName, { type: 'image/jpeg', lastModified: file.lastModified || Date.now() });
     } catch (err) {
       console.warn('[CaregiverUpload] Compression failed, sending original file.', err);
       return file;
@@ -512,17 +512,29 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
   };
 
   const uploadDocument = async (documentType: string, file: File): Promise<void> => {
+    if (!file || typeof file.size !== 'number' || file.size <= 0) {
+      toast.error('فایل انتخاب‌شده خراب یا ناقص است. لطفاً عکس را دوباره از گالری انتخاب کنید.');
+      console.warn('[CaregiverUpload] Rejected zero-size file:', { name: file?.name, type: file?.type, size: file?.size });
+      return;
+    }
+
     const validation = validateUploadFile(file);
     if (!validation.ok) {
       toast.error(validation.message ?? 'فایل قابل قبول نیست.');
       return;
     }
 
+    const uploadToastId = toast.loading('در حال آماده‌سازی ' + truncateFileName(file.name, 18) + '...', { duration: 120000 });
     setUploadingDocumentId(documentType);
     try {
       const processedFile = await compressImageIfNeeded(file);
 
-      // Log detailed upload info (non-sensitive)
+      if (!processedFile || processedFile.size <= 0) {
+        throw new Error('فایل پردازش‌شده خالی است.');
+      }
+
+      toast.loading('در حال آپلود ' + truncateFileName(processedFile.name, 18) + '...', { id: uploadToastId, duration: 120000 });
+
       console.info('[CaregiverUpload] Starting upload:', {
         documentType,
         originalName: file.name,
@@ -543,13 +555,11 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
         document,
       ].sort((a, b) => a.documentType.localeCompare(b.documentType, 'fa'));
 
-      // Upload already persisted to server via its own endpoint -> silent update, no autosave trigger
       setDocumentsSilently(nextDocuments);
-      // Also refresh query cache with the new doc so stale responses don't overwrite it
       queryClient.setQueryData<CaregiverProfileDto>(['caregiver-profile', adminUserId ?? 'me'], (prev) =>
         prev ? { ...prev, documents: nextDocuments } : prev,
       );
-      toast.success('مدرک با موفقیت بارگذاری شد.');
+      toast.success('مدرک با موفقیت بارگذاری شد.', { id: uploadToastId });
     } catch (error: any) {
       const status = error?.response?.status as number | undefined;
       const data = error?.response?.data;
@@ -581,10 +591,12 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
         else if (status === 401 || status === 403) userMsg = 'جلسه شما منقضی شده است. لطفاً وارد حساب کاربری شوید و دوباره تلاش کنید.';
         else if (status >= 500) userMsg = 'خطای سرور. لطفاً چند لحظه دیگر دوباره تلاش کنید.';
         else if (serverMsg) userMsg = String(serverMsg);
+      } else if (error && typeof error.message === 'string' && error.message.length > 0 && !error.isAxiosError) {
+        userMsg = error.message;
       } else if (serverMsg) {
         userMsg = String(serverMsg);
       }
-      toast.error(userMsg);
+      toast.error(userMsg, { id: uploadToastId });
     } finally {
       setUploadingDocumentId(null);
     }
@@ -1239,6 +1251,7 @@ function DocumentCard({
   onReview: (documentId: number, payload: UpdateCaregiverDocumentStatusDto) => Promise<void>;
   isAdmin: boolean;
 }) {
+  const fileInputId = useMemo(() => 'doc-file-' + documentType + '-' + Math.random().toString(36).slice(2, 9), [documentType]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reviewNote, setReviewNote] = useState(document?.reviewNote ?? '');
   const [expireAt, setExpireAt] = useState(document?.expireAt ?? '');
@@ -1248,26 +1261,55 @@ function DocumentCard({
     setExpireAt(document?.expireAt ?? '');
   }, [document?.reviewNote, document?.expireAt]);
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const rawList = event.target.files;
+    const file = rawList ? rawList[0] : null;
+
     try {
-      await onUpload(file);
-    } finally {
-      // Always clear input, ensures re-selecting the same file re-triggers change
-      try {
-        event.target.value = '';
-      } catch {
-        // Safari mobile may throw on setting value; ignore
-      }
-      if (fileInputRef.current) {
-        try {
-          (fileInputRef.current as HTMLInputElement).value = '';
-        } catch {
-          // no-op
-        }
-      }
+      event.target.value = '';
+    } catch {
+      // no-op Safari
     }
+    try {
+      if (fileInputRef.current) (fileInputRef.current as HTMLInputElement).value = '';
+    } catch {
+      // no-op
+    }
+
+    if (!file) {
+      return;
+    }
+
+    if (typeof file.size !== 'number' || file.size <= 0) {
+      toast.error('فایل انتخاب‌شده توسط سیستم خراب گزارش شد. لطفاً عکس را دوباره از گالری انتخاب یا با دوربین جدید بگیرید.');
+      console.warn('[CaregiverUpload] Mobile returned zero-size file. user aborted or gallery decode failed.', {
+        name: file.name,
+        type: file.type,
+        size: file.size,
+      });
+      return;
+    }
+
+    toast.success('فایل ' + truncateFileName(file.name, 20) + ' انتخاب شد. در حال آماده‌سازی...', { duration: 1800 });
+    console.info('[CaregiverUpload] File picked on mobile/desktop. Queuing upload.', {
+      name: file.name,
+      type: file.type,
+      size: file.size,
+    });
+
+    window.setTimeout(() => {
+      try {
+        const result = onUpload(file);
+        if (result && typeof (result as Promise<void>).catch === 'function') {
+          (result as Promise<void>).catch((err) => {
+            console.error('[CaregiverUpload] Unhandled upload promise rejection (already reported via toast):', err);
+          });
+        }
+      } catch (syncErr) {
+        console.error('[CaregiverUpload] Sync error dispatching upload:', syncErr);
+        toast.error('آپلود شروع نشد. لطفاً دوباره تلاش کنید.');
+      }
+    }, 30);
   };
 
   return (
@@ -1311,20 +1353,37 @@ function DocumentCard({
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => fileInputRef.current?.click()}
-        disabled={uploading}
-        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 disabled:opacity-70 disabled:cursor-wait dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300"
+      <label
+        htmlFor={fileInputId}
+        className="mt-4 block w-full cursor-pointer"
+        aria-label={document ? 'آپلود مجدد' : 'آپلود فایل'}
       >
-        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-        {document ? 'آپلود مجدد' : 'آپلود فایل'}
-      </button>
+        <span
+          aria-hidden
+          className={cn(
+            'flex w-full items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300',
+            uploading && 'opacity-70 pointer-events-none cursor-wait select-none',
+          )}
+          onClick={() => {
+            try {
+              if (fileInputRef.current && typeof window !== 'undefined' && window.document && typeof window.document.hasFocus === 'function' && window.document.hasFocus()) {
+                fileInputRef.current.click();
+              }
+            } catch {
+              /* no-op */
+            }
+          }}
+        >
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+          {document ? 'آپلود مجدد' : 'آپلود فایل'}
+        </span>
+      </label>
       <input
+        id={fileInputId}
         ref={fileInputRef}
         type="file"
         accept={CAREGIVER_DOCUMENT_ACCEPT}
-        className="hidden"
+        className="sr-only"
         onChange={handleFileChange}
       />
 
