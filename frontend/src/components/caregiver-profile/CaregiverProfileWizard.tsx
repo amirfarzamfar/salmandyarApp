@@ -11,11 +11,17 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Asterisk,
   CheckCircle2,
+  Clock,
   Clock3,
+  ExternalLink,
   FileCheck2,
+  FileText,
+  HardDriveUpload,
   Loader2,
   MapPin,
+  Repeat2,
   Save,
   ShieldCheck,
   Sparkles,
@@ -119,10 +125,17 @@ const IMAGE_EXT_SET = new Set([
   '.tiff',
 ]);
 
-// MAX 1MB مطابق درخواست کاربر برای همه‌ی فایل‌های تصویری (بعد از compress)
-// برای فرمت‌های غیر تصویری مثل PDF, Office, Zip: حداکثر 5MB (سقف منطقی و سرور ۵۰MB)
-const MAX_IMAGE_BYTES = 1 * 1024 * 1024;
+// ⚠️ طبق درخواست نهایی کاربر: هیچ فشرده‌سازی (compress) انجام نمی‌شود.
+// سقف حجم عکس‌ها: ۸۰۰ کیلوبایت (800 * 1024)
+// سقف حجم فایل‌های اداری / غیرتصویری: ۵ مگابایت
+const MAX_IMAGE_BYTES = 800 * 1024;
 const MAX_OFFICE_BYTES = 5 * 1024 * 1024;
+
+const formatBytes = (bytes: number) => {
+  if (bytes < 1024) return bytes + ' بایت';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' کیلوبایت';
+  return (bytes / 1024 / 1024).toFixed(2) + ' مگابایت';
+};
 
 // تشخیص سریع فرمت تصویر بر اساس پسوند نام فایل یا MIME type
 function isImageFile(file: File): boolean {
@@ -130,59 +143,6 @@ function isImageFile(file: File): boolean {
   if (IMAGE_EXT_SET.has(ext)) return true;
   if (file.type && file.type.startsWith('image/')) return true;
   return false;
-}
-
-// فشرده‌سازی هوشمند تصاویر برای رسیدن به زیر 1MB با حفظ بیشترین خوانایی.
-// مطابق Lessons Learned: سقف ابعاد 1920px، کیفیت اولیه 0.82، در صورت بالا بودن حجم
-// مجدداً با کیفیت پایین‌تر compress می‌کند تا حتماً زیر 1MB قرار بگیرد.
-async function compressImageUnder1Mb(file: File): Promise<File> {
-  try {
-    if (typeof createImageBitmap !== 'function') return file;
-    if (typeof document !== 'object' || !document) return file;
-
-    const img = await createImageBitmap(file);
-    let { width, height } = img;
-    const maxDim = 1920;
-    if (width > maxDim || height > maxDim) {
-      const ratio = Math.min(maxDim / width, maxDim / height);
-      width = Math.max(1, Math.round(width * ratio));
-      height = Math.max(1, Math.round(height * ratio));
-    }
-    const canvas = document.createElement('canvas');
-    if (!canvas || typeof canvas.getContext !== 'function') {
-      (img as any).close?.();
-      return file;
-    }
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      (img as any).close?.();
-      return file;
-    }
-    ctx.drawImage(img, 0, 0, width, height);
-    (img as any).close?.();
-
-    const qualities = [0.82, 0.68, 0.55, 0.42, 0.3, 0.2];
-    for (const q of qualities) {
-      const blob: Blob | null = await new Promise<Blob | null>((resolve) => {
-        try { canvas.toBlob((result) => resolve(result), 'image/jpeg', q); }
-        catch { resolve(null); }
-      });
-      if (!blob) continue;
-      if (blob.size <= MAX_IMAGE_BYTES) {
-        const baseName = file.name.replace(/\.[^.]+$/, '') || file.name;
-        return new File([blob], baseName + '.jpg', {
-          type: 'image/jpeg',
-          lastModified: file.lastModified || Date.now(),
-        });
-      }
-    }
-
-    return file;
-  } catch {
-    return file;
-  }
 }
 
 const defaultProfile = (): CaregiverProfileDto => ({
@@ -528,35 +488,33 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     setField('certificates', next);
   };
 
-  // ⚠️ جدیدترین و بهترین استاندارد آپلود در موبایل:
-  // 1. هیچ <label htmlFor=""> استفاده نمی‌کنیم (علت اصلی مشکل در WebView های اندروید)
-  // 2. فقط useRef + button معمولی برای تحریک دستی input file
-  // 3. compress تصاویر همیشه با حلقه‌ی تکرارشونده تا حتماً زیر 1MB برسد
-  // 4. FileList مستقیم به handler پاس داده می‌شود + value='' در همان بلوک sync
+  // ✅ طبق درخواست نهایی کاربر: آپلود کاملاً ساده — بدون هیچ تغییری در فایل، بدون compress.
+  // فقط ۳ مرحله: بررسی فرمت → بررسی حجم ساده → مستقیم آپلود به سرور.
   const handleFileInputChange = async (documentType: string, files: FileList | null): Promise<void> => {
-    let file = files?.[0];
+    const file = files?.[0];
     if (!file || !file.name) return;
 
     const fileExtension = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
     if (!ALLOWED_UPLOAD_EXTENSIONS.includes(fileExtension)) {
-      toast.error('این فرمت پشتیبانی نمی‌شود. از فایل‌های رایج تصویری، PDF، آفیس یا آرشیو استفاده کنید.');
+      toast.error('فرمت فایل پشتیبانی نمی‌شود (تصاویر JPG/PNG، PDF، اسناد آفیس، آرشیو).');
       return;
     }
 
     const isImage = isImageFile(file);
+    const maxBytes = isImage ? MAX_IMAGE_BYTES : MAX_OFFICE_BYTES;
+    if (file.size > maxBytes) {
+      const actualSize = formatBytes(file.size);
+      const limitSize = formatBytes(maxBytes);
+      toast.error(
+        isImage
+          ? `حجم عکس انتخاب‌شده ${actualSize} است. لطفاً عکسی کمتر از ${limitSize} (۸۰۰ کیلوبایت) انتخاب کنید یا با دوربین باکیفیت پایین‌تر عکس بگیرید.`
+          : `حجم فایل ${actualSize} است. حدمجاز ${limitSize} می‌باشد.`,
+        { duration: 9000 },
+      );
+      return;
+    }
+
     try {
-      if (isImage) {
-        file = await compressImageUnder1Mb(file);
-      }
-
-      const maxBytes = isImage ? MAX_IMAGE_BYTES : MAX_OFFICE_BYTES;
-      if (file.size > maxBytes) {
-        const mb = (file.size / 1024 / 1024).toFixed(1);
-        const limitMb = isImage ? '۱' : '۵';
-        toast.error(`حجم فایل (${mb}MB) از حدمجاز (${limitMb}MB) بیشتر است. لطفاً فایل کوچک‌تری انتخاب کنید.`);
-        return;
-      }
-
       setUploadingDocumentId(documentType);
 
       const uploaded = adminUserId
@@ -572,9 +530,11 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
       queryClient.setQueryData<CaregiverProfileDto>(['caregiver-profile', adminUserId ?? 'me'], (prev) =>
         prev ? { ...prev, documents: next } : prev,
       );
-      toast.success('فایل با موفقیت بارگذاری شد.');
+      toast.success('مدرک شما با موفقیت ثبت و برای بررسی ارسال شد.', { duration: 4000 });
     } catch {
-      toast.error('بارگذاری فایل انجام نشد.');
+      toast.error('متاسفانه بارگذاری انجام نشد. لطفاً اتصال اینترنت خود را بررسی کرده و دوباره تلاش کنید.', {
+        duration: 7000,
+      });
     } finally {
       setUploadingDocumentId(null);
     }
@@ -1234,9 +1194,7 @@ function DocumentCard({
 }) {
   const [reviewNote, setReviewNote] = useState(document?.reviewNote ?? '');
   const [expireAt, setExpireAt] = useState(document?.expireAt ?? '');
-  // ✅ مهم‌ترین و پایدارترین الگو برای همه دستگاه‌ها (طبق Lessons Learned پروژه):
-  //    استفاده از useRef + button معمولی (بدون <label htmlFor>)
-  //    در WebView های قدیمی اندروید/ios به هیچ وجه به الگوی label + htmlFor اعتماد نکنید.
+  // ✅ استاندارد طلایی پایدار (کاملاً بدون label): useRef + button معمولی
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -1246,67 +1204,166 @@ function DocumentCard({
 
   const openFilePicker = () => {
     if (uploading) return;
-    // مطابق Project Memory: قبل از click.current، value=null تا وقتی کاربر همان فایل
-    // را دوباره بخواهد انتخاب کند، onChange همیشه تریگر شود (حتی اگر همان فایل قبلی باشد).
     const input = fileInputRef.current;
     if (input) {
-      try { input.value = ''; } catch { /* برخی مرورگرهای قدیمی اجازه دسترسی مستقیم نمی‌دهند */ }
+      try { input.value = ''; } catch { /* ignore */ }
       input.click();
     }
   };
 
+  const fileSizeBytes = Number((document as any)?.fileSizeBytes ?? 0);
+  const uploadedFileExtension =
+    document
+      ? '.' + (document.fileName.split('.').pop()?.toLowerCase() ?? '')
+      : '';
+  const uploadedIsImage =
+    IMAGE_EXT_SET.has(uploadedFileExtension) ||
+    (document?.fileName && /\.(jpg|jpeg|png|gif|webp|bmp|tif|tiff)$/i.test(document.fileName));
+
   return (
-    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40">
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div
+      className={cn(
+        'group relative overflow-hidden rounded-3xl border bg-white p-5 shadow-sm transition-all duration-200 dark:bg-slate-900/60',
+        document
+          ? 'border-slate-200 hover:border-teal-200 hover:shadow-md dark:border-slate-800 dark:hover:border-teal-900'
+          : 'border-dashed border-slate-300 hover:border-teal-400 hover:bg-teal-50/30 dark:border-slate-700 dark:hover:bg-teal-950/10',
+        uploading && 'ring-2 ring-teal-400/40 ring-offset-2 dark:ring-offset-slate-950',
+      )}
+    >
+      {/* نوار رنگی کم‌رنگ بالای کارت */}
+      <div
+        className={cn(
+          'absolute inset-x-0 top-0 h-[3px]',
+          !document && required && 'bg-gradient-to-l from-rose-500 via-orange-400 to-amber-400',
+          !document && !required && 'bg-gradient-to-l from-sky-400 to-cyan-400',
+          document && document.status === CaregiverProfileDocumentStatus.Approved &&
+            'bg-gradient-to-l from-emerald-400 to-teal-500',
+          document && document.status !== CaregiverProfileDocumentStatus.Approved &&
+            'bg-gradient-to-l from-amber-400 to-orange-400',
+        )}
+      />
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-black text-slate-900 dark:text-white">{documentTitle}</div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{required ? 'الزامی' : 'اختیاری'}</div>
+          <div className="flex items-center gap-2">
+            <FileText
+              className={cn(
+                'h-5 w-5 shrink-0',
+                document ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500 dark:text-slate-400',
+              )}
+            />
+            <h3 className="truncate text-[15px] font-extrabold text-slate-900 dark:text-white">
+              {documentTitle}
+            </h3>
+          </div>
+          <div className="mt-2 flex items-center flex-wrap gap-2">
+            {required ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-black text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                <Asterisk className="h-3 w-3" />
+                الزامی
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                اختیاری
+              </span>
+            )}
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              {uploadedIsImage || !document ? 'حداکثر ۸۰۰ کیلوبایت عکس' : 'حداکثر ۵ مگابایت'}
+            </span>
+          </div>
         </div>
-        <Badge className={cn('w-fit shrink-0 border', getDocumentStatusTone(document?.status))}>
+        <Badge className={cn('w-fit shrink-0 border border-current/10 !rounded-xl !px-3 !py-1 !text-[11px] !font-black', getDocumentStatusTone(document?.status))}>
           {document?.statusLabel ?? 'آپلود نشده'}
         </Badge>
       </div>
 
       {document ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex min-w-0 items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
-            <FileCheck2 className="h-4 w-4 shrink-0" />
-            <span
-              className="block min-w-0 flex-1 truncate text-xs"
-              title={document.fileName}
-              dir="ltr"
-            >
-              <span className="hidden sm:inline">{document.fileName}</span>
-              <span className="inline sm:hidden">{truncateFileName(document.fileName, 22)}</span>
-            </span>
-          </div>
-          <div className="mt-2 text-slate-500 dark:text-slate-400">{new Date(document.uploadedAt).toLocaleString('fa-IR')}</div>
-          {document.reviewNote && (
-            <div className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
-              {document.reviewNote}
+        <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-50 p-4 text-xs dark:border-slate-800 dark:from-slate-900/50 dark:via-slate-950/30 dark:to-slate-900/50">
+          <div className="flex items-start gap-3">
+            {/* نمایش تصویر کوچک اگر عکس باشد */}
+            {uploadedIsImage && (
+              <a
+                href={resolveApiUrl(document.fileUrl)}
+                target="_blank"
+                rel="noreferrer"
+                className="group/image relative block aspect-square w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ring-1 ring-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:ring-slate-800"
+              >
+                <img
+                  src={resolveApiUrl(document.fileUrl)}
+                  alt={document.fileName}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-200 group-hover/image:scale-105"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+                <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover/image:bg-black/5" />
+              </a>
+            )}
+            {!uploadedIsImage && (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-sm">
+                <FileCheck2 className="h-7 w-7" />
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex min-w-0 items-start gap-2">
+                <p
+                  className="min-w-0 flex-1 truncate text-[13px] font-bold text-slate-800 dark:text-slate-100"
+                  title={document.fileName}
+                  dir="ltr"
+                >
+                  <span className="hidden sm:inline">{document.fileName}</span>
+                  <span className="sm:hidden">{truncateFileName(document.fileName, 20)}</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" />
+                  {new Date(document.uploadedAt).toLocaleString('fa-IR')}
+                </span>
+                {fileSizeBytes > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    <HardDriveUpload className="h-3.5 w-3.5" />
+                    حجم: <span className="font-bold text-slate-700 dark:text-slate-300">{formatBytes(fileSizeBytes)}</span>
+                  </span>
+                )}
+              </div>
+              {document.reviewNote && (
+                <div className="rounded-2xl border border-amber-200/60 bg-gradient-to-l from-amber-50 to-orange-50 px-3 py-2 text-[12px] font-semibold leading-relaxed text-amber-800 dark:border-amber-900/40 dark:from-amber-950/30 dark:to-orange-950/20 dark:text-amber-200">
+                  <div className="mb-0.5 text-[11px] font-black text-amber-700 dark:text-amber-400">ⓘ پیام مدیریت:</div>
+                  {document.reviewNote}
+                </div>
+              )}
+              <div className="flex items-center gap-3 pt-1">
+                <a
+                  href={resolveApiUrl(document.fileUrl)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[12px] font-black text-teal-700 hover:underline dark:text-teal-400"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  مشاهده / دانلود
+                </a>
+              </div>
             </div>
-          )}
-          <a
-            href={resolveApiUrl(document.fileUrl)}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 inline-flex text-teal-700 dark:text-teal-300"
-          >
-            مشاهده فایل
-          </a>
+          </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
-          هنوز فایلی بارگذاری نشده است.
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/70 bg-gradient-to-br from-slate-50 via-white to-white py-6 text-center dark:border-slate-800 dark:from-slate-900/40 dark:via-slate-950/20 dark:to-slate-900/40">
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 via-teal-400 to-emerald-400 shadow-md shadow-teal-200/50 text-white dark:shadow-teal-950/50">
+            <Upload className="h-6 w-6" strokeWidth={2.25} />
+          </div>
+          <p className="text-[13px] font-bold text-slate-700 dark:text-slate-200">
+            هنوز فایلی بارگذاری نشده است
+          </p>
+          <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+            تصاویر با فرمت JPG یا PNG و حجم کمتر از ۸۰۰ کیلوبایت بارگذاری کنید.
+          </p>
         </div>
       )}
 
-      {/* ✅ استاندارد طلایی برای همه دستگاه‌ها:
-          - Input با useRef کاملاً پنهان (className="hidden")
-          - هیچ label htmlFor نیست → هیچ تداخلی با WebView وجود ندارد
-          - یک Button معمولی (نه span نه div) با type="button" که فقط ref.click() را اجرا می‌کند
-          - value قبل از click ریست می‌شود تا انتخاب مجدد همان فایل هم onChange تریگر شود
-      */}
+      {/* ✅ استاندارد طلایی برای همه دستگاه‌ها: useRef + button معمولی */}
       <input
         ref={fileInputRef}
         type="file"
@@ -1322,17 +1379,37 @@ function DocumentCard({
         onClick={openFilePicker}
         disabled={uploading}
         className={cn(
-          'mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100 active:scale-[0.995] dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-300 dark:hover:bg-teal-900/40',
-          uploading && 'opacity-70 cursor-wait pointer-events-none select-none',
+          'group/btn mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[13px] font-black transition-all duration-150',
+          'bg-gradient-to-l from-teal-600 via-teal-500 to-emerald-500 text-white shadow-lg shadow-teal-500/20 hover:shadow-xl hover:shadow-teal-500/30 active:scale-[0.992]',
+          'dark:from-teal-500 dark:via-teal-400 dark:to-emerald-400 dark:text-slate-900 dark:shadow-teal-500/20',
+          document && 'from-slate-700 via-slate-600 to-slate-700 hover:from-slate-600 hover:to-slate-700 shadow-slate-500/20 dark:from-slate-600 dark:via-slate-500 dark:to-slate-600',
+          uploading && 'pointer-events-none opacity-80 shadow-none scale-100 grayscale',
         )}
       >
-        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-        {document ? 'آپلود مجدد' : 'آپلود فایل'}
+        {uploading ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            در حال بارگذاری مدرک...
+          </>
+        ) : document ? (
+          <>
+            <Repeat2 className="h-4 w-4" />
+            تعویض / آپلود مجدد
+          </>
+        ) : (
+          <>
+            <Upload className="h-4 w-4" strokeWidth={2.25} />
+            انتخاب و آپلود فایل
+          </>
+        )}
       </button>
 
       {isAdmin && document && (
-        <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="text-xs font-bold text-slate-500 dark:text-slate-400">مدیریت بررسی مدرک</div>
+        <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-950/40">
+          <div className="mb-1 flex items-center gap-2 text-[12px] font-black text-slate-600 dark:text-slate-400">
+            <ShieldCheck className="h-4 w-4 text-indigo-500" />
+            مدیریت بررسی مدرک
+          </div>
           <div className="grid gap-3">
             <select
               defaultValue={String(document.status)}
@@ -1343,7 +1420,7 @@ function DocumentCard({
                   expireAt: expireAt || undefined,
                 });
               }}
-              className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               <option value={CaregiverProfileDocumentStatus.PendingReview}>در انتظار بررسی</option>
               <option value={CaregiverProfileDocumentStatus.Approved}>تایید شد</option>
@@ -1352,7 +1429,10 @@ function DocumentCard({
             </select>
             <TextArea value={reviewNote} onChange={setReviewNote} rows={3} placeholder="دلیل رد یا توضیح اصلاح..." />
             <Input type="datetime-local" value={expireAt ? expireAt.slice(0, 16) : ''} onChange={(value) => setExpireAt(value)} />
-            <Button onClick={() => void onReview(document.id, { status: document.status, reviewNote, expireAt: expireAt || undefined })}>
+            <Button
+              onClick={() => void onReview(document.id, { status: document.status, reviewNote, expireAt: expireAt || undefined })}
+              className="!rounded-2xl !py-3 !text-[13px] !font-black"
+            >
               ثبت توضیحات
             </Button>
           </div>
