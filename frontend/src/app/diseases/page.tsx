@@ -147,10 +147,10 @@ export default async function DiseasesListPage() {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Link
-                    href="/portal/home-care/request"
+                    href="/guest-request?source=disease_list_cta"
                     className="inline-flex items-center justify-center h-12 px-6 rounded-xl bg-white text-teal-700 font-bold hover:bg-gray-50 transition shadow-lg"
                   >
-                    درخواست مشاوره رایگان
+                    درخواست پرستار فوری
                   </Link>
                   <a
                     href="tel:09128718237"

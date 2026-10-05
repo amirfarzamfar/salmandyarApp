@@ -22,9 +22,83 @@ import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
 import { DiseaseSchema, FAQSchema } from '@/lib/seo/structured-data';
 import { listDiseases, getDiseaseBySlug, listArticles, listServicesWithSeo, listAuthors } from '@/lib/content-api';
-import type { Disease } from '@/lib/types/content';
+import type { Disease, FAQItem } from '@/lib/types/content';
 
 type Params = { params: Promise<{ slug: string }> };
+
+// #region ----- Normalization shim برای جلوگیری از (x || []).map is not a function -----
+// API ممکن است برای فیلدهای آرایه‌ای (symptoms, causes و ...) هر فرم را برگرداند:
+//   • string  — JSON.stringify شده داخل رشته (مثلاً ستون متنی در DB): "['تب','سرفه']"
+//   • string  — با جداکننده خط / کاما (Exel / Import قدیمی): "تب\nسرفه"
+//   • object  — RichText یا آبجکت غلط Mapping شده
+//   • null / undefined
+// راه‌حل: با سه‌تایی Array.isArray → JSON.parse → split چند جداکننده، همیشه یک string[] خروجی بده.
+function tryParseJsonArray(raw: string): unknown[] | null {
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    /* nop */
+  }
+  return null;
+}
+
+function ensureStringArray(value: unknown, fallback: string[] = []): string[] {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (item === null || item === undefined ? '' : String(item)))
+      .filter((item) => typeof item === 'string' && item.trim().length > 0);
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) return fallback;
+    const parsed = tryParseJsonArray(trimmed);
+    if (parsed) {
+      return parsed
+        .map((item) => (item === null || item === undefined ? '' : String(item)))
+        .filter((item) => item.trim().length > 0);
+    }
+    // چند جداکننده رایج در Import قدیمی / متن مستقیم
+    return trimmed
+      .split(/\r?\n|[,;|]/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }
+  // object, null, undefined, number و بقیه موارد
+  return fallback;
+}
+
+function ensureFaqArray(value: unknown, fallback: FAQItem[] = []): FAQItem[] {
+  const resolveNumber = (raw: unknown, fallbackValue: number): number => {
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (typeof raw === 'string' && raw.trim().length > 0) {
+      const n = Number(raw);
+      if (Number.isFinite(n)) return n;
+    }
+    return fallbackValue;
+  };
+  if (Array.isArray(value)) {
+    const out: FAQItem[] = [];
+    for (let i = 0; i < value.length; i++) {
+      const raw = value[i];
+      if (!raw || typeof raw !== 'object') continue;
+      const item = raw as Record<string, unknown>;
+      const question = typeof item.question === 'string' && item.question.trim().length > 0 ? item.question : '';
+      const answer = typeof item.answer === 'string' && item.answer.trim().length > 0 ? item.answer : '';
+      if (!question || !answer) continue;
+      const id = resolveNumber(item.id, i + 1);
+      const displayOrder = resolveNumber(item.displayOrder, i + 1);
+      out.push({ id, question, answer, displayOrder });
+    }
+    return out;
+  }
+  if (typeof value === 'string') {
+    const parsed = tryParseJsonArray(value.trim());
+    if (parsed) return ensureFaqArray(parsed, fallback);
+  }
+  return fallback;
+}
+// #endregion
 
 export async function generateStaticParams() {
   try {
@@ -40,6 +114,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const disease = await getDiseaseBySlug(slug);
   if (!disease) return { title: 'بیماری یافت نشد' };
   const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+  const symptomsArr = ensureStringArray(disease.symptoms);
   return {
     title: disease.metaTitle || `${disease.name}؛ علائم، درمان و مراقبت در منزل`,
     description: disease.metaDescription || disease.shortDescription,
@@ -48,7 +123,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       disease.name,
       'علائم ' + disease.name,
       'درمان ' + disease.name,
-      ...(disease.symptoms || []).slice(0, 3),
+      ...symptomsArr.slice(0, 3),
     ].filter(Boolean),
     alternates: { canonical: `/diseases/${disease.slug}` },
     openGraph: {
@@ -78,13 +153,47 @@ export default async function DiseaseDetailPage({ params }: Params) {
 
   const disease = diseaseResult;
   if (!disease) notFound();
-  const d: Disease = disease;
+
+  // ✅ تمامی فیلدهای آرایه‌ای را نرمالایز می‌کنیم؛
+  // این بخش جلوی خطای Runtime `(d.symptoms || []).map is not a function` را ۱۰۰٪ می‌گیرد.
+  const symptoms = ensureStringArray((disease as any).symptoms);
+  const causes = ensureStringArray((disease as any).causes);
+  const riskFactors = ensureStringArray((disease as any).riskFactors);
+  const diagnosis = ensureStringArray((disease as any).diagnosis);
+  const treatment = ensureStringArray((disease as any).treatment);
+  const prevention = ensureStringArray((disease as any).prevention);
+  const faqs: FAQItem[] = ensureFaqArray((disease as any).faqs);
+
+  // یک شئ نرمالایز شده بساز تا JSX فقط از این استفاده کند.
+  const d: Disease = {
+    ...(disease as Disease),
+    symptoms,
+    causes,
+    riskFactors,
+    diagnosis,
+    treatment,
+    prevention,
+    faqs,
+  };
 
   const relatedArticles = (articlesResult?.items || []).filter((a: any) => a.diseaseId === d.id || a.tags?.some((t: any) => t.slug === d.slug)).slice(0, 4);
-  const relatedServices = (servicesSeo || []).filter(s =>
-    (s.targetPatients || []).some(tp => tp.relatedDiseaseId === d.id) ||
-    (s.faqs || []).some(f => f.answer.includes(d.name))
-  ).slice(0, 3);
+
+  // جلوگیری از خطای Runtime در صفحه‌ها: targetPatients و faqs ممکن است string, object یا null باشند
+  const targetPatientsRaw = (servicesSeo || []) as any[];
+  const relatedServices = targetPatientsRaw
+    .filter((s: any) => {
+      if (!s || typeof s !== 'object') return false;
+      let tpOk = false;
+      const tpList = (s as any).targetPatients;
+      if (Array.isArray(tpList)) {
+        tpOk = tpList.some((tp: any) => tp && typeof tp === 'object' && (tp as any).relatedDiseaseId === d.id);
+      }
+      let faqOk = false;
+      const faqList = ensureFaqArray((s as any).faqs);
+      faqOk = faqList.some((f) => f.answer.includes(d.name));
+      return tpOk || faqOk;
+    })
+    .slice(0, 3);
 
   const medicalReviewer = d.medicalReviewer || (authorsList || []).find((a: any) => a.isMedicalReviewer);
 
@@ -142,7 +251,7 @@ export default async function DiseaseDetailPage({ params }: Params) {
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Link
-                      href="/portal/home-care/request"
+                      href={`/guest-request?source=disease_detail_hero&disease=${encodeURIComponent(d.slug)}`}
                       className="inline-flex items-center gap-2 h-12 px-6 rounded-xl bg-white text-teal-700 font-bold hover:bg-gray-50 transition shadow-xl"
                     >
                       درخواست مراقبت تخصصی
@@ -421,7 +530,7 @@ export default async function DiseaseDetailPage({ params }: Params) {
                 </div>
                 <div className="space-y-2.5">
                   <Link
-                    href="/portal/home-care/request"
+                    href={`/guest-request?source=disease_detail_sidebar&disease=${encodeURIComponent(d.slug)}`}
                     className="block w-full h-12 rounded-xl bg-gradient-to-l from-teal-500 to-teal-600 text-white font-bold text-center leading-[3rem] hover:shadow-lg hover:shadow-teal-500/20 transition"
                   >
                     درخواست مراقبت

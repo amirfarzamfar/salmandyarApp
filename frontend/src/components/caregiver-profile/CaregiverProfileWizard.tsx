@@ -84,30 +84,65 @@ const skillOptions = [
   'کاردرمانی',
 ];
 
-const SAFE_IMAGE_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/jpg',
-]);
-
-const ALLOWED_UPLOAD_MIME_PREFIXES = ['image/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument'];
+// ⚠️ دقیقاً شبیه پروفایل بیمار (ProfileWizardSteps.tsx): هیچ‌گاه به MIME type از مرورگر
+// در اندروید اعتماد نکنید. گالری اندروید معمولاً MIME خالی یا application/octet-stream
+// برمی‌گرداند و در نتیجه چک MIME ریجکت اشتباه می‌دهد. فقط پسوند نام فایل کافی و ۱۰۰٪ سازگار است.
+const ALLOWED_UPLOAD_EXTENSIONS = [
+  '.pdf',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.bmp',
+  '.gif',
+  '.webp',
+  '.tif',
+  '.tiff',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.csv',
+  '.txt',
+  '.rtf',
+  '.zip',
+  '.rar',
+  '.7z',
+];
 const MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024;
 
 const validateUploadFile = (file: File): { ok: boolean; message?: string } => {
+  // ⚠️ گارد اول و بسیار مهم برای اندروید: بعضی عکس‌های گالری که در Google Photos
+  // یا حافظه ابری ذخیره هستند، با size=0 یا name خالی برمی‌گردند. باید سریع ریجکت شوند.
+  if (!file || typeof file.size !== 'number' || file.size <= 0) {
+    return {
+      ok: false,
+      message: 'فایل انتخاب‌شده کامل دانلود نشده یا خراب است. لطفاً ابتدا عکس را به صورت کامل روی گوشی ذخیره کنید و سپس انتخاب کنید.',
+    };
+  }
+  if (!file.name || file.name.trim() === '') {
+    return {
+      ok: false,
+      message: 'نام فایل از طرف گالری ارسال نشده است. لطفاً از فایل منیجر گوشی به‌جای گالری استفاده کنید.',
+    };
+  }
+
   if (file.size > MAX_UPLOAD_SIZE_BYTES) {
     const mb = (file.size / 1024 / 1024).toFixed(1);
-    return { ok: false, message: `حجم فایل انتخاب‌شده (${mb} مگابایت) بیشتر از حدمجاز ۱۵ مگابایت است. لطفاً فایل کوچک‌تری انتخاب کنید.` };
+    return {
+      ok: false,
+      message: `حجم فایل انتخاب‌شده (${mb} مگابایت) بیشتر از حدمجاز ۱۵ مگابایت است. لطفاً فایل کوچک‌تری انتخاب کنید.`,
+    };
   }
-  const typeLower = file.type.toLowerCase();
-  const prefixOk = ALLOWED_UPLOAD_MIME_PREFIXES.some((p) => typeLower.startsWith(p));
-  if (!prefixOk && file.name) {
-    const nameLower = file.name.toLowerCase();
-    const extOk = nameLower.endsWith('.pdf') || nameLower.endsWith('.doc') || nameLower.endsWith('.docx') || nameLower.endsWith('.jpg') || nameLower.endsWith('.jpeg') || nameLower.endsWith('.png') || nameLower.endsWith('.webp');
-    if (!extOk) {
-      return { ok: false, message: `فرمت فایل «${file.type || file.name.slice(-5)}» پشتیبانی نمی‌شود. لطفاً فایل JPG، PNG، WebP، PDF، DOC یا DOCX انتخاب کنید.` };
-    }
+
+  // دقیقاً مثل ProfileWizardSteps.tsx در بیمار: پسوند را از نام فایل استخراج کن
+  const fileExtension = '.' + (file.name.split('.').pop()?.toLowerCase() ?? '');
+  if (!ALLOWED_UPLOAD_EXTENSIONS.includes(fileExtension)) {
+    return {
+      ok: false,
+      message: `فرمت فایل «${fileExtension || file.type || 'نامعلوم'}» پشتیبانی نمی‌شود. از فایل‌های رایج تصویری، PDF، آفیس یا آرشیو استفاده کنید.`,
+    };
   }
+
   return { ok: true };
 };
 
@@ -462,8 +497,12 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     if (file.size <= maxSizeBytes) return file;
 
     // HEIC / HEIF / تصاویر که browser ممکن است decode نشوند
-    // فقط فرمت‌های مطمئن JPEG / PNG / WEBP را compress می‌کنیم
-    const isSafeImage = SAFE_IMAGE_MIME_TYPES.has(typeLower);
+    // فقط فرمت‌های مطمئن JPEG / PNG / WEBP / JPG را compress می‌کنیم
+    const isSafeImage =
+      typeLower === 'image/jpeg' ||
+      typeLower === 'image/png' ||
+      typeLower === 'image/webp' ||
+      typeLower === 'image/jpg';
     if (!isSafeImage) {
       console.warn('[CaregiverUpload] Skipping compression for unknown image type, sending original. type=', typeLower, 'name=', file.name);
       return file;
@@ -512,11 +551,31 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
   };
 
   const uploadDocument = async (documentType: string, files: FileList | null): Promise<void> => {
+    // ⚠️ لاگ خام قبل از هر کاری: مهم‌ترین لاگ برای دیباگ اندروید
+    console.groupCollapsed('[CaregiverUpload] ⬅️  Android Debug: FileList received from onChange');
+    console.log('documentType =', documentType);
+    console.log('files.length =', files?.length ?? 0);
+    if (files && files[0]) {
+      const f0 = files[0];
+      console.log('file.name =', f0.name);
+      console.log('file.type =', f0.type);
+      console.log('file.size (bytes) =', f0.size);
+      console.log('file.lastModified =', f0.lastModified);
+      console.log('file.constructor.name =', f0.constructor.name);
+      console.log('instanceof Blob =', f0 instanceof Blob);
+      console.log('instanceof File =', f0 instanceof File);
+    }
+    console.log('raw =', files);
+    console.groupEnd();
+
     const file = files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     const validation = validateUploadFile(file);
     if (!validation.ok) {
+      console.warn('[CaregiverUpload] ❌ validateUploadFile REJECTED:', validation);
       toast.error(validation.message ?? 'فایل قابل قبول نیست.');
       return;
     }
@@ -524,7 +583,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     try {
       setUploadingDocumentId(documentType);
 
-      console.info('[CaregiverUpload] Starting upload (patient pattern):', {
+      console.info('[CaregiverUpload] ▶️  Starting upload (patient pattern):', {
         documentType,
         name: file.name,
         type: file.type,

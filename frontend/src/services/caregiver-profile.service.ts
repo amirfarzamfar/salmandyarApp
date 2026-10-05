@@ -178,7 +178,13 @@ export const CAREGIVER_DOCUMENT_TYPES = [
   { id: 'DigitalSignature', label: 'امضا دیجیتال', required: true },
 ] as const;
 
-export const CAREGIVER_DOCUMENT_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+// ⚠️ بسیار مهم برای سازگاری با موبایل اندروید:
+// در تگ <input accept=""> هرگز از MIME type مستقیم مثل image/jpeg استفاده نکنید.
+// گالری اندروید و SAF (Storage Access Framework) در بعضی مواقع عکس JPEG را با
+// MIME = application/octet-stream یا خالی گزارش می‌دهد؛ در این صورت انتخاب فایل
+// اصلاً onChange را trigger نمی‌کند یا به‌اشتباه ریجکت می‌شود.
+// راه‌حل ۱۰۰٪ سازگار در هر دو پلتفرم: لیست فقط پسوندها، دقیقاً مثل پروفایل بیمار.
+export const CAREGIVER_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.bmp,.gif,.webp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.csv,.txt,.rtf,.zip,.rar,.7z';
 
 export const caregiverProfileService = {
   async getMyProfile() {
