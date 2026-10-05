@@ -178,7 +178,7 @@ export const CAREGIVER_DOCUMENT_TYPES = [
   { id: 'DigitalSignature', label: 'امضا دیجیتال', required: true },
 ] as const;
 
-export const CAREGIVER_DOCUMENT_ACCEPT = 'image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const CAREGIVER_DOCUMENT_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 export const caregiverProfileService = {
   async getMyProfile() {
@@ -209,10 +209,9 @@ export const caregiverProfileService = {
   async uploadMyDocument(documentType: string, file: File) {
     const formData = new FormData();
     formData.append('documentType', documentType);
-    formData.append('file', file);
+    formData.append('file', file, file.name);
 
     const response = await api.post<CaregiverProfileDocumentDto>('/CaregiverProfiles/me/documents', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 120000,
     });
     return response.data;
@@ -241,10 +240,9 @@ export const caregiverProfileService = {
   async uploadUserDocument(userId: string, documentType: string, file: File) {
     const formData = new FormData();
     formData.append('documentType', documentType);
-    formData.append('file', file);
+    formData.append('file', file, file.name);
 
     const response = await api.post<CaregiverProfileDocumentDto>(`/CaregiverProfiles/user/${userId}/documents`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 120000,
     });
     return response.data;

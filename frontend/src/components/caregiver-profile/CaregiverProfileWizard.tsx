@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import DateObject from 'react-date-object';
 import DatePicker from 'react-multi-date-picker';
@@ -82,6 +83,33 @@ const skillOptions = [
   'گفتاردرمانی',
   'کاردرمانی',
 ];
+
+const SAFE_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/jpg',
+]);
+
+const ALLOWED_UPLOAD_MIME_PREFIXES = ['image/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument'];
+const MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024;
+
+const validateUploadFile = (file: File): { ok: boolean; message?: string } => {
+  if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+    const mb = (file.size / 1024 / 1024).toFixed(1);
+    return { ok: false, message: `حجم فایل انتخاب‌شده (${mb} مگابایت) بیشتر از حدمجاز ۱۵ مگابایت است. لطفاً فایل کوچک‌تری انتخاب کنید.` };
+  }
+  const typeLower = file.type.toLowerCase();
+  const prefixOk = ALLOWED_UPLOAD_MIME_PREFIXES.some((p) => typeLower.startsWith(p));
+  if (!prefixOk && file.name) {
+    const nameLower = file.name.toLowerCase();
+    const extOk = nameLower.endsWith('.pdf') || nameLower.endsWith('.doc') || nameLower.endsWith('.docx') || nameLower.endsWith('.jpg') || nameLower.endsWith('.jpeg') || nameLower.endsWith('.png') || nameLower.endsWith('.webp');
+    if (!extOk) {
+      return { ok: false, message: `فرمت فایل «${file.type || file.name.slice(-5)}» پشتیبانی نمی‌شود. لطفاً فایل JPG، PNG، WebP، PDF، DOC یا DOCX انتخاب کنید.` };
+    }
+  }
+  return { ok: true };
+};
 
 const defaultProfile = (): CaregiverProfileDto => ({
   userId: '',
@@ -234,40 +262,71 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     queryFn: () => (adminUserId ? caregiverProfileService.getUserProfile(adminUserId) : caregiverProfileService.getMyProfile()),
   });
 
+  const lastSyncedQueryVersionRef = useRef<number>(0);
+
   useEffect(() => {
     if (!profileQuery.data) return;
 
-    const shouldSyncStepFromServer = !isInitialized;
-    setForm({
-      ...defaultProfile(),
-      ...profileQuery.data,
-      shiftPreferences: profileQuery.data.shiftPreferences ?? [],
-      serviceAreas: profileQuery.data.serviceAreas ?? [],
-      skills: profileQuery.data.skills ?? [],
-      customSkills: profileQuery.data.customSkills ?? [],
-      certificates: profileQuery.data.certificates ?? [],
-      documents: profileQuery.data.documents ?? [],
-      auditLogs: profileQuery.data.auditLogs ?? [],
-    });
-    if (shouldSyncStepFromServer) {
+    if (!isInitialized) {
+      // اولین بار (Initial Hydration) است؛ فرم را کامل از سرور می‌خوانیم
+      const serverDocs = profileQuery.data.documents ?? [];
+      const serverAuditLogs = profileQuery.data.auditLogs ?? [];
+      setForm({
+        ...defaultProfile(),
+        ...profileQuery.data,
+        shiftPreferences: profileQuery.data.shiftPreferences ?? [],
+        serviceAreas: profileQuery.data.serviceAreas ?? [],
+        skills: profileQuery.data.skills ?? [],
+        customSkills: profileQuery.data.customSkills ?? [],
+        certificates: profileQuery.data.certificates ?? [],
+        documents: serverDocs,
+        auditLogs: serverAuditLogs,
+      });
       setCurrentStep(Math.max(1, profileQuery.data.currentStep || 1));
+      setIsInitialized(true);
+      lastSyncedQueryVersionRef.current += 1;
     }
+
+    // مواردی که مستقل از مرحله هستند و بعد از هر refresh باید به‌روز شوند
+    // (هرگز currentStep و documents از cache به form overwrite نمی‌شوند)
     setShowSuccess(
       !isAdminMode &&
         profileQuery.data.isCompleted &&
         profileQuery.data.currentStep >= 10 &&
         profileQuery.data.employmentStatus !== CaregiverEmploymentApprovalStatus.Approved,
     );
-    setIsDirty(false);
-    setIsInitialized(true);
-  }, [isInitialized, profileQuery.data]);
+    // فقط اگر هنوز هیچ ویرایش محلی ثبت نشده، dirty را false بگذار
+    if (!isDirty) setIsDirty(false);
+  }, [profileQuery.data]);
 
   const updateMutation = useMutation({
     mutationFn: (payload: UpdateCaregiverProfileDto) =>
       adminUserId ? caregiverProfileService.updateUserProfile(adminUserId, payload) : caregiverProfileService.updateMyProfile(payload),
     onSuccess: (response) => {
-      queryClient.setQueryData(['caregiver-profile', adminUserId ?? 'me'], response);
-      setForm((prev) => ({ ...prev, ...response }));
+      // Cache را به‌روزرسانی ولی documents و currentStep محلی را overwrite نکن
+      queryClient.setQueryData<CaregiverProfileDto>(['caregiver-profile', adminUserId ?? 'me'], (prev) =>
+        prev
+          ? {
+              ...response,
+              documents: prev.documents.length >= (response.documents?.length ?? 0) ? prev.documents : response.documents ?? [],
+              auditLogs: response.auditLogs ?? prev.auditLogs ?? [],
+              currentStep: prev.currentStep ?? response.currentStep ?? 1,
+            }
+          : response,
+      );
+      setForm((prev) => {
+        // Merge هوشمند: documents محلی اولویت دارد چون از طریق endpoint جداگانه upload شده
+        const preservedDocs =
+          prev.documents.length >= (response.documents?.length ?? 0) ? prev.documents : response.documents ?? [];
+        const preservedStep = prev.currentStep ?? response.currentStep ?? 1;
+        return {
+          ...prev,
+          ...response,
+          documents: preservedDocs,
+          auditLogs: response.auditLogs ?? prev.auditLogs ?? [],
+          currentStep: preservedStep,
+        };
+      });
       setIsDirty(false);
     },
     onError: (error: any) => {
@@ -334,7 +393,13 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
 
   const setField = <K extends keyof CaregiverProfileDto>(key: K, value: CaregiverProfileDto[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
-    setIsDirty(true);
+    if (key !== 'documents') {
+      setIsDirty(true);
+    }
+  };
+
+  const setDocumentsSilently = (nextDocuments: CaregiverProfileDocumentDto[]) => {
+    setForm((prev) => ({ ...prev, documents: nextDocuments }));
   };
 
   const handleSaveDraft = () => {
@@ -391,10 +456,24 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
 
   const compressImageIfNeeded = async (file: File): Promise<File> => {
     const maxSizeBytes = 5 * 1024 * 1024;
-    const isImage = file.type.startsWith('image/');
-    if (!isImage || file.size <= maxSizeBytes) return file;
+    const typeLower = (file.type || '').toLowerCase();
+
+    if (!typeLower.startsWith('image/')) return file;
+    if (file.size <= maxSizeBytes) return file;
+
+    // HEIC / HEIF / تصاویر که browser ممکن است decode نشوند
+    // فقط فرمت‌های مطمئن JPEG / PNG / WEBP را compress می‌کنیم
+    const isSafeImage = SAFE_IMAGE_MIME_TYPES.has(typeLower);
+    if (!isSafeImage) {
+      console.warn('[CaregiverUpload] Skipping compression for unknown image type, sending original. type=', typeLower, 'name=', file.name);
+      return file;
+    }
 
     try {
+      if (typeof createImageBitmap !== 'function') {
+        console.warn('[CaregiverUpload] createImageBitmap not supported; skip compression');
+        return file;
+      }
       const imageBitmap = await createImageBitmap(file);
       let { width, height } = imageBitmap;
       const maxDim = 1920;
@@ -405,46 +484,107 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
       }
 
       const canvas = document.createElement('canvas');
+      if (!canvas || typeof canvas.getContext !== 'function') return file;
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
-      if (!ctx) return file;
+      if (!ctx) {
+        (imageBitmap as any).close?.();
+        return file;
+      }
       ctx.drawImage(imageBitmap, 0, 0, width, height);
-      const blob: Blob | null = await new Promise((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.8),
-      );
+      (imageBitmap as any).close?.();
+      const blob: Blob | null = await new Promise<Blob | null>((resolve) => {
+        try {
+          canvas.toBlob((result) => resolve(result), 'image/jpeg', 0.8);
+        } catch (err) {
+          console.warn('[CaregiverUpload] toBlob threw', err);
+          resolve(null);
+        }
+      });
       if (!blob) return file;
-      const newName = file.name.replace(/\.[^.]+$/, '.jpg');
+      const newName = file.name.replace(/\.[^.]+$/, '.jpg') || (file.name + '.jpg');
       return new File([blob], newName, { type: 'image/jpeg', lastModified: Date.now() });
-    } catch {
+    } catch (err) {
+      console.warn('[CaregiverUpload] Compression failed, sending original file.', err);
       return file;
     }
   };
 
-  const uploadDocument = async (documentType: string, file: File) => {
-    try {
-      const maxAllowedSize = 15 * 1024 * 1024;
-      if (file.size > maxAllowedSize) {
-        toast.error('حجم فایل بیشتر از ۱۵ مگابایت است. لطفاً فایل کوچک‌تری انتخاب کنید.');
-        return;
-      }
+  const uploadDocument = async (documentType: string, file: File): Promise<void> => {
+    const validation = validateUploadFile(file);
+    if (!validation.ok) {
+      toast.error(validation.message ?? 'فایل قابل قبول نیست.');
+      return;
+    }
 
-      setUploadingDocumentId(documentType);
+    setUploadingDocumentId(documentType);
+    try {
       const processedFile = await compressImageIfNeeded(file);
+
+      // Log detailed upload info (non-sensitive)
+      console.info('[CaregiverUpload] Starting upload:', {
+        documentType,
+        originalName: file.name,
+        originalType: file.type,
+        originalSize: file.size,
+        processedName: processedFile === file ? file.name : processedFile.name,
+        processedSize: processedFile.size,
+      });
+
       const document = adminUserId
         ? await caregiverProfileService.uploadUserDocument(adminUserId, documentType, processedFile)
         : await caregiverProfileService.uploadMyDocument(documentType, processedFile);
+
+      console.info('[CaregiverUpload] Upload succeeded for', documentType, 'docId=', document.id);
 
       const nextDocuments = [
         ...form.documents.filter((item) => item.documentType !== documentType),
         document,
       ].sort((a, b) => a.documentType.localeCompare(b.documentType, 'fa'));
 
-      setField('documents', nextDocuments);
+      // Upload already persisted to server via its own endpoint -> silent update, no autosave trigger
+      setDocumentsSilently(nextDocuments);
+      // Also refresh query cache with the new doc so stale responses don't overwrite it
+      queryClient.setQueryData<CaregiverProfileDto>(['caregiver-profile', adminUserId ?? 'me'], (prev) =>
+        prev ? { ...prev, documents: nextDocuments } : prev,
+      );
       toast.success('مدرک با موفقیت بارگذاری شد.');
     } catch (error: any) {
-      const msg = error?.response?.data?.error ?? error?.message ?? 'بارگذاری فایل انجام نشد.';
-      toast.error(msg);
+      const status = error?.response?.status as number | undefined;
+      const data = error?.response?.data;
+      const isTimeout = Boolean(error?.code === 'ECONNABORTED') || Boolean(error?.message && String(error.message).toLowerCase().includes('timeout'));
+      const isNetwork = Boolean(error?.isAxiosError && !error?.response);
+      const serverMsg = data?.error ?? data?.message ?? data?.title;
+
+      console.error('[CaregiverUpload] FAILED upload', {
+        documentType,
+        fileName: file.name,
+        fileType: file.type,
+        fileSize: file.size,
+        status,
+        serverMsg,
+        errorMsg: error?.message,
+        code: error?.code,
+        isTimeout,
+        isNetwork,
+      });
+
+      let userMsg = 'بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.';
+      if (isTimeout) {
+        userMsg = 'زمان بارگذاری به پایان رسید. لطفاً اینترنت خود را بررسی کرده یا فایل کوچک‌تری انتخاب کنید.';
+      } else if (isNetwork) {
+        userMsg = 'اتصال اینترنت قطع شد یا سرور در دسترس نیست. لطفاً اتصال خود را بررسی کنید.';
+      } else if (typeof status === 'number') {
+        if (status === 413) userMsg = 'حجم فایل بیش از حد مجاز سرور است. لطفاً فایل کوچک‌تری انتخاب کنید.';
+        else if (status === 415) userMsg = 'فرمت فایل توسط سرور پشتیبانی نمی‌شود. لطفاً فرمت دیگری انتخاب کنید.';
+        else if (status === 401 || status === 403) userMsg = 'جلسه شما منقضی شده است. لطفاً وارد حساب کاربری شوید و دوباره تلاش کنید.';
+        else if (status >= 500) userMsg = 'خطای سرور. لطفاً چند لحظه دیگر دوباره تلاش کنید.';
+        else if (serverMsg) userMsg = String(serverMsg);
+      } else if (serverMsg) {
+        userMsg = String(serverMsg);
+      }
+      toast.error(userMsg);
     } finally {
       setUploadingDocumentId(null);
     }
@@ -493,7 +633,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
             اطلاعات استخدامی شما با موفقیت ثبت شد و اکنون در انتظار تایید مدیریت است.
           </p>
           <div className="mx-auto mt-6 max-w-md rounded-2xl border border-slate-200 bg-white/80 p-4 text-right dark:border-slate-800 dark:bg-slate-950/50">
-            <InfoRow label="درصد تکمیل" value={`${form.completionPercentage}%`} />
+            <InfoRow label="درصد تکمیل" value={String(form.completionPercentage) + '%'} />
             <InfoRow label="وضعیت استخدام" value={form.employmentStatusLabel} />
             <InfoRow label="آخرین به‌روزرسانی" value={form.lastUpdatedAt ? new Date(form.lastUpdatedAt).toLocaleString('fa-IR') : '-'} />
           </div>
@@ -617,7 +757,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
                   const isDone = stepNumber < currentStep || (stepNumber === 10 && form.isCompleted);
                   return (
                     <button
-                      key={`mobile-step-${step}`}
+                      key={'mobile-step-' + step}
                       type="button"
                       onClick={() => setCurrentStep(stepNumber)}
                       className={cn(
@@ -742,7 +882,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
                 {errors.serviceAreas && <ErrorText>{errors.serviceAreas}</ErrorText>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {form.serviceAreas.map((item) => (
-                    <Badge key={`${item.province}-${item.city}`} variant="outline" className="cursor-pointer" onClick={() => setField('serviceAreas', form.serviceAreas.filter((area) => !(area.province === item.province && area.city === item.city)))}>
+                    <Badge key={item.province + '-' + item.city} variant="outline" className="cursor-pointer" onClick={() => setField('serviceAreas', form.serviceAreas.filter((area) => !(area.province === item.province && area.city === item.city)))}>
                       {item.province} - {item.city}
                     </Badge>
                   ))}
@@ -803,7 +943,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
               </div>
               {errors.certificates && <ErrorText>{errors.certificates}</ErrorText>}
               {form.certificates.map((certificate, index) => (
-                <div key={`certificate-${index}`} className="grid gap-4 rounded-3xl border border-slate-200 p-4 dark:border-slate-800 xl:grid-cols-2">
+                <div key={'certificate-' + index} className="grid gap-4 rounded-3xl border border-slate-200 p-4 dark:border-slate-800 xl:grid-cols-2">
                   <Field label="عنوان دوره">
                     <Input value={certificate.title} onChange={(value) => updateCertificate(index, { title: value })} />
                   </Field>
@@ -930,7 +1070,7 @@ function Field({
 }: {
   label: string;
   error?: string;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   return (
@@ -1059,7 +1199,7 @@ function CheckRow({
   );
 }
 
-function ErrorText({ children }: { children: React.ReactNode }) {
+function ErrorText({ children }: { children: ReactNode }) {
   return <div className="mt-2 text-xs font-bold text-rose-600 dark:text-rose-400">{children}</div>;
 }
 
@@ -1079,7 +1219,7 @@ const truncateFileName = (name: string, maxLength = 28): string => {
   const ext = extMatch ? extMatch[0] : '';
   const base = name.slice(0, name.length - ext.length);
   const keep = Math.max(1, Math.floor((maxLength - ext.length - 3) / 2));
-  return `${base.slice(0, keep)}...${base.slice(-keep)}${ext}`;
+  return base.slice(0, keep) + '...' + base.slice(-keep) + ext;
 };
 
 function DocumentCard({
@@ -1095,7 +1235,7 @@ function DocumentCard({
   document?: CaregiverProfileDocumentDto;
   required: boolean;
   uploading: boolean;
-  onUpload: (file: File) => void;
+  onUpload: (file: File) => Promise<void> | void;
   onReview: (documentId: number, payload: UpdateCaregiverDocumentStatusDto) => Promise<void>;
   isAdmin: boolean;
 }) {
@@ -1108,11 +1248,26 @@ function DocumentCard({
     setExpireAt(document?.expireAt ?? '');
   }, [document?.reviewNote, document?.expireAt]);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    onUpload(file);
-    event.target.value = '';
+    try {
+      await onUpload(file);
+    } finally {
+      // Always clear input, ensures re-selecting the same file re-triggers change
+      try {
+        event.target.value = '';
+      } catch {
+        // Safari mobile may throw on setting value; ignore
+      }
+      if (fileInputRef.current) {
+        try {
+          (fileInputRef.current as HTMLInputElement).value = '';
+        } catch {
+          // no-op
+        }
+      }
+    }
   };
 
   return (
