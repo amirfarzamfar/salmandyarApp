@@ -1364,7 +1364,7 @@ function DocumentCard({
       )}
 
       {/* ✅ استاندارد طلایی برای همه دستگاه‌ها: useRef + button معمولی */}
-      <input
+      {/* <input
         ref={fileInputRef}
         type="file"
         accept={CAREGIVER_DOCUMENT_ACCEPT}
@@ -1378,7 +1378,30 @@ function DocumentCard({
     void onUpload(files);
   }
 }}
-      />
+      /> */}
+      ```tsx
+<input
+  ref={fileInputRef}
+  type="file"
+  accept={CAREGIVER_DOCUMENT_ACCEPT}
+  className="hidden"
+  onChange={(e) => {
+    const file = e.currentTarget.files?.[0];
+
+    console.log('ANDROID FILE INPUT:', {
+      name: file?.name,
+      size: file?.size,
+      type: file?.type,
+    });
+
+    if (!file) return;
+
+    alert(`فایل انتخاب شد: ${file.name}`);
+
+    // فعلاً عمداً onUpload را اجرا نمی‌کنیم
+  }}
+/>
+```
       <button
         type="button"
         onClick={openFilePicker}
