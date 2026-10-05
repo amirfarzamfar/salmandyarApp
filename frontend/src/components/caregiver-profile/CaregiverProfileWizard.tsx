@@ -1369,10 +1369,15 @@ function DocumentCard({
         type="file"
         accept={CAREGIVER_DOCUMENT_ACCEPT}
         className="hidden"
+        // 
         onChange={(e) => {
-          void onUpload(e.target.files);
-          try { e.currentTarget.value = ''; } catch { /* ignore */ }
-        }}
+  const files = e.currentTarget.files;
+  console.log('FILE SELECTED:', files?.[0]);
+
+  if (files?.[0]) {
+    void onUpload(files);
+  }
+}}
       />
       <button
         type="button"
