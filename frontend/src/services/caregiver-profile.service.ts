@@ -1,5 +1,12 @@
 import api from '@/lib/axios';
 import { NotificationType } from './notification.service';
+import {
+  DOC_ERR_INVALID_TYPE,
+  DOC_ERR_TOO_LARGE,
+  DOC_ERR_EMPTY,
+  DOCUMENT_UPLOAD_ACCEPT_ATTR,
+  validateDocumentFile,
+} from '@/services/document-upload';
 
 export enum CaregiverEmploymentApprovalStatus {
   Draft = 1,
@@ -179,12 +186,8 @@ export const CAREGIVER_DOCUMENT_TYPES = [
 ] as const;
 
 // ⚠️ بسیار مهم برای سازگاری با موبایل اندروید:
-// در تگ <input accept=""> هرگز از MIME type مستقیم مثل image/jpeg استفاده نکنید.
-// گالری اندروید و SAF (Storage Access Framework) در بعضی مواقع عکس JPEG را با
-// MIME = application/octet-stream یا خالی گزارش می‌دهد؛ در این صورت انتخاب فایل
-// اصلاً onChange را trigger نمی‌کند یا به‌اشتباه ریجکت می‌شود.
-// راه‌حل ۱۰۰٪ سازگار در هر دو پلتفرم: لیست فقط پسوندها، دقیقاً مثل پروفایل بیمار.
-export const CAREGIVER_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.bmp,.gif,.webp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.csv,.txt,.rtf,.zip,.rar,.7z';
+// accept فقط برای تصاویر مدارک استخدامی. MIME + پسوند با هم در validateDocumentFile کنترل می‌شود.
+export const CAREGIVER_DOCUMENT_ACCEPT = DOCUMENT_UPLOAD_ACCEPT_ATTR;
 
 export const caregiverProfileService = {
   async getMyProfile() {
@@ -229,21 +232,26 @@ export const caregiverProfileService = {
   //   return response.data;
   // },
   async uploadMyDocument(documentType: string, file: File) {
-  const formData = new FormData();
-
-  formData.append('documentType', documentType);
-  formData.append('file', file, file.name);
-
-  const response = await api.post<CaregiverProfileDocumentDto>(
-    '/CaregiverProfiles/me/documents',
-    formData,
-    {
-      timeout: 120000,
+    const validation = validateDocumentFile(file);
+    if (!validation.ok) {
+      return Promise.reject(new Error(validation.error));
     }
-  );
 
-  return response.data;
-},
+    const formData = new FormData();
+
+    formData.append('documentType', documentType);
+    formData.append('file', file);
+
+    const response = await api.post<CaregiverProfileDocumentDto>(
+      '/CaregiverProfiles/me/documents',
+      formData,
+      {
+        timeout: 120000,
+      }
+    );
+
+    return response.data;
+  },
 
   async getUserProfile(userId: string) {
     const response = await api.get<CaregiverProfileDto>(`/CaregiverProfiles/user/${userId}`);
@@ -279,21 +287,26 @@ export const caregiverProfileService = {
   //   return response.data;
   // },
   async uploadUserDocument(userId: string, documentType: string, file: File) {
-  const formData = new FormData();
-
-  formData.append('documentType', documentType);
-  formData.append('file', file, file.name);
-
-  const response = await api.post<CaregiverProfileDocumentDto>(
-    `/CaregiverProfiles/user/${userId}/documents`,
-    formData,
-    {
-      timeout: 120000,
+    const validation = validateDocumentFile(file);
+    if (!validation.ok) {
+      return Promise.reject(new Error(validation.error));
     }
-  );
 
-  return response.data;
-},
+    const formData = new FormData();
+
+    formData.append('documentType', documentType);
+    formData.append('file', file);
+
+    const response = await api.post<CaregiverProfileDocumentDto>(
+      `/CaregiverProfiles/user/${userId}/documents`,
+      formData,
+      {
+        timeout: 120000,
+      }
+    );
+
+    return response.data;
+  },
 
   async updateDocumentStatus(userId: string, documentId: number, payload: UpdateCaregiverDocumentStatusDto) {
     const response = await api.patch<CaregiverProfileDocumentDto>(`/CaregiverProfiles/user/${userId}/documents/${documentId}/status`, payload);

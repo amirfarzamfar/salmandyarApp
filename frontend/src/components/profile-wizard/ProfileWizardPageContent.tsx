@@ -58,6 +58,20 @@ function ProfileWizardPageInner({
   const autoSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAutoSavedSnapshotRef = useRef<string | null>(null);
 
+  const nationalIdDocRef = React.useRef<HTMLInputElement | null>(null);
+  const insuranceDocRef = React.useRef<HTMLInputElement | null>(null);
+  const prescriptionDocRef = React.useRef<HTMLInputElement | null>(null);
+  const labTestDocRef = React.useRef<HTMLInputElement | null>(null);
+  const ctMriDocRef = React.useRef<HTMLInputElement | null>(null);
+
+  const patientDocumentFileRefs: Record<string, React.RefObject<HTMLInputElement | null>> = {
+    NationalId: nationalIdDocRef,
+    Insurance: insuranceDocRef,
+    Prescription: prescriptionDocRef,
+    LabTest: labTestDocRef,
+    CT_MRI: ctMriDocRef,
+  };
+
   const [draftCurrentStep, setDraftCurrentStep] = useState<number | null>(null);
   const [draftFormData, setDraftFormData] = useState<Partial<PatientProfileDto> | null>(null);
   const totalSteps = 8;
@@ -309,6 +323,7 @@ function ProfileWizardPageInner({
               onPrev={handlePrev}
               isSaving={updateMutation.isPending || completeMutation.isPending}
               adminUserId={adminUserId}
+              patientDocumentFileRefs={patientDocumentFileRefs}
               onDraftChange={(draft) => {
                 void reportProfileWizardDebug('A', 'onDraftChange invoked from ProfileWizardSteps', {
                   adminUserId,

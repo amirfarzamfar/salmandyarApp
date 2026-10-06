@@ -57,6 +57,14 @@
       "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\048c34f9-7474-4345-9209-9c94a274d62c_WorkHistory_afcf62c12d6044629e71ad81e4b5ef41.jpg"
     },
     {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\074391087b974ff9aa7c67540e762e9a.jpeg",
+      "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\074391087b974ff9aa7c67540e762e9a.jpeg"
+    },
+    {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\1f11e1e84335464198f2896c6fbfd313.png",
+      "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\1f11e1e84335464198f2896c6fbfd313.png"
+    },
+    {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\546b7a51-f8df-4dfd-85ed-b4d78fc6971d_BirthCertificate_b62517ab3fa84083a44cf59e1d0de775.jpg",
       "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\546b7a51-f8df-4dfd-85ed-b4d78fc6971d_BirthCertificate_b62517ab3fa84083a44cf59e1d0de775.jpg"
     },
@@ -119,6 +127,14 @@
     {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\5c80b1df-33f5-44cf-90c0-1c9be4582ca6_NationalCardFront_01d5ad846a32479eb94a7af4f4e867ab.jpg",
       "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\5c80b1df-33f5-44cf-90c0-1c9be4582ca6_NationalCardFront_01d5ad846a32479eb94a7af4f4e867ab.jpg"
+    },
+    {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\76f228a242164282b63c2c8f1dbb8b5f.jpg",
+      "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\76f228a242164282b63c2c8f1dbb8b5f.jpg"
+    },
+    {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\9dc943949e5848178d6fd3976fc1d5dc.jpg",
+      "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\9dc943949e5848178d6fd3976fc1d5dc.jpg"
     },
     {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\a40b9659-94ef-4251-92fa-beb52b6a2568_BirthCertificate_52e8fc6bcfdd464a826e129f8152fd0f.jpg",
@@ -265,12 +281,20 @@
       "PackagePath": "staticwebassets\\uploads\\content\\inline\\1405\\06\\b73125e3ec1449b7932cfa92d29bb920_072110.webp"
     },
     {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\271270ea3f31485bac512d4d183e9474.jpg",
+      "PackagePath": "staticwebassets\\uploads\\patient-profiles\\271270ea3f31485bac512d4d183e9474.jpg"
+    },
+    {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\5e4d5a55-316b-422e-b76a-83903f180fe1_Insurance_bbae0bec71bc452d8c5537813114dbf1.jpg",
       "PackagePath": "staticwebassets\\uploads\\patient-profiles\\5e4d5a55-316b-422e-b76a-83903f180fe1_Insurance_bbae0bec71bc452d8c5537813114dbf1.jpg"
     },
     {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\5e4d5a55-316b-422e-b76a-83903f180fe1_NationalId_87a2a701142341a3a91950c7b20fe02b.jpg",
       "PackagePath": "staticwebassets\\uploads\\patient-profiles\\5e4d5a55-316b-422e-b76a-83903f180fe1_NationalId_87a2a701142341a3a91950c7b20fe02b.jpg"
+    },
+    {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\8c15e38ece1d4b6a80546a2e81a6cacb.jpg",
+      "PackagePath": "staticwebassets\\uploads\\patient-profiles\\8c15e38ece1d4b6a80546a2e81a6cacb.jpg"
     },
     {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\a8dbe0b9-791e-474b-8542-f65f7a3c09e0_Insurance_48ffa61680ec4067bee83fdd55209384.pdf",
@@ -291,6 +315,14 @@
     {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\a8dbe0b9-791e-474b-8542-f65f7a3c09e0_NationalId_fcb8c9b7c79448c2adfa4185778dae69.png",
       "PackagePath": "staticwebassets\\uploads\\patient-profiles\\a8dbe0b9-791e-474b-8542-f65f7a3c09e0_NationalId_fcb8c9b7c79448c2adfa4185778dae69.png"
+    },
+    {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\b79000aab0f24bad94a5f5dbccd59083.jpg",
+      "PackagePath": "staticwebassets\\uploads\\patient-profiles\\b79000aab0f24bad94a5f5dbccd59083.jpg"
+    },
+    {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\patient-profiles\\d4ce750c6bd04431843ecc2d6e6bc448.jpg",
+      "PackagePath": "staticwebassets\\uploads\\patient-profiles\\d4ce750c6bd04431843ecc2d6e6bc448.jpg"
     },
     {
       "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.Salmandyar.API.Microsoft.AspNetCore.StaticWebAssets.props",

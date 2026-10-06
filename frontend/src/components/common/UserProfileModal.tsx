@@ -5,6 +5,7 @@ import { authService } from '@/services/auth.service';
 import { AuthResponse } from '@/types/auth';
 import { X, User, Lock, Phone, Mail, Shield } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { translateRole } from '@/utils/role-translation';
 
 interface UserProfileModalProps {
     user: AuthResponse;
@@ -54,14 +55,6 @@ export function UserProfileModal({ user, isOpen, onClose }: UserProfileModalProp
 
     if (!isOpen) return null;
 
-    const roleMap: Record<string, string> = {
-        'Admin': 'مدیر سیستم',
-        'Nurse': 'پرستار',
-        'Senior': 'سالمندیار',
-        'Patient': 'بیمار',
-        'Family': 'خانواده'
-    };
-
     return (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
@@ -99,7 +92,7 @@ export function UserProfileModal({ user, isOpen, onClose }: UserProfileModalProp
                                 </div>
                                 <h4 className="text-xl font-bold text-white">{user.firstName} {user.lastName}</h4>
                                 <span className="text-teal-400 text-sm mt-1 bg-teal-400/10 px-3 py-1 rounded-full border border-teal-400/20">
-                                    {roleMap[user.role] || user.role}
+                                    {translateRole(user.role)}
                                 </span>
                             </div>
 

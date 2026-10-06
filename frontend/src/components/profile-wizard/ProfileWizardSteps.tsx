@@ -4,11 +4,13 @@ import DateObject from 'react-date-object';
 import persian from 'react-date-object/calendars/persian';
 import persian_fa from 'react-date-object/locales/persian_fa';
 import toast from 'react-hot-toast';
-import { AllergyDto, PatientProfileDto, PatientProfileService, UploadedDocumentDto } from '@/services/patient-profile.service';
+import { AllergyDto, PatientProfileDto, PatientProfileService, PATIENT_DOCUMENT_TYPES, PATIENT_DOCUMENT_ACCEPT, UploadedDocumentDto } from '@/services/patient-profile.service';
 import { useUser } from '@/components/auth/UserContext';
 import { Button } from '@/components/ui/Button';
 import { resolveApiUrl } from '@/lib/network';
 import { ChevronLeft, ChevronRight, Loader2, Save, Upload, X } from 'lucide-react';
+import PatientDocumentCard from '@/components/profile-wizard/PatientDocumentCard';
+import { DOC_ERR_NETWORK } from '@/services/document-upload';
 
 interface Props {
   currentStep: number;
@@ -18,6 +20,7 @@ interface Props {
   isSaving: boolean;
   adminUserId?: string | null;
   onDraftChange?: (data: Partial<PatientProfileDto>) => void;
+  patientDocumentFileRefs?: Record<string, React.RefObject<HTMLInputElement | null>>;
 }
 
 // ⚠️ طبق درخواست کاربر: سقف حجم عکس = 1MB. در صورت بزرگ‌تر بودن به صورت خودکار فشرده می‌شود.
@@ -93,7 +96,7 @@ const normalizeDateForPicker = (value?: string) => {
   ));
 };
 
-export default function ProfileWizardSteps({ currentStep, formData, onNext, onPrev, isSaving, adminUserId, onDraftChange }: Props) {
+export default function ProfileWizardSteps({ currentStep, formData, onNext, onPrev, isSaving, adminUserId, onDraftChange, patientDocumentFileRefs }: Props) {
   const { user } = useUser();
   const [localData, setLocalData] = useState<Partial<PatientProfileDto>>(formData);
   const [hasNoAllergies, setHasNoAllergies] = useState(false);
@@ -221,6 +224,22 @@ export default function ProfileWizardSteps({ currentStep, formData, onNext, onPr
 
   const getUploadedDocument = (documentType: string) =>
     (localData.documents ?? []).find(doc => doc.documentType === documentType);
+
+  const uploadDocumentCard = async (documentType: string, file: File): Promise<UploadedDocumentDto> => {
+    const uploadedDocument = adminUserId
+      ? await PatientProfileService.uploadUserDocument(adminUserId, documentType, file)
+      : await PatientProfileService.uploadMyDocument(documentType, file);
+
+    setLocalData(prev => ({
+      ...prev,
+      documents: [
+        ...(prev.documents ?? []).filter(doc => doc.documentType !== documentType),
+        uploadedDocument,
+      ],
+    }));
+
+    return uploadedDocument;
+  };
 
   // ⚠️ مطابق پنل پرستار: ابتدا عکس‌ها را برای کاهش حجم بهینه می‌کنیم (MAX 1MB).
   // در اندروید بعضی عکس‌های دوربین 30MB هستند که باعث timeout یا شکست درخواست می‌شود.
@@ -814,81 +833,33 @@ export default function ProfileWizardSteps({ currentStep, formData, onNext, onPr
       case 8:
         return (
           <div className="animate-in space-y-5 fade-in slide-in-from-right-4 duration-500 sm:space-y-6">
-            <h2 className={sectionTitleClassName}>مدارک و فایل‌ها</h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-4">لطفاً مدارک پزشکی و هویتی خود را جهت بررسی بهتر بارگذاری کنید. تصاویر به‌صورت هوشمند فشرده می‌شوند و برای هر نوع مدرک فقط یک فایل نگه داشته می‌شود.</p>
-            
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:gap-6">
-              {DOCUMENT_TYPES.map(doc => {
+            <h2 className={sectionTitleClassName}>آپلود مدارک پرونده درمانی</h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-2">
+              لطفاً مدارک پزشکی و هویتی خود را با رعایت حداکثر حجم ۹۰۰ کیلوبایت و فرمت‌های JPG، PNG یا WEBP بارگذاری کنید.
+              فایل‌ها همان‌طور که هستند بدون فشرده‌سازی ذخیره می‌شوند.
+            </p>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {PATIENT_DOCUMENT_TYPES.map((doc) => {
                 const uploadedDocument = getUploadedDocument(doc.id);
-                const isUploading = uploadingDocumentType === doc.id;
-
-                // ⚠️ مهم‌ترین فیکس اندروید: id هایکوتاه lowercase و فقط حروف الفبا + خط تیره
-                // بعضی WebView های قدیمی هوآوی / سامسونگ / شیائومی Pascal Case را با htmlFor تطبیق نمی‌دهند.
-                const safeId = ('p-' + doc.id).replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
-
-                // Fallback 100% برای موبایل: اگر لبل native کار نکرد، دستی input را صدا می‌زنیم.
-                const onLabelClick = (evt: React.MouseEvent<HTMLLabelElement>) => {
-                  if (isUploading) {
-                    evt.preventDefault();
-                    return;
-                  }
-                  try {
-                    const el = window.document.getElementById(safeId) as HTMLInputElement | null;
-                    if (el && typeof el.click === 'function') el.click();
-                  } catch {
-                    /* fallback native htmlFor ادامه دارد */
-                  }
-                };
-
+                const fallbackRef: React.RefObject<HTMLInputElement | null> = { current: null };
+                const ref = patientDocumentFileRefs?.[doc.id] ?? fallbackRef;
                 return (
-                <div key={doc.id} className="rounded-2xl border-2 border-dashed border-gray-300 p-5 text-center transition-colors hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800 sm:p-6">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900">
-                    <Upload className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-1">{doc.label}</h4>
-                  <p className="text-xs text-gray-500 mb-3">هر مدرک فقط یک فایل. تصاویر با حفظ خوانایی به حداکثر ۱MB بهینه می‌شوند.</p>
-                  <input
-                    id={safeId}
-                    type="file"
-                    accept={ACCEPTED_FILE_TYPES}
-                    className="hidden"
-                    onChange={(e) => {
-                      void handleDocumentSelect(doc.id, e.target.files);
-                      e.currentTarget.value = '';
+                  <PatientDocumentCard
+                    key={doc.id}
+                    documentId={doc.id}
+                    title={doc.label}
+                    required={doc.required}
+                    uploadedDocument={uploadedDocument}
+                    fileInputRef={ref}
+                    accept={PATIENT_DOCUMENT_ACCEPT}
+                    onUpload={(file) => uploadDocumentCard(doc.id, file)}
+                    onSuccess={() => {
+                      toast.success(`${doc.label} با موفقیت آپلود شد.`);
                     }}
                   />
-                  <label
-                    htmlFor={safeId}
-                    onClick={onLabelClick}
-                    className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border-2 border-teal-600 px-3 py-2 text-sm font-medium text-teal-600 transition-colors hover:bg-teal-50 sm:min-h-0 sm:w-auto sm:rounded-full sm:py-1.5"
-                  >
-                    {isUploading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        در حال بارگذاری...
-                      </span>
-                    ) : uploadedDocument ? (
-                      'تعویض فایل'
-                    ) : (
-                      'انتخاب فایل'
-                    )}
-                  </label>
-                  {uploadedDocument?.fileUrl && (
-                    <div className="mt-3 space-y-2 text-xs">
-                      <p className="text-green-600 dark:text-green-400">فایل با موفقیت بارگذاری شده است.</p>
-                      <a
-                        href={resolveApiUrl(uploadedDocument.fileUrl)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
-                      >
-                        <Save className="h-4 w-4" />
-                        مشاهده فایل
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )})}
+                );
+              })}
             </div>
           </div>
         );
