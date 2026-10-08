@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { assignmentService } from "@/services/assignment.service";
-import { AssignmentDto, AssignmentStatus, ShiftSlot } from "@/types/assignment";
+import { AssignmentDto, AssignmentStatus, ShiftSlot, coerceShiftSlot } from "@/types/assignment";
 import { Stethoscope, User, Clock, CalendarDays, History, Edit, ChevronLeft, ChevronRight, Timer, LogOut, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
@@ -13,6 +13,9 @@ import {
   getAssignmentTimings,
   safeFormatJalali,
   isValidDate,
+  getAssignmentTypeLabel,
+  getShiftSlotLabelFromSlot,
+  getAssignmentStatusLabelFromStatus,
 } from "@/lib/assignment-status";
 
 interface ShiftListViewProps {
@@ -53,16 +56,12 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
     })
   });
 
-  const getShiftSlotLabel = (slot?: ShiftSlot) => {
-    if (slot === undefined || slot === null) return "نامشخص";
-    switch(slot) {
-      case ShiftSlot.Morning: return "صبح";
-      case ShiftSlot.Evening: return "عصر";
-      case ShiftSlot.Night: return "شب";
-      case ShiftSlot.Long: return "لانگ";
-      case ShiftSlot.TwentyFourHour: return "۲۴ ساعته";
-      default: return "نامشخص";
+  const getShiftSlotLabel = (slot?: ShiftSlot | number | string | null): string => {
+    const s = coerceShiftSlot(slot);
+    if (s === undefined || s === null || s === ShiftSlot.None) {
+      return "—";
     }
+    return getShiftSlotLabelFromSlot(s);
   };
 
   if (isLoading) return <div className="py-10 text-center text-gray-500">در حال بارگذاری...</div>;
@@ -93,15 +92,9 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
               const computed = computeAssignmentStatus(a, nowTick);
               const pres = getAssignmentStatusPresentation(computed);
               const timings = getAssignmentTimings(a);
-              const originalStatus = (() => {
-                switch (a.status) {
-                  case AssignmentStatus.Active: return 'فعال';
-                  case AssignmentStatus.Completed: return 'پایان‌یافته';
-                  case AssignmentStatus.Cancelled: return 'لغو شده';
-                  case AssignmentStatus.Suspended: return 'معلق';
-                  default: return 'نامشخص';
-                }
-              })();
+              const assignmentTypeLabel = getAssignmentTypeLabel(a.assignmentType);
+              const shiftSlotLabel = getShiftSlotLabel(a.shiftSlot);
+              const originalStatus = getAssignmentStatusLabelFromStatus(a.status);
               return (
                 <tr
                   key={a.id}
@@ -144,7 +137,10 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
                     <div className="flex flex-col gap-1">
                       <span className="inline-flex items-center gap-1 font-medium text-gray-800 dark:text-gray-200">
                         <CalendarDays size={12} className="text-gray-400" />
-                        {getShiftSlotLabel(a.shiftSlot)}
+                        نوع: {assignmentTypeLabel}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-gray-600 dark:text-gray-300">
+                        شیفت: {shiftSlotLabel}
                       </span>
                       <span className="text-[10px] text-gray-400">
                         وضعیت دیتابیس: {originalStatus}

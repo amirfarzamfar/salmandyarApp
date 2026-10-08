@@ -39,6 +39,7 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
   const [patients, setPatients] = useState<any[]>([]);
   const [caregivers, setCaregivers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [prefillPending, setPrefillPending] = useState(false);
 
   const { register, handleSubmit, watch, control, setValue, reset, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -71,24 +72,42 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
     }
   };
 
+  const applyPrefill = (data: AssignmentDto) => {
+    const typeValue = data.assignmentType?.toString?.() ?? AssignmentType.ShiftBased.toString();
+    setValue("patientId", data.patientId.toString());
+    setValue("caregiverId", String(data.caregiverId ?? ""));
+    setValue("assignmentType", typeValue);
+    if (data.shiftSlot !== undefined && data.shiftSlot !== null) {
+      setValue("shiftSlot", data.shiftSlot.toString());
+    }
+    setValue("startDate", data.startDate);
+    setValue("startTime", extractTime(data.startDate));
+    if (data.endDate) {
+      setValue("endDate", data.endDate);
+      setValue("endTime", extractTime(data.endDate));
+    } else {
+      setValue("endTime", "07:00");
+    }
+    setValue("isPrimaryCaregiver", !!data.isPrimaryCaregiver);
+    setValue("notes", data.notes ?? "");
+  };
+
   useEffect(() => {
     if (isOpen) {
-      fetchData();
-      if (initialData) {
-        setValue("patientId", initialData.patientId.toString());
-        setValue("caregiverId", initialData.caregiverId);
-        setValue("assignmentType", initialData.assignmentType.toString());
-        if (initialData.shiftSlot) setValue("shiftSlot", initialData.shiftSlot.toString());
-        setValue("startDate", initialData.startDate);
-        setValue("startTime", extractTime(initialData.startDate));
-        if (initialData.endDate) {
-          setValue("endDate", initialData.endDate);
-          setValue("endTime", extractTime(initialData.endDate));
-        } else {
-          setValue("endTime", "07:00");
+      if (initialData) setPrefillPending(true);
+      fetchData().then(() => {
+        if (initialData && prefillPending) {
+          applyPrefill(initialData);
+          setPrefillPending(false);
         }
-        setValue("isPrimaryCaregiver", initialData.isPrimaryCaregiver);
-        setValue("notes", initialData.notes);
+      }).catch(() => {
+        if (initialData && prefillPending) {
+          applyPrefill(initialData);
+          setPrefillPending(false);
+        }
+      });
+      if (initialData) {
+        applyPrefill(initialData);
       } else {
         reset({
           patientId: "",
@@ -105,6 +124,13 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
       }
     }
   }, [isOpen, initialData]);
+
+  useEffect(() => {
+    if (prefillPending && initialData && patients.length > 0 && caregivers.length > 0) {
+      applyPrefill(initialData);
+      setPrefillPending(false);
+    }
+  }, [prefillPending, initialData, patients.length, caregivers.length]);
 
   const fetchData = async () => {
     try {
@@ -222,6 +248,11 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                 className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
               >
                 <option value="">انتخاب کنید...</option>
+                {initialData && (
+                  <option key={`patient-${initialData.patientId}`} value={initialData.patientId} hidden>
+                    {initialData.patientName || `بیمار ${initialData.patientId}`}
+                  </option>
+                )}
                 {patients.map(p => (
                   <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>
                 ))}
@@ -236,6 +267,11 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                 className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
               >
                 <option value="">انتخاب کنید...</option>
+                {initialData && (
+                  <option key={`caregiver-${initialData.caregiverId}`} value={initialData.caregiverId} hidden>
+                    {initialData.caregiverName || `پرستار ${initialData.caregiverId}`}
+                  </option>
+                )}
                 {caregivers.map(c => (
                   <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>
                 ))}
