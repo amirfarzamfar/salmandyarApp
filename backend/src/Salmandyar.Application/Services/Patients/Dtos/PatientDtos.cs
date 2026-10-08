@@ -14,7 +14,9 @@ public record PatientDto(
     string? ResponsibleNurseName,
     string MedicalHistory,
     string Needs,
-    string Address
+    string Address,
+    List<string> Roles,
+    string DisplayRole
 );
 
 public record PatientListDto(
@@ -27,7 +29,9 @@ public record PatientListDto(
     string CurrentStatus,
     int CareLevel,
     string? ResponsibleNurseName,
-    bool IsProfileCompleted
+    bool IsProfileCompleted,
+    List<string> Roles,
+    string DisplayRole
 );
 
 public record CurrentShiftNurseContactDto(
