@@ -100,7 +100,7 @@ export interface PatientServiceDto {
   patientAvatar?: string | null;
   patientCode?: string | null;
   patientPhone?: string | null;
-  patientAge: number;
+  patientAge?: number | null;
   patientStatus: string;
 
   serviceDefinitionId: number;

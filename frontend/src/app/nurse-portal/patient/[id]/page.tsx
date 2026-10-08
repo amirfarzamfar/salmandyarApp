@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/navigation/PageHeader";
 import { getPanelNavigation } from "@/components/navigation/panel-navigation";
 import { usePathname } from "next/navigation";
 import { PatientLabsTab } from "@/features/labs/PatientLabsTab";
+import { formatPatientAge, formatPatientDateOfBirth } from "@/utils/patient-display";
 
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -125,7 +126,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               <Calendar className="w-3.5 h-3.5" />
               <span className="text-[10px] font-bold">سن</span>
             </div>
-            <div className="text-lg font-black text-gray-800 dark:text-gray-100">{new Date().getFullYear() - new Date(patient.dateOfBirth).getFullYear()} <span className="text-xs font-medium text-gray-400">سال</span></div>
+            <div className="text-lg font-black text-gray-800 dark:text-gray-100">{formatPatientAge(undefined, patient?.dateOfBirth)} <span className="text-xs font-medium text-gray-400">سال</span></div>
           </div>
           <div className="bg-neutral-warm-50/50 dark:bg-gray-700/50 p-4 rounded-2xl border border-gray-50 dark:border-gray-600">
             <div className="flex items-center gap-2 text-gray-400 mb-1">

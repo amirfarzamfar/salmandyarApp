@@ -13,6 +13,7 @@ import PatientProfileTab from '@/components/patients/tabs/PatientProfileTab';
 import TimelineTab from '@/components/patients/tabs/TimelineTab';
 import { PatientLabsTab } from '@/features/labs/PatientLabsTab';
 import { Activity, ClipboardList, Clock, FileText, User, Pill, ClipboardCheck, FlaskConical } from 'lucide-react';
+import { formatPatientAge } from '@/utils/patient-display';
 
 const tabs = [
   { id: 'overview', label: 'نمای کلی', icon: User },
@@ -86,7 +87,7 @@ export default function PatientProfilePageClient() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">{patient.firstName || 'نامشخص'} {patient.lastName || ''}</h1>
             <div className="flex items-center text-gray-500 mt-1">
-              <span className="ml-4">سن: {patient.age ?? 'نامشخص'} سال</span>
+              <span className="ml-4">سن: {formatPatientAge(patient.age, patient.dateOfBirth)}</span>
               <span className="ml-4">تشخیص: {patient.primaryDiagnosis || 'نامشخص'}</span>
               <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                 patient.currentStatus === 'Critical' ? 'bg-red-100 text-red-800' :

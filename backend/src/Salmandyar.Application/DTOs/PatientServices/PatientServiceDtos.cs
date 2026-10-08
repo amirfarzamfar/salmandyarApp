@@ -10,7 +10,7 @@ public class PatientServiceDto
     public string? PatientAvatar { get; set; }
     public string? PatientCode { get; set; }
     public string? PatientPhone { get; set; }
-    public int PatientAge { get; set; }
+    public int? PatientAge { get; set; }
     public string PatientStatus { get; set; } = "Stable";
 
     public int ServiceDefinitionId { get; set; }

@@ -16,6 +16,7 @@ import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import { ShiftMedicationBoard } from "@/components/nurse-portal/shift-medication-board";
 import { CaregiverDashboardDto, caregiverProfileService } from "@/services/caregiver-profile.service";
 import { translateRole } from "@/utils/role-translation";
+import { formatPatientAge } from "@/utils/patient-display";
 
 export default function NursePortalPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -310,7 +311,7 @@ export default function NursePortalPage() {
                             {patient.firstName} {patient.lastName}
                           </h3>
                           <span className="text-[10px] font-bold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 px-2 py-1 rounded-lg">
-                            {patient.age} ساله
+                            {formatPatientAge(patient.age, (patient as any).dateOfBirth)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 mt-1">

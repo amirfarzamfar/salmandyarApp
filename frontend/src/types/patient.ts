@@ -11,7 +11,7 @@ export interface PatientList {
   userId?: string;
   firstName: string;
   lastName: string;
-  age: number;
+  age?: number | null;
   primaryDiagnosis: string;
   currentStatus: string;
   careLevel: CareLevel;
@@ -20,7 +20,7 @@ export interface PatientList {
 }
 
 export interface Patient extends PatientList {
-  dateOfBirth: string;
+  dateOfBirth?: string | null;
   medicalHistory: string;
   needs: string;
   address: string;

@@ -36,8 +36,9 @@ public class PatientServiceManagementService : IPatientServiceManagementService
     private static DateTime ToIran(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), IranTz());
 
-    private static int CalculateAge(DateTime dob)
+    private static int? CalculateAge(DateTime dob)
     {
+        if (dob.Year < 1900) return null;
         var today = DateTime.Today;
         var age = today.Year - dob.Year;
         if (dob.Date > today.AddYears(-age)) age--;

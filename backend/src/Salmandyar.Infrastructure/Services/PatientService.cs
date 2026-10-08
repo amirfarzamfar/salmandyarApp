@@ -62,7 +62,7 @@ public class PatientService : IPatientService
                 UserId = u.Id,
                 FirstName = u.FirstName ?? "نامشخص",
                 LastName = u.LastName ?? "نامشخص",
-                DateOfBirth = DateTime.UtcNow.AddYears(-60),
+                DateOfBirth = DateTime.MinValue,
                 PrimaryDiagnosis = "نامشخص",
                 CareLevel = CareLevel.Level1
             }).ToList();
@@ -138,7 +138,7 @@ public class PatientService : IPatientService
             p.UserId,
             p.FirstName,
             p.LastName,
-            p.DateOfBirth,
+            NormalizeDateOfBirthForDto(p.DateOfBirth),
             CalculateAge(p.DateOfBirth),
             p.PrimaryDiagnosis,
             p.CurrentStatus,
@@ -161,7 +161,7 @@ public class PatientService : IPatientService
                 UserId = userId,
                 FirstName = firstName,
                 LastName = lastName,
-                DateOfBirth = DateTime.UtcNow.AddYears(-60), // Default date, can be updated later
+                DateOfBirth = DateTime.MinValue,
                 PrimaryDiagnosis = "نامشخص",
                 CareLevel = CareLevel.Level1
             };
@@ -197,7 +197,7 @@ public class PatientService : IPatientService
         {
             FirstName = dto.FirstName,
             LastName = dto.LastName,
-            DateOfBirth = dto.DateOfBirth,
+            DateOfBirth = dto.DateOfBirth ?? DateTime.MinValue,
             PrimaryDiagnosis = dto.PrimaryDiagnosis,
             CurrentStatus = dto.CurrentStatus,
             CareLevel = (CareLevel)dto.CareLevel,
@@ -214,7 +214,7 @@ public class PatientService : IPatientService
             entity.UserId,
             entity.FirstName,
             entity.LastName,
-            entity.DateOfBirth,
+            NormalizeDateOfBirthForDto(entity.DateOfBirth),
             CalculateAge(entity.DateOfBirth),
             entity.PrimaryDiagnosis,
             entity.CurrentStatus,
@@ -249,7 +249,7 @@ public class PatientService : IPatientService
             entity.UserId,
             entity.FirstName,
             entity.LastName,
-            entity.DateOfBirth,
+            NormalizeDateOfBirthForDto(entity.DateOfBirth),
             CalculateAge(entity.DateOfBirth),
             entity.PrimaryDiagnosis,
             entity.CurrentStatus,
@@ -1104,8 +1104,19 @@ public class PatientService : IPatientService
         return true;
     }
 
-    private static int CalculateAge(DateTime dateOfBirth)
+    private static bool IsRealDateOfBirth(DateTime dateOfBirth)
     {
+        return dateOfBirth.Year >= 1900;
+    }
+
+    private static DateTime? NormalizeDateOfBirthForDto(DateTime dateOfBirth)
+    {
+        return IsRealDateOfBirth(dateOfBirth) ? dateOfBirth : null;
+    }
+
+    private static int? CalculateAge(DateTime dateOfBirth)
+    {
+        if (!IsRealDateOfBirth(dateOfBirth)) return null;
         var today = DateTime.Today;
         var age = today.Year - dateOfBirth.Year;
         if (dateOfBirth.Date > today.AddYears(-age)) age--;

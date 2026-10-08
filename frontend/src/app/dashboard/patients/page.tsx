@@ -6,6 +6,7 @@ import { patientService } from '@/services/patient.service';
 import { CareLevel, PatientList } from '@/types/patient';
 import { Search, Filter, Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { formatPatientAge } from '@/utils/patient-display';
 
 export default function PatientsPage() {
   const [patients, setPatients] = useState<PatientList[]>([]);
@@ -170,7 +171,7 @@ export default function PatientsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{patient.age ?? 'نامشخص'} سال</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatPatientAge(patient.age)}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{patient.primaryDiagnosis || 'نامشخص'}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{patient.responsibleNurseName || 'تعیین نشده'}</td>
                     <td className="px-6 py-4 whitespace-nowrap">

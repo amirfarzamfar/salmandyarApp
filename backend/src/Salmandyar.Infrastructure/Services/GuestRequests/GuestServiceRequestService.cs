@@ -1034,15 +1034,10 @@ public class GuestServiceRequestService : IGuestServiceRequestService
                 dto.LastName ??= nameParts.Length > 1 ? string.Join(' ', nameParts.Skip(1)) : "نامشخص";
             }
 
-            if (!dto.DateOfBirth.HasValue)
-            {
-                dto.DateOfBirth = new DateTime(1950, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-            }
-
             var created = await _patientService.CreatePatientAsync(new CreatePatientDto(
                 dto.FirstName,
                 dto.LastName,
-                dto.DateOfBirth.Value,
+                dto.DateOfBirth,
                 dto.PrimaryDiagnosis ?? "—",
                 dto.CurrentStatus ?? "Stable",
                 dto.CareLevel,

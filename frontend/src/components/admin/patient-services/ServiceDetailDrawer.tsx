@@ -35,6 +35,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
+import { formatPatientAge } from '@/utils/patient-display';
 
 interface ServiceDetailDrawerProps {
   open: boolean;
@@ -273,7 +274,7 @@ export default function ServiceDetailDrawer({
 
               <Section title="اطلاعات بیمار" icon={User}>
                 <InfoRow label="نام بیمار" value={detail.patientFullName} />
-                <InfoRow label="سن" value={`${detail.patientAge} سال`} />
+                <InfoRow label="سن" value={formatPatientAge(detail.patientAge)} />
                 <InfoRow label="کد بیمار" value={detail.patientCode || '—'} />
                 <InfoRow label="شماره تماس" value={detail.patientPhone || '—'} />
                 <InfoRow

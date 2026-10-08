@@ -34,6 +34,7 @@ import gregorianEnLocale from 'react-date-object/locales/gregorian_en';
 import { patientServicesService } from '@/services/patient-services.service';
 import { patientService } from '@/services/patient.service';
 import { serviceCatalogService } from '@/services/service-catalog.service';
+import { formatPatientAge } from '@/utils/patient-display';
 
 import {
   ServicePriority,
@@ -1249,7 +1250,7 @@ export default function CreateServiceDrawer({
 
       label: `${p.firstName} ${p.lastName}`,
 
-      subtext: `کد: ${p.id} | سن: ${p.age}`,
+      subtext: `کد: ${p.id} | سن: ${formatPatientAge(p.age).replace(' سال', '')}`,
     }));
 
   const serviceOptions =
