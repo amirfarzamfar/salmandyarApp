@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.DTOs.Common;
@@ -36,9 +37,31 @@ public class PatientServiceManagementService : IPatientServiceManagementService
     private static DateTime ToIran(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), IranTz());
 
-    private static int? CalculateAge(DateTime dob)
+    private static readonly PersianCalendar PersianCal = new();
+
+    private static bool IsRealDateOfBirth(DateTime? dateOfBirth)
     {
-        if (dob.Year < 1900) return null;
+        if (!dateOfBirth.HasValue) return false;
+        var dob = dateOfBirth.Value;
+        if (dob.Year < 1900) return false;
+        if (dob == DateTime.MinValue) return false;
+        try
+        {
+            var jalaliYear = PersianCal.GetYear(dob);
+            var jalaliMonth = PersianCal.GetMonth(dob);
+            var jalaliDay = PersianCal.GetDayOfMonth(dob);
+            if (jalaliYear == 1345 && jalaliMonth == 7 && jalaliDay == 13) return false;
+        }
+        catch
+        {
+        }
+        return true;
+    }
+
+    private static int? CalculateAge(DateTime? dateOfBirth)
+    {
+        if (!IsRealDateOfBirth(dateOfBirth)) return null;
+        var dob = dateOfBirth.Value;
         var today = DateTime.Today;
         var age = today.Year - dob.Year;
         if (dob.Date > today.AddYears(-age)) age--;
@@ -226,7 +249,16 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
         if (s == null) return null;
 
-        var patientAge = CalculateAge(s.CareRecipient.DateOfBirth);
+        DateTime? profileDob = null;
+        if (!string.IsNullOrEmpty(s.CareRecipient.UserId))
+        {
+            profileDob = await _context.PatientProfiles
+                .Where(pp => pp.UserId == s.CareRecipient.UserId)
+                .Select(pp => pp.DateOfBirth)
+                .FirstOrDefaultAsync();
+        }
+        var effectiveDob = IsRealDateOfBirth(profileDob) ? profileDob : s.CareRecipient.DateOfBirth;
+        var patientAge = CalculateAge(effectiveDob);
 
         return new PatientServiceDetailDto
         {

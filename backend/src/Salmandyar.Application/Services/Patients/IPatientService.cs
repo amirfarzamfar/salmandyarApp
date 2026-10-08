@@ -2,7 +2,7 @@ using Salmandyar.Application.Services.Patients.Dtos;
 
 namespace Salmandyar.Application.Services.Patients;
 
-public interface IPatientService
+public interface IPatientService 
 {
     Task<List<PatientListDto>> GetAllPatientsAsync(string? caregiverId = null);
     Task<PatientDto?> GetPatientByIdAsync(int id, string? caregiverId = null);

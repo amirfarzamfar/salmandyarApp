@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.Patients;
@@ -88,23 +89,34 @@ public class PatientService : IPatientService
         var activeCaregiversByPatientId = await GetActiveCaregiversByPatientIdsAsync(patientEntities.Select(p => p.Id).ToList());
 
         var userIds = patientEntities.Where(p => p.UserId != null).Select(p => p.UserId).ToList();
-        var profileCompletionDict = await _context.PatientProfiles
+        var profileData = await _context.PatientProfiles
             .Where(p => userIds.Contains(p.UserId))
-            .ToDictionaryAsync(p => p.UserId, p => p.IsCompleted);
+            .Select(p => new { p.UserId, p.DateOfBirth, p.IsCompleted })
+            .ToListAsync();
+        var profileCompletionDict = profileData.ToDictionary(p => p.UserId, p => p.IsCompleted);
+        var profileDobDict = profileData.ToDictionary(p => p.UserId, p => p.DateOfBirth);
 
         var patients = patientEntities
-            .Select(p => new PatientListDto(
-                p.Id,
-                p.UserId,
-                p.FirstName,
-                p.LastName,
-                CalculateAge(p.DateOfBirth),
-                p.PrimaryDiagnosis,
-                p.CurrentStatus,
-                (int)p.CareLevel,
-                activeCaregiversByPatientId.TryGetValue(p.Id, out var caregiver) ? caregiver.CaregiverName : null,
-                p.UserId != null && profileCompletionDict.TryGetValue(p.UserId, out var isCompleted) && isCompleted
-            ))
+            .Select(p =>
+            {
+                DateTime? profileDob = null;
+                if (p.UserId != null)
+                {
+                    profileDobDict.TryGetValue(p.UserId, out profileDob);
+                }
+                return new PatientListDto(
+                    p.Id,
+                    p.UserId,
+                    p.FirstName,
+                    p.LastName,
+                    CalculateAge(profileDob),
+                    p.PrimaryDiagnosis,
+                    p.CurrentStatus,
+                    (int)p.CareLevel,
+                    activeCaregiversByPatientId.TryGetValue(p.Id, out var caregiver) ? caregiver.CaregiverName : null,
+                    p.UserId != null && profileCompletionDict.TryGetValue(p.UserId, out var isCompleted) && isCompleted
+                );
+            })
             .ToList();
 
         return patients;
@@ -130,6 +142,15 @@ public class PatientService : IPatientService
             }
         }
 
+        DateTime? profileDob = null;
+        if (!string.IsNullOrEmpty(p.UserId))
+        {
+            profileDob = await _context.PatientProfiles
+                .Where(pp => pp.UserId == p.UserId)
+                .Select(pp => pp.DateOfBirth)
+                .FirstOrDefaultAsync();
+        }
+
         var activeCaregiverByPatientId = await GetActiveCaregiversByPatientIdsAsync(new List<int> { p.Id });
         var activeCaregiver = activeCaregiverByPatientId.TryGetValue(p.Id, out var cg) ? cg : ((string CaregiverId, string CaregiverName)?)null;
 
@@ -138,8 +159,8 @@ public class PatientService : IPatientService
             p.UserId,
             p.FirstName,
             p.LastName,
-            NormalizeDateOfBirthForDto(p.DateOfBirth),
-            CalculateAge(p.DateOfBirth),
+            NormalizeDateOfBirthForDto(profileDob),
+            CalculateAge(profileDob),
             p.PrimaryDiagnosis,
             p.CurrentStatus,
             (int)p.CareLevel,
@@ -209,13 +230,23 @@ public class PatientService : IPatientService
         _context.CareRecipients.Add(entity);
         await _context.SaveChangesAsync();
 
+        DateTime? profileDob = null;
+        if (!string.IsNullOrEmpty(entity.UserId))
+        {
+            profileDob = await _context.PatientProfiles
+                .Where(pp => pp.UserId == entity.UserId)
+                .Select(pp => pp.DateOfBirth)
+                .FirstOrDefaultAsync();
+        }
+        var effectiveDob = IsRealDateOfBirth(profileDob) ? profileDob : entity.DateOfBirth;
+
         return new PatientDto(
             entity.Id,
             entity.UserId,
             entity.FirstName,
             entity.LastName,
-            NormalizeDateOfBirthForDto(entity.DateOfBirth),
-            CalculateAge(entity.DateOfBirth),
+            NormalizeDateOfBirthForDto(effectiveDob),
+            CalculateAge(effectiveDob),
             entity.PrimaryDiagnosis,
             entity.CurrentStatus,
             (int)entity.CareLevel,
@@ -244,13 +275,23 @@ public class PatientService : IPatientService
 
         await _context.SaveChangesAsync();
 
+        DateTime? profileDob = null;
+        if (!string.IsNullOrEmpty(entity.UserId))
+        {
+            profileDob = await _context.PatientProfiles
+                .Where(pp => pp.UserId == entity.UserId)
+                .Select(pp => pp.DateOfBirth)
+                .FirstOrDefaultAsync();
+        }
+        var effectiveDob = IsRealDateOfBirth(profileDob) ? profileDob : entity.DateOfBirth;
+
         return new PatientDto(
             entity.Id,
             entity.UserId,
             entity.FirstName,
             entity.LastName,
-            NormalizeDateOfBirthForDto(entity.DateOfBirth),
-            CalculateAge(entity.DateOfBirth),
+            NormalizeDateOfBirthForDto(effectiveDob),
+            CalculateAge(effectiveDob),
             entity.PrimaryDiagnosis,
             entity.CurrentStatus,
             (int)entity.CareLevel,
@@ -1104,22 +1145,39 @@ public class PatientService : IPatientService
         return true;
     }
 
-    private static bool IsRealDateOfBirth(DateTime dateOfBirth)
+    private static readonly PersianCalendar PersianCal = new();
+
+    private static bool IsRealDateOfBirth(DateTime? dateOfBirth)
     {
-        return dateOfBirth.Year >= 1900;
+        if (!dateOfBirth.HasValue) return false;
+        var dob = dateOfBirth.Value;
+        if (dob.Year < 1900) return false;
+        if (dob == DateTime.MinValue) return false;
+        try
+        {
+            var jalaliYear = PersianCal.GetYear(dob);
+            var jalaliMonth = PersianCal.GetMonth(dob);
+            var jalaliDay = PersianCal.GetDayOfMonth(dob);
+            if (jalaliYear == 1345 && jalaliMonth == 7 && jalaliDay == 13) return false;
+        }
+        catch
+        {
+        }
+        return true;
     }
 
-    private static DateTime? NormalizeDateOfBirthForDto(DateTime dateOfBirth)
+    private static DateTime? NormalizeDateOfBirthForDto(DateTime? dateOfBirth)
     {
         return IsRealDateOfBirth(dateOfBirth) ? dateOfBirth : null;
     }
 
-    private static int? CalculateAge(DateTime dateOfBirth)
+    private static int? CalculateAge(DateTime? dateOfBirth)
     {
         if (!IsRealDateOfBirth(dateOfBirth)) return null;
+        var dob = dateOfBirth.Value;
         var today = DateTime.Today;
-        var age = today.Year - dateOfBirth.Year;
-        if (dateOfBirth.Date > today.AddYears(-age)) age--;
+        var age = today.Year - dob.Year;
+        if (dob.Date > today.AddYears(-age)) age--;
         return age;
     }
 
