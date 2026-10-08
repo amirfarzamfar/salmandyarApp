@@ -20,8 +20,10 @@ const schema = z.object({
   caregiverId: z.string().min(1, "انتخاب پرستار الزامی است"),
   assignmentType: z.string(),
   shiftSlot: z.string().optional(),
-  startDate: z.string().min(1, "تاریخ شروع الزامی است"), // We will store ISO string here
+  startDate: z.string().min(1, "تاریخ شروع الزامی است"),
+  startTime: z.string().min(1, "ساعت شروع الزامی است"),
   endDate: z.string().optional(),
+  endTime: z.string().optional(),
   isPrimaryCaregiver: z.boolean(),
   notes: z.string().optional()
 });
@@ -47,24 +49,44 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
       shiftSlot: ShiftSlot.Morning.toString(),
       isPrimaryCaregiver: true,
       startDate: "",
+      startTime: "07:00",
       endDate: "",
+      endTime: "07:00",
       notes: ""
     }
   });
 
   const assignmentType = watch("assignmentType");
 
+  const extractTime = (isoString: string | undefined | null): string => {
+    if (!isoString) return "07:00";
+    try {
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return "07:00";
+      const hh = d.getHours().toString().padStart(2, '0');
+      const mm = d.getMinutes().toString().padStart(2, '0');
+      return `${hh}:${mm}`;
+    } catch {
+      return "07:00";
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       fetchData();
       if (initialData) {
-        // Pre-fill form for editing
         setValue("patientId", initialData.patientId.toString());
         setValue("caregiverId", initialData.caregiverId);
         setValue("assignmentType", initialData.assignmentType.toString());
         if (initialData.shiftSlot) setValue("shiftSlot", initialData.shiftSlot.toString());
         setValue("startDate", initialData.startDate);
-        if (initialData.endDate) setValue("endDate", initialData.endDate);
+        setValue("startTime", extractTime(initialData.startDate));
+        if (initialData.endDate) {
+          setValue("endDate", initialData.endDate);
+          setValue("endTime", extractTime(initialData.endDate));
+        } else {
+          setValue("endTime", "07:00");
+        }
         setValue("isPrimaryCaregiver", initialData.isPrimaryCaregiver);
         setValue("notes", initialData.notes);
       } else {
@@ -75,7 +97,9 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
           shiftSlot: ShiftSlot.Morning.toString(),
           isPrimaryCaregiver: true,
           startDate: "",
+          startTime: "07:00",
           endDate: "",
+          endTime: "07:00",
           notes: ""
         });
       }
@@ -97,16 +121,59 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
     }
   };
 
+  const combineDateAndTime = (dateIso: string | undefined, time: string | undefined): string | undefined => {
+    if (!dateIso) return undefined;
+    try {
+      const d = new Date(dateIso);
+      if (isNaN(d.getTime())) return undefined;
+      if (!time) return dateIso;
+      const [hh, mm] = time.split(':').map(Number);
+      if (isNaN(hh) || isNaN(mm)) return dateIso;
+      d.setHours(hh, mm, 0, 0);
+      return d.toISOString();
+    } catch {
+      return dateIso;
+    }
+  };
+
   const onSubmit = async (data: any) => {
     setIsLoading(true);
     try {
+      const isTwentyFourHour = data.assignmentType === AssignmentType.TwentyFourHour.toString();
+
+      let finalStartDate = data.startDate;
+      let finalEndDate: string | undefined = data.endDate || undefined;
+
+      if (isTwentyFourHour) {
+        const combinedStart = combineDateAndTime(data.startDate, data.startTime);
+        finalStartDate = combinedStart ?? data.startDate;
+
+        if (data.endDate) {
+          const combinedEnd = combineDateAndTime(data.endDate, data.endTime);
+          finalEndDate = combinedEnd ?? data.endDate;
+        } else if (finalStartDate) {
+          const sd = new Date(finalStartDate);
+          if (!isNaN(sd.getTime())) {
+            const [hh, mm] = (data.endTime || "07:00").split(':').map(Number);
+            sd.setDate(sd.getDate() + 1);
+            sd.setHours(
+              !isNaN(hh) ? hh : 7,
+              !isNaN(mm) ? mm : 0,
+              0,
+              0
+            );
+            finalEndDate = sd.toISOString();
+          }
+        }
+      }
+
       const payload = {
         patientId: parseInt(data.patientId),
         caregiverId: data.caregiverId,
         assignmentType: parseInt(data.assignmentType),
         shiftSlot: data.shiftSlot ? parseInt(data.shiftSlot) : undefined,
-        startDate: data.startDate, 
-        endDate: data.endDate || undefined, 
+        startDate: finalStartDate,
+        endDate: finalEndDate,
         isPrimaryCaregiver: data.isPrimaryCaregiver,
         notes: data.notes || ""
       };
@@ -205,59 +272,137 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
               </div>
             )}
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">تاریخ شروع</label>
-              <Controller
-                control={control}
-                name="startDate"
-                render={({ field: { onChange, value } }) => (
-                  <DatePicker
-                    value={value ? new Date(value) : undefined}
-                    onChange={(date: any) => {
-                      // date is a DateObject
-                      if (date) {
-                        onChange(new Date(date.valueOf()).toISOString());
-                      } else {
-                        onChange(undefined);
-                      }
-                    }}
-                    calendar={persian}
-                    locale={persian_fa}
-                    calendarPosition="bottom-right"
-                    inputClass="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
-                    containerClassName="w-full"
-                    placeholder="انتخاب تاریخ..."
+            {assignmentType === AssignmentType.TwentyFourHour.toString() ? (
+              <>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">تاریخ شروع</label>
+                  <Controller
+                    control={control}
+                    name="startDate"
+                    render={({ field: { onChange, value } }) => (
+                      <DatePicker
+                        value={value ? new Date(value) : undefined}
+                        onChange={(date: any) => {
+                          if (date) {
+                            onChange(new Date(date.valueOf()).toISOString());
+                          } else {
+                            onChange(undefined);
+                          }
+                        }}
+                        calendar={persian}
+                        locale={persian_fa}
+                        calendarPosition="bottom-right"
+                        inputClass="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
+                        containerClassName="w-full"
+                        placeholder="انتخاب تاریخ..."
+                      />
+                    )}
                   />
-                )}
-              />
-              {errors.startDate && <p className="text-rose-500 text-xs mt-1">{errors.startDate.message as string}</p>}
-            </div>
+                  {errors.startDate && <p className="text-rose-500 text-xs mt-1">{errors.startDate.message as string}</p>}
+                </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">تاریخ پایان (اختیاری)</label>
-              <Controller
-                control={control}
-                name="endDate"
-                render={({ field: { onChange, value } }) => (
-                  <DatePicker
-                    value={value ? new Date(value) : undefined}
-                    onChange={(date: any) => {
-                      if (date) {
-                        onChange(new Date(date.valueOf()).toISOString());
-                      } else {
-                        onChange(undefined);
-                      }
-                    }}
-                    calendar={persian}
-                    locale={persian_fa}
-                    calendarPosition="bottom-right"
-                    inputClass="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
-                    containerClassName="w-full"
-                    placeholder="انتخاب تاریخ..."
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">ساعت شروع</label>
+                  <input
+                    type="time"
+                    {...register("startTime")}
+                    className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
                   />
-                )}
-              />
-            </div>
+                  {errors.startTime && <p className="text-rose-500 text-xs mt-1">{errors.startTime.message as string}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">تاریخ پایان (اختیاری)</label>
+                  <Controller
+                    control={control}
+                    name="endDate"
+                    render={({ field: { onChange, value } }) => (
+                      <DatePicker
+                        value={value ? new Date(value) : undefined}
+                        onChange={(date: any) => {
+                          if (date) {
+                            onChange(new Date(date.valueOf()).toISOString());
+                          } else {
+                            onChange(undefined);
+                          }
+                        }}
+                        calendar={persian}
+                        locale={persian_fa}
+                        calendarPosition="bottom-right"
+                        inputClass="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
+                        containerClassName="w-full"
+                        placeholder="انتخاب تاریخ..."
+                      />
+                    )}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">ساعت پایان (اختیاری)</label>
+                  <input
+                    type="time"
+                    {...register("endTime")}
+                    className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
+                  />
+                  <p className="text-gray-500 text-xs mt-1">در صورت عدم انتخاب تاریخ پایان، ۲۴ ساعت پس از شروع محاسبه می‌شود</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">تاریخ شروع</label>
+                  <Controller
+                    control={control}
+                    name="startDate"
+                    render={({ field: { onChange, value } }) => (
+                      <DatePicker
+                        value={value ? new Date(value) : undefined}
+                        onChange={(date: any) => {
+                          if (date) {
+                            onChange(new Date(date.valueOf()).toISOString());
+                          } else {
+                            onChange(undefined);
+                          }
+                        }}
+                        calendar={persian}
+                        locale={persian_fa}
+                        calendarPosition="bottom-right"
+                        inputClass="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
+                        containerClassName="w-full"
+                        placeholder="انتخاب تاریخ..."
+                      />
+                    )}
+                  />
+                  {errors.startDate && <p className="text-rose-500 text-xs mt-1">{errors.startDate.message as string}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">تاریخ پایان (اختیاری)</label>
+                  <Controller
+                    control={control}
+                    name="endDate"
+                    render={({ field: { onChange, value } }) => (
+                      <DatePicker
+                        value={value ? new Date(value) : undefined}
+                        onChange={(date: any) => {
+                          if (date) {
+                            onChange(new Date(date.valueOf()).toISOString());
+                          } else {
+                            onChange(undefined);
+                          }
+                        }}
+                        calendar={persian}
+                        locale={persian_fa}
+                        calendarPosition="bottom-right"
+                        inputClass="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
+                        containerClassName="w-full"
+                        placeholder="انتخاب تاریخ..."
+                      />
+                    )}
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-xl">
