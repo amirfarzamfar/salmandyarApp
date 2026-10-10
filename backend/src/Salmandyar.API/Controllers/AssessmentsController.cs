@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.Services.Assessments;
+using Salmandyar.Application.Services.Academy;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.Persistence;
 using System.Security.Claims;
 using System.Linq;
 
@@ -14,10 +17,17 @@ namespace Salmandyar.API.Controllers;
 public class AssessmentsController : ControllerBase
 {
     private readonly IAssessmentService _assessmentService;
+    private readonly IAcademyProgressService _academyProgressService;
+    private readonly ApplicationDbContext _db;
 
-    public AssessmentsController(IAssessmentService assessmentService)
+    public AssessmentsController(
+        IAssessmentService assessmentService,
+        IAcademyProgressService academyProgressService,
+        ApplicationDbContext db)
     {
         _assessmentService = assessmentService;
+        _academyProgressService = academyProgressService;
+        _db = db;
     }
 
     [HttpPost("forms")]
@@ -38,7 +48,7 @@ public class AssessmentsController : ControllerBase
 
     [HttpGet("forms/details/{id}")]
     [Authorize]
-    public async Task<IActionResult> GetFormById(int id)
+    public async Task<IActionResult> GetFormById(int id, CancellationToken ct = default)
     {
         var form = await _assessmentService.GetFormByIdAsync(id);
         if (form == null) return NotFound();
@@ -56,7 +66,38 @@ public class AssessmentsController : ControllerBase
         var matchesTargetType = form.TargetTypes.Any(currentTypes.Contains);
         var canAccessHomeCareWizard = form.Workflow == AssessmentFormWorkflow.HomeCareRequest && isPatientFacingHomeCareUser;
 
-        if (!form.IsActive || (!matchesTargetType && !canAccessHomeCareWizard))
+        // Academy exams: the form is linked to one or more Trainings.
+        // Allow access if the current user is eligible to take the exam for
+        // at least one of those trainings (study completed, within attempt limits).
+        if (!matchesTargetType && !canAccessHomeCareWizard)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var linkedTrainingIds = await _db.Trainings
+                    .Where(t => t.AssessmentFormId == form.Id)
+                    .Select(t => t.Id)
+                    .ToListAsync(ct);
+
+                foreach (var trainingId in linkedTrainingIds)
+                {
+                    var eligibility = await _academyProgressService.GetExamEligibilityAsync(userId, trainingId, ct);
+                    if (eligibility.IsEligible)
+                    {
+                        return Ok(form);
+                    }
+                }
+            }
+
+            if (!form.IsActive)
+            {
+                return Forbid();
+            }
+
+            return Forbid();
+        }
+
+        if (!form.IsActive)
         {
             return Forbid();
         }

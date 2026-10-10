@@ -123,9 +123,9 @@ export default function AcademyExamPage() {
       setAttemptResult(result);
       setPhase("result");
       if (result.isPassed) {
-        toast.success("آزمون با موفقیت قبول شد!");
+        toast.success("تبریک شما قبول شدید");
       } else {
-        toast.error("آزمون رد شد");
+        toast.error("متاسفانه مردود شدید");
       }
     } catch (e: any) {
       console.error(e);

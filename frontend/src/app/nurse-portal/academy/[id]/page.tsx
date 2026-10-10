@@ -28,6 +28,7 @@ import type {
   CompleteStudyResultDto,
   ExamEligibilityDto,
   TrainingDetail,
+  TrainingProgressStatus,
   UpdateProgressDto,
   UserProgressDashboardSummary,
 } from "@/types/academy";
@@ -72,6 +73,7 @@ export default function NurseAcademyDetailPage() {
   const [examEligibility, setExamEligibility] = useState<ExamEligibilityDto | null>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [studyCompleted, setStudyCompleted] = useState(false);
+  const [forcedStatus, setForcedStatus] = useState<TrainingProgressStatus | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const isScrollingProgrammatically = useRef(false);
 
@@ -81,7 +83,7 @@ export default function NurseAcademyDetailPage() {
   );
 
   const effectiveProgress = progressItem?.progressPercent ?? progressPercent;
-  const effectiveStatus = progressItem?.status ?? 0;
+  const effectiveStatus: TrainingProgressStatus = forcedStatus ?? progressItem?.status ?? 0;
 
   // Scroll to the target block/heading when user picks a TOC item
   const scrollToSection = (key: string) => {
@@ -174,9 +176,15 @@ export default function NurseAcademyDetailPage() {
       const res: CompleteStudyResultDto = await academyService.completeStudy(id);
       toast.success("مطالعه شما با موفقیت به پایان رسید");
       setProgressPercent(100);
+      // Apply the server-returned status immediately so the completion UI
+      // (exam button / certificate) renders without waiting for the dashboard
+      // refresh (which would otherwise leave effectiveStatus stale).
+      setForcedStatus(res.newStatus);
       setStudyCompleted(true);
       const d = await academyService.getMyProgressDashboard().catch(() => null);
       setDash(d);
+      // Dashboard now reflects the new status; drop the forced override.
+      setForcedStatus(null);
       if (detail.assessmentFormId) {
         const elig = await academyService.getExamEligibility(id).catch(() => null);
         setExamEligibility(elig);
