@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Salmandyar.Application.Services.Authentication;
 using FluentValidation;
 using Salmandyar.Application.DTOs.Assignments;
+using Salmandyar.Application.DTOs.Academy;
 
 namespace Salmandyar.Application;
 
@@ -13,6 +14,8 @@ public static class DependencyInjection
         
         // Validators
         services.AddScoped<IValidator<CreateAssignmentDto>, CreateAssignmentDtoValidator>();
+        services.AddScoped<IValidator<CreateTrainingDto>, CreateTrainingDtoValidator>();
+        services.AddScoped<IValidator<UpdateTrainingDto>, UpdateTrainingDtoValidator>();
         
         return services;
     }

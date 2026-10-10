@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { patientService } from '@/services/patient.service';
 import { CareLevel, PatientList } from '@/types/patient';
-import { Search, Filter, Pencil, BadgeCheck } from 'lucide-react';
+import { Search, Filter, Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { formatPatientAge } from '@/utils/patient-display';
-import { translateRole } from '@/utils/role-translation';
 
 export default function PatientsPage() {
   const [patients, setPatients] = useState<PatientList[]>([]);
@@ -112,8 +111,8 @@ export default function PatientsPage() {
 
       <div className="bg-blue-50 text-blue-800 p-4 rounded-xl shadow-sm text-sm">
         <p>
-          <strong>توجه:</strong> لیست بیماران، سالمندان و خانواده بیماران به صورت خودکار از قسمت مدیریت کاربران همگام‌سازی می‌شود.
-          برای افزودن بیمار جدید، لطفا از بخش <Link href="/dashboard/admin/users" className="text-blue-600 underline font-medium">مدیریت کاربران</Link> اقدام کنید و نقش کاربر را به «بیمار»، «سالمند» یا «خانواده بیمار» تغییر دهید.
+          <strong>توجه:</strong> لیست بیماران و سالمندان به صورت خودکار از قسمت مدیریت کاربران (کاربرانی که نقش «بیمار» یا «سالمند» دارند) همگام‌سازی می‌شود. 
+          برای افزودن بیمار جدید، لطفا از بخش <Link href="/dashboard/admin/users" className="text-blue-600 underline font-medium">مدیریت کاربران</Link> اقدام کنید و نقش کاربر را به «بیمار» یا «سالمند» تغییر دهید.
         </p>
       </div>
 
@@ -160,90 +159,60 @@ export default function PatientsPage() {
                   <td colSpan={7} className="px-6 py-4 text-center text-gray-500">بیماری یافت نشد.</td>
                 </tr>
               ) : (
-                filteredPatients.map((patient) => {
-                  const displayRole = patient.displayRole
-                    ? translateRole(patient.displayRole) || patient.displayRole
-                    : patient.roles && patient.roles.length > 0
-                        ? translateRole(patient.roles[0]) || patient.roles[0]
-                        : 'بیمار';
-
-                  const roleChipColor = (() => {
-                    const roleKey = (patient.displayRole || patient.roles?.[0] || '').toString();
-                    if (roleKey.includes('Elderly') || roleKey === 'سالمند') return 'bg-purple-100 text-purple-800';
-                    if (roleKey.includes('Family') || roleKey.includes('خانواده')) return 'bg-indigo-100 text-indigo-800';
-                    return 'bg-teal-100 text-teal-800';
-                  })();
-
-                  return (
-                    <tr key={patient.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <div className="h-10 w-10 flex-shrink-0 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 font-bold">
-                            {patient.firstName ? patient.firstName[0] : '?'}
-                          </div>
-                          <div className="mr-4 space-y-1">
-                            <div className="text-sm font-medium text-gray-900 flex items-center gap-2">
-                              <span>{patient.firstName || 'نامشخص'} {patient.lastName || ''}</span>
-                              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${roleChipColor}`}>
-                                <BadgeCheck size={12} />
-                                {displayRole}
-                              </span>
-                            </div>
-                            {patient.roles && patient.roles.length > 0 && (
-                              <div className="flex flex-wrap gap-1 text-[10px] text-gray-500">
-                                {patient.roles.slice(0, 3).map((r, i) => (
-                                  <span key={`${patient.id}-role-${i}`} className="rounded-md bg-gray-100 px-1.5 py-0.5">
-                                    {translateRole(r) || r}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                filteredPatients.map((patient) => (
+                  <tr key={patient.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="h-10 w-10 flex-shrink-0 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 font-bold">
+                          {patient.firstName ? patient.firstName[0] : '?'}
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatPatientAge(patient.age)}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{patient.primaryDiagnosis || 'نامشخص'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{patient.responsibleNurseName || 'تعیین نشده'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {patient.isProfileCompleted ? (
-                          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                            تکمیل شده
-                          </span>
-                        ) : (
-                          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                            ناقص
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                          patient.currentStatus === 'Critical' ? 'bg-red-100 text-red-800' :
-                          patient.currentStatus === 'Stable' ? 'bg-green-100 text-green-800' :
-                          'bg-yellow-100 text-yellow-800'
-                        }`}>
-                          {patient.currentStatus === 'Critical' ? 'بحرانی' : 
-                           patient.currentStatus === 'Stable' ? 'پایدار' : 'در حال بهبود'}
+                        <div className="mr-4">
+                          <div className="text-sm font-medium text-gray-900">{patient.firstName || 'نامشخص'} {patient.lastName || ''}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatPatientAge(patient.age)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{patient.primaryDiagnosis || 'نامشخص'}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{patient.responsibleNurseName || 'تعیین نشده'}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {patient.isProfileCompleted ? (
+                        <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                          تکمیل شده
                         </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <div className="flex items-center gap-3">
-                          <Link href={`/dashboard/patients/${patient.id}`} className="text-teal-600 hover:text-teal-900">
-                            مشاهده پرونده
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(patient)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                            title="ویرایش تشخیص، سطح مراقبت و نیازهای ویژه"
-                          >
-                            <Pencil className="h-4 w-4" />
-                            ویرایش
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
+                      ) : (
+                        <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                          ناقص
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                        patient.currentStatus === 'Critical' ? 'bg-red-100 text-red-800' :
+                        patient.currentStatus === 'Stable' ? 'bg-green-100 text-green-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {patient.currentStatus === 'Critical' ? 'بحرانی' : 
+                         patient.currentStatus === 'Stable' ? 'پایدار' : 'در حال بهبود'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex items-center gap-3">
+                        <Link href={`/dashboard/patients/${patient.id}`} className="text-teal-600 hover:text-teal-900">
+                          مشاهده پرونده
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(patient)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                          title="ویرایش تشخیص، سطح مراقبت و نیازهای ویژه"
+                        >
+                          <Pencil className="h-4 w-4" />
+                          ویرایش
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

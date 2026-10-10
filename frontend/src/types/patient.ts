@@ -17,8 +17,6 @@ export interface PatientList {
   careLevel: CareLevel;
   responsibleNurseName?: string;
   isProfileCompleted?: boolean;
-  roles?: string[];
-  displayRole?: string;
 }
 
 export interface Patient extends PatientList {

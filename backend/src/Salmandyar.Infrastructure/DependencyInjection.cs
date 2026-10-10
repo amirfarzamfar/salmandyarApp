@@ -42,6 +42,8 @@ using Salmandyar.Application.Services.PatientServices;
 using Salmandyar.Infrastructure.Services.PatientServices;
 using Salmandyar.Application.Services.Contracts;
 using Salmandyar.Infrastructure.Services.Contracts;
+using Salmandyar.Application.Services.Academy;
+using Salmandyar.Infrastructure.Services.Academy;
 
 namespace Salmandyar.Infrastructure;
 
@@ -147,6 +149,11 @@ public static class DependencyInjection
         services.AddScoped<IContractService, ContractService>();
         services.AddSingleton<IContractContentHasher, ContractContentHasher>();
         services.AddSingleton<IContractPlaceholderRenderer, ContractPlaceholderRenderer>();
+
+        // Salmandyar Academy Module
+        services.AddScoped<IAcademyService, AcademyService>();
+        services.AddScoped<IAcademyProgressService, AcademyProgressService>();
+        services.AddScoped<IAcademyReportService, AcademyReportService>();
 
         // Background Services
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.ReminderBackgroundService>();

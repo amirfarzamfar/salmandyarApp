@@ -9,6 +9,7 @@ using Salmandyar.Domain.Entities.Medications;
 using Salmandyar.Domain.Entities.PatientProfile;
 using Salmandyar.Domain.Entities.Content;
 using Salmandyar.Domain.Entities.Contracts;
+using Salmandyar.Domain.Entities.Academy;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Infrastructure.Persistence;
@@ -123,6 +124,12 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<ServiceTargetPatient> ServiceTargetPatients { get; set; }
     public DbSet<ServiceCoverageArea> ServiceCoverageAreas { get; set; }
     public DbSet<ServiceTestimonial> ServiceTestimonials { get; set; }
+
+    // Salmandyar Academy Module
+    public DbSet<TrainingCategory> TrainingCategories { get; set; }
+    public DbSet<Training> Trainings { get; set; }
+    public DbSet<TrainingProgress> TrainingProgresses { get; set; }
+    public DbSet<TrainingExamAttempt> TrainingExamAttempts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -1943,6 +1950,178 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .WithMany()
             .HasForeignKey(l => l.UserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // ============================================================
+        // Salmandyar Academy Module Configurations
+        // ============================================================
+
+        builder.Entity<TrainingCategory>().ToTable("TrainingCategories");
+        builder.Entity<Training>().ToTable("Trainings");
+        builder.Entity<TrainingProgress>().ToTable("TrainingProgresses");
+        builder.Entity<TrainingExamAttempt>().ToTable("TrainingExamAttempts");
+
+        // ---------- TrainingCategory ----------
+        builder.Entity<TrainingCategory>()
+            .Property(c => c.Name)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        builder.Entity<TrainingCategory>()
+            .Property(c => c.Slug)
+            .HasMaxLength(250);
+
+        builder.Entity<TrainingCategory>()
+            .HasIndex(c => c.Slug)
+            .IsUnique();
+
+        builder.Entity<TrainingCategory>()
+            .Property(c => c.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<TrainingCategory>()
+            .Property(c => c.UpdatedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        // ---------- Training ----------
+        builder.Entity<Training>()
+            .Property(t => t.Title)
+            .IsRequired()
+            .HasMaxLength(300);
+
+        builder.Entity<Training>()
+            .Property(t => t.Slug)
+            .HasMaxLength(350);
+
+        builder.Entity<Training>()
+            .HasIndex(t => t.Slug);
+
+        builder.Entity<Training>()
+            .Property(t => t.Status)
+            .HasConversion<int>();
+
+        builder.Entity<Training>()
+            .Property(t => t.MandatoryKind)
+            .HasConversion<int>();
+
+        builder.Entity<Training>()
+            .Property(t => t.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<Training>()
+            .Property(t => t.UpdatedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<Training>()
+            .Property(t => t.PublishedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<Training>()
+            .Property(t => t.LastReviewedDate)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<Training>()
+            .HasIndex(t => new { t.Status, t.CategoryId });
+
+        builder.Entity<Training>()
+            .HasOne(t => t.Category)
+            .WithMany(c => c.Trainings)
+            .HasForeignKey(t => t.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Training>()
+            .HasOne(t => t.CreatedBy)
+            .WithMany()
+            .HasForeignKey(t => t.CreatedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<Training>()
+            .HasOne(typeof(AssessmentForm))
+            .WithMany()
+            .HasForeignKey("AssessmentFormId")
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ---------- TrainingProgress ----------
+        builder.Entity<TrainingProgress>()
+            .Property(p => p.Status)
+            .HasConversion<int>();
+
+        builder.Entity<TrainingProgress>()
+            .HasIndex(p => new { p.UserId, p.TrainingId })
+            .IsUnique();
+
+        builder.Entity<TrainingProgress>()
+            .Property(p => p.LastReadAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<TrainingProgress>()
+            .Property(p => p.StartedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<TrainingProgress>()
+            .Property(p => p.StudyCompletedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<TrainingProgress>()
+            .HasOne(p => p.User)
+            .WithMany()
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<TrainingProgress>()
+            .HasOne(p => p.Training)
+            .WithMany()
+            .HasForeignKey(p => p.TrainingId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ---------- TrainingExamAttempt ----------
+        builder.Entity<TrainingExamAttempt>()
+            .Property(a => a.MandatoryKindSnapshot)
+            .HasConversion<int>();
+
+        builder.Entity<TrainingExamAttempt>()
+            .Property(a => a.AttemptedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<TrainingExamAttempt>()
+            .HasIndex(a => new { a.UserId, a.TrainingId });
+
+        builder.Entity<TrainingExamAttempt>()
+            .HasIndex(a => new { a.TrainingId, a.AttemptNumber });
+
+        builder.Entity<TrainingExamAttempt>()
+            .HasOne(a => a.User)
+            .WithMany()
+            .HasForeignKey(a => a.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<TrainingExamAttempt>()
+            .HasOne(a => a.Training)
+            .WithMany()
+            .HasForeignKey(a => a.TrainingId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<TrainingExamAttempt>()
+            .Property(a => a.AssessmentSubmissionId)
+            .IsRequired(false);
+
+        builder.Entity<TrainingExamAttempt>()
+            .HasIndex(a => a.AssessmentSubmissionId)
+            .HasFilter("[AssessmentSubmissionId] IS NOT NULL")
+            .IsUnique(false);
 
         // Seed default contract template (elderly care cooperation contract)
         SeedDefaultContract(builder);

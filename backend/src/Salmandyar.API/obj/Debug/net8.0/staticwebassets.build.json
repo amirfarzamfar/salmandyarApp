@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "hfoz+STN4Q2HgBvfSMYzijJkRg7WLMdJuomgZpr4KR4=",
+  "Hash": "djDOgvDlTu6wyW8mEQd+JcAiQoMoYqCVDInYWaB4Los=",
   "Source": "Salmandyar.API",
   "BasePath": "_content/Salmandyar.API",
   "Mode": "Default",
@@ -16,6 +16,25 @@
     }
   ],
   "Assets": [
+    {
+      "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\academy\\covers\\cf2589b5b8084bc892bdce61cab7ff6c.png",
+      "SourceId": "Salmandyar.API",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\",
+      "BasePath": "_content/Salmandyar.API",
+      "RelativePath": "uploads/academy/covers/cf2589b5b8084bc892bdce61cab7ff6c.png",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\uploads\\academy\\covers\\cf2589b5b8084bc892bdce61cab7ff6c.png"
+    },
     {
       "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\048c34f9-7474-4345-9209-9c94a274d62c_BirthCertificate_25f75d5630054da7b31ffc9c9155f67d.jpg",
       "SourceId": "Salmandyar.API",

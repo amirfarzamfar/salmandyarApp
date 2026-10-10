@@ -14,6 +14,7 @@ import { useUser } from "@/components/auth/UserContext";
 import { PatientSelector } from "@/components/nurse-portal/PatientSelector";
 import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import { ShiftMedicationBoard } from "@/components/nurse-portal/shift-medication-board";
+import { MandatoryAcademyBanner } from "@/components/nurse-portal/MandatoryAcademyBanner";
 import { CaregiverDashboardDto, caregiverProfileService } from "@/services/caregiver-profile.service";
 import { translateRole } from "@/utils/role-translation";
 import { formatPatientAge } from "@/utils/patient-display";
@@ -116,6 +117,8 @@ export default function NursePortalPage() {
           </div>
         </div>
       </header>
+
+      <MandatoryAcademyBanner />
 
       {/* Stats Overview */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">

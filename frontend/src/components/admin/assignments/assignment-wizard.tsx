@@ -8,23 +8,20 @@ import { Button } from "@/components/ui/Button";
 import { AssignmentDto, AssignmentType, ShiftSlot } from "@/types/assignment";
 import { assignmentService } from "@/services/assignment.service";
 import { userService } from "@/services/user.service";
-import { patientService } from "@/services/patient.service";
 import { toast } from "react-hot-toast";
+import { nursePortalService } from "@/services/nurse-portal.service";
 import { Loader2, X } from "lucide-react";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
-import { translateRole } from "@/utils/role-translation";
 
 const schema = z.object({
   patientId: z.string().min(1, "انتخاب بیمار الزامی است"),
   caregiverId: z.string().min(1, "انتخاب پرستار الزامی است"),
   assignmentType: z.string(),
   shiftSlot: z.string().optional(),
-  startDate: z.string().min(1, "تاریخ شروع الزامی است"),
-  startTime: z.string().min(1, "ساعت شروع الزامی است"),
+  startDate: z.string().min(1, "تاریخ شروع الزامی است"), // We will store ISO string here
   endDate: z.string().optional(),
-  endTime: z.string().optional(),
   isPrimaryCaregiver: z.boolean(),
   notes: z.string().optional()
 });
@@ -36,33 +33,10 @@ interface AssignmentWizardProps {
   initialData?: AssignmentDto | null;
 }
 
-function getPatientLabel(p: any): string {
-  const name = `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || `بیمار ${p.id ?? ''}`.trim();
-  const rawRole = p.displayRole
-    || (p.roles && Array.isArray(p.roles) && p.roles.length > 0 ? p.roles[0] : undefined)
-    || (p.userId ? undefined : undefined)
-    || 'بیمار';
-  const fa = translateRole(rawRole) || (typeof rawRole === 'string' && rawRole.trim().length > 0 ? rawRole : 'بیمار');
-  return `${name} — ${fa}`;
-}
-
-function getCaregiverLabel(c: any): string {
-  const name = `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() || `کاربر ${c.id ?? ''}`.trim();
-  const rawRoles =
-    (c.roles && Array.isArray(c.roles) && c.roles.length > 0) ? c.roles :
-    (c.role ? [c.role] : []);
-  const priority = ['Nurse', 'AssistantNurse', 'ElderlyCareAssistant', 'Physiotherapist', 'Supervisor', 'Manager', 'Admin', 'SuperAdmin'];
-  const chosen = priority.find(r => rawRoles.some((rr: string) => typeof rr === 'string' && rr.toLowerCase().replace(/[_\s-]+/g, '') === r.toLowerCase()));
-  const roleRaw = chosen ?? (rawRoles[0] ?? 'پرستار');
-  const fa = translateRole(roleRaw) || (typeof roleRaw === 'string' && roleRaw.trim().length > 0 ? roleRaw : 'پرستار');
-  return `${name} — ${fa}`;
-}
-
 export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: AssignmentWizardProps) {
   const [patients, setPatients] = useState<any[]>([]);
   const [caregivers, setCaregivers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [prefillPending, setPrefillPending] = useState(false);
 
   const { register, handleSubmit, watch, control, setValue, reset, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -73,64 +47,26 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
       shiftSlot: ShiftSlot.Morning.toString(),
       isPrimaryCaregiver: true,
       startDate: "",
-      startTime: "07:00",
       endDate: "",
-      endTime: "07:00",
       notes: ""
     }
   });
 
   const assignmentType = watch("assignmentType");
 
-  const extractTime = (isoString: string | undefined | null): string => {
-    if (!isoString) return "07:00";
-    try {
-      const d = new Date(isoString);
-      if (isNaN(d.getTime())) return "07:00";
-      const hh = d.getHours().toString().padStart(2, '0');
-      const mm = d.getMinutes().toString().padStart(2, '0');
-      return `${hh}:${mm}`;
-    } catch {
-      return "07:00";
-    }
-  };
-
-  const applyPrefill = (data: AssignmentDto) => {
-    const typeValue = data.assignmentType?.toString?.() ?? AssignmentType.ShiftBased.toString();
-    setValue("patientId", data.patientId.toString());
-    setValue("caregiverId", String(data.caregiverId ?? ""));
-    setValue("assignmentType", typeValue);
-    if (data.shiftSlot !== undefined && data.shiftSlot !== null) {
-      setValue("shiftSlot", data.shiftSlot.toString());
-    }
-    setValue("startDate", data.startDate);
-    setValue("startTime", extractTime(data.startDate));
-    if (data.endDate) {
-      setValue("endDate", data.endDate);
-      setValue("endTime", extractTime(data.endDate));
-    } else {
-      setValue("endTime", "07:00");
-    }
-    setValue("isPrimaryCaregiver", !!data.isPrimaryCaregiver);
-    setValue("notes", data.notes ?? "");
-  };
-
   useEffect(() => {
     if (isOpen) {
-      if (initialData) setPrefillPending(true);
-      fetchData().then(() => {
-        if (initialData && prefillPending) {
-          applyPrefill(initialData);
-          setPrefillPending(false);
-        }
-      }).catch(() => {
-        if (initialData && prefillPending) {
-          applyPrefill(initialData);
-          setPrefillPending(false);
-        }
-      });
+      fetchData();
       if (initialData) {
-        applyPrefill(initialData);
+        // Pre-fill form for editing
+        setValue("patientId", initialData.patientId.toString());
+        setValue("caregiverId", initialData.caregiverId);
+        setValue("assignmentType", initialData.assignmentType.toString());
+        if (initialData.shiftSlot) setValue("shiftSlot", initialData.shiftSlot.toString());
+        setValue("startDate", initialData.startDate);
+        if (initialData.endDate) setValue("endDate", initialData.endDate);
+        setValue("isPrimaryCaregiver", initialData.isPrimaryCaregiver);
+        setValue("notes", initialData.notes);
       } else {
         reset({
           patientId: "",
@@ -139,93 +75,38 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
           shiftSlot: ShiftSlot.Morning.toString(),
           isPrimaryCaregiver: true,
           startDate: "",
-          startTime: "07:00",
           endDate: "",
-          endTime: "07:00",
           notes: ""
         });
       }
     }
   }, [isOpen, initialData]);
 
-  useEffect(() => {
-    if (prefillPending && initialData && patients.length > 0 && caregivers.length > 0) {
-      applyPrefill(initialData);
-      setPrefillPending(false);
-    }
-  }, [prefillPending, initialData, patients.length, caregivers.length]);
-
   const fetchData = async () => {
     try {
-      const [patientsData, nursesData, assistantNursesData, elderlyAssistantsData] = await Promise.all([
-        patientService.getAll(),
-        userService.getUsers({ role: 'Nurse', pageNumber: 1, pageSize: 200 }),
-        userService.getUsers({ role: 'AssistantNurse', pageNumber: 1, pageSize: 200 }),
-        userService.getUsers({ role: 'ElderlyCareAssistant', pageNumber: 1, pageSize: 200 })
+      const [patientsData, nursesData] = await Promise.all([
+        nursePortalService.getMyPatients(),
+        userService.getUsers({ role: 'Nurse', pageNumber: 1, pageSize: 100 })
       ]);
-
-      const caregiverMap = new Map<string, any>();
-      for (const list of [nursesData.items, assistantNursesData.items, elderlyAssistantsData.items]) {
-        for (const item of (list ?? [])) {
-          caregiverMap.set(item.id, item);
-        }
-      }
-
-      setPatients(patientsData ?? []);
-      setCaregivers(Array.from(caregiverMap.values()));
+      
+      setPatients(patientsData);
+      setCaregivers(nursesData.items);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast.error("خطا در دریافت اطلاعات اولیه");
     }
   };
 
-  const combineDateAndTime = (dateIso: string | undefined, time: string | undefined): string | undefined => {
-    if (!dateIso) return undefined;
-    try {
-      const d = new Date(dateIso);
-      if (isNaN(d.getTime())) return undefined;
-      if (!time) return dateIso;
-      const [hh, mm] = time.split(':').map(Number);
-      if (isNaN(hh) || isNaN(mm)) return dateIso;
-      d.setHours(hh, mm, 0, 0);
-      return d.toISOString();
-    } catch {
-      return dateIso;
-    }
-  };
-
   const onSubmit = async (data: any) => {
     setIsLoading(true);
     try {
-      const isTwentyFourHour = data.assignmentType === AssignmentType.TwentyFourHour.toString();
-
-      let finalStartDate = combineDateAndTime(data.startDate, data.startTime) ?? data.startDate;
-      let finalEndDate: string | undefined = data.endDate
-        ? (combineDateAndTime(data.endDate, data.endTime) ?? data.endDate)
-        : undefined;
-
-      if (isTwentyFourHour && !finalEndDate && finalStartDate) {
-        const sd = new Date(finalStartDate);
-        if (!isNaN(sd.getTime())) {
-          const [hh, mm] = (data.endTime || "07:00").split(':').map(Number);
-          sd.setDate(sd.getDate() + 1);
-          sd.setHours(
-            !isNaN(hh) ? hh : 7,
-            !isNaN(mm) ? mm : 0,
-            0,
-            0
-          );
-          finalEndDate = sd.toISOString();
-        }
-      }
-
       const payload = {
         patientId: parseInt(data.patientId),
         caregiverId: data.caregiverId,
         assignmentType: parseInt(data.assignmentType),
         shiftSlot: data.shiftSlot ? parseInt(data.shiftSlot) : undefined,
-        startDate: finalStartDate,
-        endDate: finalEndDate,
+        startDate: data.startDate, 
+        endDate: data.endDate || undefined, 
         isPrimaryCaregiver: data.isPrimaryCaregiver,
         notes: data.notes || ""
       };
@@ -274,32 +155,22 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                 className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
               >
                 <option value="">انتخاب کنید...</option>
-                {initialData && (
-                  <option key={`patient-${initialData.patientId}`} value={initialData.patientId} hidden>
-                    {initialData.patientName || `بیمار ${initialData.patientId}`}
-                  </option>
-                )}
                 {patients.map(p => (
-                  <option key={p.id} value={p.id}>{getPatientLabel(p)}</option>
+                  <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>
                 ))}
               </select>
               {errors.patientId && <p className="text-rose-500 text-xs mt-1">{errors.patientId.message as string}</p>}
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">پرستار / مراقب</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">پرستار</label>
               <select 
                 {...register("caregiverId")}
                 className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
               >
                 <option value="">انتخاب کنید...</option>
-                {initialData && (
-                  <option key={`caregiver-${initialData.caregiverId}`} value={initialData.caregiverId} hidden>
-                    {initialData.caregiverName || `پرستار ${initialData.caregiverId}`}
-                  </option>
-                )}
                 {caregivers.map(c => (
-                  <option key={c.id} value={c.id}>{getCaregiverLabel(c)}</option>
+                  <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>
                 ))}
               </select>
               {errors.caregiverId && <p className="text-rose-500 text-xs mt-1">{errors.caregiverId.message as string}</p>}
@@ -343,6 +214,7 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                   <DatePicker
                     value={value ? new Date(value) : undefined}
                     onChange={(date: any) => {
+                      // date is a DateObject
                       if (date) {
                         onChange(new Date(date.valueOf()).toISOString());
                       } else {
@@ -359,16 +231,6 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                 )}
               />
               {errors.startDate && <p className="text-rose-500 text-xs mt-1">{errors.startDate.message as string}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">ساعت شروع</label>
-              <input
-                type="time"
-                {...register("startTime")}
-                className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
-              />
-              {errors.startTime && <p className="text-rose-500 text-xs mt-1">{errors.startTime.message as string}</p>}
             </div>
 
             <div className="space-y-2">
@@ -395,18 +257,6 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                   />
                 )}
               />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">ساعت پایان (اختیاری)</label>
-              <input
-                type="time"
-                {...register("endTime")}
-                className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
-              />
-              {assignmentType === AssignmentType.TwentyFourHour.toString() && (
-                <p className="text-gray-500 text-xs mt-1">در صورت عدم انتخاب تاریخ پایان، ۲۴ ساعت پس از شروع محاسبه می‌شود</p>
-              )}
             </div>
           </div>
 

@@ -257,7 +257,7 @@ public class AssessmentService : IAssessmentService
         return MapToDto(form);
     }
 
-    public async Task<UserProfileDto> SubmitAssessmentAsync(string userId, SubmitAssessmentDto dto)
+    public async Task<UserProfileDto> SubmitAssessmentAsync(string userId, SubmitAssessmentDto dto, bool allowResubmission = false)
     {
         var form = await _context.AssessmentForms
             .Include(f => f.Questions)
@@ -270,8 +270,8 @@ public class AssessmentService : IAssessmentService
         var existingSubmission = await _context.AssessmentSubmissions
             .Where(s => s.UserId == userId && s.FormId == dto.FormId && s.Status == AssessmentSubmissionStatus.Submitted)
             .AnyAsync();
-            
-        if (existingSubmission && !dto.SaveAsDraft)
+
+        if (existingSubmission && !dto.SaveAsDraft && !allowResubmission)
         {
             throw new InvalidOperationException("User has already submitted this assessment.");
         }

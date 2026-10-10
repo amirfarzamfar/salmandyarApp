@@ -1,5 +1,5 @@
 import api from '@/lib/axios';
-import { AssignmentDto, CreateAssignmentDto, AssignmentStatus, coerceAssignmentDto } from '@/types/assignment';
+import { AssignmentDto, CreateAssignmentDto, AssignmentStatus } from '@/types/assignment';
 
 export interface PagedResponse<T> {
   items: T[];
@@ -14,12 +14,12 @@ export interface PagedResponse<T> {
 export const assignmentService = {
   create: async (data: CreateAssignmentDto) => {
     const response = await api.post<AssignmentDto>('/assignments', data);
-    return coerceAssignmentDto(response.data);
+    return response.data;
   },
 
   update: async (id: string, data: CreateAssignmentDto) => {
     const response = await api.put<AssignmentDto>(`/assignments/${id}`, data);
-    return coerceAssignmentDto(response.data);
+    return response.data;
   },
 
   updateStatus: async (id: string, status: AssignmentStatus) => {
@@ -37,8 +37,7 @@ export const assignmentService = {
     if (status) params.append('status', status.toString());
 
     const response = await api.get<AssignmentDto[]>(`/assignments/calendar?${params.toString()}`);
-    const rawList = Array.isArray(response.data) ? response.data : [];
-    return rawList.map(a => coerceAssignmentDto(a));
+    return response.data;
   },
 
   getPaged: async (params: { page?: number; pageSize?: number; start?: string; end?: string; search?: string; patientId?: number; caregiverId?: string; status?: AssignmentStatus }) => {
@@ -53,11 +52,7 @@ export const assignmentService = {
     if (params.status) queryParams.append('status', params.status.toString());
 
     const response = await api.get<PagedResponse<AssignmentDto>>(`/assignments?${queryParams.toString()}`);
-    const data = response.data;
-    return {
-      ...data,
-      items: Array.isArray(data?.items) ? data.items.map(a => coerceAssignmentDto(a)) : []
-    };
+    return response.data;
   },
 
   getAuditLogs: async (id: string) => {

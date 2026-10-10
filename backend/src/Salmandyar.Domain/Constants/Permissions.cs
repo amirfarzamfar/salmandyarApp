@@ -149,6 +149,13 @@ public static class Permissions
         public const string ViewDashboard = "guest_requests.view_dashboard";
     }
 
+    public static class Academy
+    {
+        public const string View = "academy.view";
+        public const string Manage = "academy.manage";
+        public const string ViewReports = "academy.view_reports";
+    }
+
     public static IReadOnlyList<PermissionDefinition> Definitions { get; } =
     [
         new(Dashboard.View, "dashboard", "داشبورد", "مشاهده داشبوردها", "اجازه مشاهده داشبوردهای اصلی سامانه را می‌دهد."),
@@ -237,7 +244,11 @@ public static class Permissions
         new(GuestRequests.ChangePriority, "guest_requests", "درخواست‌های بدون ثبت‌نام", "تغییر اولویت درخواست", "اجازه تنظیم و تغییر اولویت درخواست (کم، عادی، بالا، فوری) را می‌دهد."),
         new(GuestRequests.SendSms, "guest_requests", "درخواست‌های بدون ثبت‌نام", "ارسال پیامک", "اجازه ارسال پیامک اطلاع‌رسانی به درخواست‌دهنده را می‌دهد."),
         new(GuestRequests.Convert, "guest_requests", "درخواست‌های بدون ثبت‌نام", "تبدیل به بیمار", "اجازه بررسی و تبدیل درخواست به پرونده بیمار (یا اتصال به بیمار موجود) را می‌دهد."),
-        new(GuestRequests.Reject, "guest_requests", "درخواست‌های بدون ثبت‌نام", "رد یا لغو درخواست", "اجازه رد یا لغو یک درخواست با ثبت دلیل را می‌دهد.")
+        new(GuestRequests.Reject, "guest_requests", "درخواست‌های بدون ثبت‌نام", "رد یا لغو درخواست", "اجازه رد یا لغو یک درخواست با ثبت دلیل را می‌دهد."),
+
+        new(Academy.View, "academy", "آکادمی سالمندیار", "مشاهده آموزش‌ها", "اجازه مشاهده لیست و جزئیات آموزش‌های آکادمی سالمندیار در پنل ادمین را می‌دهد."),
+        new(Academy.Manage, "academy", "آکادمی سالمندیار", "مدیریت آموزش‌ها", "اجازه ایجاد، ویرایش، انتشار و بایگانی آموزش‌ها را می‌دهد."),
+        new(Academy.ViewReports, "academy", "آکادمی سالمندیار", "مشاهده گزارش‌های آکادمی", "اجازه مشاهده گزارش‌های تکمیل، نمرات و وضعیت قبولی پرسنل را می‌دهد.")
     ];
 
     public static IReadOnlyList<string> All { get; } = Definitions

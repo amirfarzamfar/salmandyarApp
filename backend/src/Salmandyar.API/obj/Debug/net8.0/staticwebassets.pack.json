@@ -1,6 +1,10 @@
 {
   "Files": [
     {
+      "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\academy\\covers\\cf2589b5b8084bc892bdce61cab7ff6c.png",
+      "PackagePath": "staticwebassets\\uploads\\academy\\covers\\cf2589b5b8084bc892bdce61cab7ff6c.png"
+    },
+    {
       "Id": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\caregiver-profiles\\048c34f9-7474-4345-9209-9c94a274d62c_BirthCertificate_25f75d5630054da7b31ffc9c9155f67d.jpg",
       "PackagePath": "staticwebassets\\uploads\\caregiver-profiles\\048c34f9-7474-4345-9209-9c94a274d62c_BirthCertificate_25f75d5630054da7b31ffc9c9155f67d.jpg"
     },

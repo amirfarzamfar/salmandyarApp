@@ -46,15 +46,14 @@ export function CaregiverSchedule({ assignments, onEdit, currentDate = new Date(
   };
 
   const getShiftSlotLabel = (slot?: ShiftSlot) => {
-    if (slot === undefined || slot === null) return "—";
+    if (slot === undefined || slot === null) return "نامشخص";
     switch(slot) {
       case ShiftSlot.Morning: return "صبح";
       case ShiftSlot.Evening: return "عصر";
       case ShiftSlot.Night: return "شب";
       case ShiftSlot.Long: return "لانگ";
       case ShiftSlot.TwentyFourHour: return "۲۴ ساعته";
-      case ShiftSlot.None: return "—";
-      default: return "—";
+      default: return "نامشخص";
     }
   };
 

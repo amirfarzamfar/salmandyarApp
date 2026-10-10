@@ -1,12 +1,4 @@
-import {
-  AssignmentDto,
-  AssignmentStatus,
-  AssignmentType,
-  ShiftSlot,
-  coerceAssignmentType,
-  coerceShiftSlot,
-  coerceAssignmentStatus
-} from '@/types/assignment';
+import { AssignmentDto, AssignmentStatus, AssignmentType, ShiftSlot } from '@/types/assignment';
 import { format as formatJalali } from 'date-fns-jalali';
 import { format as formatGregorian, Locale } from 'date-fns';
 
@@ -47,19 +39,7 @@ export function safeFormatGregorian(
   }
 }
 
-export function getAssignmentTypeLabel(typeRaw?: AssignmentType | number | string | null): string {
-  const t = coerceAssignmentType(typeRaw);
-  switch (t) {
-    case AssignmentType.Daily: return 'روزانه';
-    case AssignmentType.Monthly: return 'ماهانه';
-    case AssignmentType.ShiftBased: return 'شیفتی';
-    case AssignmentType.TwentyFourHour: return '۲۴ ساعته';
-    default: return 'نامشخص';
-  }
-}
-
-export function getShiftSlotLabelFromSlot(slotRaw?: ShiftSlot | number | string | null): string {
-  const slot = coerceShiftSlot(slotRaw);
+export function getShiftSlotLabelFromSlot(slot?: ShiftSlot): string {
   if (slot === undefined || slot === null) return 'نامشخص';
   switch (slot) {
     case ShiftSlot.Morning: return 'صبح';
@@ -67,17 +47,6 @@ export function getShiftSlotLabelFromSlot(slotRaw?: ShiftSlot | number | string 
     case ShiftSlot.Night: return 'شب';
     case ShiftSlot.Long: return 'لانگ';
     case ShiftSlot.TwentyFourHour: return '۲۴ ساعته';
-    default: return 'نامشخص';
-  }
-}
-
-export function getAssignmentStatusLabelFromStatus(statusRaw?: AssignmentStatus | number | string | null): string {
-  const s = coerceAssignmentStatus(statusRaw);
-  switch (s) {
-    case AssignmentStatus.Active: return 'فعال';
-    case AssignmentStatus.Completed: return 'تکمیل‌شده';
-    case AssignmentStatus.Cancelled: return 'لغوشده';
-    case AssignmentStatus.Suspended: return 'معلق';
     default: return 'نامشخص';
   }
 }
@@ -132,17 +101,14 @@ export function getAssignmentTimings(a: Pick<AssignmentDto, 'startDate' | 'endDa
     };
   }
 
-  const shiftSlot = coerceShiftSlot((a as any).shiftSlot);
-  const assignmentType = coerceAssignmentType((a as any).assignmentType);
-
   let hours = 0;
   let source: AssignmentTimings['source'] = 'fallback-24h';
 
-  if (shiftSlot !== undefined && shiftSlot !== null && shiftSlot !== ShiftSlot.None) {
-    hours = SHIFT_SLOT_DEFAULT_HOURS[shiftSlot] ?? 24;
+  if (a.shiftSlot !== undefined && a.shiftSlot !== null && a.shiftSlot !== ShiftSlot.None) {
+    hours = SHIFT_SLOT_DEFAULT_HOURS[a.shiftSlot] ?? 24;
     source = 'shift-slot-default';
-  } else if (assignmentType !== undefined && assignmentType !== null) {
-    hours = ASSIGNMENT_TYPE_DEFAULT_HOURS[assignmentType] ?? 24;
+  } else if (a.assignmentType !== undefined && a.assignmentType !== null) {
+    hours = ASSIGNMENT_TYPE_DEFAULT_HOURS[a.assignmentType] ?? 24;
     source = 'assignment-type-default';
   } else {
     hours = 24;
@@ -157,8 +123,7 @@ export function computeAssignmentStatus(
   a: AssignmentDto,
   now: Date = new Date(),
 ): ComputedAssignmentStatus {
-  const status = coerceAssignmentStatus((a as any).status);
-  switch (status) {
+  switch (a.status) {
     case AssignmentStatus.Cancelled:
       return 'Cancelled';
     case AssignmentStatus.Completed:
@@ -294,16 +259,4 @@ export function getAssignmentRemainingText(
   if (diffHour < 48) return `زمان باقی‌مانده: ${diffHour} ساعت`;
   const diffDay = Math.round(diffHour / 24);
   return `زمان باقی‌مانده: ${diffDay} روز`;
-}
-
-export function translateShiftOrAssignment(
-  a: Pick<AssignmentDto, 'shiftSlot' | 'assignmentType'>
-): string {
-  const slot = coerceShiftSlot((a as any).shiftSlot);
-  const type = coerceAssignmentType((a as any).assignmentType);
-  const hasSlot = slot !== undefined && slot !== null && slot !== ShiftSlot.None;
-  if (hasSlot) {
-    return getShiftSlotLabelFromSlot(slot);
-  }
-  return getAssignmentTypeLabel(type);
 }

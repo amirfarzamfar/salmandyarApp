@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, GraduationCap, FileText, Calendar, BriefcaseBusiness, UserCircle, X, LogOut, HandCoins } from "lucide-react";
+import { ClipboardCheck, GraduationCap, FileText, Calendar, BriefcaseBusiness, UserCircle, X, LogOut, HandCoins, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/components/auth/UserContext";
 
@@ -15,6 +15,7 @@ export function NurseMobileDrawer() {
   const items = useMemo(
     () => [
       { icon: ClipboardCheck, label: "ارزیابی‌ها", href: "/nurse-portal/assessments" },
+      { icon: BookOpen, label: "آموزش‌های من", href: "/nurse-portal/academy" },
       { icon: GraduationCap, label: "آزمون‌ها", href: "/nurse-portal/exams" },
       { icon: FileText, label: "گزارش‌ها", href: "/nurse-portal/reports" },
       { icon: Calendar, label: "خدمات", href: "/nurse-portal/services" },

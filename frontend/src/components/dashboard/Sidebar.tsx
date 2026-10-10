@@ -59,6 +59,17 @@ const navigation = [
   },
   { name: 'مدیریت پرسنل', href: '/dashboard/personnel', icon: UserCog },
   {
+    name: 'آکادمی سالمندیار',
+    href: '/dashboard/admin/academy',
+    icon: GraduationCap,
+    subItems: [
+      { name: 'لیست آموزش‌ها', href: '/dashboard/admin/academy', icon: List },
+      { name: 'ایجاد آموزش جدید', href: '/dashboard/admin/academy/create', icon: Plus },
+      { name: 'دسته‌بندی‌ها', href: '/dashboard/admin/academy/categories', icon: Tag },
+      { name: 'گزارش‌ها و آمار', href: '/dashboard/admin/academy/reports', icon: BarChart2 }
+    ]
+  },
+  {
     name: 'مدیریت محتوا (CMS)',
     href: '#',
     icon: BookOpen,

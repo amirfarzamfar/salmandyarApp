@@ -15,8 +15,8 @@ public record PatientDto(
     string MedicalHistory,
     string Needs,
     string Address,
-    List<string> Roles,
-    string DisplayRole
+    List<string>? ResolvedRoles = null,
+    string? DisplayRole = null
 );
 
 public record PatientListDto(
@@ -30,8 +30,8 @@ public record PatientListDto(
     int CareLevel,
     string? ResponsibleNurseName,
     bool IsProfileCompleted,
-    List<string> Roles,
-    string DisplayRole
+    List<string>? ResolvedRoles = null,
+    string? DisplayRole = null
 );
 
 public record CurrentShiftNurseContactDto(
