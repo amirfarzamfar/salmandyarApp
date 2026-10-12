@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -8,20 +8,66 @@ import { Button } from "@/components/ui/Button";
 import { AssignmentDto, AssignmentType, ShiftSlot } from "@/types/assignment";
 import { assignmentService } from "@/services/assignment.service";
 import { userService } from "@/services/user.service";
+import { patientService } from "@/services/patient.service";
+import { translateRole } from "@/utils/role-translation";
 import { toast } from "react-hot-toast";
-import { nursePortalService } from "@/services/nurse-portal.service";
 import { Loader2, X } from "lucide-react";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
+
+// Default start/end times per shift slot (used when admin does not enter custom times)
+const SHIFT_DEFAULT_TIMES: Record<number, { start: string; end: string }> = {
+  [ShiftSlot.Morning]: { start: "07:00", end: "13:00" },
+  [ShiftSlot.Evening]: { start: "13:00", end: "19:00" },
+  [ShiftSlot.Long]: { start: "07:00", end: "19:00" },
+  [ShiftSlot.Night]: { start: "19:00", end: "07:00" },
+  [ShiftSlot.TwentyFourHour]: { start: "07:00", end: "07:00" },
+};
+
+// Caregiver roles to show in the dropdown (all service-provider roles)
+const CAREGIVER_ROLES = ["Nurse", "AssistantNurse", "ElderlyCareAssistant"] as const;
+
+function getCaregiverDisplayRole(roles: string[]): string {
+  const priority = ["Nurse", "AssistantNurse", "ElderlyCareAssistant"];
+  for (const r of priority) {
+    if (roles.some((x) => x.toLowerCase() === r.toLowerCase())) return r;
+  }
+  return roles[0] ?? "Nurse";
+}
+
+// Combine a date ISO string with a "HH:mm" time string into a new ISO string.
+function combineDateAndTime(dateIso?: string, timeStr?: string): string | undefined {
+  if (!dateIso) return undefined;
+  const base = new Date(dateIso);
+  if (Number.isNaN(base.getTime())) return dateIso;
+  if (!timeStr) return dateIso;
+  const [h, m] = timeStr.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return dateIso;
+  const combined = new Date(base);
+  combined.setHours(h, m, 0, 0);
+  return combined.toISOString();
+}
+
+// Extract "HH:mm" from an ISO date string.
+function extractTime(dateIso?: string): string {
+  if (!dateIso) return "07:00";
+  const d = new Date(dateIso);
+  if (Number.isNaN(d.getTime())) return "07:00";
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
 
 const schema = z.object({
   patientId: z.string().min(1, "انتخاب بیمار الزامی است"),
   caregiverId: z.string().min(1, "انتخاب پرستار الزامی است"),
   assignmentType: z.string(),
   shiftSlot: z.string().optional(),
-  startDate: z.string().min(1, "تاریخ شروع الزامی است"), // We will store ISO string here
+  startDate: z.string().min(1, "تاریخ شروع الزامی است"),
+  startTime: z.string().min(1, "ساعت شروع الزامی است"),
   endDate: z.string().optional(),
+  endTime: z.string().optional(),
   isPrimaryCaregiver: z.boolean(),
   notes: z.string().optional()
 });
@@ -37,6 +83,8 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
   const [patients, setPatients] = useState<any[]>([]);
   const [caregivers, setCaregivers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  // Tracks whether the user has manually edited start/end time fields
+  const userTouchedTimes = useRef(false);
 
   const { register, handleSubmit, watch, control, setValue, reset, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -47,24 +95,66 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
       shiftSlot: ShiftSlot.Morning.toString(),
       isPrimaryCaregiver: true,
       startDate: "",
+      startTime: "07:00",
       endDate: "",
+      endTime: "13:00",
       notes: ""
     }
   });
 
   const assignmentType = watch("assignmentType");
+  const shiftSlot = watch("shiftSlot");
+
+  const fetchData = async () => {
+    try {
+      const [patientsData, ...caregiverResults] = await Promise.all([
+        patientService.getAll(),
+        ...CAREGIVER_ROLES.map((role) =>
+          userService.getUsers({ role, pageNumber: 1, pageSize: 200 }).catch(() => ({ items: [] as any[] }))
+        ),
+      ]);
+
+      setPatients(patientsData);
+
+      // Merge caregivers from all roles, deduplicated by id
+      const merged = new Map<string, any>();
+      for (const res of caregiverResults) {
+        for (const u of res.items) {
+          if (!merged.has(u.id)) merged.set(u.id, u);
+        }
+      }
+      setCaregivers(Array.from(merged.values()));
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      toast.error("خطا در دریافت اطلاعات اولیه");
+    }
+  };
 
   useEffect(() => {
-    if (isOpen) {
-      fetchData();
+    if (!isOpen) return;
+
+    let cancelled = false;
+    userTouchedTimes.current = false;
+
+    // Fetch data first, THEN populate form values so dropdowns can render
+    // the selected option's label correctly (fixes edit-mode blank names).
+    fetchData().then(() => {
+      if (cancelled) return;
+
       if (initialData) {
-        // Pre-fill form for editing
         setValue("patientId", initialData.patientId.toString());
         setValue("caregiverId", initialData.caregiverId);
         setValue("assignmentType", initialData.assignmentType.toString());
         if (initialData.shiftSlot) setValue("shiftSlot", initialData.shiftSlot.toString());
         setValue("startDate", initialData.startDate);
-        if (initialData.endDate) setValue("endDate", initialData.endDate);
+        setValue("startTime", extractTime(initialData.startDate));
+        if (initialData.endDate) {
+          setValue("endDate", initialData.endDate);
+          setValue("endTime", extractTime(initialData.endDate));
+        } else {
+          setValue("endDate", "");
+          setValue("endTime", "");
+        }
         setValue("isPrimaryCaregiver", initialData.isPrimaryCaregiver);
         setValue("notes", initialData.notes);
       } else {
@@ -75,38 +165,74 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
           shiftSlot: ShiftSlot.Morning.toString(),
           isPrimaryCaregiver: true,
           startDate: "",
+          startTime: "07:00",
           endDate: "",
+          endTime: "13:00",
           notes: ""
         });
       }
-    }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, initialData]);
 
-  const fetchData = async () => {
-    try {
-      const [patientsData, nursesData] = await Promise.all([
-        nursePortalService.getMyPatients(),
-        userService.getUsers({ role: 'Nurse', pageNumber: 1, pageSize: 100 })
-      ]);
-      
-      setPatients(patientsData);
-      setCaregivers(nursesData.items);
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      toast.error("خطا در دریافت اطلاعات اولیه");
-    }
-  };
+  // Apply default start/end times when the shift slot changes (only if the user
+  // has not manually edited the time fields).
+  useEffect(() => {
+    if (!isOpen) return;
+    if (userTouchedTimes.current) return;
+
+    const slot = Number(shiftSlot);
+    const defaults = SHIFT_DEFAULT_TIMES[slot];
+    if (!defaults) return;
+
+    setValue("startTime", defaults.start);
+    setValue("endTime", defaults.end);
+  }, [shiftSlot, isOpen]);
 
   const onSubmit = async (data: any) => {
     setIsLoading(true);
     try {
+      const isTwentyFourHour = data.assignmentType === AssignmentType.TwentyFourHour.toString();
+
+      // Combine date + time for ALL assignment types so admin can set any start/end hour.
+      const finalStartDate = combineDateAndTime(data.startDate, data.startTime) ?? data.startDate;
+
+      let finalEndDate: string | undefined;
+      if (data.endDate) {
+        finalEndDate = combineDateAndTime(data.endDate, data.endTime) ?? data.endDate;
+      } else if (data.endTime) {
+        // No end date selected — use start date as the base for end time.
+        finalEndDate = combineDateAndTime(data.startDate, data.endTime);
+      }
+
+      // For night / 24h shifts the end time is numerically earlier than the start
+      // time (e.g. 19:00 -> 07:00), so the end falls on the next day.
+      if (finalEndDate && finalStartDate) {
+        const start = new Date(finalStartDate);
+        const end = new Date(finalEndDate);
+        if (end.getTime() <= start.getTime()) {
+          end.setDate(end.getDate() + 1);
+          finalEndDate = end.toISOString();
+        }
+      }
+
+      // For 24h type: if end date is not set, auto-calculate 24h after start.
+      if (isTwentyFourHour && !finalEndDate && finalStartDate) {
+        const end = new Date(finalStartDate);
+        end.setDate(end.getDate() + 1);
+        finalEndDate = end.toISOString();
+      }
+
       const payload = {
         patientId: parseInt(data.patientId),
         caregiverId: data.caregiverId,
         assignmentType: parseInt(data.assignmentType),
         shiftSlot: data.shiftSlot ? parseInt(data.shiftSlot) : undefined,
-        startDate: data.startDate, 
-        endDate: data.endDate || undefined, 
+        startDate: finalStartDate,
+        endDate: finalEndDate,
         isPrimaryCaregiver: data.isPrimaryCaregiver,
         notes: data.notes || ""
       };
@@ -155,9 +281,22 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                 className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
               >
                 <option value="">انتخاب کنید...</option>
-                {patients.map(p => (
-                  <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>
-                ))}
+                {patients.map((p) => {
+                  const roleLabel = p.displayRole
+                    ? p.displayRole
+                    : translateRole(p.resolvedRoles?.[0] || p.roles?.[0] || "بیمار");
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.firstName} {p.lastName} — {roleLabel}
+                    </option>
+                  );
+                })}
+                {initialData &&
+                  !patients.some((p) => String(p.id) === String(initialData.patientId)) && (
+                    <option value={initialData.patientId}>
+                      {initialData.patientName} — بیمار
+                    </option>
+                  )}
               </select>
               {errors.patientId && <p className="text-rose-500 text-xs mt-1">{errors.patientId.message as string}</p>}
             </div>
@@ -169,9 +308,22 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                 className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
               >
                 <option value="">انتخاب کنید...</option>
-                {caregivers.map(c => (
-                  <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>
-                ))}
+                {caregivers.map((c) => {
+                  const roleLabel = translateRole(
+                    getCaregiverDisplayRole(c.roles || [c.role].filter(Boolean))
+                  );
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {c.firstName} {c.lastName} — {roleLabel}
+                    </option>
+                  );
+                })}
+                {initialData &&
+                  !caregivers.some((c) => c.id === initialData.caregiverId) && (
+                    <option value={initialData.caregiverId}>
+                      {initialData.caregiverName} — پرستار
+                    </option>
+                  )}
               </select>
               {errors.caregiverId && <p className="text-rose-500 text-xs mt-1">{errors.caregiverId.message as string}</p>}
             </div>
@@ -234,6 +386,20 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
             </div>
 
             <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">ساعت شروع</label>
+              <input
+                type="time"
+                {...register("startTime")}
+                onChange={(e) => {
+                  userTouchedTimes.current = true;
+                  register("startTime").onChange(e);
+                }}
+                className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
+              />
+              {errors.startTime && <p className="text-rose-500 text-xs mt-1">{errors.startTime.message as string}</p>}
+            </div>
+
+            <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">تاریخ پایان (اختیاری)</label>
               <Controller
                 control={control}
@@ -257,6 +423,22 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                   />
                 )}
               />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">ساعت پایان (اختیاری)</label>
+              <input
+                type="time"
+                {...register("endTime")}
+                onChange={(e) => {
+                  userTouchedTimes.current = true;
+                  register("endTime").onChange(e);
+                }}
+                className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
+              />
+              {assignmentType === AssignmentType.TwentyFourHour.toString() && !watch("endDate") && (
+                <p className="text-xs text-gray-500 mt-1">در صورت خالی بودن، پایان ۲۴ ساعت پس از شروع محاسبه می‌شود.</p>
+              )}
             </div>
           </div>
 

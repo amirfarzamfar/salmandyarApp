@@ -106,7 +106,7 @@ export default function ShiftManagementPage() {
   const startDateFilter = dateRange.length > 0 && dateRange[0] ? formatTehranDateValue(dateRange[0]) : undefined;
   const endDateFilter = dateRange.length > 1 && dateRange[1] ? formatTehranDateValue(dateRange[1]) : startDateFilter;
 
-  const { data: calendarAssignments, isLoading: isLoadingCalendar, refetch: refetchCalendar } = useQuery({
+  const { data: calendarAssignments, isLoading: isLoadingCalendar } = useQuery({
     queryKey: ['assignments-calendar', currentDate, filterPatientId, filterCaregiverId, filterStatus],
     queryFn: () => assignmentService.getCalendar(
       startOfMonth(currentDate).toISOString(),
@@ -281,8 +281,8 @@ export default function ShiftManagementPage() {
         isOpen={isWizardOpen} 
         onClose={handleCloseWizard}
         onSuccess={() => {
-          // If we use query client we could invalidate both queries
-          refetchCalendar();
+          void queryClient.invalidateQueries({ queryKey: ["assignments-paged"] });
+          void queryClient.invalidateQueries({ queryKey: ["assignments-calendar"] });
         }}
         initialData={editingAssignment}
       />

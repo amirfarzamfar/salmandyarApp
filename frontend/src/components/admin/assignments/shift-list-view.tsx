@@ -129,15 +129,25 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <Stethoscope size={14} className="text-teal-600" />
-                      <span>{a.caregiverName}</span>
+                    <div className="flex items-start gap-2">
+                      <Stethoscope size={14} className="text-teal-600 mt-0.5" />
+                      <div className="flex flex-col leading-tight">
+                        <span>{a.caregiverName}</span>
+                        {a.caregiverRole && (
+                          <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{a.caregiverRole}</span>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <User size={14} className="text-gray-500" />
-                      <span>{a.patientName}</span>
+                    <div className="flex items-start gap-2">
+                      <User size={14} className="text-gray-500 mt-0.5" />
+                      <div className="flex flex-col leading-tight">
+                        <span>{a.patientName}</span>
+                        {a.patientRole && (
+                          <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{a.patientRole}</span>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-3">
@@ -162,6 +172,22 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
                         <Timer size={12} />
                         {getAssignmentRemainingText(a, nowTick)}
                       </span>
+                      {isValidDate(timings.start) && isValidDate(timings.effectiveEnd) && (() => {
+                        const diffMs = timings.effectiveEnd.getTime() - timings.start.getTime();
+                        const totalMinutes = Math.round(diffMs / 60000);
+                        const hours = Math.floor(totalMinutes / 60);
+                        const minutes = totalMinutes % 60;
+                        const durationText =
+                          minutes > 0
+                            ? `${hours} ساعت و ${minutes} دقیقه`
+                            : `${hours} ساعت`;
+                        return (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                            <Clock size={11} />
+                            مدت شیفت: {durationText}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </td>
                   <td className="px-4 py-3">
