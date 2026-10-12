@@ -66,6 +66,26 @@ public class AssessmentsController : ControllerBase
         var matchesTargetType = form.TargetTypes.Any(currentTypes.Contains);
         var canAccessHomeCareWizard = form.Workflow == AssessmentFormWorkflow.HomeCareRequest && isPatientFacingHomeCareUser;
 
+        // Direct assignment: if the user has an active assignment for this form, allow access
+        if (!matchesTargetType && !canAccessHomeCareWizard)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var hasActiveAssignment = await _db.AssessmentAssignments
+                    .AnyAsync(a => a.UserId == userId &&
+                                   a.FormId == form.Id &&
+                                   !a.IsDeleted &&
+                                   (a.Status == AssessmentAssignmentStatus.Pending ||
+                                    a.Status == AssessmentAssignmentStatus.InProgress), ct);
+
+                if (hasActiveAssignment)
+                {
+                    return Ok(form);
+                }
+            }
+        }
+
         // Academy exams: the form is linked to one or more Trainings.
         // Allow access if the current user is eligible to take the exam for
         // at least one of those trainings (study completed, within attempt limits).
@@ -194,7 +214,8 @@ public class AssessmentsController : ControllerBase
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-        var forms = await _assessmentService.GetAvailableAssessmentsForUserAsync(userId, type);
+        var userRoles = GetCurrentAssessmentTypes().ToList();
+        var forms = await _assessmentService.GetAvailableAssessmentsForUserAsync(userId, type, userRoles);
         return Ok(forms);
     }
 

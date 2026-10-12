@@ -271,7 +271,12 @@ public class AssessmentService : IAssessmentService
             .Where(s => s.UserId == userId && s.FormId == dto.FormId && s.Status == AssessmentSubmissionStatus.Submitted)
             .AnyAsync();
 
-        if (existingSubmission && !dto.SaveAsDraft && !allowResubmission)
+        // Allow resubmission if the user has an active assignment (Pending/InProgress)
+        var hasActiveAssignment = await _context.AssessmentAssignments
+            .AnyAsync(a => a.UserId == userId && a.FormId == dto.FormId && !a.IsDeleted &&
+                          (a.Status == AssessmentAssignmentStatus.Pending || a.Status == AssessmentAssignmentStatus.InProgress));
+
+        if (existingSubmission && !dto.SaveAsDraft && !allowResubmission && !hasActiveAssignment)
         {
             throw new InvalidOperationException("User has already submitted this assessment.");
         }
@@ -384,6 +389,25 @@ public class AssessmentService : IAssessmentService
         }
         await _context.SaveChangesAsync();
 
+        // Update the related assignment status to Completed (if not a draft)
+        if (!dto.SaveAsDraft)
+        {
+            var assignment = await _context.AssessmentAssignments
+                .FirstOrDefaultAsync(a => a.UserId == userId &&
+                                          a.FormId == dto.FormId &&
+                                          !a.IsDeleted &&
+                                          (a.Status == AssessmentAssignmentStatus.Pending ||
+                                           a.Status == AssessmentAssignmentStatus.InProgress));
+
+            if (assignment != null)
+            {
+                assignment.Status = AssessmentAssignmentStatus.Completed;
+                assignment.SubmissionId = submission.Id;
+                assignment.CompletedDate = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+        }
+
         return profile;
     }
 
@@ -443,40 +467,44 @@ public class AssessmentService : IAssessmentService
         return tags;
     }
 
-    public async Task<List<AssessmentFormDto>> GetAvailableAssessmentsForUserAsync(string userId, AssessmentType roleType)
+    public async Task<List<AssessmentFormDto>> GetAvailableAssessmentsForUserAsync(string userId, AssessmentType formType, IEnumerable<AssessmentType> userRoles)
     {
+        var userRoleList = userRoles?.ToList() ?? new List<AssessmentType>();
+
         // 1. Get IDs of assessments the user has already submitted
         var submittedFormIds = await _context.AssessmentSubmissions
             .Where(s => s.UserId == userId)
             .Select(s => s.FormId)
             .ToListAsync();
 
-        // 2. Get public active assessments matching the role
-        // Assuming "Nurse" users see NurseAssessment, "Senior" see SeniorAssessment.
-        // We also include "Exam" type if relevant, but let's stick to roleType first.
+        // 2. Get public active assessments matching the requested form type AND the user's roles
         var publicForms = await _context.AssessmentForms
             .Include(f => f.Questions)
                 .ThenInclude(q => q.Options)
-            .Where(f => f.IsActive && !submittedFormIds.Contains(f.Id))
+            .Where(f => f.IsActive && f.Type == formType && !submittedFormIds.Contains(f.Id))
             .ToListAsync();
+
+        publicForms = publicForms
+            .Where(f => userRoleList.Any(r => MatchesTargetType(f, r)))
+            .ToList();
 
         // 3. Get assigned assessments specifically for this user that are not completed
         var assignedFormIds = await _context.AssessmentAssignments
-            .Where(a => a.UserId == userId && !a.IsDeleted && 
+            .Where(a => a.UserId == userId && !a.IsDeleted &&
                        (a.Status == AssessmentAssignmentStatus.Pending || a.Status == AssessmentAssignmentStatus.InProgress))
             .Select(a => a.FormId)
             .ToListAsync();
 
+        // Assigned forms: show ALL assigned forms regardless of type (admin explicitly assigned them)
         var assignedForms = await _context.AssessmentForms
             .Include(f => f.Questions)
                 .ThenInclude(q => q.Options)
-            .Where(f => assignedFormIds.Contains(f.Id) && f.IsActive && !submittedFormIds.Contains(f.Id))
+            .Where(f => assignedFormIds.Contains(f.Id) && f.IsActive)
             .ToListAsync();
 
         // Merge and return unique list
         var allForms = publicForms
             .Concat(assignedForms)
-            .Where(f => MatchesTargetType(f, roleType))
             .DistinctBy(f => f.Id)
             .ToList();
 

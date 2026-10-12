@@ -19,7 +19,7 @@ public class AssessmentAssignmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
     public async Task<ActionResult<AssessmentAssignmentDto>> AssignAssessment(CreateAssessmentAssignmentDto dto)
     {
         try
@@ -34,7 +34,7 @@ public class AssessmentAssignmentsController : ControllerBase
     }
 
     [HttpPost("bulk")]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
     public async Task<ActionResult<List<AssessmentAssignmentDto>>> BulkAssignAssessment(BulkAssignAssessmentDto dto)
     {
         var results = await _service.BulkAssignAssessmentAsync(dto);
@@ -42,7 +42,7 @@ public class AssessmentAssignmentsController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
     public async Task<ActionResult<AssessmentAssignmentDto>> GetAssignment(int id)
     {
         var result = await _service.GetAssignmentByIdAsync(id);
@@ -54,7 +54,7 @@ public class AssessmentAssignmentsController : ControllerBase
     }
 
     [HttpGet("user/{userId}")]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
     public async Task<ActionResult<List<AssessmentAssignmentDto>>> GetUserAssignments(string userId)
     {
         var result = await _service.GetUserAssignmentsAsync(userId);
@@ -78,7 +78,7 @@ public class AssessmentAssignmentsController : ControllerBase
     }
 
     [HttpGet("summaries")]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
     public async Task<ActionResult<List<UserAssessmentSummaryDto>>> GetUserSummaries([FromQuery] string? role, [FromQuery] bool? isActive, [FromQuery] AssessmentType? formType, [FromQuery] bool excludeExams = false)
     {
         var result = await _service.GetUserAssessmentSummariesAsync(role, isActive, formType, excludeExams);
@@ -86,7 +86,7 @@ public class AssessmentAssignmentsController : ControllerBase
     }
 
     [HttpPost("check-expired")]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
     public async Task<IActionResult> CheckExpired()
     {
         await _service.MarkAsExpiredAsync();
