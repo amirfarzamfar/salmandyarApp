@@ -9,6 +9,7 @@ import { NursingReport } from "@/types/patient";
 import { toast } from "react-hot-toast";
 import { PatientSelector } from "@/components/nurse-portal/PatientSelector";
 import { ReportWriter } from "@/components/nurse-portal/report-writer";
+import NursingReportForm from "@/components/patients/NursingReportForm";
 import { useSearchParams } from "next/navigation";
 
 export default function NurseReportsPage() {
@@ -19,6 +20,7 @@ export default function NurseReportsPage() {
   const [isPatientSelectorOpen, setIsPatientSelectorOpen] = useState(searchParams.get("new") === "1");
   const [selectedPatientForReport, setSelectedPatientForReport] = useState<number | null>(null);
   const [viewingReport, setViewingReport] = useState<NursingReport | null>(null);
+  const [editingReportId, setEditingReportId] = useState<number | null>(null);
 
   // Helper to normalize report data from backend (handles PascalCase, camelCase, etc.)
   const normalizeReport = (r: any): NursingReport => ({
@@ -28,7 +30,8 @@ export default function NurseReportsPage() {
     shift: r.shift || r.Shift || "Morning",
     createdAt: r.createdAt || r.CreatedAt || new Date().toISOString(),
     careRecipientId: r.careRecipientId || r.CareRecipientId || r.patientId || 0,
-    authorName: r.authorName || r.AuthorName
+    authorName: r.authorName || r.AuthorName,
+    canEdit: r.canEdit ?? r.CanEdit ?? false
   });
 
   const fetchAllReports = async () => {
@@ -162,7 +165,19 @@ export default function NurseReportsPage() {
                     </p>
                   </div>
 
-                  <div className="flex justify-end pt-2 border-t border-gray-50 dark:border-gray-700/50">
+                  <div className="flex justify-between items-center pt-2 border-t border-gray-50 dark:border-gray-700/50">
+                    {report.canEdit ? (
+                      <button
+                        onClick={() => setEditingReportId(report.id)}
+                        className="text-xs font-black text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors flex items-center gap-1 px-3 py-1.5 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-900/20"
+                      >
+                        ویرایش گزارش
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-gray-400 dark:text-gray-500 px-3 py-1.5">
+                        قابل ویرایش در شیفت فعلی نیست
+                      </span>
+                    )}
                     <button 
                       onClick={() => setViewingReport(report)}
                       className="text-xs font-black text-medical-600 dark:text-medical-400 hover:text-medical-700 dark:hover:text-medical-300 transition-colors flex items-center gap-1 group px-3 py-1.5 rounded-lg hover:bg-medical-50 dark:hover:bg-medical-900/20"
@@ -282,6 +297,24 @@ export default function NurseReportsPage() {
                 بستن
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Report Overlay */}
+      {editingReportId !== null && (
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-4xl">
+            <NursingReportForm
+              patientId={reports.find(r => r.id === editingReportId)?.careRecipientId ?? 0}
+              reportId={editingReportId}
+              onSuccess={() => {
+                setEditingReportId(null);
+                toast.success("گزارش با موفقیت ویرایش شد");
+                fetchAllReports();
+              }}
+              onCancel={() => setEditingReportId(null)}
+            />
           </div>
         </div>
       )}

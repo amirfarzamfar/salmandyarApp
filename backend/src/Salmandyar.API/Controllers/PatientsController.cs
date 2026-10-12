@@ -389,7 +389,14 @@ public class PatientsController : ControllerBase
         var patient = await _patientService.GetPatientByIdAsync(id, restrictedCaregiverId);
         if (patient == null) return NotFound();
 
-        return Ok(await _patientService.GetNursingReportsAsync(id));
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Distinct().ToList();
+        var canEditAny = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
+                         User.HasClaim(Permissions.ClaimType, Permissions.Reports.EditNursing);
+        var canDeleteAny = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
+                           User.HasClaim(Permissions.ClaimType, Permissions.Reports.DeleteNursing);
+
+        return Ok(await _patientService.GetNursingReportsAsync(id, userId, roles, canEditAny, canDeleteAny));
     }
 
     [HttpPost("{id}/reports")]

@@ -132,10 +132,13 @@ export interface NursingReport {
   id: number;
   createdAt: string;
   authorName?: string; // Optional as backend DTO doesn't have it (uses AuthorId/Name in other DTOs)
+  authorId?: string | null;
   shift: string;
   content: string;
   careRecipientId: number;
   patientName: string;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export interface Medication {

@@ -1169,21 +1169,69 @@ public class PatientService : IPatientService
         await _context.SaveChangesAsync();
     }
 
-    public async Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId)
+    public async Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId, string? currentUserId = null, IReadOnlyList<string>? currentUserRoles = null, bool canEditAny = false, bool canDeleteAny = false)
     {
-        return await _context.NursingReports
+        var reports = await _context.NursingReports
             .Where(r => r.CareRecipientId == patientId)
             .Include(r => r.Author)
             .OrderByDescending(r => r.CreatedAt)
             .ThenByDescending(r => r.Id)
-            .Select(r => new NursingReportDto(
+            .ToListAsync();
+
+        if (reports.Count == 0)
+            return new List<NursingReportDto>();
+
+        var isCaregiver = currentUserRoles != null && currentUserRoles.Any(r =>
+            r == Roles.Nurse || r == Roles.AssistantNurse ||
+            r == Roles.Physiotherapist || r == Roles.ElderlyCareAssistant);
+
+        // For caregivers, pre-compute assignment/shift status once for the patient.
+        bool caregiverAssignedNow = false;
+        string? caregiverCurrentShift = null;
+        if (isCaregiver && !string.IsNullOrWhiteSpace(currentUserId))
+        {
+            caregiverAssignedNow = await IsCaregiverAssignedToPatientNowAsync(currentUserId, patientId);
+            if (caregiverAssignedNow)
+            {
+                caregiverCurrentShift = await GetCaregiverCurrentShiftForPatientAsync(currentUserId, patientId);
+            }
+        }
+
+        return reports.Select(r =>
+        {
+            bool canDelete = canDeleteAny;
+
+            bool canEdit;
+            if (canEditAny)
+            {
+                canEdit = true;
+            }
+            else if (isCaregiver && !string.IsNullOrWhiteSpace(currentUserId))
+            {
+                // Caregiver can edit ONLY their own report, during their current active shift,
+                // and only if the report's shift matches their current shift
+                // (broad/non-specific shift slots allow any of their reports).
+                canEdit =
+                    r.AuthorId == currentUserId &&
+                    caregiverAssignedNow &&
+                    (caregiverCurrentShift == null || caregiverCurrentShift == r.Shift);
+            }
+            else
+            {
+                canEdit = false;
+            }
+
+            return new NursingReportDto(
                 r.Id,
                 r.CreatedAt,
                 r.Author != null ? $"{r.Author.FirstName} {r.Author.LastName}" : "Unknown",
+                r.AuthorId,
                 r.Shift,
-                r.Content
-            ))
-            .ToListAsync();
+                r.Content,
+                canEdit,
+                canDelete
+            );
+        }).ToList();
     }
 
     public async Task AddNursingReportAsync(string authorId, CreateNursingReportDto dto)
@@ -1351,6 +1399,55 @@ public class PatientService : IPatientService
         if (nowIran < startIran) return false;
         if (endIran.HasValue && nowIran > endIran.Value.AddHours(1)) return false;
         return true;
+    }
+
+    /// <summary>
+    /// Maps an assignment's shift slot to the report shift string ("Morning"/"Evening"/"Night").
+    /// Returns null for broad/non-shift-specific slots (None/Long/TwentyFourHour),
+    /// meaning the caregiver is on a long or non-specific assignment.
+    /// </summary>
+    private static string? MapShiftSlotToReportShift(ShiftSlot? slot)
+    {
+        return slot switch
+        {
+            ShiftSlot.Morning => "Morning",
+            ShiftSlot.Evening => "Evening",
+            ShiftSlot.Night => "Night",
+            _ => null
+        };
+    }
+
+    public async Task<bool> IsCaregiverAssignedToPatientNowAsync(string caregiverId, int patientId)
+    {
+        if (string.IsNullOrWhiteSpace(caregiverId)) return false;
+
+        var nowUtc = DateTimeOffset.UtcNow;
+        var iranTz = ResolveIranTimeZone();
+
+        var assignments = await _context.CareAssignments
+            .Where(a => a.CaregiverId == caregiverId && a.PatientId == patientId && a.Status == AssignmentStatus.Active)
+            .ToListAsync();
+
+        return assignments.Any(a => IsAssignmentActiveNow(a, nowUtc, iranTz));
+    }
+
+    public async Task<string?> GetCaregiverCurrentShiftForPatientAsync(string caregiverId, int patientId)
+    {
+        if (string.IsNullOrWhiteSpace(caregiverId)) return null;
+
+        var nowUtc = DateTimeOffset.UtcNow;
+        var iranTz = ResolveIranTimeZone();
+
+        var assignments = await _context.CareAssignments
+            .Where(a => a.CaregiverId == caregiverId && a.PatientId == patientId && a.Status == AssignmentStatus.Active)
+            .ToListAsync();
+
+        var active = assignments
+            .Where(a => IsAssignmentActiveNow(a, nowUtc, iranTz))
+            .OrderByDescending(a => a.StartDate)
+            .FirstOrDefault();
+
+        return active == null ? null : MapShiftSlotToReportShift(active.ShiftSlot);
     }
 
     private static readonly PersianCalendar PersianCal = new();

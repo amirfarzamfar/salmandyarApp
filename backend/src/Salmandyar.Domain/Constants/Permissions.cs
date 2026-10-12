@@ -71,6 +71,8 @@ public static class Permissions
         public const string View = "reports.view";
         public const string CreateNursing = "reports.create_nursing";
         public const string ManageNursing = "reports.manage_nursing";
+        public const string EditNursing = "reports.edit_nursing";
+        public const string DeleteNursing = "reports.delete_nursing";
     }
 
     public static class Assessments
@@ -199,6 +201,8 @@ public static class Permissions
         new(Reports.View, "reports", "گزارش‌ها", "مشاهده گزارش‌ها", "اجازه مشاهده گزارش‌های مراقبتی و عملیاتی را می‌دهد."),
         new(Reports.CreateNursing, "reports", "گزارش‌ها", "ثبت گزارش پرستاری", "اجازه ایجاد گزارش پرستاری را می‌دهد."),
         new(Reports.ManageNursing, "reports", "گزارش‌ها", "مدیریت گزارش‌های پرستاری", "اجازه ویرایش یا مدیریت گزارش‌های پرستاری را می‌دهد."),
+        new(Reports.EditNursing, "reports", "گزارش‌ها", "ویرایش گزارش پرستاری", "اجازه ویرایش گزارش‌های پرستاری ثبت‌شده را می‌دهد. پرسنل مراقبت فقط می‌توانند گزارش شیفت فعلی خودشان را ویرایش کنند."),
+        new(Reports.DeleteNursing, "reports", "گزارش‌ها", "حذف گزارش پرستاری", "اجازه حذف گزارش‌های پرستاری را می‌دهد. این دسترسی فقط برای نقش‌های مدیریتی فعال می‌گردد."),
 
         new(Assessments.View, "assessments", "ارزیابی‌ها", "مشاهده ارزیابی‌ها", "اجازه مشاهده ارزیابی‌ها و فرم‌های آن‌ها را می‌دهد."),
         new(Assessments.Manage, "assessments", "ارزیابی‌ها", "مدیریت ارزیابی‌ها", "اجازه ایجاد، ویرایش و مدیریت ارزیابی‌ها را می‌دهد."),

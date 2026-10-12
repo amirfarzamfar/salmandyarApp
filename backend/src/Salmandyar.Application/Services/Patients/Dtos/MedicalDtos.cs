@@ -103,8 +103,11 @@ public record NursingReportDto(
     int Id,
     DateTime CreatedAt,
     string AuthorName,
+    string? AuthorId,
     string Shift,
-    string Content
+    string Content,
+    bool CanEdit,
+    bool CanDelete
 );
 
 public record CreateNursingReportDto(

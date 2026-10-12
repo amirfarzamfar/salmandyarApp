@@ -47,6 +47,18 @@ public class NursingReportsController : ControllerBase
         return userId;
     }
 
+    private IReadOnlyList<string> GetCurrentUserRoles()
+    {
+        return User.FindAll(ClaimTypes.Role).Select(c => c.Value).Distinct().ToList();
+    }
+
+    private bool HasPermission(string permission)
+    {
+        return User.HasClaim(Permissions.ClaimType, permission) ||
+               User.IsInRole(Roles.SuperAdmin) ||
+               User.IsInRole(Roles.Admin);
+    }
+
     [HttpPost]
     [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor},{Roles.Nurse},{Roles.AssistantNurse},{Roles.Physiotherapist},{Roles.ElderlyCareAssistant}")]
     public async Task<IActionResult> CreateReport(SubmitNursingReportDto dto)
@@ -77,5 +89,76 @@ public class NursingReportsController : ControllerBase
 
         var reports = await _service.GetReportsByAuthorAsync(authorId);
         return Ok(reports);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetReport(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Unauthorized();
+
+        var report = await _service.GetReportForEditAsync(id);
+        if (report == null) return NotFound();
+
+        // Restricted caregivers can only fetch a report if it's their own and they're on shift.
+        var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+        if (restrictedCaregiverId != null)
+        {
+            var roles = GetCurrentUserRoles();
+            var canEdit = await _service.CanUserEditReportAsync(userId, roles, HasPermission(Permissions.Reports.EditNursing), id);
+            if (!canEdit) return Forbid();
+        }
+
+        return Ok(report);
+    }
+
+    [HttpPut("{id}")]
+    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor},{Roles.Nurse},{Roles.AssistantNurse},{Roles.Physiotherapist},{Roles.ElderlyCareAssistant}")]
+    public async Task<IActionResult> UpdateReport(int id, SubmitNursingReportDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Unauthorized();
+
+        var roles = GetCurrentUserRoles();
+        var hasEditPermission = HasPermission(Permissions.Reports.EditNursing);
+
+        try
+        {
+            var report = await _service.UpdateReportAsync(userId, roles, hasEditPermission, id, dto);
+            return Ok(new { id = report.Id });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    public async Task<IActionResult> DeleteReport(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Unauthorized();
+
+        var roles = GetCurrentUserRoles();
+        var hasDeletePermission = HasPermission(Permissions.Reports.DeleteNursing);
+
+        try
+        {
+            await _service.DeleteReportAsync(userId, roles, hasDeletePermission, id);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
+        }
     }
 }

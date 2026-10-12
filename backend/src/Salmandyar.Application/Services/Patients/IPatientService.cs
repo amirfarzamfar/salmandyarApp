@@ -23,6 +23,10 @@ public interface IPatientService
     Task<int> DeleteCareServiceAsync(int serviceId);
 
     // Reports
-    Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId);
+    Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId, string? currentUserId = null, IReadOnlyList<string>? currentUserRoles = null, bool canEditAny = false, bool canDeleteAny = false);
     Task AddNursingReportAsync(string authorId, CreateNursingReportDto dto);
+
+    // Caregiver assignment & shift checks
+    Task<bool> IsCaregiverAssignedToPatientNowAsync(string caregiverId, int patientId);
+    Task<string?> GetCaregiverCurrentShiftForPatientAsync(string caregiverId, int patientId);
 }

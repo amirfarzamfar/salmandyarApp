@@ -56,3 +56,17 @@ export interface SubmitReportItemDto {
     isChecked: boolean;
     value: string;
 }
+
+export interface NursingReportForEditDto {
+    id: number;
+    careRecipientId: number;
+    shift: string;
+    content: string;
+    items: ReportItemValueDto[];
+}
+
+export interface ReportItemValueDto {
+    itemId: number;
+    isChecked: boolean;
+    value: string;
+}
