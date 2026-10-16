@@ -18,7 +18,10 @@ import {
   BulkServiceActionDto,
   BulkServiceActionResult,
   CalendarEventDto,
-  PagedResponse
+  PagedResponse,
+  ServiceNotificationRecipientCandidatesDto,
+  ServiceNotificationPreviewRequestDto,
+  ServiceNotificationPreviewDto
 } from '@/types/patient-service';
 
 export const patientServicesService = {
@@ -119,6 +122,30 @@ export const patientServicesService = {
 
   getNotifications: async (id: number): Promise<ServiceNotificationRecordDto[]> => {
     const response = await api.get<ServiceNotificationRecordDto[]>(`/patient-services/${id}/notifications`);
+    return response.data;
+  },
+
+  getNotificationRecipientCandidates: async (
+    careRecipientId?: number | null,
+    serviceId?: number | null
+  ): Promise<ServiceNotificationRecipientCandidatesDto> => {
+    const params = new URLSearchParams();
+    if (careRecipientId) params.append('careRecipientId', careRecipientId.toString());
+    if (serviceId) params.append('serviceId', serviceId.toString());
+    const qs = params.toString();
+    const response = await api.get<ServiceNotificationRecipientCandidatesDto>(
+      `/patient-services/notifications/recipients${qs ? `?${qs}` : ''}`
+    );
+    return response.data;
+  },
+
+  previewNotification: async (
+    dto: ServiceNotificationPreviewRequestDto
+  ): Promise<ServiceNotificationPreviewDto> => {
+    const response = await api.post<ServiceNotificationPreviewDto>(
+      '/patient-services/notifications/preview',
+      dto
+    );
     return response.data;
   },
 

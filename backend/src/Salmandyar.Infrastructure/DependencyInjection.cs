@@ -144,6 +144,9 @@ public static class DependencyInjection
 
         // Patient Service Management
         services.AddScoped<IPatientServiceManagementService, PatientServiceManagementService>();
+        services.AddScoped<IServiceNotificationDispatcher, ServiceNotificationDispatcher>();
+        services.AddScoped<IServiceNotificationComposer, ServiceNotificationComposer>();
+        services.AddScoped<IServiceNotificationTemplateService, ServiceNotificationTemplateService>();
 
         // Collaboration Contracts Module
         services.AddScoped<IContractService, ContractService>();

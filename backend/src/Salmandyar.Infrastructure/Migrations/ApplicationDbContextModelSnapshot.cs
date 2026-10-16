@@ -5794,6 +5794,9 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
                     b.Property<int>("CareServiceId")
                         .HasColumnType("integer");
 
@@ -5809,10 +5812,22 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<DateTime?>("DeliveredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EmailSubject")
+                        .HasColumnType("text");
+
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("text");
 
+                    b.Property<string>("EventKey")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LastAttemptAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Message")
@@ -5826,11 +5841,23 @@ namespace Salmandyar.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("RecipientEmail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientPhoneNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientRole")
+                        .HasColumnType("text");
+
                     b.Property<int>("RecipientType")
                         .HasColumnType("integer");
 
                     b.Property<string>("RecipientUserId")
                         .HasColumnType("text");
+
+                    b.Property<int?>("ReminderOffsetMinutes")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("ScheduledSendAt")
                         .HasColumnType("timestamp with time zone");
@@ -5841,6 +5868,9 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("TemplateId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
@@ -5849,11 +5879,103 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.HasIndex("CreatedById");
 
+                    b.HasIndex("IdempotencyKey");
+
                     b.HasIndex("RecipientUserId");
 
                     b.HasIndex("CareServiceId", "Status");
 
                     b.ToTable("ServiceNotificationRecords", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmailSubject")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("ServiceNotificationTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplateRecipient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RecipientType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ServiceNotificationTemplateRecipients", (string)null);
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceReminder", b =>
@@ -7795,6 +7917,34 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("RecipientUser");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplate", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplateRecipient", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.ServiceNotificationTemplate", "Template")
+                        .WithMany("Recipients")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Template");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceReminder", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "CareRecipient")
@@ -8192,6 +8342,11 @@ namespace Salmandyar.Infrastructure.Migrations
             modelBuilder.Entity("Salmandyar.Domain.Entities.ReportItem", b =>
                 {
                     b.Navigation("SubItems");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplate", b =>
+                {
+                    b.Navigation("Recipients");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceSchedule", b =>

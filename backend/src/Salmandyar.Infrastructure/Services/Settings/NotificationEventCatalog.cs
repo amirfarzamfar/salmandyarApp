@@ -30,6 +30,21 @@ internal static class NotificationEventCatalog
         },
         new()
         {
+            EventKey = NotificationEventKeys.ServiceNotification,
+            DisplayName = "اعلان خدمت بیمار",
+            Description = "اعلان‌های سفارشی ارسال‌شده برای یک خدمت بیمار (پیامک، اعلان داخل برنامه، ایمیل)",
+            IsEnabled = true,
+            SendInApp = true,
+            SendSms = true,
+            SendEmail = true,
+            InAppTitleTemplate = "اعلان خدمت {ServiceTitle}",
+            InAppBodyTemplate = "{PatientName}: خدمت {ServiceTitle} در {ScheduledTime}. {Note}",
+            SmsTemplate = "اطلاعیه خدمت {ServiceTitle} برای {PatientName} در {ScheduledTime}. {Note}",
+            EmailSubjectTemplate = "اطلاعیه خدمت {ServiceTitle}",
+            EmailBodyTemplate = "برای بیمار {PatientName} خدمت {ServiceTitle} در {ScheduledTime} برنامه‌ریزی شده است. {Note}"
+        },
+        new()
+        {
             EventKey = NotificationEventKeys.VitalSignDanger,
             DisplayName = "هشدار علائم حیاتی خطرناک",
             Description = "هشدارهای ناشی از محدوده یا روند خطرناک علائم حیاتی",

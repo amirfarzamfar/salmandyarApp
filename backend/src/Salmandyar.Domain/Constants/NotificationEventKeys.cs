@@ -3,6 +3,7 @@ namespace Salmandyar.Domain.Constants;
 public static class NotificationEventKeys
 {
     public const string ServiceReminder = "service_reminder";
+    public const string ServiceNotification = "service_notification";
     public const string VitalSignDanger = "vital_sign_danger";
     public const string MedicationLowStock = "medication_low_stock";
     public const string MedicationMissedDose = "medication_missed_dose";

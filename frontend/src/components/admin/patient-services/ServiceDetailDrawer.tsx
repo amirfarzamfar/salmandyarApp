@@ -22,6 +22,9 @@ import {
   RefreshCw,
   ArrowLeftRight,
   Pencil,
+  Mail,
+  MessageSquare,
+  Smartphone,
 } from 'lucide-react';
 import { patientServicesService } from '@/services/patient-services.service';
 import {
@@ -30,6 +33,7 @@ import {
   ServiceLocationType,
   ServiceActivityType,
   ServiceNotificationStatus,
+  ServiceNotificationChannel,
   type PatientServiceDetailDto,
 } from '@/types/patient-service';
 import { Badge } from '@/components/ui/badge';
@@ -106,6 +110,20 @@ const notificationStatusMap: Record<ServiceNotificationStatus, { label: string; 
   [ServiceNotificationStatus.Delivered]: { label: 'تحویل داده شده', className: 'bg-teal-100 text-teal-700' },
   [ServiceNotificationStatus.Read]: { label: 'خوانده شده', className: 'bg-green-100 text-green-700' },
   [ServiceNotificationStatus.Failed]: { label: 'خطا در ارسال', className: 'bg-red-100 text-red-700' },
+};
+
+const getChannelInfo = (channel: ServiceNotificationChannel): { label: string; className: string; Icon: React.ComponentType<{ className?: string }> } => {
+  switch (channel) {
+    case ServiceNotificationChannel.Sms:
+      return { label: 'پیامک', className: 'bg-green-100 text-green-700', Icon: Smartphone };
+    case ServiceNotificationChannel.Email:
+      return { label: 'ایمیل', className: 'bg-purple-100 text-purple-700', Icon: Mail };
+    case ServiceNotificationChannel.InApp:
+    case ServiceNotificationChannel.Push:
+      return { label: 'اعلان داخل برنامه', className: 'bg-blue-100 text-blue-700', Icon: MessageSquare };
+    default:
+      return { label: 'نامشخص', className: 'bg-gray-100 text-gray-600', Icon: Bell };
+  }
 };
 
 interface SectionProps {
@@ -339,11 +357,23 @@ export default function ServiceDetailDrawer({
               <Section title="اعلان‌ها" icon={Bell}>
                 {detail.notifications && detail.notifications.length > 0 ? (
                   <div className="space-y-3">
-                    {detail.notifications.map((n) => (
+                    {detail.notifications.map((n) => {
+                      const channelInfo = getChannelInfo(n.channel);
+                      const ChannelIcon = channelInfo.Icon;
+                      return (
                       <div key={n.id} className="p-3 rounded-lg border border-gray-100 bg-gray-50">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div className="flex-1">
-                            <div className="text-sm font-semibold text-gray-800">{n.title}</div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium', channelInfo.className)}>
+                                <ChannelIcon className="w-3 h-3" />
+                                {channelInfo.label}
+                              </span>
+                              <span className="text-sm font-semibold text-gray-800">{n.title}</span>
+                            </div>
+                            {n.emailSubject && (
+                              <div className="text-xs text-purple-600 mb-0.5">موضوع: {n.emailSubject}</div>
+                            )}
                             <div className="text-xs text-gray-600 mt-0.5">{n.message}</div>
                           </div>
                           <Badge
@@ -353,12 +383,18 @@ export default function ServiceDetailDrawer({
                             {getNotificationStatusInfo(n.status).label}
                           </Badge>
                         </div>
-                        <div className="flex items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-200">
-                          <span>گیرنده: {n.recipientDisplayName}</span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 justify-between text-xs text-gray-500 pt-2 border-t border-gray-200">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span>گیرنده: {n.recipientDisplayName}</span>
+                            {n.recipientRole && <span>سمت: {n.recipientRole}</span>}
+                            {n.recipientPhoneNumber && <span style={{ direction: 'ltr' }}>📱 {n.recipientPhoneNumber}</span>}
+                            {n.recipientEmail && <span style={{ direction: 'ltr' }}>✉️ {n.recipientEmail}</span>}
+                          </div>
                           <span>{formatDate(n.readAt || n.deliveredAt || n.sentAt || n.createdAtUtc)}</span>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="py-3 text-center text-sm text-gray-500">

@@ -1,8 +1,10 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.Patients.Dtos;
+using Salmandyar.Application.Services.PatientServices;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
 using Salmandyar.Application.Services.Settings;
 using Salmandyar.Domain.Constants;
@@ -21,19 +23,22 @@ public class PatientService : IPatientService
     private readonly IUserNotificationService _userNotificationService;
     private readonly INotificationService _notificationService;
     private readonly INotificationSettingsService _notificationSettingsService;
+    private readonly IServiceNotificationDispatcher _serviceNotificationDispatcher;
 
     public PatientService(
         ApplicationDbContext context,
         IPatientSelfServiceAccessService patientSelfServiceAccessService,
         IUserNotificationService userNotificationService,
         INotificationService notificationService,
-        INotificationSettingsService notificationSettingsService)
+        INotificationSettingsService notificationSettingsService,
+        IServiceNotificationDispatcher serviceNotificationDispatcher)
     {
         _context = context;
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
         _userNotificationService = userNotificationService;
         _notificationService = notificationService;
         _notificationSettingsService = notificationSettingsService;
+        _serviceNotificationDispatcher = serviceNotificationDispatcher;
     }
 
     private static List<string> ResolveDisplayRoles(List<string> userRoles)
@@ -871,26 +876,57 @@ public class PatientService : IPatientService
 
     public async Task<List<CareServiceDto>> GetCareServicesAsync(int patientId)
     {
-        return await _context.CareServices
+        var services = await _context.CareServices
             .Where(s => s.CareRecipientId == patientId)
             .Include(s => s.Performer)
             .Include(s => s.ServiceDefinition)
+            .Include(s => s.Notifications)
             .OrderByDescending(s => s.PerformedAt)
-            .Select(s => new CareServiceDto(
-                s.Id,
-                s.PerformedAt,
-                s.Performer != null ? $"{s.Performer.FirstName} {s.Performer.LastName}" : "Unknown",
-                s.PerformerId,
-                s.ServiceDefinitionId,
-                s.ServiceDefinition.Title,
-                s.ServiceDefinition.Category,
-                s.Status,
-                s.StartTime,
-                s.EndTime,
-                s.Description,
-                s.Notes
-            ))
             .ToListAsync();
+
+        return services.Select(s => new CareServiceDto(
+            s.Id,
+            s.PerformedAt,
+            s.Performer != null ? $"{s.Performer.FirstName} {s.Performer.LastName}" : "Unknown",
+            s.PerformerId,
+            s.ServiceDefinitionId,
+            s.ServiceDefinition.Title,
+            s.ServiceDefinition.Category,
+            s.Status,
+            s.StartTime,
+            s.EndTime,
+            s.Description,
+            s.Notes,
+            s.ScheduledDate,
+            s.ScheduledStartTime,
+            s.ScheduledEndTime,
+            s.Notifications?
+                .OrderByDescending(n => n.CreatedAtUtc)
+                .Select(n => new ServiceNotificationRecordDto
+                {
+                    Id = n.Id,
+                    CareServiceId = n.CareServiceId,
+                    Title = n.Title,
+                    Message = n.Message,
+                    EmailSubject = n.EmailSubject,
+                    RecipientType = n.RecipientType,
+                    RecipientUserId = n.RecipientUserId,
+                    RecipientDisplayName = n.RecipientDisplayName,
+                    RecipientRole = n.RecipientRole,
+                    RecipientPhoneNumber = n.RecipientPhoneNumber,
+                    RecipientEmail = n.RecipientEmail,
+                    Channel = n.Channel,
+                    Status = n.Status,
+                    ScheduledSendAt = n.ScheduledSendAt,
+                    SentAt = n.SentAt,
+                    DeliveredAt = n.DeliveredAt,
+                    ReadAt = n.ReadAt,
+                    FailedAt = n.FailedAt,
+                    ErrorMessage = n.ErrorMessage,
+                    CreatedById = n.CreatedById,
+                    CreatedAtUtc = n.CreatedAtUtc
+                }).ToList()
+        )).ToList();
     }
 
     public async Task AddCareServiceAsync(string performerId, CreateCareServiceDto dto)
@@ -936,6 +972,9 @@ public class PatientService : IPatientService
             PerformerId = finalPerformerId,
             ServiceDefinitionId = dto.ServiceDefinitionId,
             PerformedAt = dto.PerformedAt,
+            ScheduledDate = dto.PerformedAt,
+            ScheduledStartTime = dto.StartTime?.TimeOfDay ?? dto.PerformedAt.TimeOfDay,
+            ScheduledEndTime = dto.EndTime?.TimeOfDay,
             StartTime = dto.StartTime,
             EndTime = dto.EndTime,
             Description = dto.Description,
@@ -948,6 +987,12 @@ public class PatientService : IPatientService
         await _context.SaveChangesAsync();
 
         await UpsertCareServiceRemindersAsync(entity, dto.ReminderOptions);
+
+        if (dto.CustomNotifications is { Count: > 0 })
+        {
+            await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                entity.Id, dto.CustomNotifications, finalPerformerId);
+        }
     }
 
     public async Task<int> UpdateCareServiceAsync(int serviceId, UpdateCareServiceDto dto)
@@ -988,6 +1033,9 @@ public class PatientService : IPatientService
         if (!string.IsNullOrEmpty(dto.PerformerId)) service.PerformerId = dto.PerformerId;
         service.ServiceDefinitionId = dto.ServiceDefinitionId;
         service.PerformedAt = dto.PerformedAt;
+        service.ScheduledDate = dto.PerformedAt;
+        service.ScheduledStartTime = dto.StartTime?.TimeOfDay ?? dto.PerformedAt.TimeOfDay;
+        service.ScheduledEndTime = dto.EndTime?.TimeOfDay;
         service.StartTime = dto.StartTime;
         service.EndTime = dto.EndTime;
         service.Description = dto.Description;
@@ -1009,7 +1057,13 @@ public class PatientService : IPatientService
                 await UpsertCareServiceRemindersAsync(service, dto.ReminderOptions);
             }
         }
-        
+
+        if (dto.CustomNotifications is { Count: > 0 })
+        {
+            await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                service.Id, dto.CustomNotifications, service.PerformerId);
+        }
+
         return service.CareRecipientId;
     }
 

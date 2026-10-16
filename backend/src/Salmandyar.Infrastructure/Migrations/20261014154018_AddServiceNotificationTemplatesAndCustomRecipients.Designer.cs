@@ -9,11 +9,11 @@ using Salmandyar.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace Salmandyar.Infrastructure.Persistence.Migrations
+namespace Salmandyar.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260902062512_EnhanceGuestRequestModule_v2")]
-    partial class EnhanceGuestRequestModule_v2
+    [Migration("20261014154018_AddServiceNotificationTemplatesAndCustomRecipients")]
+    partial class AddServiceNotificationTemplatesAndCustomRecipients
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -155,6 +155,246 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.Training", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AllowedRolesJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int?>("AssessmentFormId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContentHtml")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int>("EstimatedDurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsMandatory")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastReviewedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MandatoryKind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxExamAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PassingThresholdPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ScientificSource")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ShortDescription")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(350)
+                        .HasColumnType("character varying(350)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssessmentFormId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("Slug");
+
+                    b.HasIndex("Status", "CategoryId");
+
+                    b.ToTable("Trainings", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.TrainingCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("TrainingCategories", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.TrainingExamAttempt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AssessmentSubmissionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("AttemptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPassed")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MandatoryKindSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("PassingThreshold")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Score")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("TrainingId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssessmentSubmissionId")
+                        .HasFilter("[AssessmentSubmissionId] IS NOT NULL");
+
+                    b.HasIndex("TrainingId", "AttemptNumber");
+
+                    b.HasIndex("UserId", "TrainingId");
+
+                    b.ToTable("TrainingExamAttempts", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.TrainingProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("LastReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastReadSectionKey")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("ProgressPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("StudyCompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TrainingId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int?>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrainingId");
+
+                    b.HasIndex("UserId", "TrainingId")
+                        .IsUnique();
+
+                    b.ToTable("TrainingProgresses", (string)null);
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.Assessments.AssessmentAssignment", b =>
@@ -2377,6 +2617,457 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.ToTable("ServiceTestimonials", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CancellationReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CancellationRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContentHash")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContractNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("ContractTemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EmployerSignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EmployerUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SignedSnapshotContractText")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractNumber")
+                        .IsUnique()
+                        .HasFilter("\"ContractNumber\" IS NOT NULL");
+
+                    b.HasIndex("EmployerUserId");
+
+                    b.HasIndex("ContractTemplateId", "Status");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("ContractAssignments", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractField", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContractTemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DefaultValueFromProfile")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("FieldKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("FieldType")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("OptionsJson")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Placeholder")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ValidationJson")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractTemplateId", "FieldKey")
+                        .IsUnique();
+
+                    b.ToTable("ContractFields", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "User.FirstName+LastName",
+                            FieldKey = "fullName",
+                            FieldType = 0,
+                            IsRequired = true,
+                            Label = "نام و نام خانوادگی",
+                            Order = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "CaregiverProfile.NationalCode",
+                            FieldKey = "nationalCode",
+                            FieldType = 0,
+                            IsRequired = true,
+                            Label = "کد ملی",
+                            Order = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "User.PhoneNumber",
+                            FieldKey = "phoneNumber",
+                            FieldType = 0,
+                            IsRequired = true,
+                            Label = "شماره تماس",
+                            Order = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "CaregiverProfile.Address",
+                            FieldKey = "address",
+                            FieldType = 4,
+                            IsRequired = false,
+                            Label = "آدرس سکونت",
+                            Order = 4
+                        },
+                        new
+                        {
+                            Id = 5,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "CaregiverProfile.Iban",
+                            FieldKey = "iban",
+                            FieldType = 0,
+                            IsRequired = false,
+                            Label = "شماره شبا (IR)",
+                            Order = 5
+                        },
+                        new
+                        {
+                            Id = 6,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "CaregiverProfile.CooperationType",
+                            FieldKey = "cooperationType",
+                            FieldType = 3,
+                            IsRequired = true,
+                            Label = "نوع همکاری",
+                            OptionsJson = "[\"تمام‌وقت\",\"نیمه‌وقت\",\"شیفتی\",\"فوق‌العاده\",\"حضوری ماهانه\"]",
+                            Order = 6
+                        },
+                        new
+                        {
+                            Id = 7,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "CaregiverProfile.EmploymentStartDate",
+                            FieldKey = "startDate",
+                            FieldType = 2,
+                            IsRequired = true,
+                            Label = "تاریخ شروع همکاری",
+                            Order = 7
+                        },
+                        new
+                        {
+                            Id = 8,
+                            ContractTemplateId = 1,
+                            FieldKey = "endDate",
+                            FieldType = 2,
+                            IsRequired = false,
+                            Label = "تاریخ پایان همکاری (اختیاری)",
+                            Order = 8
+                        },
+                        new
+                        {
+                            Id = 9,
+                            ContractTemplateId = 1,
+                            FieldKey = "monthlySalary",
+                            FieldType = 1,
+                            IsRequired = false,
+                            Label = "حقوق ماهانه (تومان)",
+                            Order = 9
+                        },
+                        new
+                        {
+                            Id = 10,
+                            ContractTemplateId = 1,
+                            FieldKey = "workShift",
+                            FieldType = 3,
+                            IsRequired = false,
+                            Label = "شیفت کاری",
+                            OptionsJson = "[\"صبح\",\"عصر\",\"شب\",\"24 ساعته\",\"طبق برنامه هفتگی\"]",
+                            Order = 10
+                        },
+                        new
+                        {
+                            Id = 11,
+                            ContractTemplateId = 1,
+                            FieldKey = "elderlyFullName",
+                            FieldType = 0,
+                            IsRequired = false,
+                            Label = "نام و نام خانوادگی سالمند تحت پوشش",
+                            Order = 11
+                        },
+                        new
+                        {
+                            Id = 12,
+                            ContractTemplateId = 1,
+                            FieldKey = "serviceCity",
+                            FieldType = 0,
+                            IsRequired = false,
+                            Label = "شهر محل خدمت",
+                            Order = 12
+                        },
+                        new
+                        {
+                            Id = 13,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "CaregiverProfile.EmergencyPhone",
+                            FieldKey = "emergencyContact",
+                            FieldType = 0,
+                            IsRequired = false,
+                            Label = "شماره تماس اضطراری",
+                            Order = 13
+                        },
+                        new
+                        {
+                            Id = 14,
+                            ContractTemplateId = 1,
+                            DefaultValueFromProfile = "User.FirstName+LastName",
+                            FieldKey = "bankAccountOwner",
+                            FieldType = 0,
+                            IsRequired = false,
+                            Label = "نام صاحب حساب",
+                            Order = 14
+                        });
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractFieldValue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AssignmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ContractFieldId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("DateValue")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FieldKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<decimal?>("NumberValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("StringValue")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractFieldId");
+
+                    b.HasIndex("AssignmentId", "FieldKey")
+                        .IsUnique();
+
+                    b.ToTable("ContractFieldValues", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractSigningAuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActionType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AssignmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AuthMethod")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ClientIp")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentHash")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DetailsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DeviceInfoJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("PerformedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserAgent")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AssignmentId", "PerformedAt");
+
+                    b.ToTable("ContractSigningAuditLogs", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ContractText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("CooperationType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("EffectiveEndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EffectiveStartDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("Code", "Version")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "EffectiveStartDate");
+
+                    b.ToTable("ContractTemplates", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "ELDERLY_CARE_CONTRACT",
+                            ContractText = "\r\n<h2 class=\"contract-title\">قرارداد الکترونیکی ارائه خدمات مراقبت از سالمند</h2>\r\n<p class=\"contract-meta\"><strong>شماره قرارداد:</strong> {{contractNumber}} &nbsp;|&nbsp; <strong>نسخه قرارداد:</strong> {{templateVersion}} &nbsp;|&nbsp; <strong>تاریخ انعقاد:</strong> {{signDate}}</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۱ – طرفین قرارداد</h3>\r\n<p>این قرارداد در تاریخ {{startDate}} بین دو طرف زیر منعقد گردیده است:</p>\r\n<p><strong>۱-۱ کارفرما (طرف اول):</strong> سازمان یا مجموعه ارائه‌دهنده خدمات در منزل سالمندیار، که در ادامه با عنوان «کارفرما» نامیده خواهد شد.</p>\r\n<p><strong>۱-۲ پرستار / مراقب سالمند (طرف دوم):</strong> آقای/خانم <strong>{{fullName}}</strong> دارای کد ملی <strong>{{nationalCode}}</strong> و شماره تماس <strong>{{phoneNumber}}</strong> که در ادامه با عنوان «مراقب» نامیده خواهد شد و ساکن {{address}} می‌باشد.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۲ – موضوع قرارداد</h3>\r\n<p>طرف اول به موجب این قرارداد، انجام خدمات مراقبت و نگهداری از سالمند «{{elderlyFullName}}» در شهر «{{serviceCity}}» را به طرف دوم محول می‌نماید و طرف دوم نیز تعهد می‌نماید مطابق با مهارت‌ها و مدارک ارائه شده از سوی خود، به نحو احسن خدمات مقرر در این قرارداد را از تاریخ {{startDate}} ارائه نماید. نوع همکاری طرفین به شکل <strong>{{cooperationType}}</strong> و در شیفت کاری «{{workShift}}» می‌باشد.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۳ – مدت قرارداد</h3>\r\n<p>۳-۱ مدت این قرارداد از تاریخ {{startDate}} شروع شده و در تاریخ {{endDate}} به پایان می‌رسد؛ در صورتی که تاریخ پایان قرارداد ذکر نشده باشد، مدت قرارداد نامحدود در نظر گرفته شده و هر یک از طرفین می‌توانند با رعایت ماده ۱۳ قرارداد، آن را فسخ نمایند.</p>\r\n<p>۳-۲ تمدید قرارداد به صورت ضمنی در صورتی که هیچ‌یک از طرفین تا ۱۵ روز قبل از تاریخ پایان، إلغای قرارداد را کتباً به طرف دیگر اعلام ننماید، به مدت مشابه تمدید خواهد شد.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۴ – ساعات کاری و تعطیلات</h3>\r\n<p>۴-۱ ساعت کاری روزانه مراقب طبق شیفت «{{workShift}}» و بر اساس برنامه ارائه شده از سوی کارفرما به طول انجامید خواهد شد.</p>\r\n<p>۴-۲ مراقب دارای یک روز مرخصی هفتگی در طول هفته خواهد بود و تعیین روز مرخصی با تنبیع به نیاز سالمند و هماهنگی با کارفرما انجام خواهد شد.</p>\r\n<p>۴-۳ ساعات اضافه و کار در روزهای تعطیل رسمی طبق قانون کار مصوب جمهوری اسلامی ایران محاسبه و تسویه خواهد شد.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۵ – مبلغ و نحوه پرداخت حق‌الزحمه</h3>\r\n<p>۵-۱ حق‌الزحمه ماهانه طرف دوم به مبلغ <strong>{{monthlySalary}}</strong> تومان به توافق طرفین می‌رسد و کارفرما متعهد می‌گردد مبلغ مقرر را حداکثر تا پایان روز پنجم هر ماه شمسی به شماره شبا «{{iban}}» به نام «{{bankAccountOwner}}» واریز نماید.</p>\r\n<p>۵-۲ در صورت همکاری شیفتی یا ساعت‌ای، مبلغ مورد توافق طبق شیفت‌ها و در پایان هر هفته با طرف دوم تسویه خواهد شد.</p>\r\n<p>۵-۳ حق مسکن، حق خواروبار، سهم بیمه، و مزایای جانبی طبق ضمائم قرارداد و قوانین کشور الزامی خواهد بود.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۶ – وظایف و تعهدات مراقب سالمند</h3>\r\n<p>مراقب متعهد است طی مدت اعتبار قرارداد:</p>\r\n<p>۶-۱ به نحوه‌ای صادقانه و مطابق با قوانین اخلاقی حرفه‌ای و استانداردهای روز جهانی مراقبت از سالمند، کلیه امور مراقبتی سالمند را از خوراک، دارو، بهداشت شخصی، پیاده‌روی، پزشکی و تماس‌های پزشکی، همراهی در مراجعه و… به نحو احسن انجام دهد.</p>\r\n<p>۶-۲ ساعات حضور خود را مطابق برنامه‌ریزی اعلامی رعایت کرده و در موارد غیبت یا تأخیر، حداقل ۲۴ ساعت زودتر آن را به کارفرما و جانشین تعیین‌شده اطلاع دهد.</p>\r\n<p>۶-۳ در تمامی ساعات کاری از وسایل ارتباطی (تلفن همراه) فقط برای موارد ضروری مرتبط با وظیفه استفاده نموده و موبایل را در زمان‌های استراحت استفاده کند.</p>\r\n<p>۶-۴ هرگونه مشکل جسمی، روانی یا رفتاری سالمند را بلافاصله به خانواده و در موارد حاد به مرکز درمانی و اورژانس اطلاع دهد.</p>\r\n<p>۶-۵ هیچگونه مواد مخدر، نوشیدنی الکلی، دخانیات را در محوطه خانه مصرف ننماید و از افرادی که تأییدیه کارفرما را ندارند در محیط حضور ندهد.</p>\r\n<p>۶-۶ اموال سالمند و خانواده را به دقت حفظ نماید و از ورود به قسمت‌های خصوصی خانه که مرتبط با وظیفه خود نمی‌باشد، خودداری نماید.</p>\r\n<p>۶-۷ از ارائه هرگونه توصیه دارویی، تشخیص پزشکی و یا اقدام درمانی فراتر از توان و مدرک رسمی خود، خودداری نماید.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۷ – وظایف و تعهدات کارفرما</h3>\r\n<p>کارفرما متعهد است:</p>\r\n<p>۷-۱ مبلغ قراردادی را در زمان مقرر و به‌موقع به حساب مراقب واریز نماید.</p>\r\n<p>۷-۲ محیط کار سالم، امن و بهداشتی را برای مراقب فراهم نماید و در صورت اقامت در محل، تسهیلات مورد نیاز شامل اتاق مناسب و غذا را تأمین کند.</p>\r\n<p>۷-۳ وسایل و ملزومات مراقبت شامل پوشاک یکبارمصرف، دستکش، ماسک، ملزومات بهداشت فردی سالمند و داروهای روزانه را به‌موقع تأمین نماید.</p>\r\n<p>۷-۴ در مواقع اضطراری و بحرانی شامل تشدید بیماری، تصادف و… همکاری لازم با مراقب را نموده و شماره تماس‌های اضطراری و نزدیکان سالمند را در دسترس همیشه قرار دهد.</p>\r\n<p>۷-۵ حقوق کارگری، بیمه خدمات درمانی، بیمه اجتماعی و سایر مزایای قانونی طبق قوانین مصوب کشور برای مراقب را رعایت نماید.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۸ – تعهد محرمانگی اطلاعات</h3>\r\n<p>مراقب با قبول این قرارداد متعهد می‌گردد کلیه اطلاعات فردی، پزشکی، مالی و خانوادگی سالمند و خانواده که در حین انجام وظیفه به دست می‌آورد را کاملاً محرمانه تلقی کند و بدون تأیید کتبی کارفرما در اختیار هیچ شخص ثالثی قرار ندهد. این تعهد پس از پایان قرارداد نیز دارای اعتبار کامل خواهد بود.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۹ – بیمه و مسئولیت‌ها</h3>\r\n<p>۹-۱ در صورت بروز هرگونه حادثه یا آسیب جسمی یا مالی برای سالمند ناشی از قصور و غفلت اثبات‌شده مراقب، مراقب مسئول جبران خسارت می‌باشد.</p>\r\n<p>۹-۲ کارفرما می‌تواند به اختیار خود بیمه مسئولیت مدنی حرفه‌ای برای مراقب تهیه نماید و در صورت بروز هرگونه خسارت، شرکت بیمه واسطه خواهد بود.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۱۰ – شرایط اضطراری و تماس‌های فوری</h3>\r\n<p>۱۰-۱ شماره تماس اضطراری مراقب: «{{emergencyContact}}» و سایر شماره‌های نزدیکان در پرونده سالمند ثبت خواهد شد.</p>\r\n<p>۱۰-۲ در موارد سکته، ایست قلبی، سقوط از پله، خونریزی شدید و… مراقب موظف است بلافاصله با شماره ۱۱۵ تماس گرفته و در همان زمان خانواده سالمند را در جریان قرار دهد و اقدامات احیای اولیه را طبق استاندارد انجام دهد.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۱۱ – عدم واگذاری خدمات</h3>\r\n<p>مراقب متعهد است که خدمات موضوع این قرارداد را به شخص ثالثی واگذار نکند و در موارد غیبت یا بیماری فرد جانشین تأییدشده از سوی کارفرما را معرفی نماید. واگذاری غیرمجاز خدمات موجب فسخ فوری قرارداد از سوی کارفرما خواهد بود.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۱۲ – حل اختلاف‌ها</h3>\r\n<p>۱۲-۱ هرگونه اختلاف و یا مغایرت در مورد تفسیر مواد قرارداد، در مرحله اول با توافق و مذاکره دو طرف حل خواهد شد.</p>\r\n<p>۱۲-۲ در صورت عدم توافق، موضوع به داور دبیرخانه داوران صلح قضائیه شهرستان ارجاع داده خواهد شد و در صورت ناموفق بودن، مراجع قضایی صلاحیت‌دار صالح رسیدگی خواهند بود.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۱۳ – شرایط فسخ قرارداد</h3>\r\n<p>۱۳-۱ هر یک از طرفین می‌توانند با ارسال پیامک رسمی یا ایمیل تاییدشده، حداقل ۱۵ روز قبل از تاریخ مطلوب، فسخ قرارداد را اعلام نمایند.</p>\r\n<p>۱۳-۲ در موارد نقض فاحش تعهدات شامل نقض مواد ۶، ۸، ۱۱ قرارداد، کارفرما حق فسخ فوری قرارداد را بدون پرداخت خسارت خواهد داشت.</p>\r\n<p>۱۳-۳ در صورت فسخ قرارداد از سوی کارفرما بدون دلیل مشروع، حقوق یک ماه کامل به عنوان خسارت تاخیر به مراقب پرداخت می‌شود.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۱۴ – توافق و ضمائم</h3>\r\n<p>۱۴-۱ کلیه ضمائم قرارداد اعم از برنامه‌ریزی روزانه، فهرست داروها، مشخصات کامل سالمند، لیست تماس‌ها و … جزء لاینفک این قرارداد محسوب می‌گردند.</p>\r\n<p>۱۴-۲ هرگونه تغییر و اصلاح در مواد قرارداد تنها به صورت کتبی و با امضای الکترونیکی یا کتبی طرفین معتبر خواهد بود.</p>\r\n<p>۱۴-۳ طرفین اعلام می‌دارند که صلاحیت کامل جهت انعقاد این قرارداد را دارند و کلیه موارد فوق را مطالعه نموده و مورد تأیید قرار داده‌اند.</p>\r\n\r\n<h3 class=\"contract-clause-title\">ماده ۱۵ – امضا</h3>\r\n<p>با توجه به اینکه طرفین کلیه مواد ۱ تا ۱۴ را مطالعه و تأیید نموده‌اند، لذا این قرارداد با حفظ تمام مصادیق در نسخه الکترونیکی در پرونده طرفین و سامانه سالمندیار ذخیره شده و دارای اعتبار قانونی برابر با نسخه کتبی می‌باشد.</p>\r\n<div class=\"contract-signatures\">\r\n    <div class=\"sig-block\">\r\n        <p><strong>امضای الکترونیکی کارفرما:</strong></p>\r\n        <p>در صورت امضای الکترونیکی در آینده در این قسمت ثبت خواهد شد.</p>\r\n        <p>تاریخ: {{employerSignDate}}</p>\r\n    </div>\r\n    <div class=\"sig-block\">\r\n        <p><strong>امضای الکترونیکی مراقب:</strong> {{fullName}}</p>\r\n        <p>کد ملی: {{nationalCode}}</p>\r\n        <p>شماره تماس: {{phoneNumber}}</p>\r\n        <p>تاریخ امضا: {{signDate}}</p>\r\n        <p>شناسه تراکنش: {{transactionId}}</p>\r\n        <p>امضای دیجیتال (هش): {{contentHash}}</p>\r\n    </div>\r\n</div>\r\n",
+                            CooperationType = "مراقبت از سالمند",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            EffectiveStartDate = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            PublishedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Title = "قرارداد الکترونیکی ارائه خدمات مراقبت از سالمند",
+                            Version = 1
+                        });
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.GuestRequests.GuestContactLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2516,6 +3207,9 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Property<int>("FormVersion")
                         .HasColumnType("integer");
 
+                    b.Property<string>("LandingPage")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("LastContactAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2536,6 +3230,9 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Source")
                         .HasColumnType("integer");
+
+                    b.Property<string>("SourceMetadataJson")
+                        .HasColumnType("text");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -2963,6 +3660,596 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.HasIndex("RequestId");
 
                     b.ToTable("HomeCareRequestTimelineEvents", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.LabTestCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("LabTestCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "CBC و هماتولوژی",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "قند خون",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "عملکرد کلیه",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "عملکرد کبد",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "چربی خون",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "تیروئید و هورمون‌ها",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "انعقادی",
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ادرار",
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "کشت‌ها",
+                            SortOrder = 8
+                        });
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.LabTestDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("CriticalMax")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CriticalMin")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("DataType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("EnglishName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<decimal?>("ReferenceMax")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("ReferenceMin")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.HasIndex("CategoryId", "IsActive", "SortOrder");
+
+                    b.ToTable("LabTestDefinitions");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CategoryId = 1,
+                            Code = "WBC",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "WBC",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "WBC",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CategoryId = 1,
+                            Code = "RBC",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "RBC",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "RBC",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CategoryId = 1,
+                            Code = "HB",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Hb",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Hb",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CategoryId = 1,
+                            Code = "HCT",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Hct",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Hct",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CategoryId = 1,
+                            Code = "MCV",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "MCV",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MCV",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CategoryId = 1,
+                            Code = "MCH",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "MCH",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MCH",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CategoryId = 1,
+                            Code = "MCHC",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "MCHC",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "MCHC",
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CategoryId = 1,
+                            Code = "PLT",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "PLT",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PLT",
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CategoryId = 1,
+                            Code = "NEUTROPHIL",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Neutrophil",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Neutrophil",
+                            SortOrder = 8
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CategoryId = 1,
+                            Code = "LYMPHOCYTE",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Lymphocyte",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Lymphocyte",
+                            SortOrder = 9
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CategoryId = 2,
+                            Code = "FBS",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "FBS",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "FBS",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 12,
+                            CategoryId = 2,
+                            Code = "BS",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "BS",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "BS",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 13,
+                            CategoryId = 2,
+                            Code = "HBA1C",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "HbA1c",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "HbA1c",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 14,
+                            CategoryId = 3,
+                            Code = "BUN",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "BUN",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "BUN",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 15,
+                            CategoryId = 3,
+                            Code = "CREATININE",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Creatinine",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Creatinine",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 16,
+                            CategoryId = 3,
+                            Code = "URIC-ACID",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Uric Acid",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Uric Acid",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 17,
+                            CategoryId = 4,
+                            Code = "AST",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "AST",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "AST",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 18,
+                            CategoryId = 4,
+                            Code = "ALT",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "ALT",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ALT",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 19,
+                            CategoryId = 4,
+                            Code = "ALP",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "ALP",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "ALP",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CategoryId = 4,
+                            Code = "BILIRUBIN-TOTAL",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Bilirubin Total",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Bilirubin Total",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 21,
+                            CategoryId = 4,
+                            Code = "BILIRUBIN-DIRECT",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Bilirubin Direct",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Bilirubin Direct",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 22,
+                            CategoryId = 5,
+                            Code = "CHOLESTEROL",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Cholesterol",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Cholesterol",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 23,
+                            CategoryId = 5,
+                            Code = "TRIGLYCERIDE",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Triglyceride",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Triglyceride",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 24,
+                            CategoryId = 5,
+                            Code = "HDL",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "HDL",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "HDL",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 25,
+                            CategoryId = 5,
+                            Code = "LDL",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "LDL",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "LDL",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 26,
+                            CategoryId = 6,
+                            Code = "TSH",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "TSH",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "TSH",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 27,
+                            CategoryId = 6,
+                            Code = "FREE-T4",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "Free T4",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "Free T4",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 28,
+                            CategoryId = 7,
+                            Code = "PT",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "PT",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PT",
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = 29,
+                            CategoryId = 7,
+                            Code = "INR",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "INR",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "INR",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 30,
+                            CategoryId = 7,
+                            Code = "PTT",
+                            CreatedAt = new DateTime(2026, 9, 26, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DataType = 0,
+                            EnglishName = "PTT",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Name = "PTT",
+                            SortOrder = 2
+                        });
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.MedicationAlertSettings", b =>
@@ -3721,6 +5008,135 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.ToTable("OtpLoginSettings", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.PatientLabReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("FileType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("FileUrl")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LaboratoryName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("PerformedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReportTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("PatientId", "IsDeleted", "PerformedAt");
+
+                    b.ToTable("PatientLabReports");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.PatientLabResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("BooleanValue")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("CriticalMax")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CriticalMin")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("DataType")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsAbnormal")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("LabTestDefinitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<decimal?>("NumericValue")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid>("PatientLabReportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("ReferenceMax")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("ReferenceMin")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("TextValue")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LabTestDefinitionId");
+
+                    b.HasIndex("PatientLabReportId", "LabTestDefinitionId")
+                        .IsUnique();
+
+                    b.ToTable("PatientLabResults");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.PatientProfile.Address", b =>
                 {
                     b.Property<int>("Id")
@@ -4396,6 +5812,9 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeliveredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EmailSubject")
+                        .HasColumnType("text");
+
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("text");
 
@@ -4411,6 +5830,15 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("RecipientDisplayName")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientEmail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientPhoneNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientRole")
                         .HasColumnType("text");
 
                     b.Property<int>("RecipientType")
@@ -4441,6 +5869,96 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.HasIndex("CareServiceId", "Status");
 
                     b.ToTable("ServiceNotificationRecords", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmailSubject")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("ServiceNotificationTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplateRecipient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RecipientType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ServiceNotificationTemplateRecipients", (string)null);
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceReminder", b =>
@@ -5084,6 +6602,67 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.Training", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Assessments.AssessmentForm", null)
+                        .WithMany()
+                        .HasForeignKey("AssessmentFormId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Salmandyar.Domain.Entities.Academy.TrainingCategory", "Category")
+                        .WithMany("Trainings")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.TrainingExamAttempt", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Academy.Training", "Training")
+                        .WithMany()
+                        .HasForeignKey("TrainingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Training");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.TrainingProgress", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Academy.Training", "Training")
+                        .WithMany()
+                        .HasForeignKey("TrainingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Training");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Assessments.AssessmentAssignment", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.Assessments.AssessmentForm", "Form")
@@ -5534,6 +7113,97 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Navigation("ServiceSeoProfile");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractAssignment", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Contracts.ContractTemplate", "ContractTemplate")
+                        .WithMany("Assignments")
+                        .HasForeignKey("ContractTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "EmployerUser")
+                        .WithMany()
+                        .HasForeignKey("EmployerUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ContractTemplate");
+
+                    b.Navigation("EmployerUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractField", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Contracts.ContractTemplate", "ContractTemplate")
+                        .WithMany("Fields")
+                        .HasForeignKey("ContractTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContractTemplate");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractFieldValue", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Contracts.ContractAssignment", "Assignment")
+                        .WithMany("FieldValues")
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.Contracts.ContractField", "ContractField")
+                        .WithMany()
+                        .HasForeignKey("ContractFieldId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Assignment");
+
+                    b.Navigation("ContractField");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractSigningAuditLog", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Contracts.ContractAssignment", "Assignment")
+                        .WithMany("AuditLogs")
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assignment");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractTemplate", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.GuestRequests.GuestContactLog", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.User", "ActorUser")
@@ -5796,6 +7466,17 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Navigation("Request");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.LabTestDefinition", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.LabTestCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationAlertHistory", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "CareRecipient")
@@ -5941,6 +7622,50 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Item");
+
+                    b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.PatientLabReport", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.LabTestCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.PatientLabResult", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.LabTestDefinition", "Definition")
+                        .WithMany()
+                        .HasForeignKey("LabTestDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.PatientLabReport", "Report")
+                        .WithMany("Results")
+                        .HasForeignKey("PatientLabReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Definition");
 
                     b.Navigation("Report");
                 });
@@ -6175,6 +7900,34 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Navigation("RecipientUser");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplate", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplateRecipient", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.ServiceNotificationTemplate", "Template")
+                        .WithMany("Recipients")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Template");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceReminder", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "CareRecipient")
@@ -6374,6 +8127,11 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Navigation("Recorder");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.TrainingCategory", b =>
+                {
+                    b.Navigation("Trainings");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Assessments.AssessmentForm", b =>
                 {
                     b.Navigation("Questions");
@@ -6471,6 +8229,20 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Navigation("Testimonials");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractAssignment", b =>
+                {
+                    b.Navigation("AuditLogs");
+
+                    b.Navigation("FieldValues");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractTemplate", b =>
+                {
+                    b.Navigation("Assignments");
+
+                    b.Navigation("Fields");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.GuestRequests.GuestServiceRequest", b =>
                 {
                     b.Navigation("ContactLogs");
@@ -6520,6 +8292,11 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
                     b.Navigation("Details");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.PatientLabReport", b =>
+                {
+                    b.Navigation("Results");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.PatientProfile.PatientProfile", b =>
                 {
                     b.Navigation("Address");
@@ -6548,6 +8325,11 @@ namespace Salmandyar.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Salmandyar.Domain.Entities.ReportItem", b =>
                 {
                     b.Navigation("SubItems");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplate", b =>
+                {
+                    b.Navigation("Recipients");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceSchedule", b =>

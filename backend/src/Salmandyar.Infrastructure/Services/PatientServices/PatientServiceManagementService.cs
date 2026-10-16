@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Notifications;
@@ -17,15 +18,24 @@ public class PatientServiceManagementService : IPatientServiceManagementService
     private readonly ApplicationDbContext _context;
     private readonly UserManager<User> _userManager;
     private readonly IUserNotificationService _notificationService;
+    private readonly INotificationService _externalNotificationService;
+    private readonly IServiceNotificationDispatcher _serviceNotificationDispatcher;
+    private readonly ILogger<PatientServiceManagementService> _logger;
 
     public PatientServiceManagementService(
         ApplicationDbContext context,
         UserManager<User> userManager,
-        IUserNotificationService notificationService)
+        IUserNotificationService notificationService,
+        INotificationService externalNotificationService,
+        IServiceNotificationDispatcher serviceNotificationDispatcher,
+        ILogger<PatientServiceManagementService> logger)
     {
         _context = context;
         _userManager = userManager;
         _notificationService = notificationService;
+        _externalNotificationService = externalNotificationService;
+        _serviceNotificationDispatcher = serviceNotificationDispatcher;
+        _logger = logger;
     }
 
     private static TimeZoneInfo IranTz()
@@ -362,9 +372,13 @@ public class PatientServiceManagementService : IPatientServiceManagementService
                 CareServiceId = n.CareServiceId,
                 Title = n.Title,
                 Message = n.Message,
+                EmailSubject = n.EmailSubject,
                 RecipientType = n.RecipientType,
                 RecipientUserId = n.RecipientUserId,
                 RecipientDisplayName = n.RecipientDisplayName,
+                RecipientRole = n.RecipientRole,
+                RecipientPhoneNumber = n.RecipientPhoneNumber,
+                RecipientEmail = n.RecipientEmail,
                 Channel = n.Channel,
                 Status = n.Status,
                 ScheduledSendAt = n.ScheduledSendAt,
@@ -513,6 +527,10 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             entity.AssignmentStatus = ServiceAssignmentStatus.Unassigned;
         }
 
+        // Composer-style custom notifications take precedence over the legacy
+        // single-channel notification below; both use the same shared dispatcher.
+        var hasCustomNotifications = dto.CustomNotifications is { Count: > 0 };
+
         if (dto.CreateNotification)
         {
             entity.NotificationStatus = ServiceNotificationStatus.Draft;
@@ -545,7 +563,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             });
             await _context.SaveChangesAsync();
 
-            if (dto.CreateNotification && performer != null)
+            if (dto.CreateNotification && !hasCustomNotifications && performer != null)
             {
                 try
                 {
@@ -562,11 +580,13 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             }
         }
 
-        if (dto.CreateNotification)
+        if (dto.CreateNotification && !hasCustomNotifications)
         {
-            var recipientType = dto.NotificationRecipientType ?? ServiceNotificationRecipientType.Patient;
             try
             {
+                // Resolve recipient user ID(s):
+                // - If a specific user is provided, use only that user.
+                // - Otherwise resolve by recipient type.
                 var recipientUserIds = new List<string>();
                 var careRecipient = await _context.CareRecipients
                     .AsNoTracking()
@@ -576,60 +596,95 @@ public class PatientServiceManagementService : IPatientServiceManagementService
                 string? patientUserId = careRecipient?.UserId;
                 string? performerUserId = !string.IsNullOrWhiteSpace(dto.PerformerId) ? dto.PerformerId : null;
 
-                switch (recipientType)
+                if (!string.IsNullOrWhiteSpace(dto.NotificationRecipientUserId))
                 {
-                    case ServiceNotificationRecipientType.Patient:
-                        if (patientUserId != null) recipientUserIds.Add(patientUserId);
-                        break;
-                    case ServiceNotificationRecipientType.PatientFamily:
-                        if (patientUserId != null) recipientUserIds.Add(patientUserId);
-                        break;
-                    case ServiceNotificationRecipientType.Nurse:
-                    case ServiceNotificationRecipientType.Caregiver:
-                        if (performerUserId != null) recipientUserIds.Add(performerUserId);
-                        break;
-                    case ServiceNotificationRecipientType.Supervisor:
-                        var supervisorIds = await _context.UserRoles
-                            .Where(ur => ur.RoleId == Roles.Supervisor || ur.RoleId == Roles.Manager || ur.RoleId == Roles.Admin || ur.RoleId == Roles.SuperAdmin)
-                            .Select(ur => ur.UserId)
-                            .Distinct()
-                            .ToListAsync();
-                        recipientUserIds.AddRange(supervisorIds);
-                        break;
-                    case ServiceNotificationRecipientType.All:
-                        if (patientUserId != null) recipientUserIds.Add(patientUserId);
-                        if (performerUserId != null) recipientUserIds.Add(performerUserId);
-                        var allSupervisorIds = await _context.UserRoles
-                            .Where(ur => ur.RoleId == Roles.Supervisor || ur.RoleId == Roles.Manager || ur.RoleId == Roles.Admin || ur.RoleId == Roles.SuperAdmin)
-                            .Select(ur => ur.UserId)
-                            .Distinct()
-                            .ToListAsync();
-                        recipientUserIds.AddRange(allSupervisorIds);
-                        break;
+                    recipientUserIds.Add(dto.NotificationRecipientUserId);
                 }
-
-                foreach (var uid in recipientUserIds.Distinct().Where(x => !string.IsNullOrWhiteSpace(x)))
+                else
                 {
-                    try
+                    var recipientType = dto.NotificationRecipientType ?? ServiceNotificationRecipientType.Patient;
+                    switch (recipientType)
                     {
-                        var title = string.IsNullOrWhiteSpace(dto.NotificationTitle) ? "خدمت جدید ثبت شد" : dto.NotificationTitle;
-                        var msg = string.IsNullOrWhiteSpace(dto.NotificationMessage)
-                            ? $"خدمت در تاریخ {ToIran(entity.ScheduledDate):yyyy/MM/dd} ساعت {(entity.ScheduledStartTime.HasValue ? entity.ScheduledStartTime.Value.ToString(@"hh\:mm") : "---")} برای شما برنامه‌ریزی شد."
-                            : dto.NotificationMessage;
-                        await _notificationService.CreateNotificationAsync(uid, title, msg, NotificationType.Reminder,
-                            entity.Id.ToString(), $"/dashboard/admin/patient-services/{entity.Id}");
-                        if (entity.NotificationStatus != ServiceNotificationStatus.Sent)
-                        {
-                            entity.NotificationStatus = ServiceNotificationStatus.Sent;
-                            entity.NotificationSentAt = DateTime.UtcNow;
-                        }
+                        case ServiceNotificationRecipientType.Patient:
+                        case ServiceNotificationRecipientType.PatientFamily:
+                            if (patientUserId != null) recipientUserIds.Add(patientUserId);
+                            break;
+                        case ServiceNotificationRecipientType.Nurse:
+                        case ServiceNotificationRecipientType.Caregiver:
+                            if (performerUserId != null) recipientUserIds.Add(performerUserId);
+                            break;
+                        case ServiceNotificationRecipientType.Supervisor:
+                            var supervisorIds = await _context.UserRoles
+                                .Where(ur => ur.RoleId == Roles.Supervisor || ur.RoleId == Roles.Manager || ur.RoleId == Roles.Admin || ur.RoleId == Roles.SuperAdmin)
+                                .Select(ur => ur.UserId)
+                                .Distinct()
+                                .ToListAsync();
+                            recipientUserIds.AddRange(supervisorIds);
+                            break;
+                        case ServiceNotificationRecipientType.All:
+                            if (patientUserId != null) recipientUserIds.Add(patientUserId);
+                            if (performerUserId != null) recipientUserIds.Add(performerUserId);
+                            var allSupervisorIds = await _context.UserRoles
+                                .Where(ur => ur.RoleId == Roles.Supervisor || ur.RoleId == Roles.Manager || ur.RoleId == Roles.Admin || ur.RoleId == Roles.SuperAdmin)
+                                .Select(ur => ur.UserId)
+                                .Distinct()
+                                .ToListAsync();
+                            recipientUserIds.AddRange(allSupervisorIds);
+                            break;
                     }
-                    catch { /* ignore individual notification errors */ }
                 }
 
-                await _context.SaveChangesAsync();
+                var title = string.IsNullOrWhiteSpace(dto.NotificationTitle) ? "خدمت جدید ثبت شد" : dto.NotificationTitle;
+                var msg = string.IsNullOrWhiteSpace(dto.NotificationMessage)
+                    ? $"خدمت در تاریخ {ToIran(entity.ScheduledDate):yyyy/MM/dd} ساعت {(entity.ScheduledStartTime.HasValue ? entity.ScheduledStartTime.Value.ToString(@"hh\:mm") : "---")} برای شما برنامه‌ریزی شد."
+                    : dto.NotificationMessage;
+
+                // Convert simple notification to a custom notification and dispatch via the shared dispatcher.
+                var simpleAsCustom = new CustomServiceNotificationDto
+                {
+                    Channel = dto.NotificationChannel,
+                    Title = title,
+                    EmailSubject = dto.NotificationChannel == ServiceNotificationChannel.Email ? title : null,
+                    Message = msg,
+                    ScheduledSendAt = dto.NotificationScheduledSendAt?.ToUniversalTime(),
+                    Recipients = recipientUserIds
+                        .Distinct()
+                        .Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Select(uid => new ServiceNotificationRecipientDto
+                        {
+                            UserId = uid,
+                            RecipientType = dto.NotificationRecipientType ?? ServiceNotificationRecipientType.Other,
+                        })
+                        .ToList(),
+                };
+
+                if (simpleAsCustom.Recipients.Count > 0)
+                {
+                    await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                        entity.Id,
+                        new[] { simpleAsCustom },
+                        currentUserId);
+                }
             }
-            catch { /* ignore notification errors */ }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Simple notification dispatch failed for service {ServiceId}", entity.Id);
+            }
+        }
+
+        // Custom multi-recipient notifications (SMS / In-App / Email)
+        if (dto.CustomNotifications is { Count: > 0 })
+        {
+            try
+            {
+                await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                    entity.Id, dto.CustomNotifications, currentUserId);
+            }
+            catch (Exception ex)
+            {
+                // Never let notification dispatch fail service creation.
+                _logger?.LogError(ex, "Custom notification dispatch failed for service {ServiceId}", entity.Id);
+            }
         }
 
         var result = await GetServiceByIdAsync(entity.Id);
@@ -676,6 +731,110 @@ public class PatientServiceManagementService : IPatientServiceManagementService
         {
             await AddActivityLog(id, ServiceActivityType.DetailsUpdated, "جزئیات خدمت ویرایش شد",
                 string.Join("، ", changes), currentUserId, userName, userRole);
+        }
+
+        // Simple notification (channel / recipient / scheduled time).
+        // Skipped when the caller provides composer-style custom notifications,
+        // which are dispatched through the same shared dispatcher below.
+        var hasCustomNotifications = dto.CustomNotifications is { Count: > 0 };
+        if (dto.CreateNotification && !hasCustomNotifications)
+        {
+            try
+            {
+                var recipientUserIds = new List<string>();
+                var careRecipient = await _context.CareRecipients
+                    .AsNoTracking()
+                    .Include(cr => cr.User)
+                    .FirstOrDefaultAsync(cr => cr.Id == entity.CareRecipientId);
+
+                string? patientUserId = careRecipient?.UserId;
+                string? performerUserId = !string.IsNullOrWhiteSpace(entity.PerformerId) ? entity.PerformerId : null;
+
+                if (!string.IsNullOrWhiteSpace(dto.NotificationRecipientUserId))
+                {
+                    recipientUserIds.Add(dto.NotificationRecipientUserId);
+                }
+                else
+                {
+                    var recipientType = dto.NotificationRecipientType ?? ServiceNotificationRecipientType.Patient;
+                    switch (recipientType)
+                    {
+                        case ServiceNotificationRecipientType.Patient:
+                        case ServiceNotificationRecipientType.PatientFamily:
+                            if (patientUserId != null) recipientUserIds.Add(patientUserId);
+                            break;
+                        case ServiceNotificationRecipientType.Nurse:
+                        case ServiceNotificationRecipientType.Caregiver:
+                            if (performerUserId != null) recipientUserIds.Add(performerUserId);
+                            break;
+                        case ServiceNotificationRecipientType.Supervisor:
+                            var supervisorIds = await _context.UserRoles
+                                .Where(ur => ur.RoleId == Roles.Supervisor || ur.RoleId == Roles.Manager || ur.RoleId == Roles.Admin || ur.RoleId == Roles.SuperAdmin)
+                                .Select(ur => ur.UserId)
+                                .Distinct()
+                                .ToListAsync();
+                            recipientUserIds.AddRange(supervisorIds);
+                            break;
+                        case ServiceNotificationRecipientType.All:
+                            if (patientUserId != null) recipientUserIds.Add(patientUserId);
+                            if (performerUserId != null) recipientUserIds.Add(performerUserId);
+                            var allSupervisorIds = await _context.UserRoles
+                                .Where(ur => ur.RoleId == Roles.Supervisor || ur.RoleId == Roles.Manager || ur.RoleId == Roles.Admin || ur.RoleId == Roles.SuperAdmin)
+                                .Select(ur => ur.UserId)
+                                .Distinct()
+                                .ToListAsync();
+                            recipientUserIds.AddRange(allSupervisorIds);
+                            break;
+                    }
+                }
+
+                var title = string.IsNullOrWhiteSpace(dto.NotificationTitle) ? "خدمت ویرایش شد" : dto.NotificationTitle;
+                var msg = string.IsNullOrWhiteSpace(dto.NotificationMessage)
+                    ? $"خدمت در تاریخ {ToIran(entity.ScheduledDate):yyyy/MM/dd} ساعت {(entity.ScheduledStartTime.HasValue ? entity.ScheduledStartTime.Value.ToString(@"hh\:mm") : "---")} به‌روزرسانی شد."
+                    : dto.NotificationMessage;
+
+                var simpleAsCustom = new CustomServiceNotificationDto
+                {
+                    Channel = dto.NotificationChannel,
+                    Title = title,
+                    EmailSubject = dto.NotificationChannel == ServiceNotificationChannel.Email ? title : null,
+                    Message = msg,
+                    ScheduledSendAt = dto.NotificationScheduledSendAt?.ToUniversalTime(),
+                    Recipients = recipientUserIds
+                        .Distinct()
+                        .Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Select(uid => new ServiceNotificationRecipientDto
+                        {
+                            UserId = uid,
+                            RecipientType = dto.NotificationRecipientType ?? ServiceNotificationRecipientType.Other,
+                        })
+                        .ToList(),
+                };
+
+                if (simpleAsCustom.Recipients.Count > 0)
+                {
+                    await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                        id, new[] { simpleAsCustom }, currentUserId);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Simple notification dispatch failed for service {ServiceId}", id);
+            }
+        }
+
+        // Custom multi-recipient notifications (SMS / In-App / Email)
+        if (dto.CustomNotifications is { Count: > 0 })
+        {
+            try
+            {
+                await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                    id, dto.CustomNotifications, currentUserId);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Custom notification dispatch failed for service {ServiceId}", id);
+            }
         }
 
         return await GetServiceByIdAsync(id);
@@ -942,11 +1101,17 @@ public class PatientServiceManagementService : IPatientServiceManagementService
         var recipientName = dto.RecipientType.ToString();
 
         string? recipientUserId = null;
+        string? recipientPhone = null;
+        string? recipientEmail = null;
         if (dto.RecipientType == ServiceNotificationRecipientType.Nurse || dto.RecipientType == ServiceNotificationRecipientType.Caregiver)
         {
             recipientUserId = service.PerformerId;
             if (service.Performer != null)
+            {
                 recipientName = $"{service.Performer.FirstName} {service.Performer.LastName}";
+                recipientPhone = service.Performer.PhoneNumber;
+                recipientEmail = service.Performer.Email;
+            }
         }
         else if (dto.RecipientType == ServiceNotificationRecipientType.Patient || dto.RecipientType == ServiceNotificationRecipientType.PatientFamily)
         {
@@ -957,6 +1122,8 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             {
                 recipientUserId = patient.UserId;
                 recipientName = $"{patient.FirstName} {patient.LastName}";
+                recipientPhone = patient.User?.PhoneNumber;
+                recipientEmail = patient.User?.Email;
             }
             else
             {
@@ -972,11 +1139,23 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             RecipientType = dto.RecipientType,
             RecipientUserId = recipientUserId,
             RecipientDisplayName = recipientName,
+            RecipientPhoneNumber = recipientPhone,
+            RecipientEmail = recipientEmail,
             Channel = dto.Channel,
             Status = dto.ScheduledSendAt.HasValue ? ServiceNotificationStatus.Scheduled : ServiceNotificationStatus.Draft,
             ScheduledSendAt = dto.ScheduledSendAt?.ToUniversalTime(),
             CreatedById = currentUserId,
             CreatedAtUtc = DateTime.UtcNow
+        };
+
+        var sendContext = new NotificationSendContext
+        {
+            EventKey = "service-notification",
+            EventDisplayName = "اعلان خدمت بیمار",
+            RecipientUserId = recipientUserId,
+            PatientId = service.CareRecipientId,
+            ReferenceId = service.Id.ToString(),
+            Link = $"/dashboard/admin/patient-services/{service.Id}"
         };
 
         if (dto.Channel == ServiceNotificationChannel.InApp && !string.IsNullOrWhiteSpace(recipientUserId))
@@ -985,6 +1164,38 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             {
                 await _notificationService.CreateNotificationAsync(recipientUserId, dto.Title, dto.Message,
                     NotificationType.Reminder, service.Id.ToString(), $"/dashboard/admin/patient-services/{service.Id}");
+                record.Status = ServiceNotificationStatus.Sent;
+                record.SentAt = DateTime.UtcNow;
+                record.DeliveredAt = DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                record.Status = ServiceNotificationStatus.Failed;
+                record.FailedAt = DateTime.UtcNow;
+                record.ErrorMessage = ex.Message;
+            }
+        }
+        else if (dto.Channel == ServiceNotificationChannel.Sms && !string.IsNullOrWhiteSpace(recipientPhone))
+        {
+            try
+            {
+                await _externalNotificationService.SendSmsAsync(recipientPhone, dto.Message, sendContext);
+                record.Status = ServiceNotificationStatus.Sent;
+                record.SentAt = DateTime.UtcNow;
+                record.DeliveredAt = DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                record.Status = ServiceNotificationStatus.Failed;
+                record.FailedAt = DateTime.UtcNow;
+                record.ErrorMessage = ex.Message;
+            }
+        }
+        else if (dto.Channel == ServiceNotificationChannel.Email && !string.IsNullOrWhiteSpace(recipientEmail))
+        {
+            try
+            {
+                await _externalNotificationService.SendEmailAsync(recipientEmail, dto.Title, dto.Message, sendContext);
                 record.Status = ServiceNotificationStatus.Sent;
                 record.SentAt = DateTime.UtcNow;
                 record.DeliveredAt = DateTime.UtcNow;
@@ -1023,9 +1234,13 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             CareServiceId = record.CareServiceId,
             Title = record.Title,
             Message = record.Message,
+            EmailSubject = record.EmailSubject,
             RecipientType = record.RecipientType,
             RecipientUserId = record.RecipientUserId,
             RecipientDisplayName = record.RecipientDisplayName,
+            RecipientRole = record.RecipientRole,
+            RecipientPhoneNumber = record.RecipientPhoneNumber,
+            RecipientEmail = record.RecipientEmail,
             Channel = record.Channel,
             Status = record.Status,
             ScheduledSendAt = record.ScheduledSendAt,
@@ -1050,9 +1265,13 @@ public class PatientServiceManagementService : IPatientServiceManagementService
                 CareServiceId = n.CareServiceId,
                 Title = n.Title,
                 Message = n.Message,
+                EmailSubject = n.EmailSubject,
                 RecipientType = n.RecipientType,
                 RecipientUserId = n.RecipientUserId,
                 RecipientDisplayName = n.RecipientDisplayName,
+                RecipientRole = n.RecipientRole,
+                RecipientPhoneNumber = n.RecipientPhoneNumber,
+                RecipientEmail = n.RecipientEmail,
                 Channel = n.Channel,
                 Status = n.Status,
                 ScheduledSendAt = n.ScheduledSendAt,
@@ -1109,6 +1328,24 @@ public class PatientServiceManagementService : IPatientServiceManagementService
                 generated.Add(s);
             }
             await _context.SaveChangesAsync();
+        }
+
+        // Apply composer notifications to every generated occurrence so scheduled
+        // reminders are not silently dropped for recurring services.
+        if (dto.CustomNotifications is { Count: > 0 } && generated.Count > 0)
+        {
+            foreach (var occurrence in generated)
+            {
+                try
+                {
+                    await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                        occurrence.Id, dto.CustomNotifications, currentUserId);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogError(ex, "Schedule notification dispatch failed for service {ServiceId}", occurrence.Id);
+                }
+            }
         }
 
         var patient = await _context.CareRecipients.FindAsync(dto.CareRecipientId);

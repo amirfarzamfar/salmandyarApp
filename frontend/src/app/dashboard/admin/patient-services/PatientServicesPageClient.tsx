@@ -183,6 +183,7 @@ export default function PatientServicesPageClient() {
       locationType: (svc as any).locationType ?? 0,
       description: (svc as any).description ?? '',
       locationAddress: (svc as any).locationAddress ?? '',
+      notifications: (svc as any).notifications ?? [],
     });
     setEditDrawerOpen(true);
     setDetailDrawerOpen(false);

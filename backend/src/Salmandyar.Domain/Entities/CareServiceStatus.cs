@@ -64,6 +64,8 @@ public enum ServiceNotificationRecipientType
     Nurse = 3,
     Caregiver = 4,
     Supervisor = 5,
+    Other = 6,
+    ServiceProvider = 7,
     All = 10
 }
 

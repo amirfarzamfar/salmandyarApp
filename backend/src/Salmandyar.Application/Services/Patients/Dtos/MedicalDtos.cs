@@ -1,4 +1,5 @@
 using Salmandyar.Domain.Entities;
+using Salmandyar.Application.DTOs.PatientServices;
 
 namespace Salmandyar.Application.Services.Patients.Dtos;
 
@@ -57,7 +58,11 @@ public record CareServiceDto(
     DateTime? StartTime,
     DateTime? EndTime,
     string Description,
-    string Notes
+    string Notes,
+    DateTime? ScheduledDate = null,
+    TimeSpan? ScheduledStartTime = null,
+    TimeSpan? ScheduledEndTime = null,
+    List<ServiceNotificationRecordDto>? Notifications = null
 );
 
 public record CreateCareServiceDto(
@@ -69,7 +74,8 @@ public record CreateCareServiceDto(
     string Description,
     string Notes,
     string? PerformerId = null, // Optional override for performer
-    CareServiceReminderOptionsDto? ReminderOptions = null
+    CareServiceReminderOptionsDto? ReminderOptions = null,
+    List<CustomServiceNotificationDto>? CustomNotifications = null
 );
 
 public record UpdateCareServiceDto(
@@ -81,7 +87,8 @@ public record UpdateCareServiceDto(
     string Notes,
     CareServiceStatus Status,
     string? PerformerId = null,
-    CareServiceReminderOptionsDto? ReminderOptions = null
+    CareServiceReminderOptionsDto? ReminderOptions = null,
+    List<CustomServiceNotificationDto>? CustomNotifications = null
 );
 
 public record CareServiceReminderOptionsDto(

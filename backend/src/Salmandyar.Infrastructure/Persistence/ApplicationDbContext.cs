@@ -33,6 +33,8 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<ServiceActivityLog> ServiceActivityLogs { get; set; }
     public DbSet<ServiceAssignmentHistory> ServiceAssignmentHistories { get; set; }
     public DbSet<ServiceNotificationRecord> ServiceNotificationRecords { get; set; }
+    public DbSet<ServiceNotificationTemplate> ServiceNotificationTemplates { get; set; }
+    public DbSet<ServiceNotificationTemplateRecipient> ServiceNotificationTemplateRecipients { get; set; }
     public DbSet<ServiceSchedule> ServiceSchedules { get; set; }
     public DbSet<NursingReport> NursingReports { get; set; }
     public DbSet<ReportCategory> ReportCategories { get; set; }
@@ -171,6 +173,8 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<ServiceActivityLog>().ToTable("ServiceActivityLogs");
         builder.Entity<ServiceAssignmentHistory>().ToTable("ServiceAssignmentHistories");
         builder.Entity<ServiceNotificationRecord>().ToTable("ServiceNotificationRecords");
+        builder.Entity<ServiceNotificationTemplate>().ToTable("ServiceNotificationTemplates");
+        builder.Entity<ServiceNotificationTemplateRecipient>().ToTable("ServiceNotificationTemplateRecipients");
         builder.Entity<ServiceSchedule>().ToTable("ServiceSchedules");
         builder.Entity<VitalSign>().ToTable("VitalSigns");
         builder.Entity<PatientSelfServiceAccessPolicy>().ToTable("PatientSelfServiceAccessPolicies");
@@ -558,6 +562,12 @@ public class ApplicationDbContext : IdentityDbContext<User>
                 v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
 
         builder.Entity<ServiceNotificationRecord>()
+            .Property(n => n.LastAttemptAtUtc)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<ServiceNotificationRecord>()
             .Property(n => n.CreatedAtUtc)
             .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
@@ -583,6 +593,48 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .HasIndex(n => new { n.CareServiceId, n.Status });
         builder.Entity<ServiceNotificationRecord>()
             .HasIndex(n => n.RecipientUserId);
+        builder.Entity<ServiceNotificationRecord>()
+            .HasIndex(n => n.IdempotencyKey);
+
+        // Service Notification Templates
+        builder.Entity<ServiceNotificationTemplate>()
+            .Property(t => t.Channel)
+            .HasConversion<int>();
+
+        builder.Entity<ServiceNotificationTemplate>()
+            .Property(t => t.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<ServiceNotificationTemplate>()
+            .Property(t => t.UpdatedAtUtc)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<ServiceNotificationTemplate>()
+            .HasOne(t => t.CreatedBy)
+            .WithMany()
+            .HasForeignKey(t => t.CreatedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<ServiceNotificationTemplateRecipient>()
+            .Property(r => r.RecipientType)
+            .HasConversion<int>();
+
+        builder.Entity<ServiceNotificationTemplateRecipient>()
+            .HasOne(r => r.Template)
+            .WithMany(t => t.Recipients)
+            .HasForeignKey(r => r.TemplateId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ServiceNotificationTemplateRecipient>()
+            .HasOne(r => r.User)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<ServiceNotificationTemplateRecipient>()
+            .HasIndex(r => r.TemplateId);
 
         // Service Schedule
         builder.Entity<ServiceSchedule>()

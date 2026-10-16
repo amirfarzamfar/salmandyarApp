@@ -12,7 +12,6 @@ import {
   Clock,
   MapPin,
   UserCheck,
-  Bell,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -34,14 +33,24 @@ import gregorianEnLocale from 'react-date-object/locales/gregorian_en';
 import { patientServicesService } from '@/services/patient-services.service';
 import { patientService } from '@/services/patient.service';
 import { serviceCatalogService } from '@/services/service-catalog.service';
+import { userService, type UserListDto } from '@/services/user.service';
 import { formatPatientAge } from '@/utils/patient-display';
+import { getPersianRoleName } from '@/utils/role-translation';
+
+import ServiceNotificationComposer, {
+  toApiNotifications,
+  validateServiceNotifications,
+  type ComposerNotification,
+  type ServiceNotificationValidationIssue,
+} from './ServiceNotificationComposer';
 
 import {
   ServicePriority,
   ServiceLocationType,
   ServiceRecurrenceType,
-  ServiceNotificationRecipientType,
   type CreatePatientServiceDto,
+  type CustomServiceNotificationDto,
+  type ServiceNotificationRecordDto,
 } from '@/types/patient-service';
 
 import { Button } from '@/components/ui/Button';
@@ -784,9 +793,6 @@ type FormData = {
   locationAddress: string;
 
   createNotification: boolean;
-  notificationTitle: string;
-  notificationMessage: string;
-  notificationRecipientType: ServiceNotificationRecipientType;
 
   scheduleEnabled: boolean;
   scheduleStartDate: string | null;
@@ -862,39 +868,6 @@ const recurrenceOptions = [
   {
     value: ServiceRecurrenceType.Monthly,
     label: 'ماهانه',
-  },
-];
-
-const recipientOptions = [
-  {
-    value:
-      ServiceNotificationRecipientType.Patient,
-    label: 'بیمار',
-  },
-  {
-    value:
-      ServiceNotificationRecipientType.PatientFamily,
-    label: 'خانواده بیمار',
-  },
-  {
-    value:
-      ServiceNotificationRecipientType.Nurse,
-    label: 'پرستار',
-  },
-  {
-    value:
-      ServiceNotificationRecipientType.Caregiver,
-    label: 'مراقب',
-  },
-  {
-    value:
-      ServiceNotificationRecipientType.Supervisor,
-    label: 'سرپرست',
-  },
-  {
-    value:
-      ServiceNotificationRecipientType.All,
-    label: 'همه',
   },
 ];
 
@@ -1124,6 +1097,12 @@ export default function CreateServiceDrawer({
   const [scheduleOpen, setScheduleOpen] =
     useState(false);
 
+  const [customNotifications, setCustomNotifications] =
+    useState<ComposerNotification[]>([]);
+
+  const [notificationIssues, setNotificationIssues] =
+    useState<ServiceNotificationValidationIssue[]>([]);
+
   const isEditMode =
     Boolean(editingServiceId);
 
@@ -1150,12 +1129,6 @@ export default function CreateServiceDrawer({
     locationAddress: '',
 
     createNotification: false,
-
-    notificationTitle: '',
-    notificationMessage: '',
-
-    notificationRecipientType:
-      ServiceNotificationRecipientType.Patient,
 
     scheduleEnabled: false,
 
@@ -1193,10 +1166,80 @@ export default function CreateServiceDrawer({
       return;
     }
 
+    // Load existing notifications in edit mode.
+    const existingNotifs = (initialData as any)
+      ?.notifications as
+      | ServiceNotificationRecordDto[]
+      | undefined;
+
     reset({
       ...defaultFormValues,
       ...(initialData ?? {}),
+      // Keep the composer open in edit mode whenever the service already
+      // has notifications, so the admin can review and adjust them.
+      createNotification:
+        (existingNotifs?.length ?? 0) > 0 ||
+        Boolean((initialData as any)?.createNotification),
     } as FormData);
+
+    if (existingNotifs && existingNotifs.length > 0) {
+      // Group notification records by
+      // (channel, title, message, emailSubject)
+      const grouped = new Map<
+        string,
+        ComposerNotification
+      >();
+
+      for (const n of existingNotifs) {
+        const key = `${n.channel}|${n.title}|${n.message}|${n.emailSubject ?? ''}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            channel: n.channel,
+            channels: [n.channel],
+            title: n.title,
+            emailSubject: n.emailSubject ?? undefined,
+            message: n.message,
+            recipients: [],
+            scheduledSendAt: n.scheduledSendAt ?? undefined,
+          });
+        }
+        const groupedNotification = grouped.get(key)!;
+
+        const recipientKey = n.recipientUserId
+          ? `user:${n.recipientUserId}`
+          : n.recipientPhoneNumber
+            ? `phone:${n.recipientPhoneNumber}`
+            : n.recipientEmail
+              ? `email:${n.recipientEmail}`
+              : `name:${n.recipientDisplayName}|${n.recipientRole ?? ''}`;
+
+        if (
+          groupedNotification.recipients.some(
+            (r) => (r._key ?? '') === recipientKey
+          )
+        ) {
+          continue;
+        }
+
+        groupedNotification.recipients.push({
+          _key: recipientKey,
+          name: n.recipientDisplayName,
+          role: n.recipientRole ?? undefined,
+          phoneNumber: n.recipientPhoneNumber ?? undefined,
+          email: n.recipientEmail ?? undefined,
+          userId: n.recipientUserId ?? undefined,
+          recipientType: n.recipientType,
+        });
+      }
+
+      setCustomNotifications(
+        Array.from(grouped.values())
+      );
+    } else {
+      setCustomNotifications([]);
+    }
+
+    setNotificationIssues([]);
   }, [
     open,
     initialData,
@@ -1243,6 +1286,55 @@ export default function CreateServiceDrawer({
 
       enabled: open,
     });
+
+  /* ===== Service providers (performers)
+  ---------------------------------------------------------
+  Load all active users and filter to service-provider roles
+  (Nurse, AssistantNurse, Physiotherapist, ElderlyCareAssistant,
+  Caregiver, Supervisor).
+  --------------------------------------------------------- */
+  const SERVICE_PROVIDER_ROLES = new Set([
+    'Nurse',
+    'AssistantNurse',
+    'Physiotherapist',
+    'ElderlyCareAssistant',
+    'Caregiver',
+    'Supervisor',
+  ]);
+
+  const { data: performersData } =
+    useQuery({
+      queryKey: [
+        'users-service-providers',
+      ],
+      queryFn: () =>
+        userService.getUsers({
+          pageNumber: 1,
+          pageSize: 200,
+          isActive: true,
+        }),
+      enabled: open,
+    });
+
+  const performers: UserListDto[] =
+    (performersData?.items ?? []).filter(
+      (u) =>
+        SERVICE_PROVIDER_ROLES.has(u.role) ||
+        (u.roles ?? []).some((r) =>
+          SERVICE_PROVIDER_ROLES.has(r)
+        )
+    );
+
+  const performerOptions =
+    performers.map((p) => ({
+      value: p.id,
+
+      label: `${p.firstName} ${p.lastName}`,
+
+      subtext: getPersianRoleName(
+        p.role
+      ),
+    }));
 
   const patientOptions =
     patients.map((p) => ({
@@ -1878,77 +1970,30 @@ export default function CreateServiceDrawer({
      */
 
     if (data.createNotification) {
-      if (
-        !data.notificationTitle ||
-        !data.notificationTitle.trim()
-      ) {
-        setError(
-          'notificationTitle',
-          {
-            type: 'required',
-            message:
-              'عنوان اعلان الزامی است',
-          }
-        );
+      const issues = validateServiceNotifications(
+        customNotifications,
+        {
+          serviceDate: data.scheduledDate,
+          serviceStartTime: data.scheduledStartTime,
+        }
+      );
 
-        ok = false;
-      } else {
-        clearErrors(
-          'notificationTitle'
-        );
+      if (customNotifications.length === 0) {
+        issues.unshift({
+          index: -1,
+          messages: [
+            'حداقل یک اعلان تعریف کنید یا گزینه «ایجاد اعلان برای خدمت» را خاموش کنید.',
+          ],
+        });
       }
 
-      if (
-        !data.notificationMessage ||
-        !data.notificationMessage.trim()
-      ) {
-        setError(
-          'notificationMessage',
-          {
-            type: 'required',
-            message:
-              'متن اعلان الزامی است',
-          }
-        );
+      setNotificationIssues(issues);
 
+      if (issues.length > 0) {
         ok = false;
-      } else {
-        clearErrors(
-          'notificationMessage'
-        );
-      }
-
-      if (
-        data.notificationRecipientType ==
-        null
-      ) {
-        setError(
-          'notificationRecipientType',
-          {
-            type: 'required',
-            message:
-              'گیرنده اعلان را انتخاب کنید',
-          }
-        );
-
-        ok = false;
-      } else {
-        clearErrors(
-          'notificationRecipientType'
-        );
       }
     } else {
-      clearErrors(
-        'notificationTitle'
-      );
-
-      clearErrors(
-        'notificationMessage'
-      );
-
-      clearErrors(
-        'notificationRecipientType'
-      );
+      setNotificationIssues([]);
     }
 
     return ok;
@@ -2057,20 +2102,7 @@ export default function CreateServiceDrawer({
               errors.description
                 ?.message,
 
-            notificationTitle:
-              errors
-                .notificationTitle
-                ?.message,
-
-            notificationMessage:
-              errors
-                .notificationMessage
-                ?.message,
-
-            notificationRecipientType:
-              errors
-                .notificationRecipientType
-                ?.message,
+            notificationIssues,
           },
         }
       );
@@ -2081,6 +2113,18 @@ export default function CreateServiceDrawer({
 
       return;
     }
+
+    /* =====================================================
+       Build notification payload from the composer.
+       The composer is the single source of truth for channels,
+       recipients, content and scheduling; the shared backend
+       dispatcher handles delivery.
+    ===================================================== */
+
+    const allCustomNotifications: CustomServiceNotificationDto[] =
+      data.createNotification
+        ? toApiNotifications(customNotifications)
+        : [];
 
     /* =====================================================
        EDIT
@@ -2128,6 +2172,14 @@ export default function CreateServiceDrawer({
           locationAddress:
             data.locationAddress ||
             null,
+
+          createNotification:
+            data.createNotification,
+
+          customNotifications:
+            allCustomNotifications.length > 0
+              ? allCustomNotifications
+              : undefined,
         },
       };
 
@@ -2218,6 +2270,11 @@ export default function CreateServiceDrawer({
 
         createNotifications:
           data.createNotification,
+
+        customNotifications:
+          allCustomNotifications.length > 0
+            ? allCustomNotifications
+            : undefined,
       };
 
       console.log(
@@ -2279,19 +2336,9 @@ export default function CreateServiceDrawer({
       createNotification:
         data.createNotification,
 
-      notificationTitle:
-        data.createNotification
-          ? data.notificationTitle
-          : undefined,
-
-      notificationMessage:
-        data.createNotification
-          ? data.notificationMessage
-          : undefined,
-
-      notificationRecipientType:
-        data.createNotification
-          ? data.notificationRecipientType
+      customNotifications:
+        allCustomNotifications.length > 0
+          ? allCustomNotifications
           : undefined,
     };
 
@@ -2655,8 +2702,11 @@ export default function CreateServiceDrawer({
                     }
                   )
                 }
-                options={[]}
+                options={
+                  performerOptions as any
+                }
                 placeholder="انتخاب خدمت‌دهنده (اختیاری)"
+                searchable
               />
             </Field>
 
@@ -2750,149 +2800,23 @@ export default function CreateServiceDrawer({
             </Field>
           </div>
 
-          {/* =================================================
-              Notification
-          ================================================= */}
-
-          <div className="p-4 rounded-2xl border border-teal-100 bg-teal-50/50 space-y-3">
-            <label className="flex items-center justify-between cursor-pointer">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-teal-600" />
-
-                <span className="text-sm font-semibold text-gray-800">
-                  ایجاد اعلان برای خدمت
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setValue(
-                    'createNotification',
-                    !watchCreateNotification,
-                    {
-                      shouldDirty: true,
-                      shouldTouch: true,
-                    }
-                  )
-                }
-                className={cn(
-                  'relative w-12 h-6 rounded-full transition-colors',
-                  watchCreateNotification
-                    ? 'bg-teal-500'
-                    : 'bg-gray-300'
-                )}
-              >
-                <span
-                  className={cn(
-                    'absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all',
-                    watchCreateNotification
-                      ? 'right-0.5'
-                      : 'right-6'
-                  )}
-                />
-              </button>
-            </label>
-
-            {watchCreateNotification && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-teal-100">
-
-                <Field
-                  label="عنوان اعلان"
-                  required
-                  error={
-                    errors
-                      .notificationTitle
-                      ?.message
-                  }
-                  className="md:col-span-2"
-                >
-                  <input
-                    type="text"
-                    {...register(
-                      'notificationTitle',
-                      {
-                        onChange: (e) => {
-                          if (
-                            e.target.value.trim()
-                          ) {
-                            clearErrors(
-                              'notificationTitle'
-                            );
-                          }
-                        },
-                      }
-                    )}
-                    placeholder="مثلاً: یادآوری انجام خدمت"
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10 transition-all text-sm outline-none"
-                  />
-                </Field>
-
-                <Field
-                  label="متن اعلان"
-                  required
-                  error={
-                    errors
-                      .notificationMessage
-                      ?.message
-                  }
-                  className="md:col-span-2"
-                >
-                  <textarea
-                    {...register(
-                      'notificationMessage',
-                      {
-                        onChange: (e) => {
-                          if (
-                            e.target.value.trim()
-                          ) {
-                            clearErrors(
-                              'notificationMessage'
-                            );
-                          }
-                        },
-                      }
-                    )}
-                    rows={2}
-                    placeholder="متن کامل اعلان..."
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10 transition-all text-sm outline-none resize-none"
-                  />
-                </Field>
-
-                <Field
-                  label="گیرنده"
-                  required
-                  error={
-                    errors
-                      .notificationRecipientType
-                      ?.message
-                  }
-                  className="md:col-span-2"
-                >
-                  <SelectField
-                    value={watch(
-                      'notificationRecipientType'
-                    )}
-                    onChange={(v) =>
-                      setValue(
-                        'notificationRecipientType',
-                        v as any,
-                        {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                          shouldTouch: true,
-                        }
-                      )
-                    }
-                    options={
-                      recipientOptions as any
-                    }
-                    placeholder="انتخاب گیرنده اعلان..."
-                  />
-                </Field>
-              </div>
-            )}
-          </div>
+          {/* Service notification composer: channels, recipients, content & scheduling */}
+          <ServiceNotificationComposer
+            enabled={watchCreateNotification}
+            onEnabledChange={(v) =>
+              setValue('createNotification', v, {
+                shouldDirty: true,
+                shouldTouch: true,
+              })
+            }
+            value={customNotifications}
+            onChange={setCustomNotifications}
+            careRecipientId={watch('careRecipientId')}
+            serviceId={editingServiceId}
+            serviceDate={watch('scheduledDate')}
+            serviceStartTime={watch('scheduledStartTime')}
+            errors={notificationIssues}
+          />
 
           {/* =================================================
               Recurring Schedule

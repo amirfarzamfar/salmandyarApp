@@ -55,6 +55,8 @@ export enum ServiceNotificationRecipientType {
   Nurse = 3,
   Caregiver = 4,
   Supervisor = 5,
+  Other = 6,
+  ServiceProvider = 7,
   All = 10
 }
 
@@ -211,6 +213,11 @@ export interface CreatePatientServiceDto {
   notificationTitle?: string | null;
   notificationMessage?: string | null;
   notificationRecipientType?: ServiceNotificationRecipientType | null;
+  notificationChannel?: ServiceNotificationChannel;
+  notificationRecipientUserId?: string | null;
+  notificationScheduledSendAt?: string | null;
+
+  customNotifications?: CustomServiceNotificationDto[] | null;
 }
 
 export interface UpdatePatientServiceDto {
@@ -228,6 +235,16 @@ export interface UpdatePatientServiceDto {
   description?: string;
   notes?: string;
   locationAddress?: string | null;
+
+  createNotification?: boolean;
+  notificationTitle?: string | null;
+  notificationMessage?: string | null;
+  notificationRecipientType?: ServiceNotificationRecipientType | null;
+  notificationChannel?: ServiceNotificationChannel;
+  notificationRecipientUserId?: string | null;
+  notificationScheduledSendAt?: string | null;
+
+  customNotifications?: CustomServiceNotificationDto[] | null;
 }
 
 export interface AssignServiceProviderDto {
@@ -333,9 +350,13 @@ export interface ServiceNotificationRecordDto {
   careServiceId: number;
   title: string;
   message: string;
+  emailSubject?: string | null;
   recipientType: ServiceNotificationRecipientType;
   recipientUserId?: string | null;
   recipientDisplayName: string;
+  recipientRole?: string | null;
+  recipientPhoneNumber?: string | null;
+  recipientEmail?: string | null;
   channel: ServiceNotificationChannel;
   status: ServiceNotificationStatus;
   scheduledSendAt?: string | null;
@@ -451,3 +472,140 @@ export interface CalendarEventDto {
   locationType: ServiceLocationType;
   allDay: boolean;
 }
+
+// ===== Custom Multi-Recipient Notifications =====
+
+export interface ServiceNotificationRecipientDto {
+  name: string;
+  role?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
+  userId?: string | null;
+  recipientType: ServiceNotificationRecipientType;
+}
+
+export interface CustomServiceNotificationDto {
+  /** Single channel kept for backward compatibility; `channels` takes precedence. */
+  channel: ServiceNotificationChannel;
+  /** One or more delivery channels (SMS + In-App + Email). */
+  channels?: ServiceNotificationChannel[] | null;
+  /** Optional custom title — falls back to the event template when empty. */
+  title?: string | null;
+  emailSubject?: string | null;
+  /** Optional custom message — falls back to the event template when empty. */
+  message?: string | null;
+  recipients: ServiceNotificationRecipientDto[];
+  scheduledSendAt?: string | null;
+  /** Notification event (rules) key used for template fallback. */
+  eventKey?: string | null;
+  /** Optional reference to a reusable saved template. */
+  templateId?: number | null;
+  /** Relative reminder offset (minutes) before the service start time. */
+  reminderOffsetMinutes?: number | null;
+  /** Client-supplied key guaranteeing the notification is never sent twice. */
+  idempotencyKey?: string | null;
+  /** Optional free-text note injected into templates via {Note}. */
+  note?: string | null;
+}
+
+// ===== Notification Composer (Recipient Candidates & Preview) =====
+
+export interface ServiceNotificationRecipientCandidateDto {
+  key: string;
+  name: string;
+  role?: string | null;
+  recipientType: ServiceNotificationRecipientType;
+  userId?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
+  hasPhone: boolean;
+  hasEmail: boolean;
+  isAssignedProvider: boolean;
+  note?: string | null;
+}
+
+export interface ServiceNotificationRecipientCandidatesDto {
+  assignedProviders: ServiceNotificationRecipientCandidateDto[];
+  patient?: ServiceNotificationRecipientCandidateDto | null;
+  patientFamily?: ServiceNotificationRecipientCandidateDto | null;
+  admins: ServiceNotificationRecipientCandidateDto[];
+  supervisors: ServiceNotificationRecipientCandidateDto[];
+  serviceTitle?: string | null;
+  serviceScheduledAtUtc?: string | null;
+  warnings: string[];
+}
+
+export interface ServiceNotificationPreviewRequestDto {
+  eventKey?: string | null;
+  channels: ServiceNotificationChannel[];
+  customTitle?: string | null;
+  customMessage?: string | null;
+  emailSubject?: string | null;
+  note?: string | null;
+  careRecipientId?: number | null;
+  serviceId?: number | null;
+  scheduledAtUtc?: string | null;
+}
+
+export interface ServiceNotificationChannelPreviewDto {
+  channel: ServiceNotificationChannel;
+  title?: string | null;
+  subject?: string | null;
+  body: string;
+  isConfigured: boolean;
+  warning?: string | null;
+}
+
+export interface ServiceNotificationPreviewDto {
+  eventKey?: string | null;
+  eventDisplayName?: string | null;
+  channels: ServiceNotificationChannelPreviewDto[];
+}
+
+// ===== Notification Templates (Reusable) =====
+
+export interface ServiceNotificationTemplateRecipientDto {
+  id: number;
+  name: string;
+  role?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
+  userId?: string | null;
+  recipientType: ServiceNotificationRecipientType;
+}
+
+export interface ServiceNotificationTemplateDto {
+  id: number;
+  name: string;
+  description?: string | null;
+  channel: ServiceNotificationChannel;
+  title: string;
+  message: string;
+  emailSubject?: string | null;
+  isActive: boolean;
+  recipients: ServiceNotificationTemplateRecipientDto[];
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+}
+
+export interface CreateServiceNotificationTemplateRecipientDto {
+  name: string;
+  role?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
+  userId?: string | null;
+  recipientType: ServiceNotificationRecipientType;
+}
+
+export interface CreateServiceNotificationTemplateDto {
+  name: string;
+  description?: string | null;
+  channel: ServiceNotificationChannel;
+  title: string;
+  message: string;
+  emailSubject?: string | null;
+  isActive?: boolean;
+  recipients: CreateServiceNotificationTemplateRecipientDto[];
+}
+
+export type UpdateServiceNotificationTemplateDto = CreateServiceNotificationTemplateDto;

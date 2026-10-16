@@ -84,6 +84,7 @@ export interface VitalSignAcknowledgementResult {
 }
 
 import { ServiceCategory, CareServiceStatus } from './service';
+import type { CustomServiceNotificationDto, ServiceNotificationRecordDto } from './patient-service';
 export { ServiceCategory, CareServiceStatus };
 
 export interface CareService {
@@ -99,6 +100,10 @@ export interface CareService {
   endTime?: string;
   description: string;
   notes: string;
+  scheduledDate?: string | null;
+  scheduledStartTime?: string | null;
+  scheduledEndTime?: string | null;
+  notifications?: ServiceNotificationRecordDto[] | null;
 }
 
 export interface CreateCareService {
@@ -111,6 +116,7 @@ export interface CreateCareService {
   notes: string;
   performerId?: string;
   reminderOptions?: CareServiceReminderOptions;
+  customNotifications?: CustomServiceNotificationDto[] | null;
 }
 
 export interface CareServiceReminderOptions {

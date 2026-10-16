@@ -15,10 +15,14 @@ namespace Salmandyar.API.Controllers;
 public class PatientServicesController : ControllerBase
 {
     private readonly IPatientServiceManagementService _service;
+    private readonly IServiceNotificationComposer _notificationComposer;
 
-    public PatientServicesController(IPatientServiceManagementService service)
+    public PatientServicesController(
+        IPatientServiceManagementService service,
+        IServiceNotificationComposer notificationComposer)
     {
         _service = service;
+        _notificationComposer = notificationComposer;
     }
 
     private string? CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -308,6 +312,39 @@ public class PatientServicesController : ControllerBase
             return Forbid();
 
         return Ok(await _service.GetServiceNotificationsAsync(id));
+    }
+
+    /// <summary>
+    /// Returns the real recipients available for a service notification
+    /// (assigned providers, patient, patient family, admins, supervisors).
+    /// </summary>
+    [HttpGet("notifications/recipients")]
+    [ProducesResponseType(typeof(ServiceNotificationRecipientCandidatesDto), 200)]
+    public async Task<ActionResult<ServiceNotificationRecipientCandidatesDto>> GetNotificationRecipients(
+        [FromQuery] int? careRecipientId = null,
+        [FromQuery] int? serviceId = null)
+    {
+        if (!HasPermission(Permissions.Services.PatientServicesNotifications) &&
+            !HasPermission(Permissions.Services.PatientServicesView))
+            return Forbid();
+
+        return Ok(await _notificationComposer.GetRecipientCandidatesAsync(careRecipientId, serviceId));
+    }
+
+    /// <summary>
+    /// Renders the final notification content (title/body per channel) using the
+    /// configured event template with optional custom overrides.
+    /// </summary>
+    [HttpPost("notifications/preview")]
+    [ProducesResponseType(typeof(ServiceNotificationPreviewDto), 200)]
+    public async Task<ActionResult<ServiceNotificationPreviewDto>> PreviewNotification(
+        [FromBody] ServiceNotificationPreviewRequestDto dto)
+    {
+        if (!HasPermission(Permissions.Services.PatientServicesNotifications) &&
+            !HasPermission(Permissions.Services.PatientServicesView))
+            return Forbid();
+
+        return Ok(await _notificationComposer.PreviewAsync(dto));
     }
 
     [HttpGet("available-providers")]
