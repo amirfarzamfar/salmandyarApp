@@ -145,8 +145,24 @@ export default function PatientServicesPageClient() {
     setDetailDrawerOpen(true);
   };
 
-  const handleOpenEditForService = (svc: PatientServiceListItemDto | PatientServiceDetailDto) => {
-    const rawDate = (svc as any).scheduledDate;
+  const handleOpenEditForService = async (
+    svc: PatientServiceListItemDto | PatientServiceDetailDto
+  ) => {
+    // The list item DTO does not carry description/location/notifications, so
+    // hydrate the full record before opening the edit drawer. Without this the
+    // description, location fields and the last saved notification render empty.
+    let source: PatientServiceListItemDto | PatientServiceDetailDto = svc;
+    try {
+      source = await queryClient.fetchQuery({
+        queryKey: ["patientService", svc.id],
+        queryFn: () => patientServicesService.getById(svc.id),
+        staleTime: 0,
+      });
+    } catch {
+      source = svc;
+    }
+
+    const rawDate = (source as any).scheduledDate;
     let normalizedScheduledDate: string | null = null;
     if (rawDate) {
       try {
@@ -159,7 +175,7 @@ export default function PatientServicesPageClient() {
       }
     }
 
-    const rawStartTime = (svc as any).scheduledStartTime;
+    const rawStartTime = (source as any).scheduledStartTime;
     let normalizedStartTime: string = '09:00';
     if (rawStartTime && typeof rawStartTime === 'string' && rawStartTime.includes(':')) {
       const parts = rawStartTime.split(':');
@@ -170,20 +186,20 @@ export default function PatientServicesPageClient() {
       }
     }
 
-    setEditingServiceId(svc.id);
+    setEditingServiceId(source.id);
     setEditingInitialData({
-      careRecipientId: svc.careRecipientId,
-      serviceDefinitionId: svc.serviceDefinitionId,
-      customServiceName: (svc as any).customServiceName ?? '',
-      performerId: (svc as any).performerId ?? null,
+      careRecipientId: source.careRecipientId,
+      serviceDefinitionId: source.serviceDefinitionId,
+      customServiceName: (source as any).customServiceName ?? '',
+      performerId: (source as any).performerId ?? null,
       scheduledDate: normalizedScheduledDate,
       scheduledStartTime: normalizedStartTime,
-      durationMinutes: (svc as any).durationMinutes ?? 60,
-      priority: (svc as any).priority ?? 0,
-      locationType: (svc as any).locationType ?? 0,
-      description: (svc as any).description ?? '',
-      locationAddress: (svc as any).locationAddress ?? '',
-      notifications: (svc as any).notifications ?? [],
+      durationMinutes: (source as any).durationMinutes ?? 60,
+      priority: (source as any).priority ?? 0,
+      locationType: (source as any).locationType ?? 0,
+      description: (source as any).description ?? '',
+      locationAddress: (source as any).locationAddress ?? '',
+      notifications: (source as any).notifications ?? [],
     });
     setEditDrawerOpen(true);
     setDetailDrawerOpen(false);

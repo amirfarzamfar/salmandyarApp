@@ -1191,7 +1191,10 @@ export default function CreateServiceDrawer({
       >();
 
       for (const n of existingNotifs) {
-        const key = `${n.channel}|${n.title}|${n.message}|${n.emailSubject ?? ''}`;
+        // Records are stored per channel × recipient. Merge everything that
+        // shares the same content so a multi-channel notification loads back
+        // into the composer as a single editable entry.
+        const key = `${n.title}|${n.message}|${n.emailSubject ?? ''}`;
         if (!grouped.has(key)) {
           grouped.set(key, {
             channel: n.channel,
@@ -1204,6 +1207,19 @@ export default function CreateServiceDrawer({
           });
         }
         const groupedNotification = grouped.get(key)!;
+
+        if (!groupedNotification.channels) {
+          groupedNotification.channels = [];
+        }
+        if (!groupedNotification.channels.includes(n.channel)) {
+          groupedNotification.channels.push(n.channel);
+        }
+        if (
+          !groupedNotification.scheduledSendAt &&
+          n.scheduledSendAt
+        ) {
+          groupedNotification.scheduledSendAt = n.scheduledSendAt;
+        }
 
         const recipientKey = n.recipientUserId
           ? `user:${n.recipientUserId}`

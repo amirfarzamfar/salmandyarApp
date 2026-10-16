@@ -93,6 +93,17 @@ public class ServiceNotificationDispatcher : IServiceNotificationDispatcher
 
                 foreach (var recipient in recipients)
                 {
+                    // In-app/push notifications can only be delivered to a real
+                    // user account. Recipients without one (e.g. a temporary
+                    // family contact provided by phone/email) are skipped for
+                    // these channels instead of producing a failed record.
+                    if ((channel == ServiceNotificationChannel.InApp ||
+                         channel == ServiceNotificationChannel.Push) &&
+                        string.IsNullOrWhiteSpace(recipient.UserId))
+                    {
+                        continue;
+                    }
+
                     var idempotencyKey = BuildIdempotencyKey(careServiceId, notification, channel, recipient);
 
                     if (!string.IsNullOrWhiteSpace(idempotencyKey) &&

@@ -107,16 +107,18 @@ export default async function Footer() {
               </p>
             </div>
 
-            <div className="sm:col-span-2 p-5 rounded-2xl bg-gradient-to-br from-blue-500/10 to-transparent border border-blue-500/20 flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-blue-600/20 flex items-center justify-center flex-shrink-0 border border-blue-500/20">
-                <Mail size={28} className="text-blue-400" />
+            <div className="sm:col-span-2 p-5 rounded-2xl bg-gradient-to-br from-blue-500/10 to-transparent border border-blue-500/20 flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="flex items-center gap-4 min-w-0 flex-1">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-blue-600/20 flex items-center justify-center flex-shrink-0 border border-blue-500/20">
+                  <Mail size={28} className="text-blue-400" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-slate-400 mb-0.5">پشتیبانی ایمیلی</p>
+                  <p className="font-black text-base sm:text-lg text-white break-all sm:break-normal" dir="ltr">support@salmandyar.com</p>
+                  <p className="text-xs text-slate-400 mt-1">پاسخگویی در کمتر از ۲ ساعت در روزهای کاری</p>
+                </div>
               </div>
-              <div className="flex-1">
-                <p className="text-xs text-slate-400 mb-0.5">پشتیبانی ایمیلی</p>
-                <p className="font-black text-lg text-white" dir="ltr">support@salmandyar.com</p>
-                <p className="text-xs text-slate-400 mt-1">پاسخگویی در کمتر از ۲ ساعت در روزهای کاری</p>
-              </div>
-              <a href="mailto:support@salmandyar.com" className="flex-shrink-0 px-4 py-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 text-sm font-bold border border-blue-500/20 transition">
+              <a href="mailto:support@salmandyar.com" className="flex-shrink-0 w-full sm:w-auto px-4 py-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 text-sm font-bold border border-blue-500/20 transition text-center">
                 ارسال ایمیل
               </a>
             </div>
