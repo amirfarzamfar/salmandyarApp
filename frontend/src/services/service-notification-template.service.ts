@@ -5,24 +5,30 @@ import {
   UpdateServiceNotificationTemplateDto,
 } from '@/types/patient-service';
 
+/**
+ * The shared axios instance already appends the API base path (e.g. `/api`),
+ * so endpoints must be relative to it — exactly like the other services.
+ */
+const BASE_PATH = '/service-notification-templates';
+
 export const serviceNotificationTemplateService = {
   getAll: async (isActive?: boolean): Promise<ServiceNotificationTemplateDto[]> => {
     const params = new URLSearchParams();
     if (isActive !== undefined) params.append('isActive', String(isActive));
     const query = params.toString();
     const res = await api.get<ServiceNotificationTemplateDto[]>(
-      `/api/service-notification-templates${query ? `?${query}` : ''}`
+      `${BASE_PATH}${query ? `?${query}` : ''}`
     );
     return res.data;
   },
 
   getById: async (id: number): Promise<ServiceNotificationTemplateDto> => {
-    const res = await api.get<ServiceNotificationTemplateDto>(`/api/service-notification-templates/${id}`);
+    const res = await api.get<ServiceNotificationTemplateDto>(`${BASE_PATH}/${id}`);
     return res.data;
   },
 
   create: async (dto: CreateServiceNotificationTemplateDto): Promise<ServiceNotificationTemplateDto> => {
-    const res = await api.post<ServiceNotificationTemplateDto>('/api/service-notification-templates', dto);
+    const res = await api.post<ServiceNotificationTemplateDto>(BASE_PATH, dto);
     return res.data;
   },
 
@@ -30,14 +36,11 @@ export const serviceNotificationTemplateService = {
     id: number,
     dto: UpdateServiceNotificationTemplateDto
   ): Promise<ServiceNotificationTemplateDto> => {
-    const res = await api.put<ServiceNotificationTemplateDto>(
-      `/api/service-notification-templates/${id}`,
-      dto
-    );
+    const res = await api.put<ServiceNotificationTemplateDto>(`${BASE_PATH}/${id}`, dto);
     return res.data;
   },
 
   delete: async (id: number): Promise<void> => {
-    await api.delete(`/api/service-notification-templates/${id}`);
+    await api.delete(`${BASE_PATH}/${id}`);
   },
 };

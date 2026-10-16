@@ -316,19 +316,20 @@ public class PatientServicesController : ControllerBase
 
     /// <summary>
     /// Returns the real recipients available for a service notification
-    /// (assigned providers, patient, patient family, admins, supervisors).
+    /// (assigned provider, patient, patient family, admins, supervisors).
     /// </summary>
     [HttpGet("notifications/recipients")]
     [ProducesResponseType(typeof(ServiceNotificationRecipientCandidatesDto), 200)]
     public async Task<ActionResult<ServiceNotificationRecipientCandidatesDto>> GetNotificationRecipients(
         [FromQuery] int? careRecipientId = null,
-        [FromQuery] int? serviceId = null)
+        [FromQuery] int? serviceId = null,
+        [FromQuery] string? performerId = null)
     {
         if (!HasPermission(Permissions.Services.PatientServicesNotifications) &&
             !HasPermission(Permissions.Services.PatientServicesView))
             return Forbid();
 
-        return Ok(await _notificationComposer.GetRecipientCandidatesAsync(careRecipientId, serviceId));
+        return Ok(await _notificationComposer.GetRecipientCandidatesAsync(careRecipientId, serviceId, performerId));
     }
 
     /// <summary>

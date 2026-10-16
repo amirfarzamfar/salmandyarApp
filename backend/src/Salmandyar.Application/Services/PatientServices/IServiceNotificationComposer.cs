@@ -11,12 +11,18 @@ public interface IServiceNotificationComposer
 {
     /// <summary>
     /// Returns the actual, system-resolved recipients available for a service
-    /// (assigned providers, patient, patient family, admins, supervisors),
+    /// (assigned provider, patient, patient family, admins, supervisors),
     /// together with their real contact information.
     /// </summary>
+    /// <param name="performerId">
+    /// The provider (user id) currently selected in the service form. When supplied,
+    /// only that provider is returned in <c>AssignedProviders</c> instead of every
+    /// caregiver assigned to the patient.
+    /// </param>
     Task<ServiceNotificationRecipientCandidatesDto> GetRecipientCandidatesAsync(
         int? careRecipientId,
         int? serviceId,
+        string? performerId = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

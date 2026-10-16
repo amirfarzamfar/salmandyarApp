@@ -127,11 +127,13 @@ export const patientServicesService = {
 
   getNotificationRecipientCandidates: async (
     careRecipientId?: number | null,
-    serviceId?: number | null
+    serviceId?: number | null,
+    performerId?: string | null
   ): Promise<ServiceNotificationRecipientCandidatesDto> => {
     const params = new URLSearchParams();
     if (careRecipientId) params.append('careRecipientId', careRecipientId.toString());
     if (serviceId) params.append('serviceId', serviceId.toString());
+    if (performerId) params.append('performerId', performerId);
     const qs = params.toString();
     const response = await api.get<ServiceNotificationRecipientCandidatesDto>(
       `/patient-services/notifications/recipients${qs ? `?${qs}` : ''}`

@@ -2359,21 +2359,21 @@ export default function CreateServiceDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col md:flex-row md:items-center md:justify-center p-0 md:p-4 overflow-hidden">
+    <div className="fixed inset-0 h-[100dvh] z-[80] flex flex-col md:flex-row md:items-center md:justify-center p-0 md:p-4 overflow-hidden">
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm"
         onClick={handleClose}
       />
 
       <div
-        className="relative z-10 w-full max-w-5xl md:max-h-[92vh] h-full md:h-auto md:rounded-2xl md:border md:border-slate-200 bg-white shadow-2xl md:mx-auto flex flex-col md:animate-in md:fade-in md:zoom-in-95 md:duration-200 animate-in slide-in-from-right md:slide-in-from-right-0 duration-300"
+        className="relative z-10 w-full max-w-5xl md:max-h-[92vh] h-full min-h-0 md:h-auto md:rounded-2xl md:border md:border-slate-200 bg-white shadow-2xl md:mx-auto flex flex-col md:animate-in md:fade-in md:zoom-in-95 md:duration-200 animate-in slide-in-from-right md:slide-in-from-right-0 duration-300"
         dir="rtl"
       >
         {/* =================================================
             Header
         ================================================= */}
 
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gradient-to-l from-teal-50 to-white">
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gradient-to-l from-teal-50 to-white">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center">
               {isEditMode ? (
@@ -2416,7 +2416,7 @@ export default function CreateServiceDrawer({
           onSubmit={handleSubmit(
             onSubmit
           )}
-          className="flex-1 overflow-y-auto p-5 space-y-4"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
@@ -2813,6 +2813,7 @@ export default function CreateServiceDrawer({
             onChange={setCustomNotifications}
             careRecipientId={watch('careRecipientId')}
             serviceId={editingServiceId}
+            performerId={watch('performerId')}
             serviceDate={watch('scheduledDate')}
             serviceStartTime={watch('scheduledStartTime')}
             errors={notificationIssues}
@@ -3088,7 +3089,7 @@ export default function CreateServiceDrawer({
             Footer
         ================================================= */}
 
-        <div className="border-t border-gray-200 bg-gray-50 px-5 py-4">
+        <div className="shrink-0 border-t border-gray-200 bg-gray-50 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <div className="flex gap-3 justify-end">
             <Button
               variant="outline"

@@ -71,6 +71,24 @@ export interface ServiceNotificationValidationContext {
   now?: Date;
 }
 
+/**
+ * Draft values for a free-form recipient (e.g. the patient's son) that is not a
+ * system user but must still receive SMS/Email alerts.
+ */
+export interface CustomRecipientDraft {
+  name: string;
+  relation: string;
+  phone: string;
+  email: string;
+}
+
+export const EMPTY_CUSTOM_RECIPIENT: CustomRecipientDraft = {
+  name: '',
+  relation: '',
+  phone: '',
+  email: '',
+};
+
 /* =========================================================
    Constants & helpers
 ========================================================= */
@@ -146,6 +164,51 @@ function candidateToRecipient(c: ServiceNotificationRecipientCandidateDto): Comp
     userId: c.userId ?? undefined,
     recipientType: c.recipientType,
   };
+}
+
+/**
+ * Builds a free-form recipient (patient's relative, neighbour, …) from the draft
+ * values. Returns null when no name was provided. Custom recipients are persisted
+ * with the service notification and, once saved as a template, reused later.
+ */
+export function buildCustomRecipient(draft: CustomRecipientDraft): ComposerRecipient | null {
+  const name = draft.name.trim();
+  if (!name) return null;
+
+  const relation = draft.relation.trim() || undefined;
+  const phone = draft.phone.trim() || undefined;
+  const email = draft.email.trim() || undefined;
+
+  return {
+    _key: `custom:${name}|${relation ?? ''}|${phone ?? ''}|${email ?? ''}`,
+    name,
+    role: relation,
+    phoneNumber: phone,
+    email,
+    recipientType: ServiceNotificationRecipientType.PatientFamily,
+  };
+}
+
+/** Ensures a free-form recipient can actually receive on the selected channels. */
+export function validateCustomRecipient(
+  draft: CustomRecipientDraft,
+  channels: ServiceNotificationChannel[]
+): string | null {
+  if (!draft.name.trim()) return 'نام مخاطب را وارد کنید.';
+
+  if (channels.includes(ServiceNotificationChannel.Sms) && !draft.phone.trim()) {
+    return 'برای ارسال پیامک، شماره موبایل مخاطب را وارد کنید.';
+  }
+
+  if (channels.includes(ServiceNotificationChannel.Email) && !draft.email.trim()) {
+    return 'برای ارسال ایمیل، آدرس ایمیل مخاطب را وارد کنید.';
+  }
+
+  if (!draft.phone.trim() && !draft.email.trim()) {
+    return 'حداقل شماره موبایل یا ایمیل مخاطب را وارد کنید.';
+  }
+
+  return null;
 }
 
 /** Strips client-only fields before sending to the API. */
@@ -328,6 +391,8 @@ interface ServiceNotificationComposerProps {
   onChange: (next: ComposerNotification[]) => void;
   careRecipientId: number | null;
   serviceId?: number | null;
+  /** Provider selected in the service form — restricts the assigned-provider list. */
+  performerId?: string | null;
   serviceDate: string | null;
   serviceStartTime: string;
   errors?: ServiceNotificationValidationIssue[];
@@ -344,6 +409,7 @@ export default function ServiceNotificationComposer({
   onChange,
   careRecipientId,
   serviceId,
+  performerId,
   serviceDate,
   serviceStartTime,
   errors = [],
@@ -353,10 +419,12 @@ export default function ServiceNotificationComposer({
   const [previewLoading, setPreviewLoading] = useState<number | null>(null);
   const [savingTemplateIndex, setSavingTemplateIndex] = useState<number | null>(null);
   const [templateName, setTemplateName] = useState('');
+  const [customDrafts, setCustomDrafts] = useState<Record<number, CustomRecipientDraft>>({});
 
   const candidatesQuery = useQuery({
-    queryKey: ['service-notification-recipients', careRecipientId, serviceId],
-    queryFn: () => patientServicesService.getNotificationRecipientCandidates(careRecipientId, serviceId),
+    queryKey: ['service-notification-recipients', careRecipientId, serviceId, performerId ?? null],
+    queryFn: () =>
+      patientServicesService.getNotificationRecipientCandidates(careRecipientId, serviceId, performerId),
     enabled: enabled && (Boolean(careRecipientId) || Boolean(serviceId)),
   });
 
@@ -442,6 +510,52 @@ export default function ServiceNotificationComposer({
 
   const isRecipientSelected = (index: number, candidate: ServiceNotificationRecipientCandidateDto) =>
     value[index]?.recipients.some((r) => recipientKey(r) === candidate.key) ?? false;
+
+  /* ---------- free-form recipients (relatives, neighbours, …) ---------- */
+
+  const customDraft = (index: number): CustomRecipientDraft =>
+    customDrafts[index] ?? EMPTY_CUSTOM_RECIPIENT;
+
+  const patchCustomDraft = (index: number, patch: Partial<CustomRecipientDraft>) => {
+    setCustomDrafts((prev) => ({
+      ...prev,
+      [index]: { ...(prev[index] ?? EMPTY_CUSTOM_RECIPIENT), ...patch },
+    }));
+  };
+
+  const addCustomRecipient = (index: number) => {
+    const notif = value[index];
+    if (!notif) return;
+
+    const draft = customDraft(index);
+    const error = validateCustomRecipient(draft, getNotificationChannels(notif));
+    if (error) {
+      toast.error(error);
+      return;
+    }
+
+    const recipient = buildCustomRecipient(draft);
+    if (!recipient) {
+      toast.error('نام مخاطب را وارد کنید.');
+      return;
+    }
+
+    if (notif.recipients.some((r) => recipientKey(r) === recipientKey(recipient))) {
+      toast.error('این مخاطب قبلاً افزوده شده است.');
+      return;
+    }
+
+    patchNotification(index, { recipients: [...notif.recipients, recipient] });
+    setCustomDrafts((prev) => ({ ...prev, [index]: EMPTY_CUSTOM_RECIPIENT }));
+  };
+
+  const removeRecipient = (index: number, key: string) => {
+    const notif = value[index];
+    if (!notif) return;
+    patchNotification(index, {
+      recipients: notif.recipients.filter((r) => recipientKey(r) !== key),
+    });
+  };
 
   const applyTemplate = (index: number, templateId: number) => {
     const tpl = templates.find((t) => t.id === templateId);
@@ -737,6 +851,85 @@ export default function ServiceNotificationComposer({
                             پاک کردن انتخاب‌ها
                           </button>
                         )}
+                      </div>
+
+                      {/* Selected recipients — system users and free-form contacts */}
+                      {notif.recipients.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {notif.recipients.map((r) => (
+                            <span
+                              key={recipientKey(r)}
+                              className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] text-teal-800"
+                            >
+                              <User className="w-3 h-3 shrink-0" />
+                              <span className="truncate max-w-[12rem]">
+                                {r.name}
+                                {r.role ? ` (${r.role})` : ''}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => removeRecipient(ni, recipientKey(r))}
+                                className="text-teal-500 hover:text-red-500"
+                                title="حذف گیرنده"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Free-form recipient — e.g. the patient's son who has no user account */}
+                      <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-2">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500">
+                          <Plus className="w-3.5 h-3.5" />
+                          افزودن مخاطب دلخواه بیمار (نام، نسبت، شماره موبایل)
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          <input
+                            type="text"
+                            value={customDraft(ni).name}
+                            onChange={(e) => patchCustomDraft(ni, { name: e.target.value })}
+                            placeholder="نام و نام خانوادگی (مثلاً محمد محمدی)"
+                            className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10"
+                          />
+                          <input
+                            type="text"
+                            value={customDraft(ni).relation}
+                            onChange={(e) => patchCustomDraft(ni, { relation: e.target.value })}
+                            placeholder="نسبت (مثلاً پسر)"
+                            className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10"
+                          />
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            dir="ltr"
+                            value={customDraft(ni).phone}
+                            onChange={(e) =>
+                              patchCustomDraft(ni, {
+                                phone: e.target.value.replace(/[^\d+]/g, ''),
+                              })
+                            }
+                            placeholder="شماره موبایل 09xxxxxxxxx"
+                            className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10"
+                          />
+                          <input
+                            type="email"
+                            dir="ltr"
+                            value={customDraft(ni).email}
+                            onChange={(e) => patchCustomDraft(ni, { email: e.target.value })}
+                            placeholder="ایمیل (اختیاری)"
+                            className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => addCustomRecipient(ni)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700 transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          افزودن مخاطب
+                        </button>
                       </div>
 
                       {hasCandidates ? (

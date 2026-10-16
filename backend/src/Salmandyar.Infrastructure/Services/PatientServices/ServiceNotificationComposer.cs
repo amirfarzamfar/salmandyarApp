@@ -31,6 +31,7 @@ public class ServiceNotificationComposer : IServiceNotificationComposer
     public async Task<ServiceNotificationRecipientCandidatesDto> GetRecipientCandidatesAsync(
         int? careRecipientId,
         int? serviceId,
+        string? performerId = null,
         CancellationToken cancellationToken = default)
     {
         var result = new ServiceNotificationRecipientCandidatesDto();
@@ -94,37 +95,38 @@ public class ServiceNotificationComposer : IServiceNotificationComposer
             }
         }
 
-        // Assigned providers: the service performer plus all active patient assignments.
+        // Assigned provider: only the provider actually chosen for this service —
+        // either the one selected in the form or the performer already stored on the
+        // service. Returning every caregiver assigned to the patient flooded the
+        // recipients list with unrelated providers.
         var providerUsers = new Dictionary<string, User>(StringComparer.OrdinalIgnoreCase);
 
-        if (service?.Performer != null)
-        {
-            providerUsers[service.Performer.Id] = service.Performer;
-        }
+        var selectedPerformerId = !string.IsNullOrWhiteSpace(performerId)
+            ? performerId
+            : service?.Performer?.Id;
 
-        if (careRecipientId is > 0)
+        if (!string.IsNullOrWhiteSpace(selectedPerformerId))
         {
-            var assignedIds = await _context.CareAssignments
-                .AsNoTracking()
-                .Where(a => a.PatientId == careRecipientId.Value &&
-                            (a.Status == Domain.Enums.AssignmentStatus.Active ||
-                             a.Status == Domain.Enums.AssignmentStatus.Suspended))
-                .Select(a => a.CaregiverId)
-                .Distinct()
-                .ToListAsync(cancellationToken);
-
-            if (assignedIds.Count > 0)
+            if (service?.Performer != null &&
+                string.Equals(service.Performer.Id, selectedPerformerId, StringComparison.OrdinalIgnoreCase))
             {
-                var caregivers = await _context.Users
+                providerUsers[service.Performer.Id] = service.Performer;
+            }
+            else
+            {
+                var selected = await _context.Users
                     .AsNoTracking()
-                    .Where(u => assignedIds.Contains(u.Id) && u.IsActive)
-                    .ToListAsync(cancellationToken);
+                    .FirstOrDefaultAsync(u => u.Id == selectedPerformerId, cancellationToken);
 
-                foreach (var cg in caregivers)
+                if (selected != null)
                 {
-                    providerUsers[cg.Id] = cg;
+                    providerUsers[selected.Id] = selected;
                 }
             }
+        }
+        else if (serviceId is > 0)
+        {
+            result.Warnings.Add("برای این خدمت خدمت‌دهنده‌ای تخصیص نیافته است.");
         }
 
         var providerRoles = await LoadRolesAsync(providerUsers.Keys, cancellationToken);
