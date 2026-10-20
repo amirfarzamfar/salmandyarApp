@@ -1660,6 +1660,14 @@ public class MedicationService : IMedicationService
             .FirstOrDefaultAsync(d => d.Id == doseId);
     }
 
+    /// <summary>
+    /// Statuses that represent an actually administered dose. A dose confirmed
+    /// after its scheduled time is stored as <see cref="DoseStatus.Late"/>, so
+    /// both values must be treated as consumption when applying inventory impact.
+    /// </summary>
+    private static bool IsConsumedDoseStatus(DoseStatus status) =>
+        status is DoseStatus.Taken or DoseStatus.Late;
+
     private async Task ApplyDoseInventoryImpactAsync(
         MedicationDose dose,
         PatientMedication medication,
@@ -1667,7 +1675,7 @@ public class MedicationService : IMedicationService
         DoseStatus newStatus,
         string userId)
     {
-        if (previousStatus != DoseStatus.Taken && newStatus == DoseStatus.Taken)
+        if (!IsConsumedDoseStatus(previousStatus) && IsConsumedDoseStatus(newStatus))
         {
             var quantityToDeduct = Math.Max(1, medication.DoseQuantity);
             var before = medication.TotalQuantity;
@@ -1686,7 +1694,7 @@ public class MedicationService : IMedicationService
                 $"مصرف دوز ساعت {scheduledLocal:yyyy-MM-dd HH:mm}",
                 userId);
         }
-        else if (previousStatus == DoseStatus.Taken && newStatus != DoseStatus.Taken && dose.AppliedInventoryQuantity > 0)
+        else if (IsConsumedDoseStatus(previousStatus) && !IsConsumedDoseStatus(newStatus) && dose.AppliedInventoryQuantity > 0)
         {
             var before = medication.TotalQuantity;
             medication.TotalQuantity += dose.AppliedInventoryQuantity;
