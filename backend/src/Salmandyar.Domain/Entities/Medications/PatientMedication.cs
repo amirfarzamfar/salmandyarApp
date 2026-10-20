@@ -49,6 +49,13 @@ public class PatientMedication
     public bool IsLowStockAlertActive { get; set; }
     public DateTime? LowStockAlertActivatedAt { get; set; }
 
+    /// <summary>
+    /// JSON-serialized advanced notification definitions (one or more channels,
+    /// multiple recipients and immediate/relative/absolute scheduling). Mirrors
+    /// the service-notification composer so medications gain the same control.
+    /// </summary>
+    public string? NotificationsJson { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
     public string? CreatedByUserId { get; set; }
@@ -56,4 +63,5 @@ public class PatientMedication
     public virtual ICollection<MedicationDose> Doses { get; set; } = new List<MedicationDose>();
     public virtual ICollection<MedicationInventoryTransaction> InventoryTransactions { get; set; } = new List<MedicationInventoryTransaction>();
     public virtual ICollection<MedicationAlertHistory> AlertHistories { get; set; } = new List<MedicationAlertHistory>();
+    public virtual ICollection<MedicationNotificationRecord> NotificationRecords { get; set; } = new List<MedicationNotificationRecord>();
 }

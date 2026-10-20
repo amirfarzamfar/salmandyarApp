@@ -29,6 +29,7 @@ public class MedicationBackgroundService : BackgroundService
                     var medicationService = scope.ServiceProvider.GetRequiredService<IMedicationService>();
                     await medicationService.SendRemindersAsync();
                     await medicationService.CheckMissedDosesAndEscalateAsync();
+                    await medicationService.ProcessDueMedicationNotificationsAsync(stoppingToken);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

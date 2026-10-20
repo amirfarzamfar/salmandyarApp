@@ -42,6 +42,9 @@ public class MedicationDto
     public bool AlertLowStockAdmin { get; set; }
     public string? AlertLowStockCustomPhone { get; set; }
     public string? AlertLowStockCustomEmail { get; set; }
+
+    /// <summary>Advanced custom notifications (multi-channel, multi-recipient, scheduled).</summary>
+    public List<MedicationNotificationDto> Notifications { get; set; } = new();
 }
 
 public class CreateMedicationDto
@@ -79,6 +82,9 @@ public class CreateMedicationDto
     public bool AlertLowStockAdmin { get; set; }
     public string? AlertLowStockCustomPhone { get; set; }
     public string? AlertLowStockCustomEmail { get; set; }
+
+    /// <summary>Advanced custom notifications (multi-channel, multi-recipient, scheduled).</summary>
+    public List<MedicationNotificationDto> Notifications { get; set; } = new();
 }
 
 public class UpdateMedicationDto
@@ -115,6 +121,9 @@ public class UpdateMedicationDto
     public bool AlertLowStockAdmin { get; set; }
     public string? AlertLowStockCustomPhone { get; set; }
     public string? AlertLowStockCustomEmail { get; set; }
+
+    /// <summary>Advanced custom notifications (multi-channel, multi-recipient, scheduled).</summary>
+    public List<MedicationNotificationDto> Notifications { get; set; } = new();
 }
 
 public class MedicationDoseDto

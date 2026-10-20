@@ -21,6 +21,9 @@ public class MedicationService : IMedicationService
     private readonly IPatientSelfServiceAccessService _patientSelfServiceAccessService;
     private readonly IMedicationAlertSettingsService _medicationAlertSettingsService;
     private readonly INotificationSettingsService _notificationSettingsService;
+    private readonly IMedicationNotificationDispatcher _medicationNotificationDispatcher;
+
+    private static readonly JsonSerializerOptions NotificationJsonOptions = new(JsonSerializerDefaults.Web);
 
     public MedicationService(
         ApplicationDbContext context,
@@ -28,7 +31,8 @@ public class MedicationService : IMedicationService
         IUserNotificationService userNotificationService,
         IPatientSelfServiceAccessService patientSelfServiceAccessService,
         IMedicationAlertSettingsService medicationAlertSettingsService,
-        INotificationSettingsService notificationSettingsService)
+        INotificationSettingsService notificationSettingsService,
+        IMedicationNotificationDispatcher medicationNotificationDispatcher)
     {
         _context = context;
         _notificationService = notificationService;
@@ -36,6 +40,7 @@ public class MedicationService : IMedicationService
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
         _medicationAlertSettingsService = medicationAlertSettingsService;
         _notificationSettingsService = notificationSettingsService;
+        _medicationNotificationDispatcher = medicationNotificationDispatcher;
     }
 
     public async Task<MedicationDto> AddMedicationAsync(CreateMedicationDto dto)
@@ -73,6 +78,7 @@ public class MedicationService : IMedicationService
             AlertLowStockAdmin = dto.AlertLowStockAdmin,
             AlertLowStockCustomPhone = string.IsNullOrWhiteSpace(dto.AlertLowStockCustomPhone) ? null : dto.AlertLowStockCustomPhone.Trim(),
             AlertLowStockCustomEmail = string.IsNullOrWhiteSpace(dto.AlertLowStockCustomEmail) ? null : dto.AlertLowStockCustomEmail.Trim(),
+            NotificationsJson = SerializeNotifications(dto.Notifications),
             CreatedAt = DateTime.UtcNow
         };
 
@@ -93,6 +99,11 @@ public class MedicationService : IMedicationService
         await LoadMedicationRelationsAsync(medication.Id, medication);
         await EvaluateLowStockAlertAsync(medication);
         await _context.SaveChangesAsync();
+
+        if (dto.Notifications is { Count: > 0 })
+        {
+            await _medicationNotificationDispatcher.DispatchAsync(medication.Id, dto.Notifications);
+        }
 
         return MapToDto(medication);
     }
@@ -156,6 +167,7 @@ public class MedicationService : IMedicationService
         medication.AlertLowStockCustomPhone = string.IsNullOrWhiteSpace(dto.AlertLowStockCustomPhone) ? null : dto.AlertLowStockCustomPhone.Trim();
         medication.AlertLowStockCustomEmail = string.IsNullOrWhiteSpace(dto.AlertLowStockCustomEmail) ? null : dto.AlertLowStockCustomEmail.Trim();
         medication.TotalQuantity = normalizedQuantity;
+        medication.NotificationsJson = SerializeNotifications(dto.Notifications);
         medication.UpdatedAt = DateTime.UtcNow;
 
         if (previousQuantity != normalizedQuantity)
@@ -192,6 +204,11 @@ public class MedicationService : IMedicationService
 
         await EvaluateLowStockAlertAsync(medication);
         await _context.SaveChangesAsync();
+
+        if (dto.Notifications is { Count: > 0 })
+        {
+            await _medicationNotificationDispatcher.DispatchAsync(medication.Id, dto.Notifications);
+        }
 
         return MapToDto(medication);
     }
@@ -1202,6 +1219,9 @@ public class MedicationService : IMedicationService
         return MapToDto(medication);
     }
 
+    public Task<int> ProcessDueMedicationNotificationsAsync(CancellationToken cancellationToken = default)
+        => _medicationNotificationDispatcher.ProcessDueScheduledNotificationsAsync(cancellationToken);
+
     public async Task SendRemindersAsync()
     {
         var now = DateTime.UtcNow;
@@ -1343,7 +1363,17 @@ public class MedicationService : IMedicationService
             .Distinct()
             .ToList();
 
-            if (now > graceTime && recipientIds.Count > 0)
+            if (now > graceTime && HasNotificationCard(med, NotificationEventKeys.MedicationMissedDose))
+            {
+                // The composer's "missed dose" card owns its channels/recipients;
+                // it fires once per dose, after the allowed delay has elapsed.
+                await _medicationNotificationDispatcher.DeliverEventCardsAsync(
+                    med.Id,
+                    NotificationEventKeys.MedicationMissedDose,
+                    scheduledUtc,
+                    idempotencyScope: dose.Id.ToString());
+            }
+            else if (now > graceTime && recipientIds.Count > 0)
             {
                 var existingRecipientIds = await _context.UserNotifications
                     .Where(n => n.ReferenceId == dose.Id.ToString() && n.Title == title && recipientIds.Contains(n.UserId))
@@ -1988,6 +2018,20 @@ public class MedicationService : IMedicationService
 
         await LoadMedicationRelationsAsync(medication.Id, medication);
 
+        // When the advanced composer defines a "low stock" card, its channels and
+        // recipients replace the legacy per-role low-stock configuration. The two
+        // paths stay mutually exclusive so no alert is ever sent twice.
+        if (HasNotificationCard(medication, NotificationEventKeys.MedicationLowStock))
+        {
+            await _medicationNotificationDispatcher.DeliverEventCardsAsync(
+                medication.Id,
+                NotificationEventKeys.MedicationLowStock);
+
+            medication.IsLowStockAlertActive = true;
+            medication.LowStockAlertActivatedAt = DateTime.UtcNow;
+            return;
+        }
+
         var settings = await _medicationAlertSettingsService.GetSettingsEntityAsync();
         var patientName = $"{medication.CareRecipient.FirstName} {medication.CareRecipient.LastName}".Trim();
         var templateValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -2501,8 +2545,46 @@ public class MedicationService : IMedicationService
             AlertLowStockFamily = medication.AlertLowStockFamily,
             AlertLowStockAdmin = medication.AlertLowStockAdmin,
             AlertLowStockCustomPhone = medication.AlertLowStockCustomPhone,
-            AlertLowStockCustomEmail = medication.AlertLowStockCustomEmail
+            AlertLowStockCustomEmail = medication.AlertLowStockCustomEmail,
+            Notifications = DeserializeNotifications(medication.NotificationsJson)
         };
+    }
+
+    /// <summary>
+    /// True when the advanced composer defines a card for the given event-driven
+    /// purpose — its channels/recipients then replace the legacy configuration.
+    /// </summary>
+    private static bool HasNotificationCard(PatientMedication medication, string eventKey) =>
+        DeserializeNotifications(medication.NotificationsJson)
+            .Any(n => string.Equals(n.EventKey, eventKey, StringComparison.OrdinalIgnoreCase));
+
+    private static string? SerializeNotifications(List<MedicationNotificationDto>? notifications)
+    {
+        if (notifications == null || notifications.Count == 0) return null;
+
+        try
+        {
+            return JsonSerializer.Serialize(notifications, NotificationJsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static List<MedicationNotificationDto> DeserializeNotifications(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new List<MedicationNotificationDto>();
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<MedicationNotificationDto>>(json, NotificationJsonOptions)
+                   ?? new List<MedicationNotificationDto>();
+        }
+        catch
+        {
+            return new List<MedicationNotificationDto>();
+        }
     }
 
     private static MedicationStockStatus GetStockStatus(int totalQuantity, int alertLimit)

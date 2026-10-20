@@ -81,6 +81,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<MedicationDoseStatusHistory> MedicationDoseStatusHistories { get; set; }
     public DbSet<MedicationInventoryTransaction> MedicationInventoryTransactions { get; set; }
     public DbSet<MedicationAlertHistory> MedicationAlertHistories { get; set; }
+    public DbSet<MedicationNotificationRecord> MedicationNotificationRecords { get; set; }
 
     // Patient Profile Module
     public DbSet<PatientProfile> PatientProfiles { get; set; }
@@ -1430,6 +1431,78 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .WithMany()
             .HasForeignKey(h => h.RecipientUserId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // Medication Notification Records (advanced, multi-channel notifications)
+        builder.Entity<MedicationNotificationRecord>().ToTable("MedicationNotificationRecords");
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.RecipientType)
+            .HasConversion<int>();
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.Channel)
+            .HasConversion<int>();
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.Status)
+            .HasConversion<int>();
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.ScheduledSendAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.SentAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.DeliveredAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.FailedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.LastAttemptAtUtc)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .Property(n => n.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<MedicationNotificationRecord>()
+            .HasOne(n => n.PatientMedication)
+            .WithMany(m => m.NotificationRecords)
+            .HasForeignKey(n => n.PatientMedicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .HasOne(n => n.RecipientUser)
+            .WithMany()
+            .HasForeignKey(n => n.RecipientUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .HasOne(n => n.CreatedBy)
+            .WithMany()
+            .HasForeignKey(n => n.CreatedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<MedicationNotificationRecord>()
+            .HasIndex(n => new { n.PatientMedicationId, n.Status });
+        builder.Entity<MedicationNotificationRecord>()
+            .HasIndex(n => n.IdempotencyKey);
 
         // Patient Profile Configurations
         builder.Entity<PatientProfile>().ToTable("PatientProfiles");

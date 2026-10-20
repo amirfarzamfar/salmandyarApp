@@ -21,7 +21,12 @@ import {
   MedicationAlertHistory,
   UpdateMedicationInventoryDto,
   ShiftSlot,
+  MedicationNotificationPreviewRequestDto,
 } from '@/types/medication';
+import type {
+  ServiceNotificationPreviewDto,
+  ServiceNotificationRecipientCandidatesDto,
+} from '@/types/patient-service';
 
 export const medicationService = {
   getPatientMedications: async (patientId: number) => {
@@ -142,6 +147,30 @@ export const medicationService = {
 
   updateInventory: async (medicationId: number, data: UpdateMedicationInventoryDto) => {
     const response = await api.post<Medication>(`/medications/${medicationId}/inventory`, data);
+    return response.data;
+  },
+
+  getNotificationRecipientCandidates: async (
+    careRecipientId?: number | null,
+    medicationId?: number | null
+  ): Promise<ServiceNotificationRecipientCandidatesDto> => {
+    const params = new URLSearchParams();
+    if (careRecipientId) params.append('careRecipientId', careRecipientId.toString());
+    if (medicationId) params.append('medicationId', medicationId.toString());
+    const qs = params.toString();
+    const response = await api.get<ServiceNotificationRecipientCandidatesDto>(
+      `/medications/notifications/recipients${qs ? `?${qs}` : ''}`
+    );
+    return response.data;
+  },
+
+  previewNotification: async (
+    dto: MedicationNotificationPreviewRequestDto
+  ): Promise<ServiceNotificationPreviewDto> => {
+    const response = await api.post<ServiceNotificationPreviewDto>(
+      '/medications/notifications/preview',
+      dto
+    );
     return response.data;
   }
 };

@@ -4571,6 +4571,105 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("MedicationInventoryTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationNotificationRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EmailSubject")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EventKey")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LastAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PatientMedicationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecipientDisplayName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientEmail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientPhoneNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientRole")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RecipientType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecipientUserId")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ReminderOffsetMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ScheduledSendAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("IdempotencyKey");
+
+                    b.HasIndex("RecipientUserId");
+
+                    b.HasIndex("PatientMedicationId", "Status");
+
+                    b.ToTable("MedicationNotificationRecords", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.PatientMedication", b =>
                 {
                     b.Property<int>("Id")
@@ -4664,6 +4763,9 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NotificationsJson")
                         .HasColumnType("text");
 
                     b.Property<bool>("NotifyFamily")
@@ -7595,6 +7697,31 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("PerformedByUser");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationNotificationRecord", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.Medications.PatientMedication", "PatientMedication")
+                        .WithMany("NotificationRecords")
+                        .HasForeignKey("PatientMedicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "RecipientUser")
+                        .WithMany()
+                        .HasForeignKey("RecipientUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("PatientMedication");
+
+                    b.Navigation("RecipientUser");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.PatientMedication", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "CareRecipient")
@@ -8302,6 +8429,8 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("Doses");
 
                     b.Navigation("InventoryTransactions");
+
+                    b.Navigation("NotificationRecords");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.NursingReport", b =>

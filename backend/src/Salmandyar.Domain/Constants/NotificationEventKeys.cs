@@ -7,6 +7,7 @@ public static class NotificationEventKeys
     public const string VitalSignDanger = "vital_sign_danger";
     public const string MedicationLowStock = "medication_low_stock";
     public const string MedicationMissedDose = "medication_missed_dose";
+    public const string MedicationNotification = "medication_notification";
     public const string AssessmentAssigned = "assessment_assigned";
     public const string EvaluationAssigned = "evaluation_assigned";
     public const string GuestServiceRequestCreated = "guest_service_request_created";

@@ -1,3 +1,37 @@
+import type { ServiceNotificationChannel, ServiceNotificationRecipientDto } from './patient-service';
+
+/**
+ * Advanced medication notification (SMS / In-App / Email) with one or more
+ * recipients and optional advanced scheduling. Structurally mirrors
+ * `CustomServiceNotificationDto` so the shared composer helpers can be reused.
+ */
+export interface MedicationNotificationDto {
+    channel: ServiceNotificationChannel;
+    channels?: ServiceNotificationChannel[];
+    title?: string | null;
+    emailSubject?: string | null;
+    message?: string | null;
+    recipients: ServiceNotificationRecipientDto[];
+    scheduledSendAt?: string | null;
+    eventKey?: string | null;
+    templateId?: number | null;
+    reminderOffsetMinutes?: number | null;
+    idempotencyKey?: string | null;
+    note?: string | null;
+}
+
+/** Per-channel preview request for a medication notification. */
+export interface MedicationNotificationPreviewRequestDto {
+    eventKey?: string | null;
+    channels: ServiceNotificationChannel[];
+    customTitle?: string | null;
+    customMessage?: string | null;
+    emailSubject?: string | null;
+    note?: string | null;
+    careRecipientId?: number | null;
+    medicationId?: number | null;
+}
+
 export enum MedicationCriticality {
     Routine = 0,
     Important = 1,
@@ -134,6 +168,9 @@ export interface Medication {
     alertLowStockAdmin: boolean;
     alertLowStockCustomPhone?: string;
     alertLowStockCustomEmail?: string;
+
+    /** Advanced custom notifications (multi-channel, multi-recipient, scheduled). */
+    notifications: MedicationNotificationDto[];
 }
 
 export interface CreateMedicationDto {
@@ -170,6 +207,9 @@ export interface CreateMedicationDto {
     alertLowStockAdmin: boolean;
     alertLowStockCustomPhone?: string;
     alertLowStockCustomEmail?: string;
+
+    /** Advanced custom notifications (multi-channel, multi-recipient, scheduled). */
+    notifications: MedicationNotificationDto[];
 }
 
 export interface MedicationDose {

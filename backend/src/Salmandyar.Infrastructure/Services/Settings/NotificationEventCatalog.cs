@@ -90,6 +90,21 @@ internal static class NotificationEventCatalog
         },
         new()
         {
+            EventKey = NotificationEventKeys.MedicationNotification,
+            DisplayName = "اعلان سفارشی دارو",
+            Description = "اعلان‌های سفارشی دارو (پیامک، اعلان داخل برنامه، ایمیل) با چند گیرنده و زمان‌بندی پیشرفته",
+            IsEnabled = true,
+            SendInApp = true,
+            SendSms = true,
+            SendEmail = true,
+            InAppTitleTemplate = "اعلان دارو {MedicationName}",
+            InAppBodyTemplate = "{PatientName}: داروی {MedicationName} در {ScheduledTime}. {Note}",
+            SmsTemplate = "اطلاعیه دارو {MedicationName} برای {PatientName} در {ScheduledTime}. {Note}",
+            EmailSubjectTemplate = "اطلاعیه دارو {MedicationName}",
+            EmailBodyTemplate = "برای بیمار {PatientName} داروی {MedicationName} در {ScheduledTime} ثبت شده است. {Note}"
+        },
+        new()
+        {
             EventKey = NotificationEventKeys.AssessmentAssigned,
             DisplayName = "تخصیص ارزیابی",
             Description = "اعلان تخصیص آزمون یا ارزیابی جدید",
