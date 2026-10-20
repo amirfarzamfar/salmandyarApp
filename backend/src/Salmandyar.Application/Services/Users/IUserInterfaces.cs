@@ -9,6 +9,7 @@ public interface IUserManagementService
     Task<UserDetailDto> CreateUserAsync(CreateAdminUserDto dto, string adminId);
     Task<UserDetailDto> UpdateUserAsync(string userId, UpdateAdminUserDto dto, string adminId);
     Task DeleteUserAsync(string userId, string adminId);
+    Task ForceDeleteUserAsync(string userId, string adminId);
     Task<bool> ChangeUserStatusAsync(string userId, ChangeUserStatusDto dto, string adminId);
     Task<bool> ChangeUserRoleAsync(string userId, UpdateUserRoleDto dto, string adminId);
     Task<bool> ChangeUserRolesAsync(string userId, UpdateUserRolesDto dto, string adminId);
