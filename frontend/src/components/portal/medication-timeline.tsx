@@ -25,6 +25,7 @@ import {
   useConfirmDoseByPatient,
   useDoseHistory,
   useKardex,
+  useMedicationAlertSettings,
   usePatientMedicationHistory,
   useSkipDoseByPatient,
 } from "@/features/medications/hooks/useKardex";
@@ -73,6 +74,9 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
   const { data: historyItems, isLoading: isHistoryLoading } = useDoseHistory(historyDoseId);
 
   const normalizedDoses = useMemo(() => (doses ?? []) as MedicationDose[], [doses]);
+  const { data: alertSettings } = useMedicationAlertSettings();
+  const allowEarlyMinutes = alertSettings?.allowEarlyConfirmationMinutes ?? 60;
+  const allowLateMinutes = alertSettings?.allowLateConfirmationMinutes ?? 60;
   const now = new Date();
   const historyFilters = useMemo<PatientMedicationHistoryFilters>(() => ({
     from: historyFrom,
@@ -131,11 +135,18 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
 
   const handleTakeMed = async (doseId: number, scheduledTime?: string) => {
     if (scheduledTime) {
-      const scheduled = parseISO(scheduledTime);
-      if (!Number.isNaN(scheduled.getTime()) && new Date() < scheduled) {
-        const timeLabel = scheduled.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-        toast.error(`زمان مصرف این دارو هنوز نرسیده است. زمان برنامه‌ریزی‌شده: ${timeLabel}`);
-        return;
+      const doseWindow = getDoseConfirmationWindow(scheduledTime, allowEarlyMinutes, allowLateMinutes);
+      if (doseWindow) {
+        const current = new Date();
+        if (current < doseWindow.earliest) {
+          const timeLabel = doseWindow.earliest.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+          toast.error(`ثبت مصرف این دارو فقط از ${timeLabel} مجاز است.`);
+          return;
+        }
+        if (current > doseWindow.latest) {
+          toast.error("مهلت ثبت مصرف این دارو به پایان رسیده است.");
+          return;
+        }
       }
     }
 
@@ -273,6 +284,8 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
             highlightedDoseId={highlightedDoseId}
             activeDoseId={activeDoseId}
             isLoadingAction={isConfirming || isSkipping}
+            allowEarlyMinutes={allowEarlyMinutes}
+            allowLateMinutes={allowLateMinutes}
             doseRefs={doseRefs}
             onTakeMed={handleTakeMed}
             onSkipDose={handleSkipDose}
@@ -289,6 +302,8 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
             highlightedDoseId={highlightedDoseId}
             activeDoseId={activeDoseId}
             isLoadingAction={isConfirming || isSkipping}
+            allowEarlyMinutes={allowEarlyMinutes}
+            allowLateMinutes={allowLateMinutes}
             doseRefs={doseRefs}
             onTakeMed={handleTakeMed}
             onSkipDose={handleSkipDose}
@@ -305,6 +320,8 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
             highlightedDoseId={highlightedDoseId}
             activeDoseId={activeDoseId}
             isLoadingAction={isConfirming || isSkipping}
+            allowEarlyMinutes={allowEarlyMinutes}
+            allowLateMinutes={allowLateMinutes}
             doseRefs={doseRefs}
             onTakeMed={handleTakeMed}
             onSkipDose={handleSkipDose}
@@ -395,10 +412,26 @@ interface DoseSectionProps {
   highlightedDoseId?: number | null;
   activeDoseId: number | null;
   isLoadingAction: boolean;
+  allowEarlyMinutes: number;
+  allowLateMinutes: number;
   doseRefs: React.MutableRefObject<Record<number, HTMLDivElement | null>>;
   onTakeMed: (doseId: number, scheduledTime?: string) => void | Promise<void>;
   onSkipDose: (doseId: number) => void | Promise<void>;
   onOpenHistory: (doseId: number) => void;
+}
+
+/**
+ * A dose can be confirmed inside a window around its scheduled time
+ * (default: one hour before and one hour after).
+ */
+function getDoseConfirmationWindow(scheduledTime: string, earlyMinutes: number, lateMinutes: number) {
+  const scheduled = parseISO(scheduledTime);
+  if (Number.isNaN(scheduled.getTime())) return null;
+  return {
+    scheduled,
+    earliest: new Date(scheduled.getTime() - earlyMinutes * 60_000),
+    latest: new Date(scheduled.getTime() + lateMinutes * 60_000),
+  };
 }
 
 function toDatePickerValue(value?: string) {
@@ -415,6 +448,8 @@ function DoseSection({
   highlightedDoseId,
   activeDoseId,
   isLoadingAction,
+  allowEarlyMinutes,
+  allowLateMinutes,
   doseRefs,
   onTakeMed,
   onSkipDose,
@@ -461,8 +496,9 @@ function DoseSection({
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {doses.map((dose) => {
-            const scheduled = parseISO(dose.scheduledTime);
-            const isEarly = !isDoseCompleted(dose) && !Number.isNaN(scheduled.getTime()) && new Date() < scheduled;
+            const doseWindow = getDoseConfirmationWindow(dose.scheduledTime, allowEarlyMinutes, allowLateMinutes);
+            const isEarly = !isDoseCompleted(dose) && !!doseWindow && new Date() < doseWindow.earliest;
+            const isExpired = !isDoseCompleted(dose) && !!doseWindow && new Date() > doseWindow.latest;
             const isCompleted = isDoseCompleted(dose);
             const isBusy = isLoadingAction && activeDoseId === dose.id;
             const statusPresentation = getMedicationDoseStatusPresentation(dose);
@@ -521,7 +557,7 @@ function DoseSection({
                       />
                       <InfoTile
                         label="وضعیت ثبت"
-                        value={pendingReview ? "در انتظار تأیید پرستار" : isCompleted ? statusPresentation.label : isEarly ? "هنوز زمان نرسیده" : "آماده تایید"}
+                        value={pendingReview ? "در انتظار تأیید پرستار" : isCompleted ? statusPresentation.label : isEarly ? "هنوز زمان نرسیده" : isExpired ? "مهلت ثبت گذشته" : "آماده تایید"}
                         icon={<AlertCircle className="h-4 w-4" />}
                       />
                     </div>
@@ -556,16 +592,16 @@ function DoseSection({
                       <PortalButton
                         variant={isCompleted ? "calm" : "primary"}
                         onClick={() => void onTakeMed(dose.id, dose.scheduledTime)}
-                        disabled={isCompleted || isEarly || isBusy}
+                        disabled={isCompleted || isEarly || isExpired || isBusy}
                         isLoading={isBusy}
                         className="w-full shadow-none"
                       >
-                        {isCompleted ? "برای امروز ثبت شده" : isEarly ? "هنوز زمانش نرسیده" : "تایید مصرف"}
+                        {isCompleted ? "برای امروز ثبت شده" : isEarly ? "هنوز زمانش نرسیده" : isExpired ? "مهلت ثبت گذشته" : "تایید مصرف"}
                       </PortalButton>
                       <PortalButton
                         variant="outline"
                         onClick={() => void onSkipDose(dose.id)}
-                        disabled={isCompleted || isEarly || isBusy}
+                        disabled={isCompleted || isEarly || isExpired || isBusy}
                         className="w-full shadow-none"
                       >
                         مصرف نکردم
@@ -581,9 +617,15 @@ function DoseSection({
                       مشاهده تاریخچه
                     </button>
 
-                    {isEarly && (
+                    {isEarly && doseWindow && (
                       <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                        هنوز زمان مصرف این دارو نرسیده است.
+                        ثبت مصرف این دارو از ساعت {formatDoseTime(doseWindow.earliest.toISOString())} امکان‌پذیر است.
+                      </div>
+                    )}
+
+                    {isExpired && doseWindow && (
+                      <div className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                        مهلت ثبت مصرف این دارو تا ساعت {formatDoseTime(doseWindow.latest.toISOString())} بوده و به پایان رسیده است.
                       </div>
                     )}
 
