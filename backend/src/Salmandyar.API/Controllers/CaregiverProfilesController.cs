@@ -33,10 +33,12 @@ public class CaregiverProfilesController : ControllerBase
     };
 
     private readonly ICaregiverProfileService _caregiverProfileService;
+    private readonly IWebHostEnvironment _env;
 
-    public CaregiverProfilesController(ICaregiverProfileService caregiverProfileService)
+    public CaregiverProfilesController(ICaregiverProfileService caregiverProfileService, IWebHostEnvironment env)
     {
         _caregiverProfileService = caregiverProfileService;
+        _env = env;
     }
 
     [HttpGet("me")]
@@ -226,7 +228,9 @@ public class CaregiverProfilesController : ControllerBase
             return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
         }
 
-        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "caregiver-profiles");
+        // مدارک پرسنل محرمانه هستند و در پوشه خصوصی (خارج از wwwroot) ذخیره می‌شوند.
+        // URL عمومی قبلی حفظ می‌شود اما از طریق Endpoint احراز هویت‌شده سرو می‌گردد.
+        var uploadsFolder = PrivateDocumentStorage.CaregiverDocumentsFolder(_env);
 
         StoredPatientDocument storedFile;
         try

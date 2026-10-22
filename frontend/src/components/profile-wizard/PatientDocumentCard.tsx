@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import { UploadedDocumentDto } from '@/services/patient-profile.service';
+import { usePrivateDocumentUrl } from '@/lib/private-documents';
 import {
   DOC_ERR_NETWORK,
   DOCUMENT_UPLOAD_ACCEPT_ATTR,
@@ -70,12 +71,15 @@ export default function PatientDocumentCard({
 
   const cardStatus = cardStatusRaw as CardStatus | 'approved' | 'needsCorrection' | 'rejected';
 
+  // مدارک بیمار محرمانه‌اند و فقط با احراز هویت قابل دریافت هستند.
+  const resolvedUploadedUrl = usePrivateDocumentUrl(uploadedDocument?.fileUrl);
+
   useEffect(() => {
     if (uploadedDocument?.fileUrl) {
-      setPreviewUrl(uploadedDocument.fileUrl);
+      setPreviewUrl(resolvedUploadedUrl);
       setThumbError(false);
     }
-  }, [uploadedDocument?.fileUrl]);
+  }, [uploadedDocument?.fileUrl, resolvedUploadedUrl]);
 
   useEffect(() => {
     let objectUrl: string | null = null;

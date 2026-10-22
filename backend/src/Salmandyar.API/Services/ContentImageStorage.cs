@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Http;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 
 namespace Salmandyar.API.Services;
 
+/// <summary>
+/// ذخیره‌سازی یکپارچه تصاویر عمومی (شاخص مقاله، تصاویر درون متن، کاور آکادمی).
+/// خروجی همیشه WebP بهینه است و فایل‌ها با نام GUID (تغییرناپذیر) ذخیره می‌شوند.
+/// </summary>
 public static class ContentImageStorage
 {
     public const long MaxImageUploadBytes = 10L * 1024 * 1024;
@@ -14,12 +17,21 @@ public static class ContentImageStorage
     private const int FeaturedImageMaxHeight = 1600;
     private const int InlineImageMaxWidth = 1800;
     private const int InlineImageMaxHeight = 1800;
-    private const int PreferredMinBytes = 120 * 1024;
-    private const int PreferredMaxBytes = 600 * 1024;
-    private const int HardMaxBytes = 1200 * 1024;
 
-    private static readonly int[] QualitySteps = [92, 88, 84, 80, 76, 72, 68];
-    private static readonly double[] ResizeFactors = [1d, 0.94d, 0.88d, 0.82d, 0.76d, 0.70d];
+    /// <summary>سقف حجم هدف خروجی؛ اولین تلاش انکود که به این محدوده برسد پذیرفته می‌شود.</summary>
+    private const int PreferredMaxBytes = 600 * 1024;
+
+    /// <summary>
+    /// ترتیب تلاش‌های انکود از بیشترین کیفیت به کمترین. در حالت معمول اولین تلاش کافی است
+    /// و تلاش‌های بعدی فقط زمانی اجرا می‌شوند که حجم خروجی از سقف هدف عبور کند.
+    /// </summary>
+    private static readonly (double Scale, int Quality)[] EncodeAttempts =
+    [
+        (1.00d, 84),
+        (0.90d, 78),
+        (0.80d, 72),
+        (0.70d, 66),
+    ];
 
     private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -33,6 +45,18 @@ public static class ContentImageStorage
         return AllowedImageExtensions.Contains(ext);
     }
 
+    /// <summary>پوشه ذخیره تصویر شاخص مقاله (عمومی و تغییرناپذیر).</summary>
+    private const string FeaturedFolder = "uploads/content/featured";
+
+    /// <summary>پوشه ذخیره تصاویر درون‌متن مقاله.</summary>
+    private const string InlineFolder = "uploads/content/inline";
+
+    /// <summary>
+    /// پوشه کاور آکادمی. عمداً همان مسیر قدیمی حفظ شده تا URL تصاویر موجود تغییر نکند.
+    /// </summary>
+    private const string AcademyCoverFolder = "uploads/academy/covers";
+
+    /// <summary>تصویر شاخص مقاله (عمومی و بهینه).</summary>
     public static async Task<StoredContentImage> SaveFeaturedImageAsync(
         IFormFile file,
         IHostEnvironment env,
@@ -41,12 +65,13 @@ public static class ContentImageStorage
         return await SaveOptimizedImageAsync(
             file,
             env,
-            "featured",
+            FeaturedFolder,
             FeaturedImageMaxWidth,
             FeaturedImageMaxHeight,
             ct);
     }
 
+    /// <summary>تصویر درون‌متن مقاله (عمومی و بهینه).</summary>
     public static async Task<StoredContentImage> SaveInlineImageAsync(
         IFormFile file,
         IHostEnvironment env,
@@ -55,9 +80,27 @@ public static class ContentImageStorage
         return await SaveOptimizedImageAsync(
             file,
             env,
-            "inline",
+            InlineFolder,
             InlineImageMaxWidth,
             InlineImageMaxHeight,
+            ct);
+    }
+
+    /// <summary>
+    /// کاور آکادمی؛ از همان خط لوله بهینه‌سازی تصاویر محتوا استفاده می‌کند اما مسیر عمومی
+    /// قبلی (<c>/uploads/academy/covers</c>) را حفظ می‌کند تا URLهای فعلی دست‌نخورده بمانند.
+    /// </summary>
+    public static async Task<StoredContentImage> SaveAcademyCoverAsync(
+        IFormFile file,
+        IHostEnvironment env,
+        CancellationToken ct = default)
+    {
+        return await SaveOptimizedImageAsync(
+            file,
+            env,
+            AcademyCoverFolder,
+            FeaturedImageMaxWidth,
+            FeaturedImageMaxHeight,
             ct);
     }
 
@@ -89,20 +132,21 @@ public static class ContentImageStorage
     private static async Task<StoredContentImage> SaveOptimizedImageAsync(
         IFormFile file,
         IHostEnvironment env,
-        string subFolder,
+        string relativeFolder,
         int maxWidth,
         int maxHeight,
         CancellationToken ct)
     {
         var webRootPath = Path.Combine(env.ContentRootPath, "wwwroot");
-        var uploadsRoot = Path.Combine(webRootPath, "uploads", "content", subFolder);
+        var uploadsRoot = Path.Combine(
+            webRootPath,
+            relativeFolder.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(uploadsRoot);
 
         var dateSegment = DateTime.UtcNow.ToString("yyyy/MM");
         var datePath = Path.Combine(uploadsRoot, dateSegment);
         Directory.CreateDirectory(datePath);
 
-        var originalExt = Path.GetExtension(file.FileName);
         var baseName = $"{Guid.NewGuid():N}_{DateTime.UtcNow:HHmmss}";
 
         await using var inputStream = file.OpenReadStream();
@@ -114,7 +158,7 @@ public static class ContentImageStorage
         var finalPath = Path.Combine(datePath, finalName);
         await File.WriteAllBytesAsync(finalPath, webpBytes, ct);
 
-        var relativeUrl = $"/uploads/content/{subFolder}/{dateSegment.Replace('\\', '/')}/{finalName}";
+        var relativeUrl = $"/{relativeFolder}/{dateSegment}/{finalName}";
         return new StoredContentImage(finalName, finalPath, relativeUrl, webpBytes.Length);
     }
 
@@ -142,39 +186,36 @@ public static class ContentImageStorage
 
     private static async Task<byte[]> EncodeOptimizedAsync(Image<Rgba32> image, CancellationToken ct)
     {
-        byte[]? preferred = null;
-        byte[]? fallback = null;
         byte[]? smallest = null;
 
-        foreach (var resizeFactor in ResizeFactors)
+        foreach (var (scale, quality) in EncodeAttempts)
         {
-            using var working = resizeFactor >= 0.999d
-                ? image.Clone()
-                : image.Clone(ctx => ctx.Resize(new ResizeOptions
-                {
-                    Mode = ResizeMode.Max,
-                    Size = new Size(
-                        Math.Max(1, (int)Math.Round(image.Width * resizeFactor)),
-                        Math.Max(1, (int)Math.Round(image.Height * resizeFactor))),
-                    Sampler = KnownResamplers.Lanczos3
-                }));
+            using var working = scale >= 0.999d ? image.Clone() : ScaleDown(image, scale);
+            var bytes = await EncodeWebpAsync(working, quality, ct);
 
-            foreach (var quality in QualitySteps)
+            if (smallest == null || bytes.Length < smallest.Length)
             {
-                var bytes = await EncodeWebpAsync(working, quality, ct);
-                if (smallest == null || bytes.Length < smallest.Length)
-                    smallest = bytes;
-                if (bytes.Length <= HardMaxBytes && fallback == null)
-                    fallback = bytes;
-                if (bytes.Length is >= PreferredMinBytes and <= PreferredMaxBytes)
-                    return bytes;
-                if (bytes.Length <= HardMaxBytes && preferred == null)
-                    preferred = bytes;
+                smallest = bytes;
+            }
+
+            if (bytes.Length <= PreferredMaxBytes)
+            {
+                return bytes;
             }
         }
 
-        return preferred ?? fallback ?? smallest ?? await EncodeWebpAsync(image, 76, ct);
+        return smallest ?? await EncodeWebpAsync(image, 76, ct);
     }
+
+    private static Image<Rgba32> ScaleDown(Image<Rgba32> image, double factor) =>
+        image.Clone(ctx => ctx.Resize(new ResizeOptions
+        {
+            Mode = ResizeMode.Max,
+            Size = new Size(
+                Math.Max(1, (int)Math.Round(image.Width * factor)),
+                Math.Max(1, (int)Math.Round(image.Height * factor))),
+            Sampler = KnownResamplers.Lanczos3
+        }));
 
     private static async Task<byte[]> EncodeWebpAsync(Image<Rgba32> image, int quality, CancellationToken ct)
     {
@@ -182,7 +223,7 @@ public static class ContentImageStorage
         await image.SaveAsWebpAsync(ms, new WebpEncoder
         {
             Quality = quality,
-            Method = WebpEncodingMethod.BestQuality
+            Method = WebpEncodingMethod.Default
         }, ct);
         return ms.ToArray();
     }

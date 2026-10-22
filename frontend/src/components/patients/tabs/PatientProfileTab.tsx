@@ -6,6 +6,7 @@ import { Loader2, Activity, AlertCircle, FileText, Upload, Heart, Phone, Edit, U
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { resolveApiUrl } from '@/lib/network';
+import { openPrivateDocument } from '@/lib/private-documents';
 import DateObject from "react-date-object";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
@@ -457,6 +458,11 @@ export default function PatientProfileTab({ userId, editHref }: Props) {
                 href={resolveApiUrl(doc.fileUrl)} 
                 target="_blank" 
                 rel="noreferrer"
+                onClick={(event) => {
+                  // مدارک بیمار محرمانه‌اند و فقط با احراز هویت قابل دریافت هستند.
+                  event.preventDefault();
+                  void openPrivateDocument(doc.fileUrl);
+                }}
                 className="flex items-center gap-2 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 <Upload className="w-4 h-4 text-gray-400" />

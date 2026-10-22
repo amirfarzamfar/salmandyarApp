@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using System.Globalization;
 using Salmandyar.API.Services;
 
@@ -205,7 +206,7 @@ if (enableHttpsRedirection)
     app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
+app.UseStaticFiles(CreatePublicUploadsStaticFileOptions(app.Environment));
 
 app.UseRouting();
 
@@ -220,6 +221,35 @@ app.MapHub<ServiceHub>("/serviceHub").RequireCors(corsPolicyName);
 app.MapHub<NotificationHub>("/notificationHub").RequireCors(corsPolicyName);
 
 app.Run();
+
+/// <summary>
+/// تنظیمات سرو فایل‌های استاتیک عمومی:
+/// ۱) مسیرهای مدارک محرمانه (<c>/uploads/patient-profiles</c> و <c>/uploads/caregiver-profiles</c>)
+///    توسط <see cref="PublicUploadsFileProvider"/> پنهان می‌شوند و درخواست آن‌ها به Endpoint امن می‌رسد.
+/// ۲) تصاویر عمومی محتوا و کاور آکادمی با نام فایل تغییرناپذیر (GUID) ذخیره می‌شوند، پس
+///    کش طولانی‌مدت HTTP برای آن‌ها امن و بهینه است.
+/// </summary>
+static StaticFileOptions CreatePublicUploadsStaticFileOptions(IWebHostEnvironment env)
+{
+    var webRootPath = string.IsNullOrWhiteSpace(env.WebRootPath)
+        ? Path.Combine(env.ContentRootPath, "wwwroot")
+        : env.WebRootPath;
+
+    return new StaticFileOptions
+    {
+        FileProvider = new PublicUploadsFileProvider(new PhysicalFileProvider(webRootPath)),
+        OnPrepareResponse = static ctx =>
+        {
+            var path = ctx.Context.Request.Path.Value ?? string.Empty;
+            if (path.StartsWith("/uploads/content/", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("/uploads/academy/", StringComparison.OrdinalIgnoreCase))
+            {
+                // نام فایل‌ها شامل GUID است و هرگز بازنویسی نمی‌شوند ⇒ immutable.
+                ctx.Context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+            }
+        }
+    };
+}
 
 static string ToPersianModelError(string message, string fieldName)
 {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Salmandyar.API.Services;
 using Salmandyar.Application.DTOs.Academy;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.Services.Academy;
@@ -187,29 +188,29 @@ public class AcademyController : ControllerBase
 
         try
         {
-            var coversDir = Path.Combine(_env.WebRootPath, "uploads", "academy", "covers");
-            if (!Directory.Exists(coversDir))
-                Directory.CreateDirectory(coversDir);
+            // کاور آکادمی از همان خط لوله بهینه‌سازی تصاویر محتوا استفاده می‌کند (خروجی WebP)
+            // و مسیر عمومی قبلی /uploads/academy/covers را حفظ می‌کند.
+            var stored = await ContentImageStorage.SaveAcademyCoverAsync(file, _env, ct);
 
-            var ext = Path.GetExtension(file.FileName).TrimStart('.').ToLowerInvariant();
-            var fileName = Guid.NewGuid().ToString("N") + "." + ext;
-            var fullPath = Path.Combine(coversDir, fileName);
-
-            await using (var fs = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                await file.CopyToAsync(fs, ct);
-
-            var relativeUrl = "/uploads/academy/covers/" + fileName;
             var baseUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
-            var fullUrl = baseUrl + relativeUrl;
+            var fullUrl = baseUrl + stored.RelativeUrl;
 
             return Ok(new
             {
-                url = relativeUrl,
+                url = stored.RelativeUrl,
                 fullUrl,
-                fileName,
-                sizeBytes = file.Length,
-                sizeKB = Math.Round(file.Length / 1024.0, 1)
+                fileName = stored.FileName,
+                sizeBytes = stored.SizeBytes,
+                sizeKB = Math.Round(stored.SizeBytes / 1024.0, 1)
             });
+        }
+        catch (SixLabors.ImageSharp.UnknownImageFormatException)
+        {
+            return BadRequest(new { message = "فایل تصویر معتبر نیست" });
+        }
+        catch (SixLabors.ImageSharp.InvalidImageContentException)
+        {
+            return BadRequest(new { message = "فایل تصویر آسیب دیده است" });
         }
         catch (Exception ex)
         {

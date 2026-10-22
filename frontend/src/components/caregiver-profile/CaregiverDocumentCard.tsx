@@ -14,6 +14,7 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
+import { usePrivateDocumentUrl } from '@/lib/private-documents';
 
 import {
   CaregiverProfileDocumentDto,
@@ -128,15 +129,20 @@ export default function CaregiverDocumentCard({
   /**
    * وقتی فایل قبلی از سرور وجود دارد،
    * preview را روی URL سرور قرار می‌دهیم.
+   *
+   * مدارک پرسنل محرمانه‌اند و فقط با احراز هویت قابل دریافت هستند؛
+   * بنابراین آدرس امن (blob) از هوک گرفته می‌شود.
    */
+  const resolvedUploadedUrl = usePrivateDocumentUrl(uploadedDocument?.fileUrl);
+
   useEffect(() => {
     if (!hasUploadedDoc || !uploadedDocument?.fileUrl) {
       return;
     }
 
-    setPreviewUrl(uploadedDocument.fileUrl);
+    setPreviewUrl(resolvedUploadedUrl);
     setThumbError(false);
-  }, [hasUploadedDoc, uploadedDocument?.fileUrl]);
+  }, [hasUploadedDoc, uploadedDocument?.fileUrl, resolvedUploadedUrl]);
 
   /**
    * ساخت preview برای فایل انتخاب‌شده

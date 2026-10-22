@@ -29,10 +29,12 @@ public class PatientProfileController : ControllerBase
     };
 
     private readonly IPatientProfileService _profileService;
+    private readonly IWebHostEnvironment _env;
 
-    public PatientProfileController(IPatientProfileService profileService)
+    public PatientProfileController(IPatientProfileService profileService, IWebHostEnvironment env)
     {
         _profileService = profileService;
+        _env = env;
     }
 
     [HttpGet("me")]
@@ -156,7 +158,9 @@ public class PatientProfileController : ControllerBase
         if (!string.IsNullOrWhiteSpace(file.ContentType) && !PatientProfileDocumentStorage.AllowedProfileDocumentMimeTypes.Contains(file.ContentType))
             return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
 
-        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "patient-profiles");
+        // مدارک بیمار محرمانه هستند و در پوشه خصوصی (خارج از wwwroot) ذخیره می‌شوند.
+        // URL عمومی قبلی حفظ می‌شود اما از طریق Endpoint احراز هویت‌شده سرو می‌گردد.
+        var uploadsFolder = PrivateDocumentStorage.PatientDocumentsFolder(_env);
         var safeUserId = PatientProfileDocumentStorage.SanitizeSegment(userId);
         var safeDocumentType = PatientProfileDocumentStorage.SanitizeSegment(documentType);
 
