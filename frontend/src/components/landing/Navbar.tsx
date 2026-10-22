@@ -561,8 +561,8 @@ export default function Navbar() {
                   )}
                 </div>
 
-                <Link href="#guest-request" className="text-gray-700 hover:text-teal-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
-                  درخواست فوری
+                <Link href="/cooperation" className="text-gray-700 hover:text-teal-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                  همکاری با ما
                 </Link>
                 <Link href="/login" className="text-gray-700 hover:text-teal-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
                   درباره ما

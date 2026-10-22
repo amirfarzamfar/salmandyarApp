@@ -5,10 +5,15 @@ import { Clock, Eye, ShieldCheck, CheckCircle2, BookOpen, Phone, MessageCircle, 
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import RecruitmentCTA from '@/components/recruitment/RecruitmentCTA';
+import RecruitmentPopup from '@/components/recruitment/RecruitmentPopup';
 import { ArticleSchema, FAQSchema } from '@/lib/seo/structured-data';
 import { listArticles, getArticleBySlug, listServicesWithSeo } from '@/lib/content-api';
 import type { Article } from '@/lib/types/content';
 import DOMPurify from 'isomorphic-dompurify';
+
+/** اسلاگ مقاله‌ی همکاری/استخدام که دکمه‌ها و پاپ‌آپ جذب نیرو در آن نمایش داده می‌شود. */
+const RECRUITMENT_ARTICLE_SLUG = 'salmandyar-career-opportunity';
 
 function formatDate(date?: string | Date) {
   if (!date) return '';
@@ -92,6 +97,8 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
   const matchedServices = art.serviceDefinitionId ? (servicesSeoResult || []).filter(s => s.serviceDefinitionId === art.serviceDefinitionId) : [];
   const relatedServices = matchedServices.concat((servicesSeoResult || []).slice(0, Math.max(0, 3 - matchedServices.length))).slice(0, 3);
   const relatedDiseases: any[] = [];
+
+  const isRecruitmentArticle = art.slug === RECRUITMENT_ARTICLE_SLUG;
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -225,6 +232,9 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
                 className="prose prose-lg max-w-none prose-headings:font-black prose-headings:text-gray-900 prose-h2:text-2xl prose-h3:mt-10 prose-h3:mb-4 prose-h3:text-xl prose-a:text-teal-600 prose-a:no-underline hover:prose-a:underline prose-p:text-gray-700 prose-p:leading-loose prose-ul:list-disc prose-ul:pr-5 prose-ol:pr-5 prose-li:text-gray-700 prose-li:leading-loose prose-blockquote:border-r-4 prose-blockquote:border-teal-500 prose-blockquote:not-italic"
                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(art.content || '', { ADD_ATTR: ['target', 'rel'], ADD_TAGS: ['iframe'] }) }}
               />
+
+              {/* Recruitment CTA (only on the cooperation article) */}
+              {isRecruitmentArticle && <RecruitmentCTA variant="banner" />}
 
               {/* Medical Review E-E-A-T */}
               {approvedReview && (approvedReview.medicalReviewer || approvedReview.reviewer) && (
@@ -360,6 +370,9 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
                   </div>
                 </div>
 
+                {/* Recruitment CTA card (only on the cooperation article) */}
+                {isRecruitmentArticle && <RecruitmentCTA variant="compact" />}
+
                 {/* Related Services */}
                 {relatedServices.length > 0 && (
                   <div className="bg-white rounded-2xl p-6 border border-gray-100">
@@ -469,6 +482,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           )}
         </div>
       </main>
+      <RecruitmentPopup enabled={isRecruitmentArticle} />
       <Footer />
     </div>
   );

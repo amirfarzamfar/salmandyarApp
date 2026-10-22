@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "c6hjKI5G/IkqZPDWLgLiGui6+ctueJvSbYxspaRQ5WU=",
+  "Hash": "U1hRYR14pj0I3Pbikc4yG3k45ziWXnXOuW8KRlVekcg=",
   "Source": "Salmandyar.API",
   "BasePath": "_content/Salmandyar.API",
   "Mode": "Default",
@@ -1347,6 +1347,25 @@
       "OriginalItemSpec": "wwwroot\\uploads\\content\\featured\\1405\\07\\3de91c258bd941b6bd459ea63222202f_144148.webp"
     },
     {
+      "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\content\\featured\\1405\\07\\4bbc341b744c4e4e93cd5065ec5d9dec_180449.webp",
+      "SourceId": "Salmandyar.API",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\",
+      "BasePath": "_content/Salmandyar.API",
+      "RelativePath": "uploads/content/featured/1405/07/4bbc341b744c4e4e93cd5065ec5d9dec_180449.webp",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\uploads\\content\\featured\\1405\\07\\4bbc341b744c4e4e93cd5065ec5d9dec_180449.webp"
+    },
+    {
       "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\content\\featured\\1405\\07\\51119d659ca648d4ac4777be6c415b94_144240.webp",
       "SourceId": "Salmandyar.API",
       "SourceType": "Discovered",
@@ -1404,25 +1423,6 @@
       "OriginalItemSpec": "wwwroot\\uploads\\content\\featured\\1405\\07\\6e1e3d81f6e74e15a4174763bf300bf3_120325.webp"
     },
     {
-      "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\content\\featured\\1405\\07\\6fff1afc1555484db6f1fb8515c83b5c_172307.webp",
-      "SourceId": "Salmandyar.API",
-      "SourceType": "Discovered",
-      "ContentRoot": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\",
-      "BasePath": "_content/Salmandyar.API",
-      "RelativePath": "uploads/content/featured/1405/07/6fff1afc1555484db6f1fb8515c83b5c_172307.webp",
-      "AssetKind": "All",
-      "AssetMode": "All",
-      "AssetRole": "Primary",
-      "AssetMergeBehavior": "PreferTarget",
-      "AssetMergeSource": "",
-      "RelatedAsset": "",
-      "AssetTraitName": "",
-      "AssetTraitValue": "",
-      "CopyToOutputDirectory": "Never",
-      "CopyToPublishDirectory": "PreserveNewest",
-      "OriginalItemSpec": "wwwroot\\uploads\\content\\featured\\1405\\07\\6fff1afc1555484db6f1fb8515c83b5c_172307.webp"
-    },
-    {
       "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\content\\featured\\1405\\07\\70af256778214b4a9b90b31e76a0f8f3_144923.webp",
       "SourceId": "Salmandyar.API",
       "SourceType": "Discovered",
@@ -1440,25 +1440,6 @@
       "CopyToOutputDirectory": "Never",
       "CopyToPublishDirectory": "PreserveNewest",
       "OriginalItemSpec": "wwwroot\\uploads\\content\\featured\\1405\\07\\70af256778214b4a9b90b31e76a0f8f3_144923.webp"
-    },
-    {
-      "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\content\\featured\\1405\\07\\83b5b5efb8624e03b30b2d50e3e4ab97_172415.webp",
-      "SourceId": "Salmandyar.API",
-      "SourceType": "Discovered",
-      "ContentRoot": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\",
-      "BasePath": "_content/Salmandyar.API",
-      "RelativePath": "uploads/content/featured/1405/07/83b5b5efb8624e03b30b2d50e3e4ab97_172415.webp",
-      "AssetKind": "All",
-      "AssetMode": "All",
-      "AssetRole": "Primary",
-      "AssetMergeBehavior": "PreferTarget",
-      "AssetMergeSource": "",
-      "RelatedAsset": "",
-      "AssetTraitName": "",
-      "AssetTraitValue": "",
-      "CopyToOutputDirectory": "Never",
-      "CopyToPublishDirectory": "PreserveNewest",
-      "OriginalItemSpec": "wwwroot\\uploads\\content\\featured\\1405\\07\\83b5b5efb8624e03b30b2d50e3e4ab97_172415.webp"
     },
     {
       "Identity": "C:\\Users\\amirFarzam\\Desktop\\salmandyar-main\\salmandyar-main\\backend\\src\\Salmandyar.API\\wwwroot\\uploads\\content\\featured\\1405\\07\\94c0077a88b042fcb278d6ae38bd48fb_125811.webp",

@@ -8,7 +8,7 @@ import { useUser } from '@/components/auth/UserContext';
 import { resolveRoleHomePath } from '@/utils/role-routing';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import GuestRequestWizard from '@/components/requests/GuestRequestWizard';
-import { ArrowLeft, PlayCircle } from 'lucide-react';
+import { ArrowLeft, PlayCircle, Handshake } from 'lucide-react';
 
 export default function HeroSection() {
   const { user, loading } = useUser();
@@ -72,6 +72,16 @@ export default function HeroSection() {
                   </Button>
                 </Link>
               )}
+              <Link href="/cooperation" className="block w-full sm:hidden">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full justify-center gap-2 border-emerald-200 bg-white/70 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300"
+                >
+                  <Handshake className="h-4 w-4" />
+                  همکاری با ما
+                </Button>
+              </Link>
             </div>
             
             <div className="mt-10 flex items-center gap-6">
