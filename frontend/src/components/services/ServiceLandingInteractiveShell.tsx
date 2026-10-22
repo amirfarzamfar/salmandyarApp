@@ -94,7 +94,7 @@ export default function ServiceLandingInteractiveShell({
                 const showCtaBannerAfter = !isLastSection && (secIndex === 1 || secIndex === Math.floor(sortedSections.length / 2));
 
                 return (
-                  <div key={sec.id}>
+                  <div key={secIndex}>
                     <article
                       className="relative p-7 sm:p-9 lg:p-10 rounded-[2rem] bg-white border border-gray-100 shadow-[0_10px_40px_-15px_rgba(15,23,42,0.08)] hover:shadow-[0_20px_60px_-15px_rgba(20,184,166,0.18)] hover:border-teal-100 transition-all duration-500 overflow-hidden group"
                     >

@@ -203,8 +203,8 @@ export default async function ServiceLandingPage({ params }: { params: Promise<{
             <section className="py-16 border-t border-gray-100">
               <SectionHeader eyebrow="مزایای این خدمت" title="چرا این خدمت را از سالمندیار بخواهیم؟" />
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                {service.benefits.map(b => (
-                  <div key={b.id} className="p-6 rounded-3xl bg-gradient-to-br from-white to-gray-50/50 border border-gray-100 hover:shadow-xl hover:border-teal-100 transition-all group">
+                {service.benefits.map((b, idx) => (
+                  <div key={idx} className="p-6 rounded-3xl bg-gradient-to-br from-white to-gray-50/50 border border-gray-100 hover:shadow-xl hover:border-teal-100 transition-all group">
                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-lg ${b.colorClass || 'bg-gradient-to-br from-teal-100 to-teal-50 text-teal-600'}`}>
                       {(() => {
                         const IconComp = b.iconName ? ICON_NAME_MAP[b.iconName] : undefined;
@@ -283,8 +283,8 @@ export default async function ServiceLandingPage({ params }: { params: Promise<{
               <SectionHeader eyebrow="بیماران هدف" title="چه افرادی به این خدمت نیاز دارند؟" />
               {(service.targetPatients && service.targetPatients.length > 0) ? (
                 <div className="space-y-3">
-                  {service.targetPatients.map(tp => (
-                    <div key={tp.id} className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-gray-100 hover:border-blue-200 transition">
+                  {service.targetPatients.map((tp, idx) => (
+                    <div key={idx} className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-gray-100 hover:border-blue-200 transition">
                       <div className="w-10 h-10 rounded-xl bg-blue-500 text-white flex items-center justify-center flex-shrink-0 shadow-md shadow-blue-500/20">
                         <UserCheck size={18} />
                       </div>
@@ -345,8 +345,8 @@ export default async function ServiceLandingPage({ params }: { params: Promise<{
             <section className="py-16 border-t border-gray-100">
               <SectionHeader eyebrow="تجربه مشتریان واقعی" title="مشتریان درباره این خدمت چه می‌گویند؟" />
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {service.testimonials.map(t => (
-                  <div key={t.id} className="p-6 rounded-3xl bg-gradient-to-br from-white to-slate-50 border border-gray-100 hover:shadow-xl transition-all relative">
+                {service.testimonials.map((t, idx) => (
+                  <div key={idx} className="p-6 rounded-3xl bg-gradient-to-br from-white to-slate-50 border border-gray-100 hover:shadow-xl transition-all relative">
                     <div className="absolute top-5 left-5 text-5xl text-teal-100 font-serif leading-none">"</div>
                     <div className="relative">
                       <div className="flex items-center gap-1 mb-3">
