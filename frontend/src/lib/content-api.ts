@@ -22,8 +22,26 @@ import type {
 
 const API_PREFIX = '/api/public/content';
 
-function apiUrl(path: string) {
+const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '');
+
+/**
+ * درخواست‌های سمت سرور (Server Components) نمی‌توانند از آدرس نسبی استفاده کنند؛
+ * بنابراین وقتی آدرس پایه API نسبی است، آن را با origin واقعی بک‌اند تکمیل می‌کنیم.
+ * سمت مرورگر همان آدرس نسبی استفاده می‌شود تا از طریق پروکسی/ری‌رایت Next.js عبور کند.
+ */
+function resolveApiOrigin(): string {
   const origin = getApiOrigin();
+  if (origin || typeof window !== 'undefined') return origin;
+
+  const serverOrigin =
+    process.env.API_INTERNAL_ORIGIN?.trim() ||
+    process.env.NEXT_PUBLIC_DEV_API_ORIGIN?.trim() ||
+    'http://localhost:5016';
+  return trimTrailingSlash(serverOrigin);
+}
+
+function apiUrl(path: string) {
+  const origin = resolveApiOrigin();
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${origin}${API_PREFIX}${normalized}`;
 }
@@ -64,9 +82,7 @@ async function safeFetch<T>(
       cache: 'no-store',
     });
     clearTimeout(timeout);
-    if (!res.ok) {
-      return fallback;
-    }
+    if (!res.ok) return fallback;
     const json = await res.json();
     const normalized = deepCamelize(json ?? fallback) as T;
     return normalized;

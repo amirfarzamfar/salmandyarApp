@@ -85,6 +85,9 @@ services:
         NEXT_PUBLIC_SIGNALR_TRANSPORT: ${NEXT_PUBLIC_SIGNALR_TRANSPORT:-websockets}
         NEXT_PUBLIC_REALTIME_DEBUG: ${NEXT_PUBLIC_REALTIME_DEBUG:-false}
     restart: unless-stopped
+    environment:
+      # آدرس داخلی بک‌اند برای درخواست‌های سمت سرور (SSR)؛ بدون آن محتوای پویا از API خوانده نمی‌شود
+      API_INTERNAL_ORIGIN: ${API_INTERNAL_ORIGIN:-http://backend:8080}
     depends_on:
       backend:
         condition: service_healthy
