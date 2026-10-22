@@ -101,6 +101,290 @@ export interface UploadImageResult {
   sizeKB: number;
 }
 
+/* ============ ServiceLanding (لندینگ خدمات) ============ */
+
+export interface ServiceLandingServiceStub {
+  id: number;
+  code: string;
+  title: string;
+  description: string | null;
+  category: number;
+  isActive?: boolean;
+}
+
+export interface ServiceLandingListItem {
+  id: number;
+  slug: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  primaryKeyword: string | null;
+  heroImageUrl: string | null;
+  ogImageUrl: string | null;
+  startingPrice: number | null;
+  priceRangeText: string | null;
+  isFeatured: boolean;
+  showInHomePage: boolean;
+  displayOrder: number;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string | null;
+  service: ServiceLandingServiceStub;
+  benefitsCount: number;
+  targetPatientsCount: number;
+  coverageAreasCount: number;
+  testimonialsCount: number;
+  approvedTestimonialsCount: number;
+  testimonialsRatingSum: number;
+}
+
+export interface ServiceLandingBenefitItem {
+  id: number;
+  title: string;
+  description: string | null;
+  iconName: string | null;
+  colorClass: string | null;
+  displayOrder: number;
+}
+
+export interface ServiceLandingTargetPatientItem {
+  id: number;
+  title: string;
+  description: string | null;
+  relatedDiseaseId: number | null;
+  displayOrder: number;
+}
+
+export interface ServiceLandingCoverageAreaItem {
+  id: number;
+  cityId: number | null;
+  cityName: string | null;
+  areaName: string;
+  district: string | null;
+  notes: string | null;
+  has24HourService: boolean;
+  additionalCost: number | null;
+  displayOrder: number;
+}
+
+export interface ServiceLandingTestimonialItem {
+  id: number;
+  clientFullName: string;
+  clientRole: string | null;
+  profileImageUrl: string | null;
+  rating: number;
+  content: string;
+  highlight: string | null;
+  testimonialDate: string | null;
+  displayOrder: number;
+  isApproved: boolean;
+  isFeatured: boolean;
+}
+
+export interface ServiceLandingDetail {
+  id: number;
+  serviceDefinitionId: number;
+  slug: string;
+  longDescription: string | null;
+  heroImageUrl: string | null;
+  ogImageUrl: string | null;
+  twitterImageUrl: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  primaryKeyword: string | null;
+  secondaryKeywordsJson: string | null;
+  canonicalUrl: string | null;
+  videoPresentationUrl: string | null;
+  primaryCtaText: string | null;
+  primaryCtaLink: string | null;
+  startingPrice: number | null;
+  priceRangeText: string | null;
+  showInHomePage: boolean;
+  isFeatured: boolean;
+  displayOrder: number;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string | null;
+  service: { id: number; code: string; title: string; description: string | null; category: number };
+  benefits: ServiceLandingBenefitItem[];
+  targetPatients: ServiceLandingTargetPatientItem[];
+  coverageAreas: ServiceLandingCoverageAreaItem[];
+  testimonials: ServiceLandingTestimonialItem[];
+}
+
+export interface AvailableServiceDefinition {
+  id: number;
+  code: string;
+  title: string;
+  description: string | null;
+  category: number;
+  isActive: boolean;
+}
+
+export interface ServiceLandingBenefitPayload {
+  title: string;
+  description?: string | null;
+  iconName?: string | null;
+  colorClass?: string | null;
+  displayOrder?: number;
+}
+export interface ServiceLandingTargetPatientPayload {
+  title: string;
+  description?: string | null;
+  relatedDiseaseId?: number | null;
+  displayOrder?: number;
+}
+export interface ServiceLandingCoverageAreaPayload {
+  areaName: string;
+  cityId?: number | null;
+  district?: string | null;
+  notes?: string | null;
+  has24HourService?: boolean;
+  additionalCost?: number | null;
+  displayOrder?: number;
+}
+export interface ServiceLandingTestimonialPayload {
+  clientFullName: string;
+  content: string;
+  clientRole?: string | null;
+  profileImageUrl?: string | null;
+  rating?: number;
+  highlight?: string | null;
+  testimonialDate?: string | null;
+  displayOrder?: number;
+  isApproved?: boolean;
+  isFeatured?: boolean;
+}
+
+export interface CreateServiceLandingPayload {
+  serviceDefinitionId: number;
+  slug: string;
+  longDescription?: string | null;
+  heroImageUrl?: string | null;
+  ogImageUrl?: string | null;
+  twitterImageUrl?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  primaryKeyword?: string | null;
+  secondaryKeywordsJson?: string | null;
+  canonicalUrl?: string | null;
+  videoPresentationUrl?: string | null;
+  primaryCtaText?: string | null;
+  primaryCtaLink?: string | null;
+  startingPrice?: number | null;
+  priceRangeText?: string | null;
+  showInHomePage?: boolean;
+  isFeatured?: boolean;
+  displayOrder?: number;
+  benefits?: ServiceLandingBenefitPayload[];
+  targetPatients?: ServiceLandingTargetPatientPayload[];
+  coverageAreas?: ServiceLandingCoverageAreaPayload[];
+  testimonials?: ServiceLandingTestimonialPayload[];
+}
+
+export interface UpdateServiceLandingPayload extends Omit<CreateServiceLandingPayload, 'serviceDefinitionId'> {
+  serviceDefinitionId?: number;
+}
+
+/* ============ ServiceLandingOverride (بازنویسی محتوای مقالات لندینگ) ============ */
+
+export interface ServiceLandingSeoSectionPayload {
+  id?: number;
+  heading: string;
+  content?: string | null;
+  displayOrder?: number;
+}
+
+export interface ServiceLandingFaqPayload {
+  id?: number;
+  question: string;
+  answer: string;
+  displayOrder?: number;
+}
+
+export interface ServiceLandingOverrideListItem {
+  id: number;
+  slug: string;
+  heroImageUrl: string | null;
+  ogImageUrl: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  primaryKeyword: string | null;
+  startingPrice: number | null;
+  priceRangeText: string | null;
+  isFeatured: boolean;
+  showInHomePage: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  createdAt: string;
+  updatedAt: string | null;
+  benefitsCount: number | null;
+  targetPatientsCount: number | null;
+  coverageAreasCount: number | null;
+  testimonialsCount: number | null;
+  seoSectionsCount: number | null;
+  faqsCount: number | null;
+}
+
+export interface ServiceLandingOverrideDetail {
+  id: number;
+  slug: string;
+  longDescription: string | null;
+  heroImageUrl: string | null;
+  ogImageUrl: string | null;
+  twitterImageUrl: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  primaryKeyword: string | null;
+  secondaryKeywords: string[] | null;
+  canonicalUrl: string | null;
+  videoPresentationUrl: string | null;
+  primaryCtaText: string | null;
+  primaryCtaLink: string | null;
+  startingPrice: number | null;
+  priceRangeText: string | null;
+  isFeatured: boolean;
+  showInHomePage: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  createdAt: string;
+  updatedAt: string | null;
+  benefits: ServiceLandingBenefitPayload[] | null;
+  targetPatients: ServiceLandingTargetPatientPayload[] | null;
+  coverageAreas: ServiceLandingCoverageAreaPayload[] | null;
+  testimonials: ServiceLandingTestimonialPayload[] | null;
+  seoSections: ServiceLandingSeoSectionPayload[] | null;
+  faqs: ServiceLandingFaqPayload[] | null;
+  relatedServicesSlugs: string[] | null;
+}
+
+export interface UpsertServiceLandingOverridePayload {
+  longDescription?: string | null;
+  heroImageUrl?: string | null;
+  ogImageUrl?: string | null;
+  twitterImageUrl?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  primaryKeyword?: string | null;
+  secondaryKeywords?: string[] | null;
+  canonicalUrl?: string | null;
+  videoPresentationUrl?: string | null;
+  primaryCtaText?: string | null;
+  primaryCtaLink?: string | null;
+  startingPrice?: number | null;
+  priceRangeText?: string | null;
+  isFeatured?: boolean;
+  showInHomePage?: boolean;
+  isActive?: boolean;
+  displayOrder?: number;
+  benefits?: ServiceLandingBenefitPayload[] | null;
+  targetPatients?: ServiceLandingTargetPatientPayload[] | null;
+  coverageAreas?: ServiceLandingCoverageAreaPayload[] | null;
+  testimonials?: ServiceLandingTestimonialPayload[] | null;
+  seoSections?: ServiceLandingSeoSectionPayload[] | null;
+  faqs?: ServiceLandingFaqPayload[] | null;
+  relatedServicesSlugs?: string[] | null;
+}
+
 const DEFAULT_PAGE_SIZE = 20;
 
 export const adminContentApi = {
@@ -181,6 +465,42 @@ export const adminContentApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data as UploadImageResult);
   },
+
+  /* ============ ServiceLanding (لندینگ خدمات) ============ */
+  listServiceLandings: (): Promise<ServiceLandingListItem[]> =>
+    api.get('/admin/content/services').then(r => r.data as ServiceLandingListItem[]),
+
+  getServiceLanding: (id: number): Promise<ServiceLandingDetail> =>
+    api.get(`/admin/content/services/${id}`).then(r => r.data as ServiceLandingDetail),
+
+  listAvailableServiceDefinitions: (landingId?: number): Promise<AvailableServiceDefinition[]> =>
+    api.get('/admin/content/services/available-definitions', {
+      params: landingId ? { landingId } : undefined,
+    }).then(r => r.data as AvailableServiceDefinition[]),
+
+  createServiceLanding: (payload: CreateServiceLandingPayload) =>
+    api.post('/admin/content/services', payload).then(r => r.data),
+
+  updateServiceLanding: (id: number, payload: UpdateServiceLandingPayload) =>
+    api.put(`/admin/content/services/${id}`, payload).then(r => r.data),
+
+  deleteServiceLanding: (id: number) =>
+    api.delete(`/admin/content/services/${id}`).then(r => r.data),
+
+  /* ============ ServiceLandingOverride (بازنویسی محتوای مقالات لندینگ) ============ */
+  listServiceLandingOverrides: (): Promise<ServiceLandingOverrideListItem[]> =>
+    api.get('/admin/content/service-landings').then(r => r.data as ServiceLandingOverrideListItem[]),
+
+  getServiceLandingOverride: (slug: string): Promise<ServiceLandingOverrideDetail> =>
+    api
+      .get(`/admin/content/service-landings/${encodeURIComponent(slug)}`)
+      .then(r => r.data as ServiceLandingOverrideDetail),
+
+  upsertServiceLandingOverride: (slug: string, payload: UpsertServiceLandingOverridePayload) =>
+    api.put(`/admin/content/service-landings/${encodeURIComponent(slug)}`, payload).then(r => r.data),
+
+  resetServiceLandingOverride: (slug: string) =>
+    api.delete(`/admin/content/service-landings/${encodeURIComponent(slug)}`).then(r => r.data),
 };
 
 export default adminContentApi;

@@ -771,4 +771,68 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             .ToList();
         return Ok(all);
     }
+
+    /// <summary>
+    /// بازنویسی‌های محتوای مقالات لندینگ خدمات.
+    /// محتوای پایهٔ این مقالات در فرانت‌اند (content-data.ts) نگهداری می‌شود و این اندپوینت
+    /// فقط مقادیر ویرایش‌شده توسط ادمین را برای ادغام (Override) برمی‌گرداند.
+    /// </summary>
+    [HttpGet("service-landing-overrides")]
+    public async Task<IActionResult> GetServiceLandingOverrides()
+    {
+        var rows = await _db.ServiceLandingOverrides.AsNoTracking().ToListAsync();
+
+        var items = rows.Select(o => new
+        {
+            o.Slug,
+            o.LongDescription,
+            o.HeroImageUrl,
+            o.OgImageUrl,
+            o.TwitterImageUrl,
+            o.MetaTitle,
+            o.MetaDescription,
+            o.PrimaryKeyword,
+            SecondaryKeywords = DeserializeStringList(o.SecondaryKeywordsJson),
+            o.CanonicalUrl,
+            o.VideoPresentationUrl,
+            o.PrimaryCtaText,
+            o.PrimaryCtaLink,
+            o.StartingPrice,
+            o.PriceRangeText,
+            o.IsFeatured,
+            o.ShowInHomePage,
+            o.IsActive,
+            o.DisplayOrder,
+            o.UpdatedAt,
+            Benefits = DeserializeJsonArray(o.BenefitsJson),
+            TargetPatients = DeserializeJsonArray(o.TargetPatientsJson),
+            CoverageAreas = DeserializeJsonArray(o.CoverageAreasJson),
+            Testimonials = DeserializeJsonArray(o.TestimonialsJson),
+            SeoSections = DeserializeJsonArray(o.SeoSectionsJson),
+            Faqs = DeserializeJsonArray(o.FaqsJson),
+            RelatedServicesSlugs = DeserializeStringList(o.RelatedServicesSlugsJson)
+        }).ToList();
+
+        return Ok(items);
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions OverrideJsonOptions = new()
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
+
+    private static List<System.Text.Json.JsonElement>? DeserializeJsonArray(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return System.Text.Json.JsonSerializer.Deserialize<List<System.Text.Json.JsonElement>>(json, OverrideJsonOptions); }
+        catch { return null; }
+    }
+
+    private static List<string>? DeserializeStringList(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return System.Text.Json.JsonSerializer.Deserialize<List<string>>(json, OverrideJsonOptions); }
+        catch { return null; }
+    }
 }

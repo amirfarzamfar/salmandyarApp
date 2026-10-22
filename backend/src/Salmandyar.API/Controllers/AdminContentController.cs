@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -658,6 +660,893 @@ public class AdminContentController : ControllerBase
         int? ServiceDefinitionId = null, int? DiseaseId = null,
         bool? IsFeatured = null, bool? IsMedicalContent = null, bool? IsFactChecked = null,
         bool? AllowComments = null, List<int>? TagIds = null);
+
+    #endregion
+
+    #region ServiceLanding
+
+    [HttpGet("services")]
+    public async Task<ActionResult<List<object>>> GetServiceLandings()
+    {
+        var items = await _db.ServiceSeoProfiles
+            .AsNoTracking()
+            .OrderBy(sp => sp.DisplayOrder).ThenBy(sp => sp.Id)
+            .Select(sp => new
+            {
+                sp.Id,
+                sp.Slug,
+                sp.MetaTitle,
+                sp.MetaDescription,
+                sp.PrimaryKeyword,
+                sp.HeroImageUrl,
+                sp.OgImageUrl,
+                sp.StartingPrice,
+                sp.PriceRangeText,
+                sp.IsFeatured,
+                sp.ShowInHomePage,
+                sp.DisplayOrder,
+                sp.ViewCount,
+                sp.CreatedAt,
+                sp.UpdatedAt,
+                Service = new
+                {
+                    sp.ServiceDefinition.Id,
+                    sp.ServiceDefinition.Code,
+                    sp.ServiceDefinition.Title,
+                    sp.ServiceDefinition.Description,
+                    Category = (int)sp.ServiceDefinition.Category,
+                    sp.ServiceDefinition.IsActive
+                },
+                BenefitsCount = sp.Benefits.Count,
+                TargetPatientsCount = sp.TargetPatients.Count,
+                CoverageAreasCount = sp.CoverageAreas.Count,
+                TestimonialsCount = sp.Testimonials.Count,
+                ApprovedTestimonialsCount = sp.Testimonials.Count(t => t.IsApproved),
+                TestimonialsRatingSum = sp.Testimonials.Sum(t => (int?)t.Rating) ?? 0
+            })
+            .ToListAsync();
+        return Ok(items);
+    }
+
+    [HttpGet("services/available-definitions")]
+    public async Task<ActionResult<List<object>>> GetAvailableServiceDefinitions([FromQuery] int? landingId = null)
+    {
+        var usedIds = await _db.ServiceSeoProfiles
+            .AsNoTracking()
+            .Where(sp => landingId == null || sp.Id != landingId.Value)
+            .Select(sp => sp.ServiceDefinitionId)
+            .ToListAsync();
+
+        var items = await _db.ServiceDefinitions
+            .AsNoTracking()
+            .Where(sd => !usedIds.Contains(sd.Id))
+            .OrderBy(sd => sd.Title)
+            .Select(sd => new
+            {
+                sd.Id,
+                sd.Code,
+                sd.Title,
+                sd.Description,
+                Category = (int)sd.Category,
+                sd.IsActive
+            })
+            .ToListAsync();
+        return Ok(items);
+    }
+
+    [HttpGet("services/{id:int}")]
+    public async Task<ActionResult<object>> GetServiceLanding(int id)
+    {
+        var sp = await _db.ServiceSeoProfiles
+            .AsNoTracking()
+            .Include(x => x.ServiceDefinition)
+            .Include(x => x.Benefits)
+            .Include(x => x.TargetPatients)
+            .Include(x => x.CoverageAreas).ThenInclude(ca => ca.City)
+            .Include(x => x.Testimonials)
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (sp == null) return NotFound(new { message = "لندینگ یافت نشد" });
+
+        return Ok(new
+        {
+            sp.Id,
+            sp.ServiceDefinitionId,
+            sp.Slug,
+            sp.LongDescription,
+            sp.HeroImageUrl,
+            sp.OgImageUrl,
+            sp.TwitterImageUrl,
+            sp.MetaTitle,
+            sp.MetaDescription,
+            sp.PrimaryKeyword,
+            sp.SecondaryKeywordsJson,
+            sp.CanonicalUrl,
+            sp.VideoPresentationUrl,
+            sp.PrimaryCtaText,
+            sp.PrimaryCtaLink,
+            sp.StartingPrice,
+            sp.PriceRangeText,
+            sp.ShowInHomePage,
+            sp.IsFeatured,
+            sp.DisplayOrder,
+            sp.ViewCount,
+            sp.CreatedAt,
+            sp.UpdatedAt,
+            Service = new
+            {
+                sp.ServiceDefinition.Id,
+                sp.ServiceDefinition.Code,
+                sp.ServiceDefinition.Title,
+                sp.ServiceDefinition.Description,
+                Category = (int)sp.ServiceDefinition.Category
+            },
+            Benefits = sp.Benefits.OrderBy(b => b.DisplayOrder).ThenBy(b => b.Id)
+                .Select(b => new { b.Id, b.Title, b.Description, b.IconName, b.ColorClass, b.DisplayOrder }).ToList(),
+            TargetPatients = sp.TargetPatients.OrderBy(t => t.DisplayOrder).ThenBy(t => t.Id)
+                .Select(t => new { t.Id, t.Title, t.Description, t.RelatedDiseaseId, t.DisplayOrder }).ToList(),
+            CoverageAreas = sp.CoverageAreas.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Id)
+                .Select(c => new
+                {
+                    c.Id,
+                    c.CityId,
+                    CityName = c.City != null ? c.City.Name : null,
+                    c.AreaName,
+                    c.District,
+                    c.Notes,
+                    c.Has24HourService,
+                    c.AdditionalCost,
+                    c.DisplayOrder
+                }).ToList(),
+            Testimonials = sp.Testimonials.OrderByDescending(t => t.CreatedAt)
+                .Select(t => new
+                {
+                    t.Id,
+                    t.ClientFullName,
+                    t.ClientRole,
+                    t.ProfileImageUrl,
+                    t.Rating,
+                    t.Content,
+                    t.Highlight,
+                    t.TestimonialDate,
+                    t.DisplayOrder,
+                    t.IsApproved,
+                    t.IsFeatured
+                }).ToList()
+        });
+    }
+
+    [HttpPost("services")]
+    public async Task<IActionResult> CreateServiceLanding([FromBody] CreateServiceLandingDto dto)
+    {
+        var validationError = ValidateServiceLandingCreate(dto);
+        if (validationError != null) return BadRequest(new { message = validationError });
+
+        var slug = NormalizeSlug(dto.Slug);
+        if (string.IsNullOrEmpty(slug))
+            return BadRequest(new { message = "نامک (Slug) لندینگ الزامی است" });
+
+        if (!await _db.ServiceDefinitions.AnyAsync(sd => sd.Id == dto.ServiceDefinitionId))
+            return BadRequest(new { message = "سرویس انتخاب‌شده یافت نشد" });
+
+        if (await _db.ServiceSeoProfiles.AnyAsync(sp => sp.Slug == slug))
+            return Conflict(new { message = "این نامک قبلاً برای لندینگ دیگری ثبت شده است" });
+
+        if (await _db.ServiceSeoProfiles.AnyAsync(sp => sp.ServiceDefinitionId == dto.ServiceDefinitionId))
+            return Conflict(new { message = "برای این سرویس قبلاً یک لندینگ ساخته شده است" });
+
+        var profile = new ServiceSeoProfile
+        {
+            ServiceDefinitionId = dto.ServiceDefinitionId,
+            Slug = slug,
+            LongDescription = Clean(dto.LongDescription),
+            HeroImageUrl = Clean(dto.HeroImageUrl),
+            OgImageUrl = Clean(dto.OgImageUrl),
+            TwitterImageUrl = Clean(dto.TwitterImageUrl),
+            MetaTitle = Clean(dto.MetaTitle),
+            MetaDescription = Clean(dto.MetaDescription),
+            PrimaryKeyword = Clean(dto.PrimaryKeyword),
+            SecondaryKeywordsJson = Clean(dto.SecondaryKeywordsJson),
+            CanonicalUrl = Clean(dto.CanonicalUrl),
+            VideoPresentationUrl = Clean(dto.VideoPresentationUrl),
+            PrimaryCtaText = Clean(dto.PrimaryCtaText),
+            PrimaryCtaLink = Clean(dto.PrimaryCtaLink),
+            StartingPrice = dto.StartingPrice,
+            PriceRangeText = Clean(dto.PriceRangeText),
+            ShowInHomePage = dto.ShowInHomePage,
+            IsFeatured = dto.IsFeatured,
+            DisplayOrder = dto.DisplayOrder,
+            ViewCount = 0,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        ApplyBenefits(profile, dto.Benefits);
+        ApplyTargetPatients(profile, dto.TargetPatients);
+        ApplyCoverageAreas(profile, dto.CoverageAreas);
+        ApplyTestimonials(profile, dto.Testimonials);
+
+        _db.ServiceSeoProfiles.Add(profile);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "لندینگ خدمت با موفقیت ایجاد شد", id = profile.Id, slug = profile.Slug });
+    }
+
+    [HttpPut("services/{id:int}")]
+    public async Task<IActionResult> UpdateServiceLanding(int id, [FromBody] UpdateServiceLandingDto dto)
+    {
+        var profile = await _db.ServiceSeoProfiles
+            .Include(x => x.Benefits)
+            .Include(x => x.TargetPatients)
+            .Include(x => x.CoverageAreas)
+            .Include(x => x.Testimonials)
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (profile == null) return NotFound(new { message = "لندینگ یافت نشد" });
+
+        var validationError = ValidateServiceLandingUpdate(dto);
+        if (validationError != null) return BadRequest(new { message = validationError });
+
+        if (dto.ServiceDefinitionId.HasValue && dto.ServiceDefinitionId.Value != profile.ServiceDefinitionId)
+        {
+            var newServiceId = dto.ServiceDefinitionId.Value;
+            if (!await _db.ServiceDefinitions.AnyAsync(sd => sd.Id == newServiceId))
+                return BadRequest(new { message = "سرویس انتخاب‌شده یافت نشد" });
+            if (await _db.ServiceSeoProfiles.AnyAsync(sp => sp.ServiceDefinitionId == newServiceId && sp.Id != id))
+                return Conflict(new { message = "برای این سرویس قبلاً یک لندینگ ساخته شده است" });
+            profile.ServiceDefinitionId = newServiceId;
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Slug))
+        {
+            var slug = NormalizeSlug(dto.Slug);
+            if (string.IsNullOrEmpty(slug))
+                return BadRequest(new { message = "نامک (Slug) لندینگ نامعتبر است" });
+            if (slug != profile.Slug)
+            {
+                if (await _db.ServiceSeoProfiles.AnyAsync(sp => sp.Slug == slug && sp.Id != id))
+                    return Conflict(new { message = "این نامک قبلاً برای لندینگ دیگری ثبت شده است" });
+                profile.Slug = slug;
+            }
+        }
+
+        if (dto.LongDescription != null) profile.LongDescription = Clean(dto.LongDescription);
+        if (dto.MetaTitle != null) profile.MetaTitle = Clean(dto.MetaTitle);
+        if (dto.MetaDescription != null) profile.MetaDescription = Clean(dto.MetaDescription);
+        if (dto.PrimaryKeyword != null) profile.PrimaryKeyword = Clean(dto.PrimaryKeyword);
+        if (dto.SecondaryKeywordsJson != null) profile.SecondaryKeywordsJson = Clean(dto.SecondaryKeywordsJson);
+        if (dto.CanonicalUrl != null) profile.CanonicalUrl = Clean(dto.CanonicalUrl);
+        if (dto.VideoPresentationUrl != null) profile.VideoPresentationUrl = Clean(dto.VideoPresentationUrl);
+        if (dto.PrimaryCtaText != null) profile.PrimaryCtaText = Clean(dto.PrimaryCtaText);
+        if (dto.PrimaryCtaLink != null) profile.PrimaryCtaLink = Clean(dto.PrimaryCtaLink);
+        if (dto.PriceRangeText != null) profile.PriceRangeText = Clean(dto.PriceRangeText);
+        if (dto.StartingPrice.HasValue) profile.StartingPrice = dto.StartingPrice;
+        if (dto.ShowInHomePage.HasValue) profile.ShowInHomePage = dto.ShowInHomePage.Value;
+        if (dto.IsFeatured.HasValue) profile.IsFeatured = dto.IsFeatured.Value;
+        if (dto.DisplayOrder.HasValue) profile.DisplayOrder = dto.DisplayOrder.Value;
+
+        SyncImage(profile.HeroImageUrl, dto.HeroImageUrl, url => profile.HeroImageUrl = url);
+        SyncImage(profile.OgImageUrl, dto.OgImageUrl, url => profile.OgImageUrl = url);
+        SyncImage(profile.TwitterImageUrl, dto.TwitterImageUrl, url => profile.TwitterImageUrl = url);
+
+        if (dto.Benefits != null)
+        {
+            profile.Benefits.Clear();
+            ApplyBenefits(profile, dto.Benefits);
+        }
+        if (dto.TargetPatients != null)
+        {
+            profile.TargetPatients.Clear();
+            ApplyTargetPatients(profile, dto.TargetPatients);
+        }
+        if (dto.CoverageAreas != null)
+        {
+            profile.CoverageAreas.Clear();
+            ApplyCoverageAreas(profile, dto.CoverageAreas);
+        }
+        if (dto.Testimonials != null)
+        {
+            profile.Testimonials.Clear();
+            ApplyTestimonials(profile, dto.Testimonials);
+        }
+
+        profile.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "لندینگ خدمت با موفقیت به‌روزرسانی شد", id = profile.Id, slug = profile.Slug });
+    }
+
+    [HttpDelete("services/{id:int}")]
+    public async Task<IActionResult> DeleteServiceLanding(int id)
+    {
+        var profile = await _db.ServiceSeoProfiles.FirstOrDefaultAsync(x => x.Id == id);
+        if (profile == null) return NotFound(new { message = "لندینگ یافت نشد" });
+
+        var relatedFaqs = await _db.FAQs
+            .Where(f => f.EntityType == FAQEntityType.Service && f.EntityId == id)
+            .ToListAsync();
+        if (relatedFaqs.Count > 0) _db.FAQs.RemoveRange(relatedFaqs);
+
+        _db.ServiceSeoProfiles.Remove(profile);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "لندینگ خدمت با موفقیت حذف شد", id });
+    }
+
+    public record ServiceLandingBenefitDto(string Title, string? Description = null,
+        string? IconName = null, string? ColorClass = null, int DisplayOrder = 0);
+
+    public record ServiceLandingTargetPatientDto(string Title, string? Description = null,
+        int? RelatedDiseaseId = null, int DisplayOrder = 0);
+
+    public record ServiceLandingCoverageAreaDto(string AreaName, int? CityId = null,
+        string? District = null, string? Notes = null, bool Has24HourService = false,
+        decimal? AdditionalCost = null, int DisplayOrder = 0);
+
+    public record ServiceLandingTestimonialDto(string ClientFullName, string Content,
+        string? ClientRole = null, string? ProfileImageUrl = null, int Rating = 5,
+        string? Highlight = null, DateTime? TestimonialDate = null, int DisplayOrder = 0,
+        bool IsApproved = true, bool IsFeatured = false);
+
+    public record CreateServiceLandingDto(
+        int ServiceDefinitionId,
+        string Slug,
+        string? LongDescription = null,
+        string? HeroImageUrl = null,
+        string? OgImageUrl = null,
+        string? TwitterImageUrl = null,
+        string? MetaTitle = null,
+        string? MetaDescription = null,
+        string? PrimaryKeyword = null,
+        string? SecondaryKeywordsJson = null,
+        string? CanonicalUrl = null,
+        string? VideoPresentationUrl = null,
+        string? PrimaryCtaText = null,
+        string? PrimaryCtaLink = null,
+        decimal? StartingPrice = null,
+        string? PriceRangeText = null,
+        bool ShowInHomePage = false,
+        bool IsFeatured = false,
+        int DisplayOrder = 0,
+        List<ServiceLandingBenefitDto>? Benefits = null,
+        List<ServiceLandingTargetPatientDto>? TargetPatients = null,
+        List<ServiceLandingCoverageAreaDto>? CoverageAreas = null,
+        List<ServiceLandingTestimonialDto>? Testimonials = null);
+
+    public record UpdateServiceLandingDto(
+        int? ServiceDefinitionId = null,
+        string? Slug = null,
+        string? LongDescription = null,
+        string? HeroImageUrl = null,
+        string? OgImageUrl = null,
+        string? TwitterImageUrl = null,
+        string? MetaTitle = null,
+        string? MetaDescription = null,
+        string? PrimaryKeyword = null,
+        string? SecondaryKeywordsJson = null,
+        string? CanonicalUrl = null,
+        string? VideoPresentationUrl = null,
+        string? PrimaryCtaText = null,
+        string? PrimaryCtaLink = null,
+        decimal? StartingPrice = null,
+        string? PriceRangeText = null,
+        bool? ShowInHomePage = null,
+        bool? IsFeatured = null,
+        int? DisplayOrder = null,
+        List<ServiceLandingBenefitDto>? Benefits = null,
+        List<ServiceLandingTargetPatientDto>? TargetPatients = null,
+        List<ServiceLandingCoverageAreaDto>? CoverageAreas = null,
+        List<ServiceLandingTestimonialDto>? Testimonials = null);
+
+    private static string? Clean(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string NormalizeSlug(string? raw)
+    {
+        var s = (raw ?? string.Empty).Trim().ToLowerInvariant();
+        s = Regex.Replace(s, @"[\s\u200c]+", "-");
+        s = Regex.Replace(s, @"[^\p{L}\p{Nd}\-]", string.Empty);
+        s = Regex.Replace(s, "-{2,}", "-").Trim('-');
+        return s;
+    }
+
+    private static string? CheckMaxLengths(params (string Label, string? Value, int Max)[] fields)
+    {
+        foreach (var (label, value, max) in fields)
+        {
+            if (!string.IsNullOrEmpty(value) && value.Length > max)
+                return $"{label} نباید بیشتر از {max} کاراکتر باشد";
+        }
+        return null;
+    }
+
+    private static string? ValidateScalarLengths(
+        string? slug, string? longDescription, string? heroImageUrl, string? ogImageUrl, string? twitterImageUrl,
+        string? metaTitle, string? metaDescription, string? primaryKeyword, string? canonicalUrl,
+        string? videoPresentationUrl, string? primaryCtaText, string? primaryCtaLink, string? priceRangeText,
+        decimal? startingPrice)
+    {
+        var lengthError = CheckMaxLengths(
+            ("نامک (Slug)", slug, 100),
+            ("توضیحات بلند", longDescription, 500),
+            ("تصویر اصلی", heroImageUrl, 1000),
+            ("تصویر OG", ogImageUrl, 1000),
+            ("تصویر توییتر", twitterImageUrl, 1000),
+            ("عنوان متا", metaTitle, 100),
+            ("توضیحات متا", metaDescription, 500),
+            ("کلمه کلیدی اصلی", primaryKeyword, 200),
+            ("آدرس کانونیکال", canonicalUrl, 500),
+            ("ویدیوی معرفی", videoPresentationUrl, 1000),
+            ("متن دکمه فراخوان", primaryCtaText, 200),
+            ("لینک دکمه فراخوان", primaryCtaLink, 500),
+            ("متن بازه قیمت", priceRangeText, 100));
+        if (lengthError != null) return lengthError;
+
+        if (startingPrice.HasValue && (startingPrice.Value < 0 || startingPrice.Value > 1_000_000_000))
+            return "قیمت شروع باید بین ۰ تا ۱,۰۰۰,۰۰۰,۰۰۰ باشد";
+        return null;
+    }
+
+    private static string? ValidateBenefits(List<ServiceLandingBenefitDto>? items)
+    {
+        if (items == null) return null;
+        foreach (var b in items)
+        {
+            if (string.IsNullOrWhiteSpace(b.Title)) return "عنوان هر مزیت (Benefit) الزامی است";
+            var err = CheckMaxLengths(
+                ("عنوان مزیت", b.Title, 200),
+                ("توضیح مزیت", b.Description, 1000),
+                ("نام آیکن مزیت", b.IconName, 100),
+                ("کلاس رنگ مزیت", b.ColorClass, 100));
+            if (err != null) return err;
+        }
+        return null;
+    }
+
+    private static string? ValidateTargetPatients(List<ServiceLandingTargetPatientDto>? items)
+    {
+        if (items == null) return null;
+        foreach (var t in items)
+        {
+            if (string.IsNullOrWhiteSpace(t.Title)) return "عنوان هر بیمار هدف الزامی است";
+            var err = CheckMaxLengths(
+                ("عنوان بیمار هدف", t.Title, 200),
+                ("توضیح بیمار هدف", t.Description, 500));
+            if (err != null) return err;
+        }
+        return null;
+    }
+
+    private static string? ValidateCoverageAreas(List<ServiceLandingCoverageAreaDto>? items)
+    {
+        if (items == null) return null;
+        foreach (var c in items)
+        {
+            if (string.IsNullOrWhiteSpace(c.AreaName)) return "نام هر منطقه تحت پوشش الزامی است";
+            var err = CheckMaxLengths(
+                ("نام منطقه", c.AreaName, 200),
+                ("ناحیه", c.District, 100),
+                ("توضیحات منطقه", c.Notes, 500));
+            if (err != null) return err;
+            if (c.AdditionalCost.HasValue && c.AdditionalCost.Value < 0)
+                return "هزینه اضافه منطقه نمی‌تواند منفی باشد";
+        }
+        return null;
+    }
+
+    private static string? ValidateTestimonials(List<ServiceLandingTestimonialDto>? items)
+    {
+        if (items == null) return null;
+        foreach (var t in items)
+        {
+            if (string.IsNullOrWhiteSpace(t.ClientFullName)) return "نام مشتری در هر نظر الزامی است";
+            if (string.IsNullOrWhiteSpace(t.Content)) return "متن هر نظر الزامی است";
+            if (t.Rating < 1 || t.Rating > 5) return "امتیاز هر نظر باید بین ۱ تا ۵ باشد";
+            var err = CheckMaxLengths(
+                ("نام مشتری", t.ClientFullName, 200),
+                ("سمت مشتری", t.ClientRole, 200),
+                ("تصویر مشتری", t.ProfileImageUrl, 1000),
+                ("متن نظر", t.Content, 2000),
+                ("نکته برجسته نظر", t.Highlight, 200));
+            if (err != null) return err;
+        }
+        return null;
+    }
+
+    private static string? ValidateServiceLandingCreate(CreateServiceLandingDto dto)
+    {
+        if (dto.ServiceDefinitionId <= 0) return "انتخاب سرویس الزامی است";
+        if (string.IsNullOrWhiteSpace(dto.Slug)) return "نامک (Slug) لندینگ الزامی است";
+
+        return ValidateScalarLengths(dto.Slug, dto.LongDescription, dto.HeroImageUrl, dto.OgImageUrl, dto.TwitterImageUrl,
+            dto.MetaTitle, dto.MetaDescription, dto.PrimaryKeyword, dto.CanonicalUrl,
+            dto.VideoPresentationUrl, dto.PrimaryCtaText, dto.PrimaryCtaLink, dto.PriceRangeText, dto.StartingPrice)
+            ?? ValidateBenefits(dto.Benefits)
+            ?? ValidateTargetPatients(dto.TargetPatients)
+            ?? ValidateCoverageAreas(dto.CoverageAreas)
+            ?? ValidateTestimonials(dto.Testimonials);
+    }
+
+    private static string? ValidateServiceLandingUpdate(UpdateServiceLandingDto dto)
+    {
+        return ValidateScalarLengths(dto.Slug, dto.LongDescription, dto.HeroImageUrl, dto.OgImageUrl, dto.TwitterImageUrl,
+            dto.MetaTitle, dto.MetaDescription, dto.PrimaryKeyword, dto.CanonicalUrl,
+            dto.VideoPresentationUrl, dto.PrimaryCtaText, dto.PrimaryCtaLink, dto.PriceRangeText, dto.StartingPrice)
+            ?? ValidateBenefits(dto.Benefits)
+            ?? ValidateTargetPatients(dto.TargetPatients)
+            ?? ValidateCoverageAreas(dto.CoverageAreas)
+            ?? ValidateTestimonials(dto.Testimonials);
+    }
+
+    private void ApplyBenefits(ServiceSeoProfile profile, List<ServiceLandingBenefitDto>? items)
+    {
+        if (items == null) return;
+        var order = 0;
+        foreach (var b in items)
+        {
+            if (string.IsNullOrWhiteSpace(b.Title)) continue;
+            profile.Benefits.Add(new ServiceBenefit
+            {
+                Title = b.Title.Trim(),
+                Description = Clean(b.Description),
+                IconName = Clean(b.IconName),
+                ColorClass = Clean(b.ColorClass),
+                DisplayOrder = b.DisplayOrder > 0 ? b.DisplayOrder : order,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            });
+            order++;
+        }
+    }
+
+    private void ApplyTargetPatients(ServiceSeoProfile profile, List<ServiceLandingTargetPatientDto>? items)
+    {
+        if (items == null) return;
+        var order = 0;
+        foreach (var t in items)
+        {
+            if (string.IsNullOrWhiteSpace(t.Title)) continue;
+            profile.TargetPatients.Add(new ServiceTargetPatient
+            {
+                Title = t.Title.Trim(),
+                Description = Clean(t.Description),
+                RelatedDiseaseId = t.RelatedDiseaseId > 0 ? t.RelatedDiseaseId : null,
+                DisplayOrder = t.DisplayOrder > 0 ? t.DisplayOrder : order,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            });
+            order++;
+        }
+    }
+
+    private void ApplyCoverageAreas(ServiceSeoProfile profile, List<ServiceLandingCoverageAreaDto>? items)
+    {
+        if (items == null) return;
+        var order = 0;
+        foreach (var c in items)
+        {
+            if (string.IsNullOrWhiteSpace(c.AreaName)) continue;
+            profile.CoverageAreas.Add(new ServiceCoverageArea
+            {
+                CityId = c.CityId > 0 ? c.CityId : null,
+                AreaName = c.AreaName.Trim(),
+                District = Clean(c.District),
+                Notes = Clean(c.Notes),
+                Has24HourService = c.Has24HourService,
+                AdditionalCost = c.AdditionalCost,
+                DisplayOrder = c.DisplayOrder > 0 ? c.DisplayOrder : order,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            });
+            order++;
+        }
+    }
+
+    private void ApplyTestimonials(ServiceSeoProfile profile, List<ServiceLandingTestimonialDto>? items)
+    {
+        if (items == null) return;
+        var order = 0;
+        foreach (var t in items)
+        {
+            if (string.IsNullOrWhiteSpace(t.ClientFullName) || string.IsNullOrWhiteSpace(t.Content)) continue;
+            profile.Testimonials.Add(new ServiceTestimonial
+            {
+                ClientFullName = t.ClientFullName.Trim(),
+                ClientRole = Clean(t.ClientRole),
+                ProfileImageUrl = Clean(t.ProfileImageUrl),
+                Rating = t.Rating is >= 1 and <= 5 ? t.Rating : 5,
+                Content = t.Content.Trim(),
+                Highlight = Clean(t.Highlight),
+                TestimonialDate = t.TestimonialDate,
+                DisplayOrder = t.DisplayOrder > 0 ? t.DisplayOrder : order,
+                IsApproved = t.IsApproved,
+                IsFeatured = t.IsFeatured,
+                CreatedAt = DateTime.UtcNow
+            });
+            order++;
+        }
+    }
+
+    private void SyncImage(string? currentUrl, string? incomingUrl, Action<string?> assign)
+    {
+        if (incomingUrl == null) return;
+        var newUrl = Clean(incomingUrl);
+        if (newUrl == currentUrl) return;
+        if (!string.IsNullOrWhiteSpace(currentUrl))
+        {
+            _ = Task.Run(() => ContentImageStorage.TryDeleteImage(_env, currentUrl));
+        }
+        assign(newUrl);
+    }
+
+    #endregion
+
+    #region ServiceLandingOverride
+
+    private static readonly JsonSerializerOptions OverrideJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
+
+    private static string? SerializeOverrideList<T>(List<T>? items) =>
+        items == null ? null : JsonSerializer.Serialize(items, OverrideJsonOptions);
+
+    private static List<T>? DeserializeOverrideList<T>(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<List<T>>(json, OverrideJsonOptions); }
+        catch { return null; }
+    }
+
+    private static int? OverrideListCount(string? json)
+    {
+        var list = DeserializeOverrideList<JsonElement>(json);
+        return list?.Count;
+    }
+
+    /// <summary>لیست بازنویسی‌های محتوای مقالات لندینگ (بر اساس نامک، مستقل از مدیریت خدمات)</summary>
+    [HttpGet("service-landings")]
+    public async Task<ActionResult<List<object>>> GetServiceLandingOverrides()
+    {
+        var rows = await _db.ServiceLandingOverrides
+            .AsNoTracking()
+            .OrderBy(o => o.Slug)
+            .ToListAsync();
+
+        var items = rows.Select(o => new
+        {
+            o.Id,
+            o.Slug,
+            o.HeroImageUrl,
+            o.OgImageUrl,
+            o.MetaTitle,
+            o.MetaDescription,
+            o.PrimaryKeyword,
+            o.StartingPrice,
+            o.PriceRangeText,
+            o.IsFeatured,
+            o.ShowInHomePage,
+            o.IsActive,
+            o.DisplayOrder,
+            o.CreatedAt,
+            o.UpdatedAt,
+            BenefitsCount = OverrideListCount(o.BenefitsJson),
+            TargetPatientsCount = OverrideListCount(o.TargetPatientsJson),
+            CoverageAreasCount = OverrideListCount(o.CoverageAreasJson),
+            TestimonialsCount = OverrideListCount(o.TestimonialsJson),
+            SeoSectionsCount = OverrideListCount(o.SeoSectionsJson),
+            FaqsCount = OverrideListCount(o.FaqsJson)
+        }).ToList();
+
+        return Ok(items);
+    }
+
+    /// <summary>جزئیات کامل بازنویسی یک مقالهٔ لندینگ بر اساس نامک</summary>
+    [HttpGet("service-landings/{slug}")]
+    public async Task<ActionResult<object>> GetServiceLandingOverride(string slug)
+    {
+        var normalized = NormalizeSlug(slug);
+        if (string.IsNullOrEmpty(normalized))
+            return BadRequest(new { message = "نامک (Slug) نامعتبر است" });
+
+        var o = await _db.ServiceLandingOverrides
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Slug == normalized);
+
+        if (o == null) return NotFound(new { message = "برای این لندینگ هنوز تغییری ثبت نشده است" });
+
+        return Ok(BuildServiceLandingOverrideDetail(o));
+    }
+
+    /// <summary>ثبت یا به‌روزرسانی بازنویسی محتوای مقالهٔ لندینگ (Upsert بر اساس نامک)</summary>
+    [HttpPut("service-landings/{slug}")]
+    public async Task<IActionResult> UpsertServiceLandingOverride(string slug, [FromBody] UpsertServiceLandingOverrideDto dto)
+    {
+        var normalized = NormalizeSlug(slug);
+        if (string.IsNullOrEmpty(normalized))
+            return BadRequest(new { message = "نامک (Slug) لندینگ نامعتبر است" });
+
+        var validationError = ValidateServiceLandingOverride(dto);
+        if (validationError != null) return BadRequest(new { message = validationError });
+
+        var o = await _db.ServiceLandingOverrides.FirstOrDefaultAsync(x => x.Slug == normalized);
+        if (o == null)
+        {
+            o = new ServiceLandingOverride { Slug = normalized, CreatedAt = DateTime.UtcNow };
+            _db.ServiceLandingOverrides.Add(o);
+        }
+
+        if (dto.LongDescription != null) o.LongDescription = Clean(dto.LongDescription);
+        if (dto.MetaTitle != null) o.MetaTitle = Clean(dto.MetaTitle);
+        if (dto.MetaDescription != null) o.MetaDescription = Clean(dto.MetaDescription);
+        if (dto.PrimaryKeyword != null) o.PrimaryKeyword = Clean(dto.PrimaryKeyword);
+        if (dto.CanonicalUrl != null) o.CanonicalUrl = Clean(dto.CanonicalUrl);
+        if (dto.VideoPresentationUrl != null) o.VideoPresentationUrl = Clean(dto.VideoPresentationUrl);
+        if (dto.PrimaryCtaText != null) o.PrimaryCtaText = Clean(dto.PrimaryCtaText);
+        if (dto.PrimaryCtaLink != null) o.PrimaryCtaLink = Clean(dto.PrimaryCtaLink);
+        if (dto.PriceRangeText != null) o.PriceRangeText = Clean(dto.PriceRangeText);
+        if (dto.SecondaryKeywords != null) o.SecondaryKeywordsJson = SerializeOverrideList(dto.SecondaryKeywords);
+        if (dto.StartingPrice.HasValue) o.StartingPrice = dto.StartingPrice;
+        if (dto.IsFeatured.HasValue) o.IsFeatured = dto.IsFeatured.Value;
+        if (dto.ShowInHomePage.HasValue) o.ShowInHomePage = dto.ShowInHomePage.Value;
+        if (dto.IsActive.HasValue) o.IsActive = dto.IsActive.Value;
+        if (dto.DisplayOrder.HasValue) o.DisplayOrder = dto.DisplayOrder.Value;
+
+        SyncImage(o.HeroImageUrl, dto.HeroImageUrl, url => o.HeroImageUrl = url);
+        SyncImage(o.OgImageUrl, dto.OgImageUrl, url => o.OgImageUrl = url);
+        SyncImage(o.TwitterImageUrl, dto.TwitterImageUrl, url => o.TwitterImageUrl = url);
+
+        if (dto.Benefits != null) o.BenefitsJson = SerializeOverrideList(dto.Benefits);
+        if (dto.TargetPatients != null) o.TargetPatientsJson = SerializeOverrideList(dto.TargetPatients);
+        if (dto.CoverageAreas != null) o.CoverageAreasJson = SerializeOverrideList(dto.CoverageAreas);
+        if (dto.Testimonials != null) o.TestimonialsJson = SerializeOverrideList(dto.Testimonials);
+        if (dto.SeoSections != null) o.SeoSectionsJson = SerializeOverrideList(dto.SeoSections);
+        if (dto.Faqs != null) o.FaqsJson = SerializeOverrideList(dto.Faqs);
+        if (dto.RelatedServicesSlugs != null) o.RelatedServicesSlugsJson = SerializeOverrideList(dto.RelatedServicesSlugs);
+
+        o.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { message = "محتوای لندینگ با موفقیت ذخیره شد", slug = o.Slug });
+    }
+
+    /// <summary>حذف بازنویسی و بازگشت لندینگ به محتوای پیش‌فرض</summary>
+    [HttpDelete("service-landings/{slug}")]
+    public async Task<IActionResult> ResetServiceLandingOverride(string slug)
+    {
+        var normalized = NormalizeSlug(slug);
+        var o = await _db.ServiceLandingOverrides.FirstOrDefaultAsync(x => x.Slug == normalized);
+        if (o == null) return NotFound(new { message = "بازنویسی یافت نشد" });
+
+        foreach (var url in new[] { o.HeroImageUrl, o.OgImageUrl, o.TwitterImageUrl })
+        {
+            var target = url;
+            if (!string.IsNullOrWhiteSpace(target))
+                _ = Task.Run(() => ContentImageStorage.TryDeleteImage(_env, target));
+        }
+
+        _db.ServiceLandingOverrides.Remove(o);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "محتوای لندینگ به حالت پیش‌فرض بازگشت", slug = normalized });
+    }
+
+    private object BuildServiceLandingOverrideDetail(ServiceLandingOverride o) => new
+    {
+        o.Id,
+        o.Slug,
+        o.LongDescription,
+        o.HeroImageUrl,
+        o.OgImageUrl,
+        o.TwitterImageUrl,
+        o.MetaTitle,
+        o.MetaDescription,
+        o.PrimaryKeyword,
+        SecondaryKeywords = DeserializeOverrideList<string>(o.SecondaryKeywordsJson),
+        o.CanonicalUrl,
+        o.VideoPresentationUrl,
+        o.PrimaryCtaText,
+        o.PrimaryCtaLink,
+        o.StartingPrice,
+        o.PriceRangeText,
+        o.IsFeatured,
+        o.ShowInHomePage,
+        o.IsActive,
+        o.DisplayOrder,
+        o.CreatedAt,
+        o.UpdatedAt,
+        Benefits = DeserializeOverrideList<ServiceLandingBenefitDto>(o.BenefitsJson),
+        TargetPatients = DeserializeOverrideList<ServiceLandingTargetPatientDto>(o.TargetPatientsJson),
+        CoverageAreas = DeserializeOverrideList<ServiceLandingCoverageAreaDto>(o.CoverageAreasJson),
+        Testimonials = DeserializeOverrideList<ServiceLandingTestimonialDto>(o.TestimonialsJson),
+        SeoSections = DeserializeOverrideList<ServiceLandingSeoSectionDto>(o.SeoSectionsJson),
+        Faqs = DeserializeOverrideList<ServiceLandingFaqDto>(o.FaqsJson),
+        RelatedServicesSlugs = DeserializeOverrideList<string>(o.RelatedServicesSlugsJson)
+    };
+
+    private static string? ValidateServiceLandingOverride(UpsertServiceLandingOverrideDto dto)
+    {
+        var lengthError = CheckMaxLengths(
+            ("توضیحات بلند", dto.LongDescription, 20000),
+            ("تصویر اصلی", dto.HeroImageUrl, 1000),
+            ("تصویر OG", dto.OgImageUrl, 1000),
+            ("تصویر توییتر", dto.TwitterImageUrl, 1000),
+            ("عنوان متا", dto.MetaTitle, 200),
+            ("توضیحات متا", dto.MetaDescription, 1000),
+            ("کلمه کلیدی اصلی", dto.PrimaryKeyword, 300),
+            ("آدرس کانونیکال", dto.CanonicalUrl, 500),
+            ("ویدیوی معرفی", dto.VideoPresentationUrl, 1000),
+            ("متن دکمه فراخوان", dto.PrimaryCtaText, 200),
+            ("لینک دکمه فراخوان", dto.PrimaryCtaLink, 500),
+            ("متن بازه قیمت", dto.PriceRangeText, 300));
+        if (lengthError != null) return lengthError;
+
+        if (dto.StartingPrice.HasValue && (dto.StartingPrice.Value < 0 || dto.StartingPrice.Value > 1_000_000_000))
+            return "قیمت شروع باید بین ۰ تا ۱,۰۰۰,۰۰۰,۰۰۰ باشد";
+
+        return ValidateBenefits(dto.Benefits)
+            ?? ValidateTargetPatients(dto.TargetPatients)
+            ?? ValidateCoverageAreas(dto.CoverageAreas)
+            ?? ValidateTestimonials(dto.Testimonials)
+            ?? ValidateSeoSections(dto.SeoSections)
+            ?? ValidateFaqItems(dto.Faqs);
+    }
+
+    private static string? ValidateSeoSections(List<ServiceLandingSeoSectionDto>? items)
+    {
+        if (items == null) return null;
+        foreach (var s in items)
+        {
+            if (string.IsNullOrWhiteSpace(s.Heading)) return "عنوان هر بخش مقاله الزامی است";
+            var err = CheckMaxLengths(
+                ("عنوان بخش مقاله", s.Heading, 500),
+                ("متن بخش مقاله", s.Content, 50000));
+            if (err != null) return err;
+        }
+        return null;
+    }
+
+    private static string? ValidateFaqItems(List<ServiceLandingFaqDto>? items)
+    {
+        if (items == null) return null;
+        foreach (var f in items)
+        {
+            if (string.IsNullOrWhiteSpace(f.Question)) return "متن پرسش هر سوال متداول الزامی است";
+            if (string.IsNullOrWhiteSpace(f.Answer)) return "متن پاسخ هر سوال متداول الزامی است";
+            var err = CheckMaxLengths(
+                ("متن پرسش", f.Question, 1000),
+                ("متن پاسخ", f.Answer, 5000));
+            if (err != null) return err;
+        }
+        return null;
+    }
+
+    public record ServiceLandingSeoSectionDto(int Id = 0, string Heading = "", string? Content = null, int DisplayOrder = 0);
+
+    public record ServiceLandingFaqDto(int Id = 0, string Question = "", string Answer = "", int DisplayOrder = 0);
+
+    public record UpsertServiceLandingOverrideDto(
+        string? LongDescription = null,
+        string? HeroImageUrl = null,
+        string? OgImageUrl = null,
+        string? TwitterImageUrl = null,
+        string? MetaTitle = null,
+        string? MetaDescription = null,
+        string? PrimaryKeyword = null,
+        List<string>? SecondaryKeywords = null,
+        string? CanonicalUrl = null,
+        string? VideoPresentationUrl = null,
+        string? PrimaryCtaText = null,
+        string? PrimaryCtaLink = null,
+        decimal? StartingPrice = null,
+        string? PriceRangeText = null,
+        bool? IsFeatured = null,
+        bool? ShowInHomePage = null,
+        bool? IsActive = null,
+        int? DisplayOrder = null,
+        List<ServiceLandingBenefitDto>? Benefits = null,
+        List<ServiceLandingTargetPatientDto>? TargetPatients = null,
+        List<ServiceLandingCoverageAreaDto>? CoverageAreas = null,
+        List<ServiceLandingTestimonialDto>? Testimonials = null,
+        List<ServiceLandingSeoSectionDto>? SeoSections = null,
+        List<ServiceLandingFaqDto>? Faqs = null,
+        List<string>? RelatedServicesSlugs = null);
 
     #endregion
 }

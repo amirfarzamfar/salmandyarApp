@@ -5,6 +5,7 @@ import GuestRequestWizard from '@/components/requests/GuestRequestWizard';
 import { track } from '@/lib/analytics';
 import { ServiceSeoProfile } from '@/lib/types/content';
 import { getServiceLandingBySlug } from '@/lib/content-api';
+import { resolveApiUrl } from '@/lib/network';
 import { useMemo } from 'react';
 import { HandHeart, Phone, BookOpen, ShieldCheck, CheckCircle2, Zap, Award, ArrowRight, Sparkles, BadgeCheck, Star } from 'lucide-react';
 import Link from 'next/link';
@@ -305,7 +306,7 @@ export default function ServiceLandingInteractiveShell({
                   <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-teal-50 to-blue-50 mb-5">
                     {s.heroImageUrl && (
                       <img
-                        src={s.heroImageUrl}
+                        src={resolveApiUrl(s.heroImageUrl)}
                         alt={s.serviceDefinition?.title || s.slug}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                       />

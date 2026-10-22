@@ -11,6 +11,11 @@ import type {
   Guide,
   HealthTool,
   ServiceSeoProfile,
+  ServiceSeoSection,
+  ServiceBenefit,
+  ServiceTargetPatient,
+  ServiceCoverageArea,
+  ServiceTestimonial,
   FAQItem,
 } from '@/lib/types/content';
 
@@ -55,8 +60,8 @@ async function safeFetch<T>(
         'Content-Type': 'application/json',
         ...(init?.headers || {}),
       },
-      // cache: 'no-store',
-      next: { revalidate: 3600 },
+      // همیشه داده‌های تازه از CMS خوانده شود تا تغییرات پنل مدیریت بلافاصله دیده شوند
+      cache: 'no-store',
     });
     clearTimeout(timeout);
     if (!res.ok) {
@@ -315,14 +320,125 @@ export async function getAuthorBySlug(slug: string): Promise<Author | null> {
   return safeFetch<Author | null>(`/authors/${slug}`, fallback);
 }
 
+/**
+ * بازنویسی‌های محتوای مقالات لندینگ که ادمین در دیتابیس ذخیره کرده است.
+ * محتوای پایه در content-data.ts است و این مقادیر روی آن ادغام می‌شوند.
+ */
+export interface ServiceLandingOverride {
+  slug: string;
+  longDescription?: string | null;
+  heroImageUrl?: string | null;
+  ogImageUrl?: string | null;
+  twitterImageUrl?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  primaryKeyword?: string | null;
+  secondaryKeywords?: string[] | null;
+  canonicalUrl?: string | null;
+  videoPresentationUrl?: string | null;
+  primaryCtaText?: string | null;
+  primaryCtaLink?: string | null;
+  startingPrice?: number | null;
+  priceRangeText?: string | null;
+  isFeatured?: boolean | null;
+  showInHomePage?: boolean | null;
+  isActive?: boolean | null;
+  displayOrder?: number | null;
+  updatedAt?: string | null;
+  benefits?: ServiceBenefit[] | null;
+  targetPatients?: ServiceTargetPatient[] | null;
+  coverageAreas?: ServiceCoverageArea[] | null;
+  testimonials?: ServiceTestimonial[] | null;
+  seoSections?: ServiceSeoSection[] | null;
+  faqs?: FAQItem[] | null;
+  relatedServicesSlugs?: string[] | null;
+}
+
+async function fetchServiceLandingOverrides(): Promise<ServiceLandingOverride[]> {
+  const list = await safeFetch<ServiceLandingOverride[]>('/service-landing-overrides', []);
+  return Array.isArray(list) ? list : [];
+}
+
+/**
+ * ادغام بازنویسی روی پروفایل پایه.
+ * چون هر بار کل فرم ذخیره می‌شود، بازنویسی به‌عنوان «عکس کامل» در نظر گرفته می‌شود:
+ * هر فیلدی که در رکورد بازنویسی وجود داشته باشد (حتی خالی) جایگزین مقدار پایه می‌شود.
+ */
+const MERGE_SCALAR_KEYS: Array<keyof ServiceSeoProfile> = [
+  'longDescription',
+  'heroImageUrl',
+  'ogImageUrl',
+  'twitterImageUrl',
+  'metaTitle',
+  'metaDescription',
+  'primaryKeyword',
+  'canonicalUrl',
+  'videoPresentationUrl',
+  'primaryCtaText',
+  'primaryCtaLink',
+  'startingPrice',
+  'priceRangeText',
+  'isFeatured',
+  'showInHomePage',
+  'displayOrder',
+];
+
+const MERGE_LIST_KEYS: Array<keyof ServiceSeoProfile> = [
+  'secondaryKeywords',
+  'benefits',
+  'targetPatients',
+  'coverageAreas',
+  'testimonials',
+  'seoSections',
+  'faqs',
+  'relatedServicesSlugs',
+];
+
+function mergeServiceLandingOverride(
+  base: ServiceSeoProfile,
+  ov: ServiceLandingOverride
+): ServiceSeoProfile {
+  const merged = { ...base } as Record<string, unknown>;
+  const source = ov as unknown as Record<string, unknown>;
+
+  for (const key of MERGE_SCALAR_KEYS) {
+    const value = source[key as string];
+    if (value !== undefined) {
+      merged[key as string] = value;
+    }
+  }
+
+  for (const key of MERGE_LIST_KEYS) {
+    const value = source[key as string];
+    if (Array.isArray(value)) {
+      merged[key as string] = value;
+    } else if (value === null) {
+      merged[key as string] = [];
+    }
+  }
+
+  return merged as unknown as ServiceSeoProfile;
+}
+
 export async function listServicesWithSeo(): Promise<ServiceSeoProfile[]> {
-  const fallback = mock.serviceSeoProfiles as ServiceSeoProfile[];
-  return safeFetch<ServiceSeoProfile[]>('/services', fallback);
+  const base = mock.serviceSeoProfiles as ServiceSeoProfile[];
+  const overrides = await fetchServiceLandingOverrides();
+  if (overrides.length === 0) return base;
+
+  const bySlug = new Map(overrides.map((o) => [o.slug, o]));
+  return base.map((item) => {
+    const ov = bySlug.get(item.slug);
+    return ov ? mergeServiceLandingOverride(item, ov) : item;
+  });
 }
 
 export async function getServiceLandingBySlug(slug: string): Promise<ServiceSeoProfile | null> {
-  const fallback = (mock.serviceSeoProfiles.find((s: any) => s.slug === slug) as ServiceSeoProfile) || null;
-  return safeFetch<ServiceSeoProfile | null>(`/services/${slug}`, fallback);
+  const base = (mock.serviceSeoProfiles.find((s: any) => s.slug === slug) as ServiceSeoProfile) || null;
+  if (!base) return null;
+
+  const overrides = await fetchServiceLandingOverrides();
+  const ov = overrides.find((o) => o.slug === slug);
+  return ov ? mergeServiceLandingOverride(base, ov) : base;
 }
 
 export async function getFaqs(entityType: string, entityId: number): Promise<FAQItem[]> {

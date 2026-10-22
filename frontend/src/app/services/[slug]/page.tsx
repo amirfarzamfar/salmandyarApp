@@ -10,8 +10,11 @@ import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
 import { ServiceSchema } from '@/lib/seo/structured-data';
 import { listServicesWithSeo, getServiceLandingBySlug, listArticles, listCities, getFaqs } from '@/lib/content-api';
+import { resolveApiUrl } from '@/lib/network';
 import ServiceLandingInteractiveShell from '@/components/services/ServiceLandingInteractiveShell';
 import type { LucideIcon } from 'lucide-react';
+
+export const revalidate = 0;
 
 const ICON_NAME_MAP: Record<string, LucideIcon> = {
   // Icons used inside benefits.iconName in content-data.ts
@@ -160,7 +163,7 @@ export default async function ServiceLandingPage({ params }: { params: Promise<{
               <div className="lg:col-span-5 space-y-5">
                 <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white aspect-[4/3] bg-gradient-to-br from-teal-100 to-blue-100">
                   {service.heroImageUrl && (
-                    <img src={service.heroImageUrl} alt={service.serviceDefinition?.title} className="w-full h-full object-cover" />
+                    <img src={resolveApiUrl(service.heroImageUrl)} alt={service.serviceDefinition?.title} className="w-full h-full object-cover" />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-teal-900/40 via-transparent to-transparent" />
                   <div className="absolute top-5 right-5 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur shadow-lg">

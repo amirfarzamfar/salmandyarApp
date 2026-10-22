@@ -1664,6 +1664,376 @@ public static class DbInitializer
                 await context.SaveChangesAsync();
             }
         }
+
+        // 11. برای هر خدمتی که لندینگ ندارد، یک لندینگ سئو قابل ویرایش بساز
+        var definitionsWithoutLanding = await context.ServiceDefinitions
+            .Where(s => !context.ServiceSeoProfiles.Any(p => p.ServiceDefinitionId == s.Id))
+            .OrderBy(s => s.Id)
+            .ToListAsync();
+
+        if (definitionsWithoutLanding.Count > 0)
+        {
+            var nextOrder = 1;
+            if (await context.ServiceSeoProfiles.AnyAsync())
+            {
+                nextOrder = (await context.ServiceSeoProfiles.MaxAsync(p => p.DisplayOrder)) + 1;
+            }
+
+            foreach (var definition in definitionsWithoutLanding)
+            {
+                context.ServiceSeoProfiles.Add(BuildServiceLandingSeed(definition, nextOrder, jsonOptions));
+                nextOrder++;
+            }
+
+            await context.SaveChangesAsync();
+        }
+    }
+
+    private static string SeoImage(string prompt)
+        => "https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt="
+           + prompt.Replace(" ", "%20")
+           + "&image_size=landscape_16_9";
+
+    private static ServiceBenefit Benefit(string title, string description, string iconName, string colorClass, int order)
+        => new()
+        {
+            Title = title,
+            Description = description,
+            IconName = iconName,
+            ColorClass = colorClass,
+            DisplayOrder = order,
+        };
+
+    private static ServiceTargetPatient TargetPatient(string title, string description, int order)
+        => new()
+        {
+            Title = title,
+            Description = description,
+            DisplayOrder = order,
+        };
+
+    private static ServiceCoverageArea CoverageArea(string areaName, string? district, bool has24HourService, int order)
+        => new()
+        {
+            AreaName = areaName,
+            District = district,
+            Has24HourService = has24HourService,
+            DisplayOrder = order,
+        };
+
+    private static ServiceTestimonial Testimonial(string clientFullName, string clientRole, string content, int rating, string? highlight, int order)
+        => new()
+        {
+            ClientFullName = clientFullName,
+            ClientRole = clientRole,
+            Content = content,
+            Rating = rating,
+            Highlight = highlight,
+            DisplayOrder = order,
+            IsApproved = true,
+            IsFeatured = true,
+            TestimonialDate = DateTime.UtcNow.AddDays(-30),
+        };
+
+    private static ServiceSeoProfile BuildServiceLandingSeed(ServiceDefinition definition, int displayOrder, JsonSerializerOptions jsonOptions)
+    {
+        var title = definition.Title.Trim();
+        var description = string.IsNullOrWhiteSpace(definition.Description) ? null : definition.Description.Trim();
+
+        ServiceSeoProfile profile;
+
+        switch (title)
+        {
+            case "تزریقات":
+                profile = new ServiceSeoProfile
+                {
+                    Slug = "injection-at-home",
+                    MetaTitle = "تزریقات در منزل | تزریق عضلانی و وریدی با پرستار مجرب",
+                    MetaDescription = "تزریقات در منزل توسط پرستار دارای مجوز؛ تزریق عضلانی، وریدی و زیرجلدی با رعایت کامل اصول استریل، حضور سریع و قیمت شفاف. همین حالا درخواست دهید.",
+                    PrimaryKeyword = "تزریقات در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        "تزریق عضلانی در منزل", "هزینه تزریقات در منزل", "پرستار تزریقات در منزل", "تزریق آمپول در منزل"
+                    }, jsonOptions),
+                    LongDescription = "خدمات تزریقات در منزل شامل تزریق عضلانی، وریدی و زیرجلدی توسط پرستاران دارای پروانه کار و با رعایت کامل اصول استریل انجام می‌شود. پرستار در ساعت تعیین‌شده در منزل شما حاضر می‌شود، نسخه و دارو را بررسی می‌کند و پس از تزریق وضعیت بیمار را پایش می‌کند.",
+                    HeroImageUrl = SeoImage("nurse giving intramuscular injection to elderly patient at home sterile gloves bright clean room"),
+                    OgImageUrl = SeoImage("nurse giving intramuscular injection to elderly patient at home sterile gloves bright clean room"),
+                    CanonicalUrl = "https://salmandyar.com/services/injection-at-home",
+                    PrimaryCtaText = "درخواست تزریقات در منزل",
+                    PrimaryCtaLink = "/guest-request",
+                    StartingPrice = 90000,
+                    PriceRangeText = "از ۹۰ هزار تومان به همراه ویزیت",
+                    ShowInHomePage = true,
+                    IsFeatured = true,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("پرستار دارای مجوز", "تمامی پرستاران دارای مدرک و پروانه کار معتبر هستند.", "ShieldCheck", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("رعایت کامل اصول استریل", "استفاده از وسایل استریل یکبارمصرف و پروتکل کنترل عفونت.", "Syringe", "bg-blue-100 text-blue-600", 2));
+                profile.Benefits.Add(Benefit("حضور سریع در محل", "امکان اعزام پرستار در کوتاه‌ترین زمان ممکن.", "Clock", "bg-orange-100 text-orange-600", 3));
+                profile.Benefits.Add(Benefit("قیمت شفاف", "اعلام دقیق هزینه پیش از ارائه خدمت و بدون هزینه پنهان.", "ClipboardCheck", "bg-green-100 text-green-600", 4));
+                profile.TargetPatients.Add(TargetPatient("بیماران نیازمند تزریق دارو", "تزریق داروهای تجویزشده توسط پزشک در منزل.", 1));
+                profile.TargetPatients.Add(TargetPatient("سالمندان با محدودیت حرکتی", "افرادی که امکان مراجعه به درمانگاه را ندارند.", 2));
+                profile.TargetPatients.Add(TargetPatient("بیماران پس از ترخیص", "ادامه درمان دارویی پس از ترخیص از بیمارستان.", 3));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", true, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", "مرکز و حومه", true, 2));
+                profile.CoverageAreas.Add(CoverageArea("مشهد", null, false, 3));
+                profile.Testimonials.Add(Testimonial("خانم احمدی", "فرزند بیمار", "پرستار دقیقاً سر وقت آمد و تزریق را با آرامش کامل انجام داد. برخوردشان بسیار حرفه‌ای بود.", 5, "حضور سر وقت", 1));
+                profile.Testimonials.Add(Testimonial("آقای کریمی", "بیمار", "برای تزریق‌های هفتگی مادرم دیگر نیازی به رفتن به درمانگاه نداریم.", 5, "صرفه‌جویی در رفت‌وآمد", 2));
+                break;
+
+            case "پانسمان":
+                profile = new ServiceSeoProfile
+                {
+                    Slug = "wound-dressing-at-home",
+                    MetaTitle = "پانسمان و درمان زخم در منزل | پرستار متخصص زخم",
+                    MetaDescription = "پانسمان تخصصی زخم در منزل شامل زخم بستر، زخم پای دیابتی، زخم جراحی و سوختگی توسط پرستار متخصص زخم با جدیدترین پوشش‌های پزشکی و قیمت شفاف.",
+                    PrimaryKeyword = "پانسمان در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        "پانسمان زخم بستر در منزل", "هزینه پانسمان در منزل", "پرستار متخصص زخم", "درمان زخم دیابتی در منزل"
+                    }, jsonOptions),
+                    LongDescription = "خدمات پانسمان تخصصی زخم در منزل توسط پرستاران متخصص زخم انجام می‌شود و شامل تعویض پانسمان زخم بستر، زخم پای دیابتی، زخم‌های جراحی و سوختگی است. انتخاب پوشش مناسب (هیدروکلوئید، آلژینات، فوم و کلاژن) بر اساس نوع و مرحله زخم صورت می‌گیرد.",
+                    HeroImageUrl = SeoImage("specialist nurse changing wound dressing for elderly patient at home sterile medical supplies bright clean room"),
+                    OgImageUrl = SeoImage("specialist nurse changing wound dressing for elderly patient at home sterile medical supplies bright clean room"),
+                    CanonicalUrl = "https://salmandyar.com/services/wound-dressing-at-home",
+                    PrimaryCtaText = "درخواست پانسمان تخصصی",
+                    PrimaryCtaLink = "/guest-request",
+                    StartingPrice = 550000,
+                    PriceRangeText = "از ۵۵۰ هزار تومان در هر مرتبه پانسمان",
+                    ShowInHomePage = true,
+                    IsFeatured = true,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("پوشش‌های مدرن زخم", "استفاده از جدیدترین پوشش‌های پزشکی متناسب با نوع زخم.", "ShieldCheck", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("پرستار متخصص زخم", "ارزیابی و درمان زخم توسط پرستار با تجربه تخصصی.", "Stethoscope", "bg-blue-100 text-blue-600", 2));
+                profile.Benefits.Add(Benefit("پایش روند بهبود", "بررسی مستمر روند ترمیم و بهبودی زخم.", "Activity", "bg-green-100 text-green-600", 3));
+                profile.Benefits.Add(Benefit("کاهش درد و خطر عفونت", "اجرای پروتکل‌های کنترل عفونت و مدیریت درد.", "HeartPulse", "bg-orange-100 text-orange-600", 4));
+                profile.TargetPatients.Add(TargetPatient("زخم بستر و زخم فشاری", "بیماران بستری در منزل با زخم فشاری.", 1));
+                profile.TargetPatients.Add(TargetPatient("زخم پای دیابتی", "بیماران دیابتی دارای زخم پا و نیازمند پانسمان تخصصی.", 2));
+                profile.TargetPatients.Add(TargetPatient("زخم جراحی و سوختگی", "بیماران پس از جراحی و سوختگی نیازمند پانسمان.", 3));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", true, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", "مرکز و حومه", true, 2));
+                profile.CoverageAreas.Add(CoverageArea("اصفهان", null, false, 3));
+                profile.Testimonials.Add(Testimonial("خانم رضایی", "دختر بیمار", "زخم بستر مادرم پس از چند جلسه پانسمان توسط پرستار سالمندیار به‌طور چشمگیری بهتر شد.", 5, "بهبود چشمگیر زخم", 1));
+                profile.Testimonials.Add(Testimonial("آقای نوری", "بیمار", "برای پانسمان پای دیابتی‌ام دیگر لازم نیست هر هفته به درمانگاه بروم.", 5, "راحتی بیمار", 2));
+                break;
+
+            case "ساکشن":
+                profile = new ServiceSeoProfile
+                {
+                    Slug = "suction-at-home",
+                    MetaTitle = "ساکشن ترشحات در منزل | پرستار مجرب و تجهیزات استریل",
+                    MetaDescription = "ساکشن ترشحات تنفسی در منزل برای بیماران تراکئوستومی و بستری، توسط پرستار مجرب با تجهیزات استریل، پروتکل کنترل عفونت و پشتیبانی ۲۴ ساعته.",
+                    PrimaryKeyword = "ساکشن در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        "ساکشن ترشحات در منزل", "هزینه ساکشن در منزل", "پرستار ساکشن", "ساکشن تراکئوستومی در منزل"
+                    }, jsonOptions),
+                    LongDescription = "خدمات ساکشن ترشحات تنفسی در منزل برای بیماران دارای لوله تراشه، تراکئوستومی و بیماران بستری انجام می‌شود. پرستار با تجهیزات استریل و رعایت پروتکل‌های کنترل عفونت، راه هوایی بیمار را باز نگه می‌دارد و وضعیت تنفسی او را پایش می‌کند.",
+                    HeroImageUrl = SeoImage("nurse performing airway suctioning for patient at home with sterile equipment professional medical care"),
+                    OgImageUrl = SeoImage("nurse performing airway suctioning for patient at home with sterile equipment professional medical care"),
+                    CanonicalUrl = "https://salmandyar.com/services/suction-at-home",
+                    PrimaryCtaText = "درخواست ساکشن در منزل",
+                    PrimaryCtaLink = "/guest-request",
+                    StartingPrice = 150000,
+                    PriceRangeText = "از ۱۵۰ هزار تومان در هر مرتبه",
+                    ShowInHomePage = false,
+                    IsFeatured = true,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("تجهیزات استریل", "استفاده از ست ساکشن استریل و یکبارمصرف.", "ShieldCheck", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("پرستار آموزش‌دیده تنفسی", "پرستار با تجربه مراقبت از بیماران تنفسی.", "Stethoscope", "bg-blue-100 text-blue-600", 2));
+                profile.Benefits.Add(Benefit("پایش مداوم تنفس", "کنترل و پایش وضعیت تنفسی بیمار در هر نوبت.", "Activity", "bg-green-100 text-green-600", 3));
+                profile.Benefits.Add(Benefit("پشتیبانی ۲۴ ساعته", "امکان هماهنگی و اعزام پرستار در تمام ساعات.", "Clock", "bg-orange-100 text-orange-600", 4));
+                profile.TargetPatients.Add(TargetPatient("بیماران تراکئوستومی", "بیماران دارای تراکئوستومی نیازمند ساکشن منظم.", 1));
+                profile.TargetPatients.Add(TargetPatient("بیماران بستری در منزل", "بیماران نیازمند ساکشن ترشحات به‌صورت مکرر.", 2));
+                profile.TargetPatients.Add(TargetPatient("بیماران با ترشحات زیاد", "بیمارانی که قادر به تخلیه ترشحات نیستند.", 3));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", true, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", null, true, 2));
+                profile.Testimonials.Add(Testimonial("خانم صادقی", "همسر بیمار", "پرستار سالمندیار با صبر و دقت ساکشن را انجام داد و وضعیت تنفسی همسرم بسیار بهتر شد.", 5, "دقت و صبر", 1));
+                break;
+
+            case "ویزیت پزشک عمومی":
+                profile = new ServiceSeoProfile
+                {
+                    Slug = "doctor-visit-at-home",
+                    MetaTitle = "ویزیت پزشک عمومی در منزل | معاینه، نسخه و پیگیری",
+                    MetaDescription = "ویزیت پزشک عمومی در منزل برای سالمندان و بیماران کم‌تحرک؛ معاینه کامل، بررسی علائم حیاتی، تنظیم نسخه و آموزش مراقبت به خانواده در منزل شما.",
+                    PrimaryKeyword = "ویزیت پزشک در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        "ویزیت پزشک عمومی در منزل", "هزینه ویزیت پزشک در منزل", "معاینه پزشک در خانه", "پزشک در منزل برای سالمند"
+                    }, jsonOptions),
+                    LongDescription = "ویزیت پزشک عمومی در منزل برای سالمندان، بیماران کم‌تحرک و افرادی که امکان مراجعه به مطب را ندارند انجام می‌شود. پزشک ضمن معاینه کامل، علائم حیاتی را بررسی می‌کند، در صورت نیاز نسخه تنظیم می‌کند و برنامه مراقبتی و پیگیری درمان را به خانواده آموزش می‌دهد.",
+                    HeroImageUrl = SeoImage("general practitioner doctor examining elderly patient at home with stethoscope warm professional medical visit"),
+                    OgImageUrl = SeoImage("general practitioner doctor examining elderly patient at home with stethoscope warm professional medical visit"),
+                    CanonicalUrl = "https://salmandyar.com/services/doctor-visit-at-home",
+                    PrimaryCtaText = "درخواست ویزیت پزشک",
+                    PrimaryCtaLink = "/guest-request",
+                    StartingPrice = 450000,
+                    PriceRangeText = "از ۴۵۰ هزار تومان در هر ویزیت",
+                    ShowInHomePage = false,
+                    IsFeatured = true,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("پزشک دارای پروانه طبابت", "ویزیت توسط پزشک عمومی دارای پروانه معتبر.", "Stethoscope", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("معاینه و بررسی علائم حیاتی", "معاینه کامل و کنترل فشار، نبض و تب.", "Activity", "bg-blue-100 text-blue-600", 2));
+                profile.Benefits.Add(Benefit("تنظیم نسخه و دستور دارویی", "در صورت نیاز تنظیم نسخه و توضیح داروها.", "FileText", "bg-green-100 text-green-600", 3));
+                profile.Benefits.Add(Benefit("آموزش مراقبت به خانواده", "آموزش نکات مراقبتی و پیگیری درمان.", "HeartHandshake", "bg-orange-100 text-orange-600", 4));
+                profile.TargetPatients.Add(TargetPatient("سالمندان کم‌تحرک", "سالمندانی که امکان مراجعه به مطب را ندارند.", 1));
+                profile.TargetPatients.Add(TargetPatient("بیماران پس از ترخیص", "بیماران نیازمند پیگیری درمان پس از ترخیص.", 2));
+                profile.TargetPatients.Add(TargetPatient("بیماران بیماری‌های مزمن", "بیماران نیازمند ویزیت و پایش دوره‌ای.", 3));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", true, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", "مرکز و حومه", true, 2));
+                profile.CoverageAreas.Add(CoverageArea("مشهد", null, false, 3));
+                profile.Testimonials.Add(Testimonial("خانم محمدی", "دختر بیمار", "پزشک با حوصله پدرم را معاینه کرد و همه نکات دارویی را برای ما توضیح داد.", 5, "توضیح کامل داروها", 1));
+                profile.Testimonials.Add(Testimonial("آقای اسدی", "بیمار", "ویزیت در منزل واقعاً برای من که نمی‌توانم جابه‌جا شوم نجات‌بخش بود.", 5, "آسایش بیمار", 2));
+                break;
+
+            case "فیزیوتراپی":
+                profile = new ServiceSeoProfile
+                {
+                    Slug = "physiotherapy-at-home",
+                    MetaTitle = "فیزیوتراپی در منزل | توانبخشی و بازتوانی حرکتی",
+                    MetaDescription = "فیزیوتراپی در منزل توسط فیزیوتراپیست مجرب؛ برنامه تمرینی اختصاصی برای بازیابی حرکت، کاهش درد و توانبخشی پس از سکته مغزی و جراحی.",
+                    PrimaryKeyword = "فیزیوتراپی در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        "فیزیوتراپی در منزل تهران", "هزینه فیزیوتراپی در منزل", "توانبخشی حرکتی در خانه", "فیزیوتراپیست در منزل"
+                    }, jsonOptions),
+                    LongDescription = "فیزیوتراپی در منزل با برنامه اختصاصی برای هر بیمار انجام می‌شود. فیزیوتراپیست پس از ارزیابی اولیه، تمرینات حرکتی و قدرتی و تکنیک‌های کاهش درد را در منزل اجرا می‌کند؛ مناسب برای توانبخشی پس از سکته مغزی، جراحی ارتوپدی و بیماری‌های عصبی-عضلانی.",
+                    HeroImageUrl = SeoImage("physiotherapist helping elderly patient with rehabilitation exercises at home professional therapy session"),
+                    OgImageUrl = SeoImage("physiotherapist helping elderly patient with rehabilitation exercises at home professional therapy session"),
+                    CanonicalUrl = "https://salmandyar.com/services/physiotherapy-at-home",
+                    PrimaryCtaText = "درخواست فیزیوتراپی در منزل",
+                    PrimaryCtaLink = "/guest-request",
+                    StartingPrice = 300000,
+                    PriceRangeText = "از ۳۰۰ هزار تومان در هر جلسه",
+                    ShowInHomePage = true,
+                    IsFeatured = true,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("فیزیوتراپیست مجرب", "ارائه خدمت توسط فیزیوتراپیست دارای پروانه.", "Stethoscope", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("برنامه تمرینی اختصاصی", "طراحی برنامه تمرینی بر اساس وضعیت هر بیمار.", "Activity", "bg-blue-100 text-blue-600", 2));
+                profile.Benefits.Add(Benefit("کاهش درد و بهبود حرکت", "تکنیک‌های تخصصی برای کاهش درد و افزایش دامنه حرکتی.", "HeartPulse", "bg-green-100 text-green-600", 3));
+                profile.Benefits.Add(Benefit("پیگیری روند بهبودی", "ثبت و پایش پیشرفت درمان در هر جلسه.", "LineChart", "bg-orange-100 text-orange-600", 4));
+                profile.TargetPatients.Add(TargetPatient("بیماران پس از سکته مغزی", "بازتوانی حرکتی بیماران پس از سکته.", 1));
+                profile.TargetPatients.Add(TargetPatient("بیماران ارتوپدی پس از جراحی", "توانبخشی پس از جراحی‌های ارتوپدی.", 2));
+                profile.TargetPatients.Add(TargetPatient("سالمندان با محدودیت حرکتی", "بهبود تعادل و پیشگیری از زمین‌خوردن.", 3));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", false, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", null, false, 2));
+                profile.Testimonials.Add(Testimonial("آقای بهرامی", "بیمار", "پس از سکته، با جلسات فیزیوتراپی در منزل توانستم دوباره راه بروم.", 5, "بازیابی حرکت", 1));
+                profile.Testimonials.Add(Testimonial("خانم یوسفی", "دختر بیمار", "فیزیوتراپیست بسیار حرفه‌ای و صبور بود و مادرم پیشرفت خوبی داشت.", 5, "برخورد حرفه‌ای", 2));
+                break;
+
+            case "تعویض سوند":
+                profile = new ServiceSeoProfile
+                {
+                    Slug = "catheter-change-at-home",
+                    MetaTitle = "تعویض سوند ادراری در منزل | پرستار مجرب و استریل",
+                    MetaDescription = "تعویض سوند ادراری در منزل توسط پرستار مجرب با رعایت کامل اصول استریل، آموزش مراقبت از سوند و پایش بیمار و کاهش خطر عفونت.",
+                    PrimaryKeyword = "تعویض سوند در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        "تعویض سوند ادراری در منزل", "هزینه تعویض سوند", "پرستار سوند در منزل", "مراقبت از سوند ادراری"
+                    }, jsonOptions),
+                    LongDescription = "تعویض سوند ادراری در منزل توسط پرستاران مجرب و با رعایت کامل اصول استریل انجام می‌شود. پرستار پس از تعویض، نحوه مراقبت از سوند، علائم هشداردهنده عفونت و نکات پیشگیری را به بیمار و خانواده آموزش می‌دهد.",
+                    HeroImageUrl = SeoImage("nurse changing urinary catheter for patient at home with sterile medical kit professional care"),
+                    OgImageUrl = SeoImage("nurse changing urinary catheter for patient at home with sterile medical kit professional care"),
+                    CanonicalUrl = "https://salmandyar.com/services/catheter-change-at-home",
+                    PrimaryCtaText = "درخواست تعویض سوند",
+                    PrimaryCtaLink = "/guest-request",
+                    StartingPrice = 250000,
+                    PriceRangeText = "از ۲۵۰ هزار تومان در هر مرتبه",
+                    ShowInHomePage = false,
+                    IsFeatured = true,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("رعایت کامل اصول استریل", "استفاده از ست سوند استریل و پروتکل کنترل عفونت.", "ShieldCheck", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("پرستار مجرب", "تعویض سوند توسط پرستار با تجربه.", "Stethoscope", "bg-blue-100 text-blue-600", 2));
+                profile.Benefits.Add(Benefit("آموزش مراقبت از سوند", "آموزش نکات نگهداری و هشدارهای عفونت.", "FileText", "bg-green-100 text-green-600", 3));
+                profile.Benefits.Add(Benefit("کاهش خطر عفونت", "اجرای دقیق پروتکل‌های پیشگیری از عفونت ادراری.", "HeartPulse", "bg-orange-100 text-orange-600", 4));
+                profile.TargetPatients.Add(TargetPatient("بیماران نیازمند سوند ادراری", "بیماران دارای سوند نیازمند تعویض دوره‌ای.", 1));
+                profile.TargetPatients.Add(TargetPatient("سالمندان بستری در منزل", "سالمندان کم‌تحرک دارای سوند ادراری.", 2));
+                profile.TargetPatients.Add(TargetPatient("بیماران پس از جراحی", "بیماران نیازمند سوند در دوره پس از جراحی.", 3));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", true, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", null, false, 2));
+                profile.Testimonials.Add(Testimonial("خانم اکبری", "همسر بیمار", "تعویض سوند همسرم در منزل انجام شد و هیچ درد یا مشکلی نداشت.", 5, "بدون درد و استرس", 1));
+                break;
+
+            case "حمام بیمار":
+                profile = new ServiceSeoProfile
+                {
+                    Slug = "patient-bathing-at-home",
+                    MetaTitle = "حمام و استحمام بیمار در منزل | مراقب آموزش‌دیده",
+                    MetaDescription = "کمک در استحمام بیمار و سالمند در منزل توسط مراقب آموزش‌دیده با رعایت اصول بهداشت و ایمنی؛ مناسب بیماران کم‌تحرک و بستری.",
+                    PrimaryKeyword = "حمام بیمار در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        "کمک در استحمام سالمند", "حمام کردن بیمار در منزل", "مراقب حمام بیمار", "هزینه حمام بیمار در منزل"
+                    }, jsonOptions),
+                    LongDescription = "خدمات حمام بیمار در منزل برای سالمندان و بیماران کم‌تحرکی است که به‌تنهایی قادر به استحمام نیستند. مراقب با رعایت اصول بهداشتی و ایمنی و حفظ کرامت بیمار، در استحمام، تعویض لباس و نظافت به او کمک می‌کند.",
+                    HeroImageUrl = SeoImage("caregiver assisting elderly patient with bathing in adapted home bathroom safe respectful care"),
+                    OgImageUrl = SeoImage("caregiver assisting elderly patient with bathing in adapted home bathroom safe respectful care"),
+                    CanonicalUrl = "https://salmandyar.com/services/patient-bathing-at-home",
+                    PrimaryCtaText = "درخواست حمام بیمار در منزل",
+                    PrimaryCtaLink = "/guest-request",
+                    StartingPrice = 200000,
+                    PriceRangeText = "از ۲۰۰ هزار تومان در هر مرتبه",
+                    ShowInHomePage = false,
+                    IsFeatured = false,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("مراقب آموزش‌دیده", "ارائه خدمت توسط مراقب آموزش‌دیده و باتجربه.", "ShieldCheck", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("رعایت اصول بهداشت و ایمنی", "پیشگیری از زمین‌خوردن و رعایت کامل بهداشت.", "Sparkles", "bg-blue-100 text-blue-600", 2));
+                profile.Benefits.Add(Benefit("حفظ کرامت بیمار", "رفتار محترمانه و حفظ حریم شخصی بیمار.", "HeartHandshake", "bg-green-100 text-green-600", 3));
+                profile.Benefits.Add(Benefit("انعطاف در زمان خدمت", "هماهنگی زمان خدمت مطابق نیاز خانواده.", "Clock", "bg-orange-100 text-orange-600", 4));
+                profile.TargetPatients.Add(TargetPatient("سالمندان کم‌تحرک", "سالمندانی که به‌تنهایی قادر به استحمام نیستند.", 1));
+                profile.TargetPatients.Add(TargetPatient("بیماران بستری در منزل", "بیماران نیازمند کمک در بهداشت شخصی.", 2));
+                profile.TargetPatients.Add(TargetPatient("بیماران پس از جراحی", "بیماران دارای محدودیت حرکتی موقت.", 3));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", true, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", null, false, 2));
+                profile.Testimonials.Add(Testimonial("خانم حسینی", "دختر بیمار", "مراقب با مهربانی و رعایت کامل حریم مادرم را حمام کرد؛ بسیار راضی بودیم.", 5, "برخورد محترمانه", 1));
+                break;
+
+            default:
+                var genericTitle = title;
+                var genericDescription = description ?? $"خدمات {genericTitle} در منزل";
+                profile = new ServiceSeoProfile
+                {
+                    Slug = $"service-landing-{definition.Id}",
+                    MetaTitle = $"{genericTitle} در منزل | خدمات تخصصی سالمندیار",
+                    MetaDescription = $"ارائه {genericTitle} در منزل توسط تیم مجرب سالمندیار؛ با قیمت شفاف، پشتیبانی ۲۴ ساعته و امکان درخواست آنلاین.",
+                    PrimaryKeyword = $"{genericTitle} در منزل",
+                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+                    {
+                        $"هزینه {genericTitle} در منزل", $"پرستار {genericTitle}", $"خدمات {genericTitle} در منزل"
+                    }, jsonOptions),
+                    LongDescription = $"{genericDescription} تیم سالمندیار این خدمت را توسط پرستاران دارای مجوز و باتجربه و با رعایت کامل استانداردهای مراقبتی در منزل شما ارائه می‌دهد.",
+                    HeroImageUrl = SeoImage("home healthcare nurse providing professional care to elderly patient at home bright clean room"),
+                    OgImageUrl = SeoImage("home healthcare nurse providing professional care to elderly patient at home bright clean room"),
+                    CanonicalUrl = $"https://salmandyar.com/services/service-landing-{definition.Id}",
+                    PrimaryCtaText = $"درخواست {genericTitle} در منزل",
+                    PrimaryCtaLink = "/guest-request",
+                    ShowInHomePage = false,
+                    IsFeatured = false,
+                    DisplayOrder = displayOrder,
+                };
+                profile.Benefits.Add(Benefit("پرستار دارای مجوز", "تمامی پرستاران دارای مدرک و پروانه کار معتبر هستند.", "ShieldCheck", "bg-teal-100 text-teal-600", 1));
+                profile.Benefits.Add(Benefit("قیمت شفاف", "اعلام دقیق هزینه پیش از ارائه خدمت و بدون هزینه پنهان.", "ClipboardCheck", "bg-green-100 text-green-600", 2));
+                profile.Benefits.Add(Benefit("پشتیبانی ۲۴ ساعته", "پاسخگویی و هماهنگی در تمام ساعات شبانه‌روز.", "Clock", "bg-orange-100 text-orange-600", 3));
+                profile.TargetPatients.Add(TargetPatient("سالمندان و بیماران کم‌تحرک", "افرادی که امکان مراجعه به مراکز درمانی را ندارند.", 1));
+                profile.TargetPatients.Add(TargetPatient("بیماران پس از ترخیص", "ادامه مراقبت پس از ترخیص از بیمارستان.", 2));
+                profile.CoverageAreas.Add(CoverageArea("تهران", "تمامی مناطق", true, 1));
+                profile.CoverageAreas.Add(CoverageArea("کرج", null, false, 2));
+                profile.Testimonials.Add(Testimonial("خانم موسوی", "فرزند بیمار", "خدمات سالمندیار دقیق و به‌موقع بود و از برخورد پرستار بسیار راضی بودیم.", 5, "برخورد حرفه‌ای", 1));
+                break;
+        }
+
+        profile.ServiceDefinitionId = definition.Id;
+        profile.UpdatedAt = DateTime.UtcNow;
+
+        return profile;
     }
 
     private static async Task SeedHealthTestForms(ApplicationDbContext context)

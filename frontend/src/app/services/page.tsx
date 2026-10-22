@@ -5,7 +5,11 @@ import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
 import { listServicesWithSeo, listArticles, listCities } from '@/lib/content-api';
+import { resolveApiUrl } from '@/lib/network';
 import type { ServiceSeoProfile, ServiceBenefit, ServiceCoverageArea, ServiceTestimonial } from '@/lib/types/content';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: 'خدمات پرستاری در منزل سالمندیار | مشاهده و درخواست خدمات',
@@ -126,7 +130,7 @@ function ServiceCard({ svc }: { svc: ServiceSeoProfile }) {
       {/* Image */}
       <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-teal-50 via-gray-50 to-blue-50">
         {svc.heroImageUrl && (
-          <img src={svc.heroImageUrl} alt={svc.serviceDefinition?.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+          <img src={resolveApiUrl(svc.heroImageUrl)} alt={svc.serviceDefinition?.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/5 to-transparent" />
 

@@ -127,6 +127,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<ServiceTargetPatient> ServiceTargetPatients { get; set; }
     public DbSet<ServiceCoverageArea> ServiceCoverageAreas { get; set; }
     public DbSet<ServiceTestimonial> ServiceTestimonials { get; set; }
+    public DbSet<ServiceLandingOverride> ServiceLandingOverrides { get; set; }
 
     // Salmandyar Academy Module
     public DbSet<TrainingCategory> TrainingCategories { get; set; }
@@ -1805,6 +1806,12 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .WithMany(s => s.Testimonials)
             .HasForeignKey(t => t.ServiceSeoProfileId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Service Landing Overrides (بازنویسی محتوای مقالات لندینگ خدمات - مستقل از ServiceDefinition)
+        builder.Entity<ServiceLandingOverride>().ToTable("ServiceLandingOverrides");
+        builder.Entity<ServiceLandingOverride>()
+            .HasIndex(o => o.Slug)
+            .IsUnique();
 
         // ============================================================
         // Collaboration Contracts Module Configurations

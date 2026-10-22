@@ -2419,6 +2419,118 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("ServiceCoverageAreas", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.ServiceLandingOverride", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BenefitsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CanonicalUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("CoverageAreasJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FaqsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("HeroImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("IsFeatured")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LongDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MetaDescription")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("MetaTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("OgImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("PriceRangeText")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("PrimaryCtaLink")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PrimaryCtaText")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PrimaryKeyword")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("RelatedServicesSlugsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SecondaryKeywordsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeoSectionsJson")
+                        .HasColumnType("text");
+
+                    b.Property<bool?>("ShowInHomePage")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<decimal?>("StartingPrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("TargetPatientsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TestimonialsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TwitterImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VideoPresentationUrl")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ServiceLandingOverrides", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Content.ServiceSeoProfile", b =>
                 {
                     b.Property<int>("Id")
