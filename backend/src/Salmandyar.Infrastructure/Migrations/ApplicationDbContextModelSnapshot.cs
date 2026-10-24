@@ -5219,6 +5219,100 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("OtpLoginSettings", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.PasswordResetChallenge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeliveryChannel")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Identifier")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ResetTokenConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ResetTokenExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResetTokenHash")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResetTokenHash");
+
+                    b.HasIndex("UserId", "DeliveryChannel", "CreatedAtUtc");
+
+                    b.ToTable("PasswordResetChallenges", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.PasswordResetSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AllowEmail")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowSms")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("CodeExpiryMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CodeLength")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaxVerifyAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ResendCooldownSeconds")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PasswordResetSettings", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.PatientLabReport", b =>
                 {
                     b.Property<Guid>("Id")

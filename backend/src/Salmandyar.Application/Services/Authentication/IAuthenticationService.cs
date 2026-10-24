@@ -10,6 +10,7 @@ public interface IAuthenticationService
     Task RequestOtpLoginAsync(RequestOtpLoginRequest request);
     Task<AuthenticationResponse> VerifyOtpLoginAsync(VerifyOtpLoginRequest request);
     Task ChangePasswordAsync(ChangePasswordRequest request);
-    Task<string> ForgotPasswordAsync(ForgotPasswordRequest request);
+    Task ForgotPasswordAsync(ForgotPasswordRequest request);
+    Task<PasswordResetVerifyResponse> VerifyPasswordResetCodeAsync(VerifyPasswordResetCodeRequest request);
     Task ResetPasswordAsync(ResetPasswordRequest request);
 }

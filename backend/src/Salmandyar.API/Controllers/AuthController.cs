@@ -160,7 +160,22 @@ public class AuthController : ControllerBase
         try
         {
             await _authService.ForgotPasswordAsync(request);
-            return Ok(new { message = "در صورت وجود حساب کاربری، کد بازیابی ارسال شد." });
+            return Ok(new { message = "اگر حسابی با این شناسه وجود داشته باشد، کد تأیید بازیابی رمز عبور ارسال شد." });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPost("forgot-password/verify")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyPasswordResetCode(VerifyPasswordResetCodeRequest request)
+    {
+        try
+        {
+            var response = await _authService.VerifyPasswordResetCodeAsync(request);
+            return Ok(response);
         }
         catch (Exception ex)
         {

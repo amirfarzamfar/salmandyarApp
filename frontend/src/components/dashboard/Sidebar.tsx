@@ -8,7 +8,7 @@ import {
   ChevronDown, ChevronLeft, Bell, Clock, List, Brain, UserCheck, BarChart2, X,
   ShieldCheck, MessageSquareMore, Sparkles, BookOpen, Stethoscope, MapPin,
   GraduationCap, Calculator, UserPen, Tag, Layers, Plus, HandHeart, FlaskConical,
-  HandCoins
+  HandCoins, KeyRound
 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
 
@@ -93,6 +93,7 @@ const navigation = [
     subItems: [
       { name: 'تنظیمات پیام', href: '/dashboard/admin/settings/notifications', icon: Bell },
       { name: 'ورود با رمز یکبار مصرف', href: '/dashboard/admin/settings/auth-otp', icon: ShieldCheck },
+      { name: 'بازیابی رمز عبور', href: '/dashboard/admin/settings/password-reset', icon: KeyRound },
       { name: 'تنظیم پیام هشدار دارو', href: '/dashboard/admin/settings/medication-alerts', icon: Bell }
     ]
   },

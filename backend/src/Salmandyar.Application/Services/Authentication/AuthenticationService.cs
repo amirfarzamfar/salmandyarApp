@@ -63,6 +63,8 @@ public class AuthenticationService : IAuthenticationService
     private readonly IPatientService _patientService;
     private readonly IOtpLoginChallengeStore _otpLoginChallengeStore;
     private readonly IOtpLoginSettingsService _otpLoginSettingsService;
+    private readonly IPasswordResetChallengeStore _passwordResetChallengeStore;
+    private readonly IPasswordResetSettingsService _passwordResetSettingsService;
     private readonly INotificationSettingsService _notificationSettingsService;
     private readonly INotificationService _notificationService;
 
@@ -72,6 +74,8 @@ public class AuthenticationService : IAuthenticationService
         IPatientService patientService,
         IOtpLoginChallengeStore otpLoginChallengeStore,
         IOtpLoginSettingsService otpLoginSettingsService,
+        IPasswordResetChallengeStore passwordResetChallengeStore,
+        IPasswordResetSettingsService passwordResetSettingsService,
         INotificationSettingsService notificationSettingsService,
         INotificationService notificationService)
     {
@@ -80,6 +84,8 @@ public class AuthenticationService : IAuthenticationService
         _patientService = patientService;
         _otpLoginChallengeStore = otpLoginChallengeStore;
         _otpLoginSettingsService = otpLoginSettingsService;
+        _passwordResetChallengeStore = passwordResetChallengeStore;
+        _passwordResetSettingsService = passwordResetSettingsService;
         _notificationSettingsService = notificationSettingsService;
         _notificationService = notificationService;
     }
@@ -265,54 +271,139 @@ public class AuthenticationService : IAuthenticationService
         }
     }
 
-    public async Task<string> ForgotPasswordAsync(ForgotPasswordRequest request)
+    public async Task ForgotPasswordAsync(ForgotPasswordRequest request)
     {
+        var resetSettings = await _passwordResetSettingsService.GetSettingsEntityAsync();
+        EnsurePasswordResetEnabled(resetSettings);
+
         var identifier = NormalizeIdentifier(request.Identifier);
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            throw new Exception("شماره موبایل یا ایمیل را وارد کنید.");
+        }
+
+        var channel = ResolveChannel(request.Channel, identifier);
+        EnsureSupportedResetChannel(channel, resetSettings);
+
         var user = await _identityService.GetUserByIdentifierAsync(identifier);
-        if (user == null)
+        if (user == null || !user.IsActive)
         {
-            return string.Empty;
+            return;
         }
 
-        var token = await _identityService.GeneratePasswordResetTokenAsync(user);
-        if (!string.IsNullOrWhiteSpace(user.Email) &&
-            (identifier.Contains('@') || string.Equals(identifier, user.Email, StringComparison.OrdinalIgnoreCase)))
+        var notificationSettings = await _notificationSettingsService.GetSettingsEntityAsync();
+        if (!IsDeliveryConfigured(channel, notificationSettings))
         {
-            await _notificationService.SendEmailAsync(
-                user.Email,
-                "کد بازیابی رمز عبور سالمندیار",
-                $"کد بازیابی شما: {token}",
-                new NotificationSendContext
-                {
-                    EventKey = NotificationEventKeys.PasswordReset,
-                    EventDisplayName = "بازیابی رمز عبور"
-                });
-        }
-        else if (!string.IsNullOrWhiteSpace(user.PhoneNumber))
-        {
-            await _notificationService.SendSmsAsync(user.PhoneNumber, $"کد بازیابی سالمندیار: {token}", new NotificationSendContext
-            {
-                EventKey = NotificationEventKeys.PasswordReset,
-                EventDisplayName = "بازیابی رمز عبور"
-            });
+            return;
         }
 
-        return string.Empty;
+        var destination = GetDestination(user, channel);
+        if (string.IsNullOrWhiteSpace(destination))
+        {
+            return;
+        }
+
+        var nowUtc = DateTime.UtcNow;
+        var cooldownThresholdUtc = nowUtc.AddSeconds(-resetSettings.ResendCooldownSeconds);
+        var hasRecentChallenge = await _passwordResetChallengeStore.HasRecentActiveChallengeAsync(user.Id, channel, cooldownThresholdUtc);
+        if (hasRecentChallenge)
+        {
+            return;
+        }
+
+        var code = GenerateNumericCode(resetSettings.CodeLength);
+
+        await _passwordResetChallengeStore.UpsertChallengeAsync(
+            user.Id,
+            identifier,
+            channel,
+            HashCode(code),
+            resetSettings.MaxVerifyAttempts,
+            nowUtc,
+            nowUtc.AddMinutes(resetSettings.CodeExpiryMinutes));
+
+        await SendPasswordResetCodeAsync(channel, destination, code, resetSettings.CodeExpiryMinutes);
+    }
+
+    public async Task<PasswordResetVerifyResponse> VerifyPasswordResetCodeAsync(VerifyPasswordResetCodeRequest request)
+    {
+        var resetSettings = await _passwordResetSettingsService.GetSettingsEntityAsync();
+        EnsurePasswordResetEnabled(resetSettings);
+
+        var identifier = NormalizeIdentifier(request.Identifier);
+        var channel = ResolveChannel(request.Channel, identifier);
+        EnsureSupportedResetChannel(channel, resetSettings);
+
+        if (string.IsNullOrWhiteSpace(request.Code))
+        {
+            throw new Exception("کد بازیابی را وارد کنید.");
+        }
+
+        var user = await _identityService.GetUserByIdentifierAsync(identifier);
+        if (user == null || !user.IsActive)
+        {
+            throw new Exception("کد بازیابی نامعتبر یا منقضی است.");
+        }
+
+        var nowUtc = DateTime.UtcNow;
+        var resetToken = GenerateResetToken();
+        var resetTokenExpiresAtUtc = nowUtc.AddMinutes(resetSettings.CodeExpiryMinutes);
+
+        var isValid = await _passwordResetChallengeStore.VerifyCodeAsync(
+            user.Id,
+            identifier,
+            channel,
+            HashCode(request.Code.Trim()),
+            HashCode(resetToken),
+            nowUtc,
+            resetTokenExpiresAtUtc);
+
+        if (!isValid)
+        {
+            throw new Exception("کد بازیابی نامعتبر یا منقضی است.");
+        }
+
+        return new PasswordResetVerifyResponse
+        {
+            ResetToken = resetToken,
+            ExpiresInSeconds = resetSettings.CodeExpiryMinutes * 60,
+            Message = "کد تأیید شد. رمز عبور جدید خود را تعیین کنید."
+        };
     }
 
     public async Task ResetPasswordAsync(ResetPasswordRequest request)
     {
-        var user = await _identityService.GetUserByIdentifierAsync(request.Identifier);
-        if (user == null)
+        if (string.IsNullOrWhiteSpace(request.ResetToken))
+        {
+            throw new Exception("درخواست بازیابی رمز عبور نامعتبر است.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.NewPassword))
+        {
+            throw new Exception("رمز عبور جدید الزامی است.");
+        }
+
+        var userId = await _passwordResetChallengeStore.ConsumeResetTokenAsync(HashCode(request.ResetToken.Trim()), DateTime.UtcNow);
+        if (string.IsNullOrEmpty(userId))
+        {
+            throw new Exception("اعتبار درخواست بازیابی رمز عبور به پایان رسیده است. لطفاً دوباره تلاش کنید.");
+        }
+
+        var user = await _identityService.GetUserByIdAsync(userId);
+        if (user == null || !user.IsActive)
         {
             throw new Exception("کاربر یافت نشد.");
         }
 
-        var (success, errors) = await _identityService.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        var identityToken = await _identityService.GeneratePasswordResetTokenAsync(user);
+        var (success, errors) = await _identityService.ResetPasswordAsync(user, identityToken, request.NewPassword);
         if (!success)
         {
-            throw new Exception($"بازیابی رمز عبور با خطا مواجه شد: {string.Join(", ", errors)}");
+            throw new Exception($"بازیابی رمز عبور با خطا مواجه شد: {string.Join(" ", errors)}");
         }
+
+        // با تغییر رمز، تمام نشست‌های فعال کاربر باطل می‌شوند.
+        await _identityService.InvalidateUserSessionsAsync(user);
     }
 
     private async Task<AuthenticationResponse> BuildAuthenticationResponseAsync(User user)
@@ -348,6 +439,35 @@ public class AuthenticationService : IAuthenticationService
         {
             throw new Exception("کانال انتخابی برای ورود با رمز یکبار مصرف فعال نیست.");
         }
+    }
+
+    private static void EnsurePasswordResetEnabled(PasswordResetSettings settings)
+    {
+        if (!settings.IsEnabled)
+        {
+            throw new Exception("بازیابی رمز عبور با کد تأیید در حال حاضر غیرفعال است.");
+        }
+    }
+
+    private static void EnsureSupportedResetChannel(string channel, PasswordResetSettings settings)
+    {
+        var isSupportedChannel = channel is SmsChannel or EmailChannel;
+        var isAllowed = channel == SmsChannel ? settings.AllowSms : settings.AllowEmail;
+
+        if (!isSupportedChannel || !isAllowed)
+        {
+            throw new Exception("کانال انتخابی برای بازیابی رمز عبور فعال نیست.");
+        }
+    }
+
+    private static string ResolveChannel(string? channel, string identifier)
+    {
+        if (!string.IsNullOrWhiteSpace(channel))
+        {
+            return NormalizeChannel(channel);
+        }
+
+        return identifier.Contains('@') ? EmailChannel : SmsChannel;
     }
 
     private static string NormalizeIdentifier(string identifier)
@@ -388,6 +508,13 @@ public class AuthenticationService : IAuthenticationService
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(code));
         return Convert.ToHexString(bytes);
+    }
+
+    private static string GenerateResetToken()
+    {
+        Span<byte> buffer = stackalloc byte[32];
+        RandomNumberGenerator.Fill(buffer);
+        return Convert.ToHexString(buffer);
     }
 
     private static bool IsDeliveryConfigured(string channel, NotificationSettings settings)
@@ -440,6 +567,28 @@ public class AuthenticationService : IAuthenticationService
             {
                 EventKey = NotificationEventKeys.OtpLogin,
                 EventDisplayName = "ورود با رمز یکبار مصرف"
+            });
+    }
+
+    private Task SendPasswordResetCodeAsync(string channel, string destination, string code, int expiryMinutes)
+    {
+        if (channel == SmsChannel)
+        {
+            return _notificationService.SendSmsAsync(destination, $"کد بازیابی رمز عبور سالمندیار: {code} - این کد تا {expiryMinutes} دقیقه معتبر است.", new NotificationSendContext
+            {
+                EventKey = NotificationEventKeys.PasswordReset,
+                EventDisplayName = "بازیابی رمز عبور"
+            });
+        }
+
+        return _notificationService.SendEmailAsync(
+            destination,
+            "کد بازیابی رمز عبور سالمندیار",
+            $"کد بازیابی رمز عبور شما: {code}\nاین کد تا {expiryMinutes} دقیقه معتبر است.",
+            new NotificationSendContext
+            {
+                EventKey = NotificationEventKeys.PasswordReset,
+                EventDisplayName = "بازیابی رمز عبور"
             });
     }
 }

@@ -101,6 +101,7 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IOtpLoginChallengeStore, OtpLoginChallengeStore>();
+        services.AddScoped<IPasswordResetChallengeStore, PasswordResetChallengeStore>();
         services.AddScoped<IPatientService, PatientService>();
         services.AddScoped<Salmandyar.Application.Services.ILabService, LabService>();
         services.AddScoped<Salmandyar.Application.Services.PatientSelfServiceAccess.IPatientSelfServiceAccessService, PatientSelfServiceAccessService>();
@@ -115,6 +116,7 @@ public static class DependencyInjection
         // Settings
         services.AddScoped<INotificationSettingsService, NotificationSettingsService>();
         services.AddScoped<IOtpLoginSettingsService, OtpLoginSettingsService>();
+        services.AddScoped<IPasswordResetSettingsService, PasswordResetSettingsService>();
         services.AddScoped<IMedicationAlertSettingsService, MedicationAlertSettingsService>();
 
         // Assignments

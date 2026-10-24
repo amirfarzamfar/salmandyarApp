@@ -45,6 +45,8 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<NotificationDeliveryLog> NotificationDeliveryLogs { get; set; }
     public DbSet<OtpLoginSettings> OtpLoginSettings { get; set; }
     public DbSet<OtpLoginChallenge> OtpLoginChallenges { get; set; }
+    public DbSet<PasswordResetSettings> PasswordResetSettings { get; set; }
+    public DbSet<PasswordResetChallenge> PasswordResetChallenges { get; set; }
     public DbSet<MedicationAlertSettings> MedicationAlertSettings { get; set; }
     public DbSet<CareAssignment> CareAssignments { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }
@@ -240,10 +242,18 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<NotificationDeliveryLog>().ToTable("NotificationDeliveryLogs");
         builder.Entity<OtpLoginSettings>().ToTable("OtpLoginSettings");
         builder.Entity<OtpLoginChallenge>().ToTable("OtpLoginChallenges");
+        builder.Entity<PasswordResetSettings>().ToTable("PasswordResetSettings");
+        builder.Entity<PasswordResetChallenge>().ToTable("PasswordResetChallenges");
         builder.Entity<MedicationAlertSettings>().ToTable("MedicationAlertSettings");
 
         builder.Entity<OtpLoginChallenge>()
             .HasIndex(challenge => new { challenge.UserId, challenge.DeliveryChannel, challenge.CreatedAtUtc });
+
+        builder.Entity<PasswordResetChallenge>()
+            .HasIndex(challenge => new { challenge.UserId, challenge.DeliveryChannel, challenge.CreatedAtUtc });
+
+        builder.Entity<PasswordResetChallenge>()
+            .HasIndex(challenge => challenge.ResetTokenHash);
         
         // Configurations
         builder.Entity<CaregiverProfile>()
