@@ -25,23 +25,47 @@ const API_PREFIX = '/api/public/content';
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '');
 
 /**
+ * مقدار را برای استفاده به‌عنوان origin نرمال می‌کند.
+ * اگر مقدار با «/api» تمام شود حذف می‌شود؛ چون خود `apiUrl` پیشوند API_PREFIX را اضافه می‌کند.
+ */
+function normalizeOrigin(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  const normalized = trimTrailingSlash(trimmed).replace(/\/api$/i, '');
+  return normalized || null;
+}
+
+/**
  * درخواست‌های سمت سرور (Server Components) نمی‌توانند از آدرس نسبی استفاده کنند؛
  * بنابراین وقتی آدرس پایه API نسبی است، آن را با origin واقعی بک‌اند تکمیل می‌کنیم.
  * سمت مرورگر همان آدرس نسبی استفاده می‌شود تا از طریق پروکسی/ری‌رایت Next.js عبور کند.
+ *
+ * سمت سرور به‌ترتیب چند origin امتحان می‌شود: ابتدا شبکهٔ داخلی داکر (سریع)، و اگر
+ * در دسترس نبود مسیر پشت nginx؛ تا در هر حالتی محتوای پویا از API خوانده شود.
  */
-function resolveApiOrigin(): string {
+function resolveApiOrigins(): string[] {
   const origin = getApiOrigin();
-  if (origin || typeof window !== 'undefined') return origin;
+  if (origin) return [origin];
+  if (typeof window !== 'undefined') return [''];
 
-  const serverOrigin =
-    process.env.API_INTERNAL_ORIGIN?.trim() ||
-    process.env.NEXT_PUBLIC_DEV_API_ORIGIN?.trim() ||
-    'http://localhost:5016';
-  return trimTrailingSlash(serverOrigin);
+  const candidates: Array<string | undefined> = [
+    process.env.API_INTERNAL_ORIGIN, // سرویس بک‌اند در شبکهٔ داخلی داکر
+    process.env.API_FALLBACK_ORIGIN, // مسیر جایگزین (قابل تنظیم)
+    process.env.NEXT_PUBLIC_DEV_API_ORIGIN,
+    'http://nginx', // پیش‌فرض داکر: مسیر API پشت nginx (هم‌شبکه با فرانت‌اند)
+    'http://localhost:5016', // پیش‌فرض اجرای محلی بدون داکر
+  ];
+
+  const origins: string[] = [];
+  for (const candidate of candidates) {
+    const normalized = normalizeOrigin(candidate);
+    if (normalized && !origins.includes(normalized)) origins.push(normalized);
+  }
+
+  return origins.length > 0 ? origins : [''];
 }
 
-function apiUrl(path: string) {
-  const origin = resolveApiOrigin();
+function apiUrl(origin: string, path: string) {
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return `${origin}${API_PREFIX}${normalized}`;
 }
@@ -63,15 +87,15 @@ function deepCamelize(obj: unknown): unknown {
   return out;
 }
 
-async function safeFetch<T>(
+async function requestJson(
+  origin: string,
   path: string,
-  fallback: T,
   init?: RequestInit
-): Promise<T> {
+): Promise<{ ok: boolean; json: unknown }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    const res = await fetch(apiUrl(path), {
+    const res = await fetch(apiUrl(origin, path), {
       ...init,
       signal: controller.signal,
       headers: {
@@ -81,14 +105,28 @@ async function safeFetch<T>(
       // همیشه داده‌های تازه از CMS خوانده شود تا تغییرات پنل مدیریت بلافاصله دیده شوند
       cache: 'no-store',
     });
+    if (!res.ok) return { ok: false, json: null };
+    return { ok: true, json: await res.json() };
+  } finally {
     clearTimeout(timeout);
-    if (!res.ok) return fallback;
-    const json = await res.json();
-    const normalized = deepCamelize(json ?? fallback) as T;
-    return normalized;
-  } catch {
-    return fallback;
   }
+}
+
+async function safeFetch<T>(
+  path: string,
+  fallback: T,
+  init?: RequestInit
+): Promise<T> {
+  for (const origin of resolveApiOrigins()) {
+    try {
+      const { ok, json } = await requestJson(origin, path, init);
+      if (!ok) continue;
+      return deepCamelize(json ?? fallback) as T;
+    } catch {
+      // این origin در دسترس نیست؛ origin بعدی امتحان می‌شود
+    }
+  }
+  return fallback;
 }
 
 export interface PagedResponse<T> {

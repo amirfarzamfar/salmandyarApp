@@ -88,6 +88,8 @@ services:
     environment:
       # آدرس داخلی بک‌اند برای درخواست‌های سمت سرور (SSR)؛ بدون آن محتوای پویا از API خوانده نمی‌شود
       API_INTERNAL_ORIGIN: ${API_INTERNAL_ORIGIN:-http://backend:8080}
+      # مسیر جایگزین برای SSR اگر آدرس داخلی در دسترس نبود (پشت nginx)
+      API_FALLBACK_ORIGIN: ${API_FALLBACK_ORIGIN:-http://nginx}
     depends_on:
       backend:
         condition: service_healthy
