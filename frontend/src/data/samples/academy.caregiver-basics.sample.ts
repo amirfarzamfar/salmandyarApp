@@ -39,7 +39,7 @@ const CARE_GIVER_BASICS_SAMPLE: {
     allowedRoles: ["Nurse", "AssistantNurse", "ElderlyCareAssistant"],
     status: 1,
     coverImageUrl:
-      "https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=Persian%20senior%20caregiver%20training%20cover%20illustration%2C%20warm%20modern%20hospital%20room%20with%20elderly%20woman%20and%20kind%20nurse%20with%20notebook%2C%20pastel%20teal%20and%20cream%20colors%2C%20minimal%20flat%20vector&image_size=landscape_16_9",
+      "/images/content/content-persian-senior-caregiver-training-cover-illustration.jpg",
     scientificSource:
       "راهنمای ملی مراقبت در منزل سالمندان، وزارت بهداشت، درمان و آموزش پزشکی، چاپ ۱۴۰۴ + استانداردهای سازمانهای ملی بیمه Salmandyar",
     lastReviewedDate: "2026-10-05",

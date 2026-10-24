@@ -1831,9 +1831,21 @@ public static class DbInitializer
     }
 
     private static string SeoImage(string prompt)
-        => "https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt="
-           + prompt.Replace(" ", "%20")
-           + "&image_size=landscape_16_9";
+    {
+        // تصاویر پیش‌فرض باید مسیر محلی معتبر باشند؛ آدرس‌های تولید تصویر بیرونی دیگر پاسخ نمی‌دهند.
+        var p = prompt.ToLowerInvariant();
+
+        if (p.Contains("injection")) return "/images/content/content-professional-nurse-preparing-injection-home-setting.jpg";
+        if (p.Contains("wound dressing")) return "/images/content/content-professional-nurse-wound-care-dressing-change.jpg";
+        if (p.Contains("suction")) return "/images/content/content-icu-nurse-home-care-ventilator-patient.jpg";
+        if (p.Contains("stethoscope")) return "/images/content/content-professional-doctor-portrait-iranian-man-friendly.jpg";
+        if (p.Contains("physiotherapist")) return "/images/content/content-physiotherapist-working-elderly-patient-home-rehabilitation.jpg";
+        if (p.Contains("catheter")) return "/images/content/content-nurse-monitoring-elderly-patient-vital-signs.jpg";
+        if (p.Contains("bathing")) return "/images/content/content-safe-elderly-home-grab-bars-bathroom.jpg";
+        if (p.Contains("team of iranian")) return "/images/content/content-category-elderly-care.jpg";
+
+        return "/images/content/content-professional-elderly-home-care-nurse-helping.jpg";
+    }
 
     private static ServiceBenefit Benefit(string title, string description, string iconName, string colorClass, int order)
         => new()

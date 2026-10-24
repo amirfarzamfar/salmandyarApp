@@ -61,14 +61,6 @@ function formatDate(date?: string | Date) {
   }
 }
 
-function encodePrompt(prompt: string): string {
-  try {
-    return encodeURIComponent(prompt);
-  } catch {
-    return '';
-  }
-}
-
 interface CategoryLandingPageProps {
   category: ContentCategory;
   articles: Article[];
@@ -91,9 +83,7 @@ export default async function CategoryLandingPage({
   const featured = articles.find(a => a.isFeatured) || articles[0];
   const restArticles = articles.filter(a => a.id !== featured?.id);
 
-  const illustrationUrl = `https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=${encodePrompt(
-    content.hero.illustrationPrompt
-  )}&image_size=landscape_4_3`;
+  const illustrationUrl = `/images/content/content-category-${category.slug}.jpg`;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-white text-slate-900">

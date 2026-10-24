@@ -22,7 +22,7 @@ export const authors: Author[] = [
     biography: 'پرستار ارشد با بیش از ۱۵ سال سابقه در بخش‌های ICU و مراقبت ویژه بیمارستان‌های تهران. مدرک کارشناسی ارشد پرستاری از دانشگاه علوم پزشکی تهران.',
     experienceSummary: 'متخصص مراقبت از بیماران کرونایی، سالمندان دچار آلزایمر و بیماران تخت بخواب.',
     yearsOfExperience: 15,
-    profileImageUrl: 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=Professional%20nurse%20portrait%20iranian%20woman%20with%20headscarf%20friendly%20smile%20hospital%20background&image_size=square',
+    profileImageUrl: '/images/content/content-professional-nurse-portrait-iranian-woman-with.jpg',
     medicalLicenseNumber: 'N-98-12345',
     email: 'n.rezaei@salmandyar.com',
     slug: 'nasrin-rezaei',
@@ -37,7 +37,7 @@ export const authors: Author[] = [
     specialization: 'سلامت سالمندی و بیماری‌های مزمن',
     biography: 'پزشک عمومی با ۱۲ سال تجربه در مراقبت از بیماری‌های مزمن مثل دیابت و فشار خون بالا در منزل.',
     yearsOfExperience: 12,
-    profileImageUrl: 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=Professional%20doctor%20portrait%20iranian%20man%20friendly%20smile%20clinic%20background&image_size=square',
+    profileImageUrl: '/images/content/content-professional-doctor-portrait-iranian-man-friendly.jpg',
     medicalLicenseNumber: 'M-95-67890',
     slug: 'mohammad-karimi',
     isMedicalReviewer: true,
@@ -158,9 +158,9 @@ export const articles: Article[] = [
       'پس از سکته مغزی، مراقبت در منزل نقش کلیدی در بهبود بیمار دارد. از کنترل فشار خون گرفته تا تمرینات فیزیوتراپی، هر مرحله باید با دقت انجام شود.',
     estimatedReadingTimeMinutes: 8,
     featuredImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=elderly%20stroke%20patient%20home%20care%20nurse%20helping%20physical%20therapy%20warm%20lighting%20professional&image_size=landscape_16_9',
+      '/images/content/content-elderly-stroke-patient-home-care-nurse.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=elderly%20stroke%20patient%20home%20care%20nurse%20helping%20physical%20therapy%20warm%20lighting%20professional&image_size=landscape_16_9',
+      '/images/content/content-elderly-stroke-patient-home-care-nurse.jpg',
     metaTitle: 'مراقبت از بیمار سکته مغزی در منزل | راهنمای کامل ۱۴۰۴ | سالمندیار',
     metaDescription:
       'آموزش کامل مراقبت از بیمار سکته مغزی در منزل: فیزیوتراپی، کنترل فشار خون، تغذیه مناسب و کاهش خطر سکته مجدد. تایید شده توسط متخصص سلامت.',
@@ -242,7 +242,7 @@ export const articles: Article[] = [
       'زخم بستر یکی از شایع‌ترین عوارض در بیماران تخت بخواب است. با اقدامات ساده اما منظم می‌توان از بروز آن جلوگیری کرد.',
     estimatedReadingTimeMinutes: 6,
     featuredImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20treating%20bed%20sore%20pressure%20ulcer%20elderly%20patient%20home%20medical%20professional%20clean&image_size=landscape_16_9',
+      '/images/content/content-nurse-treating-bed-sore-pressure-ulcer.jpg',
     metaTitle: 'پیشگیری و درمان زخم بستر در منزل | راهنمای کامل | سالمندیار',
     metaDescription:
       'راهنمای تخصصی پیشگیری از زخم بستر در بیماران تخت بخواب و سالمندان. مراحل درمان صحیح زخم و انتخاب تشک طبی مناسب.',
@@ -289,7 +289,7 @@ export const articles: Article[] = [
       'قند خون کنترل نشده در سالمندان می‌تواند منجر به عوارض جدی شود. با یک برنامه مدیریتی دقیق می‌توان کیفیت زندگی را بهبود بخشید.',
     estimatedReadingTimeMinutes: 7,
     featuredImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=elderly%20diabetes%20blood%20sugar%20measurement%20nurse%20helping%20home%20care%20professional%20warm&image_size=landscape_16_9',
+      '/images/content/content-elderly-diabetes-blood-sugar-measurement-nurse.jpg',
     metaTitle: 'مدیریت دیابت در سالمندان در منزل | راهنمای ۱۴۰۴ | سالمندیار',
     metaDescription:
       'راهنمای جامع کنترل دیابت نوع ۲ در سالمندان: اندازه‌گیری قند خون، رژیم غذایی، تزریق انسولین و جلوگیری از عوارض پا و چشم.',
@@ -317,7 +317,7 @@ export const articles: Article[] = [
       'سقوط از علل اصلی مراجعه سالمندان به اورژانس است. با تغییرات ساده در محیط منزل می‌توان ریسک سقوط را تا ۵۰ درصد کاهش داد.',
     estimatedReadingTimeMinutes: 5,
     featuredImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=safe%20elderly%20home%20grab%20bars%20bathroom%20fall%20prevention%20bright%20clean%20modern%20house&image_size=landscape_16_9',
+      '/images/content/content-safe-elderly-home-grab-bars-bathroom.jpg',
     metaTitle: '۱۰ راهکار کاهش ریسک سقوط سالمندان در منزل | سالمندیار',
     metaDescription:
       'پیشگیری از سقوط سالمندان: نصب دستگیره حمام، نورپردازی مناسب، انتخاب کفش ایمن و ورزش‌های تعادلی. راهنمای کاربردی برای خانواده‌ها.',
@@ -344,7 +344,7 @@ export const articles: Article[] = [
       'مراقبت از بیمار آلزایمر نیازمند صبر، دانش و برنامه‌ریزی است. ایجاد یک روتیمن ثابت و محیط امن، کلید موفقیت است.',
     estimatedReadingTimeMinutes: 10,
     featuredImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=caregiver%20nurse%20caring%20for%20elderly%20alzheimer%20patient%20gentle%20warm%20home%20environment%20professional&image_size=landscape_16_9',
+      '/images/content/content-caregiver-nurse-caring-for-elderly-alzheimer.jpg',
     metaTitle: 'پرستاری از بیمار آلزایمر در منزل | راهنمای تخصصی | سالمندیار',
     metaDescription:
       'راهنمای کامل مراقبت از بیمار مبتلا به آلزایمر: مدیریت رفتارهای پرخاشگر، خلق‌وخوی متغیر، بهبود کیفیت خواب و تقویت حافظه.',
@@ -372,7 +372,7 @@ export const articles: Article[] = [
       'رژیم غذایی صحیح در سالمندی می‌تواند خطر بیماری‌های مزمن را کاهش داده و طول عمر را افزایش دهد.',
     estimatedReadingTimeMinutes: 6,
     featuredImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=healthy%20elderly%20nutrition%20food%20plate%20vegetables%20fruits%20fish%20nuts%20colorful%20clean%20professional&image_size=landscape_16_9',
+      '/images/content/content-healthy-elderly-nutrition-food-plate-vegetables.jpg',
     metaTitle: 'تغذیه صحیح برای سالمندان در منزل | راهنمای ۱۴۰۴ | سالمندیار',
     metaDescription:
       'اصلاح رژیم غذایی سالمندان: افزایش پروتئین، کلسیم و ویتامین D، کاهش نمک و شکر، اهمیت آب‌رسانی مناسب.',
@@ -759,7 +759,7 @@ export const articles: Article[] = [
       'راهنمای جامع و کاربردی مراقبت از سالمند در منزل برای خانواده‌ها. از تشخیص نیاز به پرستار سالمند، تفاوت پرستار و مراقب، چک‌لیست کامل مراقبت روزانه، مدیریت بیماری‌های مزمن و آلزایمر، تا نحوه پیگیری وضعیت سلامت و درخواست کمک حرفه‌ای از سالمندیار.',
     estimatedReadingTimeMinutes: 20,
     featuredImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=warm%20professional%20elderly%20home%20care%20nurse%20helping%20happy%20senior%20woman%20indoor%20sunny%20cozy%20living%20room%20healthcare%20persian%20family&image_size=landscape_16_9',
+      '/images/content/content-warm-professional-elderly-home-care-nurse.jpg',
     featuredImageAlt: 'پرستار سالمند کمک به سالمند در خانه',
     metaTitle: 'راهنمای کامل مراقبت از سالمند در منزل ۱۴۰۵ | از انتخاب پرستار تا پیگیری | سالمندیار',
     metaDescription:
@@ -843,9 +843,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات سالمند پرستاری حرفه‌ای در منزل توسط پرستاران مجرب و دلسوز سالمندیار. ما با ارائه خدمات روزانه و شبانه‌روزی، آرامش خانواده و عزیز شما را تضمین می‌کنیم.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20elderly%20home%20care%20nurse%20helping%20senior%20warm%20home%20environment%20happiness%20healthcare&image_size=landscape_16_9',
+      '/images/content/content-professional-elderly-home-care-nurse-helping.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20elderly%20home%20care%20nurse%20helping%20senior%20warm%20home%20environment%20happiness%20healthcare&image_size=landscape_16_9',
+      '/images/content/content-professional-elderly-home-care-nurse-helping.jpg',
     metaTitle: 'سالمندیار در منزل | قیمت و بررسی خدمات پرستاری سالمند | سالمندیار',
     metaDescription:
       'خدمات پرستاری تخصصی سالمند در منزل تهران، کرج و شهرهای دیگر. پرستار مجرب، برنامه روزانه، نظارت دارویی و گزارش منظم به خانواده.',
@@ -963,7 +963,7 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات پانسمان حرفه‌ای انواع زخم در منزل توسط پرستاران تخصصی سالمندیار. پانسمان زخم بستر، زخم دیابتی، سوختگی و زخم بعد از عمل.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20nurse%20wound%20care%20dressing%20change%20elderly%20patient%20home%20medical%20clean%20sterile&image_size=landscape_16_9',
+      '/images/content/content-professional-nurse-wound-care-dressing-change.jpg',
     metaTitle: 'پانسمان در منزل | قیمت پانسمان زخم بستر و دیابتی | سالمندیار',
     metaDescription:
       'خدمات پانسمان تخصصی در منزل: زخم بستر، زخم پای دیابتی، سوختگی، تراکئوستومی و PEG. مراجعه فوری پرستار در تهران و کرج.',
@@ -1030,9 +1030,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات پرستاری ICU در منزل برای بیماران نیازمند ونتیلاتور مکانیکی، تراکئوستومی، PEG (تغذیه از طریق معده)، ساکشن ترشحات و مراقبت‌های ویژه شبانه‌روزی. پرستاران متخصص ICU با سابقه کار حداقل ۵ سال در بخش‌های مراقبت‌های ویژه بیمارستان‌های آموزشی و با تجهیزات کامل پایش، به صورت ۲۴ ساعته یا شیفت‌های ۱۲ ساعته در منزل شما حضور می‌یابند.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=ICU%20nurse%20home%20care%20ventilator%20patient%20medical%20equipment%20professional%20monitoring&image_size=landscape_16_9',
+      '/images/content/content-icu-nurse-home-care-ventilator-patient.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=ICU%20nurse%20home%20care%20ventilator%20patient%20medical%20equipment%20professional%20monitoring&image_size=landscape_16_9',
+      '/images/content/content-icu-nurse-home-care-ventilator-patient.jpg',
     metaTitle: 'ICU در منزل | پرستار ویژه ونتیلاتور و تراکئوستومی | سالمندیار',
     metaDescription:
       'مراقبت ویژه ICU در منزل برای بیماران ونتیلاتوردار، تراکئوستومی، PEG و ساکشن. پرستاران ICU حرفه‌ای با سابقه بیمارستانی و تجهیزات کامل مانیتورینگ ۲۴ ساعته.',
@@ -1190,9 +1190,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات تزریقات در منزل توسط پرستاران مجرب و دارای مجوز سالمندیار؛ تزریق آمپول، انسولین، ویتامین، آنتی‌بیوتیک و تزریق سرم با رعایت کامل پروتکل‌های بهداشتی و استریل.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20nurse%20preparing%20injection%20home%20setting%20elderly%20patient%20safe%20sterile%20gloves%20medical%20care&image_size=landscape_16_9',
+      '/images/content/content-professional-nurse-preparing-injection-home-setting.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20nurse%20preparing%20injection%20home%20setting%20elderly%20patient%20safe%20sterile%20gloves%20medical%20care&image_size=landscape_16_9',
+      '/images/content/content-professional-nurse-preparing-injection-home-setting.jpg',
     metaTitle: 'تزریقات در منزل | پرستار برای تزریق آمپول و سرم در منزل | سالمندیار',
     metaDescription:
       'تزریقات در منزل تهران، کرج و اصفهان توسط پرستار مجرب. تزریق آمپول، انسولین، ویتامین، آنتی‌بیوتیک و تزریق سرم در منزل با پروتکل استریل و مشاوره رایگان.',
@@ -1409,9 +1409,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'پانسمان در منزل توسط پرستاران تخصصی سالمندیار با استفاده از پانسمان‌های مدرن و پروتکل‌های جهانی. تعویض پانسمان زخم ساده، زخم بعد از جراحی، سوختگی درجه ۱ تا ۳، زخم پای دیابتی و زخم‌های وریدی با تجهیزات استریل یکبار مصرف.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20doing%20wound%20care%20dressing%20elderly%20patient%20home%20sterile%20gloves%20healing%20medical&image_size=landscape_16_9',
+      '/images/content/content-nurse-doing-wound-care-dressing-elderly.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20doing%20wound%20care%20dressing%20elderly%20patient%20home%20sterile%20gloves%20healing%20medical&image_size=landscape_16_9',
+      '/images/content/content-nurse-doing-wound-care-dressing-elderly.jpg',
     metaTitle: 'پانسمان در منزل | تعویض پانسمان زخم جراحی و ساده | سالمندیار',
     metaDescription:
       'خدمات پانسمان در منزل تهران و کرج توسط پرستار تخصصی. تعویض پانسمان زخم بعد از عمل، سوختگی، زخم پای دیابتی و زخم‌های ساده با لوازم مدرن و استریل.',
@@ -1542,9 +1542,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'پانسمان زخم بستر در منزل با پروتکل‌های جهانی درمان زخم‌های فشاری توسط پرستاران متخصص زخم سالمندیار. پانسمان زخم بستر درجه ۲، ۳ و ۴ با استفاده از پانسمان‌های مدرن فوم، آلژینات، هیدروکلوئید و هیدروژل همراه با آموزش جامع جلوگیری از پیشرفت به خانواده و تیم مراقبت.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20treating%20bedsore%20pressure%20ulcer%20elderly%20bedridden%20patient%20home%20professional%20wound%20care&image_size=landscape_16_9',
+      '/images/content/content-nurse-treating-bedsore-pressure-ulcer-elderly.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20treating%20bedsore%20pressure%20ulcer%20elderly%20bedridden%20patient%20home%20professional%20wound%20care&image_size=landscape_16_9',
+      '/images/content/content-nurse-treating-bedsore-pressure-ulcer-elderly.jpg',
     metaTitle: 'پانسمان زخم بستر در منزل | درمان زخم فشاری درجه ۲ تا ۴ | سالمندیار',
     metaDescription:
       'پانسمان تخصصی زخم بستر در منزل برای بیماران تخت بخواب سالمند. درمان زخم‌های درجه ۲ تا ۴ با پانسمان‌های مدرن فوم و آلژینات و آموزش جلوگیری از تشدید به خانواده.',
@@ -1667,9 +1667,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'تزریق سرم در منزل توسط پرستار متخصص مراقبت‌های ویژه سالمندیار. نصب کانولا وریدی شماره ۱۸ تا ۲۴، آهسته‌تزریق داروها، سرم آبرسانی، آنتی‌بیوتیک و سرم‌های دارویی با مانیتورینگ دقیق علائم حیاتی (فشار خون، نبض، دما و اشباع اکسیژن) در طول کل تزریق و ۱۵ دقیقه پس از پایان آن.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20nurse%20IV%20infusion%20intravenous%20drip%20elderly%20patient%20home%20setting%20sterile%20monitoring&image_size=landscape_16_9',
+      '/images/content/content-professional-nurse-iv-infusion-intravenous-drip.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20nurse%20IV%20infusion%20intravenous%20drip%20elderly%20patient%20home%20setting%20sterile%20monitoring&image_size=landscape_16_9',
+      '/images/content/content-professional-nurse-iv-infusion-intravenous-drip.jpg',
     metaTitle: 'تزریق سرم در منزل | پرستار سرم درمانی و کانولا | سالمندیار',
     metaDescription:
       'تزریق سرم در منزل تهران و کرج با پرستار متخصص ICU. نصب کانولا، تزریق آنتی‌بیوتیک وریدی، سرم آبرسانی و مانیتورینگ دقیق تا پایان تزریق.',
@@ -1793,9 +1793,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات تعویض پانسمان در منزل برای دوره‌های درمانی طولانی‌مدت توسط پرستاران متخصص زخم سالمندیار. تعویض منظم پانسمان زخم بستر، زخم پای دیابتی، محل برش جراحی، PEG، تراکئوستومی، کاتتر ادراری دائمی و... طبق برنامه تعیین‌شده با پزشک و رعایت پروتکل‌های استریل جهانی.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20changing%20wound%20dressing%20caregiver%20elderly%20patient%20home%20clean%20clinical%20procedure&image_size=landscape_16_9',
+      '/images/content/content-nurse-changing-wound-dressing-caregiver-elderly.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20changing%20wound%20dressing%20caregiver%20elderly%20patient%20home%20clean%20clinical%20procedure&image_size=landscape_16_9',
+      '/images/content/content-nurse-changing-wound-dressing-caregiver-elderly.jpg',
     metaTitle: 'تعویض پانسمان در منزل | دوره‌های منظم روزانه و هفتگی | سالمندیار',
     metaDescription:
       'تعویض پانسمان دوره‌ای در منزل برای بیماری‌های طولانی‌مدت. برنامه‌ریزی روزانه یا چند بار در هفته توسط پرستار ثابت و آشنا با بیمار.',
@@ -1919,9 +1919,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات پرستار سالمند در منزل سالمندیار با کادر مجرب و دارای مدرک رسمی از دانشگاه علوم پزشکی. شامل: همراهی روزانه، کمک به تغذیه، کمک به دفع، نظارت بر مصرف دارو، کنترل منظم علائم حیاتی، تحریک ذهنی، پیاده‌روی همراه و گزارش منظم به خانواده.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=elderly%20caregiver%20nurse%20companion%20helping%20senior%20woman%20home%20happy%20warm%20loving%20support%20healthcare&image_size=landscape_16_9',
+      '/images/content/content-elderly-caregiver-nurse-companion-helping-senior.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=elderly%20caregiver%20nurse%20companion%20helping%20senior%20woman%20home%20happy%20warm%20loving%20support%20healthcare&image_size=landscape_16_9',
+      '/images/content/content-elderly-caregiver-nurse-companion-helping-senior.jpg',
     metaTitle: 'پرستار سالمند در منزل | شیفت صبح، شب و ۲۴ ساعته | سالمندیار',
     metaDescription:
       'استخدام پرستار سالمند در منزل تهران و کرج با سوابق معتبر و کارت ملی پزشکی. شیفت صبح، شب، نیمه‌وقت و ۲۴ ساعته همراهی دائمی، کمک روزانه و نظارت بر دارو.',
@@ -2053,9 +2053,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'مجموعه جامع خدمات پرستاری در منزل سالمندیار شامل: ارزیابی اولیه وضعیت بیمار توسط متخصص، برنامه‌ریزی شخصی‌سازی شده مراقبت روزانه، تزریق و سرم درمانی، پانسمان زخم و زخم بستر، نظارت دقیق بر مصرف دارو، آموزش جامع خانواده و پشتیبانی تلفنی ۲۴ ساعته.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=comprehensive%20home%20nursing%20care%20professional%20nurse%20elderly%20patient%20warm%20home%20medical%20checkup%20happy&image_size=landscape_16_9',
+      '/images/content/content-comprehensive-home-nursing-care-professional-nurse.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=comprehensive%20home%20nursing%20care%20professional%20nurse%20elderly%20patient%20warm%20home%20medical%20checkup%20happy&image_size=landscape_16_9',
+      '/images/content/content-comprehensive-home-nursing-care-professional-nurse.jpg',
     metaTitle: 'خدمات پرستاری در منزل | مجموعه کامل سالمندیار | تهران کرج',
     metaDescription:
       'خدمات جامع پرستاری در منزل برای سالمندان و بیماران. ارزیابی بالینی اولیه، برنامه‌ریزی درمان، تزریق، پانسمان، آموزش خانواده و پشتیبانی ۲۴ ساعته.',
@@ -2185,9 +2185,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات فیزیوتراپی و توانبخشی در منزل توسط کارشناسان مجرب حوزه فیزیوتراپی شامل: ارزیابی عملکرد، طراحی برنامه تمرینات اختصاصی، ماساژ درمانی، الکتروتراپی، لیزر درمانی و بازتوانی حرکتی پس از سکته، جراحی و شکستگی.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=physiotherapist%20working%20elderly%20patient%20home%20rehabilitation%20exercise%20professional%20warm%20medical%20care&image_size=landscape_16_9',
+      '/images/content/content-physiotherapist-working-elderly-patient-home-rehabilitation.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=physiotherapist%20working%20elderly%20patient%20home%20rehabilitation%20exercise%20professional%20warm%20medical%20care&image_size=landscape_16_9',
+      '/images/content/content-physiotherapist-working-elderly-patient-home-rehabilitation.jpg',
     metaTitle: 'فیزیوتراپی در منزل | توانبخشی و بازآموزی حرکتی | سالمندیار',
     metaDescription:
       'فیزیوتراپی در منزل برای سالمندان و بیماران پس از سکته، جراحی، شکستگی و آرتروز. برنامه تمرینات اختصاصی، ماساژ درمانی و تجهیزات توانبخشی.',
@@ -2320,9 +2320,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'خدمات همراهی بیمار در منزل برای پوشش نیازهای روزانه بیمار در دوره نقاهت پس از جراحی یا در مراحل پیشرفته بیماری‌های مزمن؛ شامل همراهی در سفر به پزشک، کمک به غذا خوردن، نظارت بر دارو، همراهی پیاده‌روی و رفع نیازهای دفعی با حفظ کرامت بیمار.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=caregiver%20companion%20nurse%20supporting%20elderly%20man%20home%20warm%20loving%20home%20environment%20professional%20healthcare&image_size=landscape_16_9',
+      '/images/content/content-caregiver-companion-nurse-supporting-elderly-man.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=caregiver%20companion%20nurse%20supporting%20elderly%20man%20home%20warm%20loving%20home%20environment%20professional%20healthcare&image_size=landscape_16_9',
+      '/images/content/content-caregiver-companion-nurse-supporting-elderly-man.jpg',
     metaTitle: 'همراهی بیمار در منزل | پرستار همراه نقاهت و جراحی | سالمندیار',
     metaDescription:
       'خدمات همراهی بیمار در منزل و در سفر به مطب؛ کمک روزانه، نظارت دقیق بر دارو، همراهی پیاده‌روی و حفظ آسایش بیمار در دوران نقاهت پس از عمل.',
@@ -2424,9 +2424,9 @@ export const serviceSeoProfiles: ServiceSeoProfile[] = [
     longDescription:
       'پایش ۲۴ ساعته بیمار در منزل توسط پرستاران تخصصی با نظارت مداوم بر علائم حیاتی (فشار خون، ضربان قلب، دمای بدن، اشباع اکسیژن خون SpO2)، ثبت دقیق تغییرات، مدیریت اورژانسی و گزارش لحظه‌ای به پزشک معالج و خانواده در شرایط حساس.',
     heroImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20monitoring%20elderly%20patient%20vital%20signs%2024h%20home%20care%20oximeter%20blood%20pressure%20monitor%20professional%20warm&image_size=landscape_16_9',
+      '/images/content/content-nurse-monitoring-elderly-patient-vital-signs.jpg',
     ogImageUrl:
-      'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20monitoring%20elderly%20patient%20vital%20signs%2024h%20home%20care%20oximeter%20blood%20pressure%20monitor%20professional%20warm&image_size=landscape_16_9',
+      '/images/content/content-nurse-monitoring-elderly-patient-vital-signs.jpg',
     metaTitle: 'پایش ۲۴ ساعته بیمار در منزل | مانیتورینگ علائم حیاتی | سالمندیار',
     metaDescription:
       'پایش ۲۴ ساعته علائم حیاتی بیمار در منزل برای شرایط بحرانی پس از سکته، جراحی قلب و نارسایی قلبی. مانیتورینگ SpO2، فشار خون، ECG و گزارش لحظه‌ای.',
@@ -2645,8 +2645,8 @@ export const guides: Guide[] = [
     shortDescription: 'مراحل ضروری مراقبت از بیمار بعد از عمل جراحی برای دوره نقاهت سریع و بدون عارضه در منزل.',
     shortAnswer: 'مراقبت بعد از عمل شامل کنترل درد، مراقبت از محل برش، خوردن و آشامیدن مناسب، تمرینات حرکتی و پیگیری منظم با پزشک است. رعایت دستورالعمل‌های پزشک و بهداشت صحیح از عوارض جلوگیری می‌کند.',
     estimatedReadingTimeMinutes: 12,
-    coverImageUrl: 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=post%20surgery%20home%20care%20nurse%20checking%20patient%20wound%20clean%20professional&image_size=landscape_16_9',
-    ogImageUrl: 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=post%20surgery%20home%20care%20nurse%20checking%20patient%20wound%20clean%20professional&image_size=landscape_16_9',
+    coverImageUrl: '/images/content/content-post-surgery-home-care-nurse-checking.jpg',
+    ogImageUrl: '/images/content/content-post-surgery-home-care-nurse-checking.jpg',
     metaTitle: 'راهنمای مراقبت قبل و بعد از عمل جراحی در منزل | سالمندیار',
     metaDescription: 'راهنمای گام به گام مراقبت از بیمار بعد از عمل جراحی: کنترل درد، پانسمان محل برش، تغذیه مناسب، تمرینات و جلوگیری از عوارض.',
     primaryKeyword: 'مراقبت بعد از عمل',
@@ -2691,7 +2691,7 @@ export const guides: Guide[] = [
     slug: 'wound-dressing-step-by-step-guide',
     shortDescription: 'راهنمای تصویری پانسمان صحیح زخم بستر و انواع زخم مزمن با رعایت کامل پروتکل‌های بهداشتی.',
     estimatedReadingTimeMinutes: 10,
-    coverImageUrl: 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=nurse%20wound%20dressing%20sterile%20procedure%20home%20care%20professional%20clean&image_size=landscape_16_9',
+    coverImageUrl: '/images/content/content-nurse-wound-dressing-sterile-procedure-home.jpg',
     metaTitle: 'آموزش پانسمان زخم بستر در منزل | راهنمای تصویری | سالمندیار',
     metaDescription: 'یادگیری صحیح پانسمان زخم بستر درجه ۲ و ۳: تجهیزات لازم، مراحل کار، پانسمان‌های مدرن و جلوگیری از عفونت.',
     primaryKeyword: 'آموزش پانسمان زخم',
@@ -2718,7 +2718,7 @@ export const guides: Guide[] = [
     slug: 'elderly-sleep-guide',
     shortDescription: 'بهبود کیفیت خواب در سالمندان با روش‌های اثبات شده علمی بدون استفاده از داروهای خواب‌آور.',
     estimatedReadingTimeMinutes: 7,
-    coverImageUrl: 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=peaceful%20elderly%20sleeping%20bedroom%20clean%20cozy%20warm%20night%20healthcare&image_size=landscape_16_9',
+    coverImageUrl: '/images/content/content-peaceful-elderly-sleeping-bedroom-clean-cozy.jpg',
     metaTitle: 'راهنمای خواب سالم برای سالمندان | ۱۰ نکته طلایی | سالمندیار',
     metaDescription: 'تغییرات ساده در سبک زندگی، روتین شبانه و محیط تختخواب برای رسیدن به خواب عمیق و راحت در سالمندی.',
     primaryKeyword: 'خواب سالم سالمندان',
