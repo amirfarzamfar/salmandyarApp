@@ -487,6 +487,8 @@ public static class DbInitializer
 
         if (!seedSampleData)
         {
+            // مقاله‌ی «همکاری با ما» باید مستقل از داده‌های نمونه و در محیط تولید هم منتشر شود
+            await SeedCooperationArticleAsync(context, CreateContentJsonOptions(), null);
             return;
         }
 
@@ -660,13 +662,15 @@ public static class DbInitializer
         await SeedContentPlatformAsync(context);
     }
 
+    private static JsonSerializerOptions CreateContentJsonOptions() => new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     private static async Task SeedContentPlatformAsync(ApplicationDbContext context)
     {
-        var jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        };
+        var jsonOptions = CreateContentJsonOptions();
 
         // 1. Seed Authors
         if (!context.Authors.Any())

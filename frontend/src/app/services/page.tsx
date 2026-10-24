@@ -171,8 +171,8 @@ function ServiceCard({ svc }: { svc: ServiceSeoProfile }) {
         {/* Benefits preview */}
         {topBenefits.length > 0 && (
           <ul className="space-y-1.5 mb-5">
-            {topBenefits.map(b => (
-              <li key={b.id} className="flex items-start gap-2 text-sm text-gray-700">
+            {topBenefits.map((b, idx) => (
+              <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
                 <CheckCircle2 size={16} className="text-green-500 mt-0.5 flex-shrink-0" />
                 <span className="line-clamp-1">{b.title}</span>
               </li>
