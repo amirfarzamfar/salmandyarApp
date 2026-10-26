@@ -9,6 +9,77 @@ namespace Salmandyar.API.Services;
 public static class PatientProfileDocumentStorage
 {
     public const long MaxUploadBytes = 50L * 1024 * 1024;
+    public const long MaxLabUploadBytes = 10L * 1024 * 1024;
+    public const long MaxProfileDocumentImageBytes = 900L * 1024;
+    public const int UploadOverheadBytes = 64 * 1024;
+    public const long MaxProfileDocumentRequestBytes = MaxProfileDocumentImageBytes + UploadOverheadBytes;
+
+    public static readonly HashSet<string> AllowedProfileDocumentExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
+    public static readonly HashSet<string> AllowedProfileDocumentMimeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    };
+
+    public static async Task<StoredPatientDocument> SaveLabOriginalAsync(
+        IFormFile file, string uploadsFolder, CancellationToken cancellationToken)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var allowed = new Dictionary<string, string>
+        {
+            [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png",
+            [".webp"] = "image/webp", [".pdf"] = "application/pdf"
+        };
+        if (file.Length <= 0 || file.Length > MaxLabUploadBytes ||
+            !allowed.TryGetValue(extension, out var mime) || file.ContentType != mime)
+            throw new ArgumentException("فایل باید تصویر JPG، PNG، WEBP یا PDF و حداکثر ۱۰ مگابایت باشد.");
+
+        await using var input = file.OpenReadStream();
+        var header = new byte[12];
+        var read = await input.ReadAsync(header, cancellationToken);
+        var valid = extension switch
+        {
+            ".pdf" => read >= 5 && System.Text.Encoding.ASCII.GetString(header, 0, 5) == "%PDF-",
+            ".jpg" or ".jpeg" => read >= 3 && header[0] == 0xff && header[1] == 0xd8 && header[2] == 0xff,
+            ".png" => read >= 8 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            ".webp" => read >= 12 && System.Text.Encoding.ASCII.GetString(header, 0, 4) == "RIFF" &&
+                System.Text.Encoding.ASCII.GetString(header, 8, 4) == "WEBP",
+            _ => false
+        };
+        if (!valid) throw new ArgumentException("محتوای فایل با نوع انتخاب‌شده مطابقت ندارد.");
+        if (extension != ".pdf")
+        {
+            await using var imageStream = file.OpenReadStream();
+            var info = await Image.IdentifyAsync(imageStream, cancellationToken);
+            if ((long)info.Width * info.Height > 40_000_000)
+                throw new ArgumentException("ابعاد تصویر بیش از حد مجاز است.");
+        }
+
+        // Preserve the original medical document; do not recompress or publish under wwwroot.
+        Directory.CreateDirectory(uploadsFolder);
+        var name = $"{Guid.NewGuid():N}{extension}";
+        var path = Path.Combine(uploadsFolder, name);
+        try
+        {
+            await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await using var original = file.OpenReadStream();
+            await original.CopyToAsync(output, cancellationToken);
+        }
+        catch
+        {
+            if (File.Exists(path)) File.Delete(path);
+            throw;
+        }
+        return new StoredPatientDocument(name, path, extension);
+    }
 
     private const int MaxImageWidth = 2200;
     private const int MaxImageHeight = 2200;
@@ -53,6 +124,159 @@ public static class PatientProfileDocumentStorage
         ".rar",
         ".7z"
     };
+
+    public static async Task<StoredPatientDocument> SaveProfileDocumentOriginalAsync(
+        Stream fileStream,
+        string originalFileName,
+        string contentType,
+        string uploadsFolder,
+        long? contentLength = null,
+        CancellationToken ct = default)
+    {
+        var sanitizedFileName = SanitizeSegment(originalFileName);
+        var extension = Path.GetExtension(sanitizedFileName).ToLowerInvariant();
+
+        if (string.IsNullOrWhiteSpace(extension) || !AllowedProfileDocumentExtensions.Contains(extension))
+        {
+            throw new ArgumentException("فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید.");
+        }
+
+        var extToMime = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".jpg"] = "image/jpeg",
+            [".jpeg"] = "image/jpeg",
+            [".png"] = "image/png",
+            [".webp"] = "image/webp"
+        };
+
+        var expectedMime = extToMime.GetValueOrDefault(extension, string.Empty);
+        if (!string.IsNullOrWhiteSpace(contentType))
+        {
+            if (!AllowedProfileDocumentMimeTypes.Contains(contentType))
+            {
+                throw new ArgumentException("فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید.");
+            }
+
+            if (!string.Equals(contentType, expectedMime, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("محتوای فایل با نوع انتخاب‌شده مطابقت ندارد.");
+            }
+        }
+
+        long streamLength = 0;
+        if (fileStream.CanSeek)
+        {
+            streamLength = fileStream.Length;
+        }
+        else if (contentLength.HasValue)
+        {
+            streamLength = contentLength.Value;
+        }
+
+        if (streamLength > MaxProfileDocumentImageBytes)
+        {
+            throw new ArgumentException("حجم فایل انتخاب‌شده بیشتر از ۹۰۰ کیلوبایت است. لطفاً تصویر کم‌حجم‌تری انتخاب کنید.");
+        }
+
+        Stream? headerStream = null;
+        try
+        {
+            if (fileStream.CanSeek)
+            {
+                fileStream.Seek(0, SeekOrigin.Begin);
+                headerStream = fileStream;
+            }
+            else
+            {
+                var memoryStream = new MemoryStream();
+                await fileStream.CopyToAsync(memoryStream, ct);
+                memoryStream.Seek(0, SeekOrigin.Begin);
+                headerStream = memoryStream;
+            }
+
+            var header = new byte[12];
+            var headerBytesRead = await headerStream.ReadAsync(header, 0, header.Length, ct);
+
+            var signatureValid = false;
+            switch (extension)
+            {
+                case ".jpg":
+                case ".jpeg":
+                    signatureValid = headerBytesRead >= 3 &&
+                                     header[0] == 0xFF &&
+                                     header[1] == 0xD8 &&
+                                     header[2] == 0xFF;
+                    break;
+                case ".png":
+                    signatureValid = headerBytesRead >= 8 &&
+                                     header[0] == 0x89 &&
+                                     header[1] == 0x50 &&
+                                     header[2] == 0x4E &&
+                                     header[3] == 0x47 &&
+                                     header[4] == 0x0D &&
+                                     header[5] == 0x0A &&
+                                     header[6] == 0x1A &&
+                                     header[7] == 0x0A;
+                    break;
+                case ".webp":
+                    var riffOk = headerBytesRead >= 4 &&
+                                 System.Text.Encoding.ASCII.GetString(header, 0, 4) == "RIFF";
+                    var webpOk = headerBytesRead >= 12 &&
+                                 System.Text.Encoding.ASCII.GetString(header, 8, 4) == "WEBP";
+                    signatureValid = riffOk && webpOk;
+                    break;
+            }
+
+            if (!signatureValid)
+            {
+                throw new ArgumentException("محتوای فایل با نوع انتخاب‌شده مطابقت ندارد.");
+            }
+
+            if (headerStream.CanSeek)
+            {
+                headerStream.Seek(0, SeekOrigin.Begin);
+            }
+
+            if (streamLength == 0 && headerStream.CanSeek)
+            {
+                streamLength = headerStream.Length;
+                if (streamLength > MaxProfileDocumentImageBytes)
+                {
+                    throw new ArgumentException("حجم فایل انتخاب‌شده بیشتر از ۹۰۰ کیلوبایت است. لطفاً تصویر کم‌حجم‌تری انتخاب کنید.");
+                }
+            }
+
+            Directory.CreateDirectory(uploadsFolder);
+
+            var storedFileName = $"{Guid.NewGuid():N}{extension}";
+            var storedFilePath = Path.Combine(uploadsFolder, storedFileName);
+
+            try
+            {
+                await using (var outputStream = new FileStream(storedFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    await headerStream.CopyToAsync(outputStream, ct);
+                }
+            }
+            catch
+            {
+                if (File.Exists(storedFilePath))
+                {
+                    File.Delete(storedFilePath);
+                }
+                throw;
+            }
+
+            return new StoredPatientDocument(storedFileName, storedFilePath, extension);
+        }
+        finally
+        {
+            if (headerStream != null && headerStream != fileStream)
+            {
+                await headerStream.DisposeAsync();
+            }
+        }
+    }
 
     public static async Task<StoredPatientDocument> SaveOptimizedAsync(
         IFormFile file,

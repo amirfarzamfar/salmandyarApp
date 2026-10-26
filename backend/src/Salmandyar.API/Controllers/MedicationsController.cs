@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Salmandyar.Application.DTOs.Medications;
+using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Medications;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
@@ -29,15 +30,18 @@ public class MedicationsController : ControllerBase
     private readonly IMedicationService _medicationService;
     private readonly IPatientService _patientService;
     private readonly IPatientSelfServiceAccessService _patientSelfServiceAccessService;
+    private readonly IMedicationNotificationComposer _notificationComposer;
 
     public MedicationsController(
         IMedicationService medicationService,
         IPatientService patientService,
-        IPatientSelfServiceAccessService patientSelfServiceAccessService)
+        IPatientSelfServiceAccessService patientSelfServiceAccessService,
+        IMedicationNotificationComposer notificationComposer)
     {
         _medicationService = medicationService;
         _patientService = patientService;
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
+        _notificationComposer = notificationComposer;
     }
 
     private string? GetCaregiverIdIfRestricted()
@@ -699,5 +703,41 @@ public class MedicationsController : ControllerBase
         {
             return NotFound(new { error = ex.Message });
         }
+    }
+
+    /// <summary>
+    /// Returns the real recipients available for a medication notification
+    /// (patient, patient family, responsible nurse, admins, supervisors).
+    /// </summary>
+    [HttpGet("notifications/recipients")]
+    [ProducesResponseType(typeof(ServiceNotificationRecipientCandidatesDto), 200)]
+    public async Task<ActionResult<ServiceNotificationRecipientCandidatesDto>> GetNotificationRecipients(
+        [FromQuery] int? careRecipientId = null,
+        [FromQuery] int? medicationId = null)
+    {
+        if (IsPatientSelfServiceActor()) return Forbid();
+
+        var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+        if (!string.IsNullOrEmpty(restrictedCaregiverId) && careRecipientId is > 0)
+        {
+            var patient = await _patientService.GetPatientByIdAsync(careRecipientId.Value, restrictedCaregiverId);
+            if (patient == null) return Forbid();
+        }
+
+        return Ok(await _notificationComposer.GetRecipientCandidatesAsync(careRecipientId, medicationId));
+    }
+
+    /// <summary>
+    /// Renders the final medication-notification content (title/subject/body per
+    /// channel) using the configured event template with optional custom overrides.
+    /// </summary>
+    [HttpPost("notifications/preview")]
+    [ProducesResponseType(typeof(ServiceNotificationPreviewDto), 200)]
+    public async Task<ActionResult<ServiceNotificationPreviewDto>> PreviewNotification(
+        [FromBody] MedicationNotificationPreviewRequestDto dto)
+    {
+        if (IsPatientSelfServiceActor()) return Forbid();
+
+        return Ok(await _notificationComposer.PreviewAsync(dto));
     }
 }

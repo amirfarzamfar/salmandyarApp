@@ -6,6 +6,14 @@ import { Step1_DrugInfo } from './Step1_DrugInfo';
 import { Step2_Scheduling } from './Step2_Scheduling';
 import { Step3_Safety } from './Step3_Safety';
 import { Step4_Notifications } from './Step4_Notifications';
+import {
+  toApiNotifications,
+  resolveMedicationStartTime,
+} from './MedicationNotificationComposer';
+import {
+  validateServiceNotifications,
+  type ComposerNotification,
+} from '@/components/admin/patient-services/ServiceNotificationComposer';
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'react-hot-toast';
@@ -56,6 +64,8 @@ export const MedicationWizard = ({ patientId, initialData, onSuccess, onCancel, 
       alertLowStockAdmin: false,
       alertLowStockCustomPhone: '',
       alertLowStockCustomEmail: '',
+      createNotification: (initialData?.notifications?.length ?? 0) > 0,
+      notifications: [],
       ...initialData // Override defaults with initialData if present
     },
     mode: 'onChange' // Validate on change for better UX
@@ -75,9 +85,41 @@ export const MedicationWizard = ({ patientId, initialData, onSuccess, onCancel, 
   };
 
   const onFormSubmit = async (data: MedicationFormData) => {
+    const composerNotifications = (data.notifications ?? []) as ComposerNotification[];
+    // Fall back to the raw form value: the toggle is set through setValue() and
+    // must never be lost between the resolver output and the API payload.
+    const createNotification = Boolean(data.createNotification ?? methods.getValues('createNotification'));
+
+    // Final guard: the composer validates live, but we re-check here so an
+    // incomplete notification can never reach the API.
+    if (createNotification) {
+      const issues = validateServiceNotifications(composerNotifications, {
+        serviceDate: data.startDate ?? null,
+        serviceStartTime: resolveMedicationStartTime(data.frequencyDetail),
+      });
+
+      if (composerNotifications.length === 0) {
+        issues.unshift({
+          index: -1,
+          messages: ['حداقل یک اعلان تعریف کنید یا گزینه «ایجاد اعلان برای دارو» را خاموش کنید.'],
+        });
+      }
+
+      if (issues.length > 0) {
+        toast.error(issues[0]?.messages?.[0] ?? 'تنظیمات اعلان دارو کامل نیست.');
+        return;
+      }
+    }
+
+    const { createNotification: _createNotificationFlag, ...rest } = data;
+    const payload: MedicationFormData = {
+      ...rest,
+      notifications: createNotification ? (toApiNotifications(composerNotifications) as MedicationFormData['notifications']) : [],
+    };
+
     setIsSubmitting(true);
     try {
-      await onSubmit(data);
+      await onSubmit(payload);
       toast.success(isEditMode ? 'دارو با موفقیت ویرایش شد' : 'دارو با موفقیت ثبت شد');
       onSuccess();
     } catch (error) {
@@ -142,7 +184,11 @@ export const MedicationWizard = ({ patientId, initialData, onSuccess, onCancel, 
               }
             }}
           >
-            <CurrentComponent />
+            {currentStep === 4 ? (
+              <Step4_Notifications medicationId={(initialData as any)?.id ?? null} />
+            ) : (
+              <CurrentComponent />
+            )}
           </form>
         </FormProvider>
       </div>

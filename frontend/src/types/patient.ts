@@ -11,7 +11,7 @@ export interface PatientList {
   userId?: string;
   firstName: string;
   lastName: string;
-  age: number;
+  age?: number | null;
   primaryDiagnosis: string;
   currentStatus: string;
   careLevel: CareLevel;
@@ -20,7 +20,7 @@ export interface PatientList {
 }
 
 export interface Patient extends PatientList {
-  dateOfBirth: string;
+  dateOfBirth?: string | null;
   medicalHistory: string;
   needs: string;
   address: string;
@@ -84,6 +84,7 @@ export interface VitalSignAcknowledgementResult {
 }
 
 import { ServiceCategory, CareServiceStatus } from './service';
+import type { CustomServiceNotificationDto, ServiceNotificationRecordDto } from './patient-service';
 export { ServiceCategory, CareServiceStatus };
 
 export interface CareService {
@@ -99,6 +100,10 @@ export interface CareService {
   endTime?: string;
   description: string;
   notes: string;
+  scheduledDate?: string | null;
+  scheduledStartTime?: string | null;
+  scheduledEndTime?: string | null;
+  notifications?: ServiceNotificationRecordDto[] | null;
 }
 
 export interface CreateCareService {
@@ -111,6 +116,7 @@ export interface CreateCareService {
   notes: string;
   performerId?: string;
   reminderOptions?: CareServiceReminderOptions;
+  customNotifications?: CustomServiceNotificationDto[] | null;
 }
 
 export interface CareServiceReminderOptions {
@@ -132,10 +138,13 @@ export interface NursingReport {
   id: number;
   createdAt: string;
   authorName?: string; // Optional as backend DTO doesn't have it (uses AuthorId/Name in other DTOs)
+  authorId?: string | null;
   shift: string;
   content: string;
   careRecipientId: number;
   patientName: string;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export interface Medication {

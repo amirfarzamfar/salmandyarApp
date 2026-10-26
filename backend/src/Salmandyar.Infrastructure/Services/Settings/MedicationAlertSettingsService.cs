@@ -80,13 +80,13 @@ namespace Salmandyar.Infrastructure.Services.Settings
             var changed = false;
             if (settings.AllowEarlyConfirmationMinutes < 0)
             {
-                settings.AllowEarlyConfirmationMinutes = 30;
+                settings.AllowEarlyConfirmationMinutes = 60;
                 changed = true;
             }
 
             if (settings.AllowLateConfirmationMinutes <= 0)
             {
-                settings.AllowLateConfirmationMinutes = 120;
+                settings.AllowLateConfirmationMinutes = 60;
                 changed = true;
             }
 

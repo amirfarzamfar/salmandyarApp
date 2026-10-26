@@ -55,6 +55,15 @@ public static class Permissions
         public const string ManageDefinitions = "services.manage_definitions";
         public const string ManageAssignments = "services.manage_assignments";
         public const string ManageTracking = "services.manage_tracking";
+        public const string PatientServicesView = "patient_services.view";
+        public const string PatientServicesCreate = "patient_services.create";
+        public const string PatientServicesEdit = "patient_services.edit";
+        public const string PatientServicesDelete = "patient_services.delete";
+        public const string PatientServicesAssign = "patient_services.assign";
+        public const string PatientServicesSchedule = "patient_services.schedule";
+        public const string PatientServicesStatus = "patient_services.status";
+        public const string PatientServicesNotifications = "patient_services.notifications";
+        public const string PatientServicesBulk = "patient_services.bulk";
     }
 
     public static class Reports
@@ -62,6 +71,8 @@ public static class Permissions
         public const string View = "reports.view";
         public const string CreateNursing = "reports.create_nursing";
         public const string ManageNursing = "reports.manage_nursing";
+        public const string EditNursing = "reports.edit_nursing";
+        public const string DeleteNursing = "reports.delete_nursing";
     }
 
     public static class Assessments
@@ -125,6 +136,28 @@ public static class Permissions
         public const string ManageMedicationTimeline = "portal.manage_medication_timeline";
     }
 
+    public static class GuestRequests
+    {
+        public const string View = "guest_requests.view";
+        public const string Update = "guest_requests.update";
+        public const string Assign = "guest_requests.assign";
+        public const string Contact = "guest_requests.contact";
+        public const string FollowUp = "guest_requests.follow_up";
+        public const string ChangeStatus = "guest_requests.change_status";
+        public const string ChangePriority = "guest_requests.change_priority";
+        public const string SendSms = "guest_requests.send_sms";
+        public const string Convert = "guest_requests.convert";
+        public const string Reject = "guest_requests.reject";
+        public const string ViewDashboard = "guest_requests.view_dashboard";
+    }
+
+    public static class Academy
+    {
+        public const string View = "academy.view";
+        public const string Manage = "academy.manage";
+        public const string ViewReports = "academy.view_reports";
+    }
+
     public static IReadOnlyList<PermissionDefinition> Definitions { get; } =
     [
         new(Dashboard.View, "dashboard", "داشبورد", "مشاهده داشبوردها", "اجازه مشاهده داشبوردهای اصلی سامانه را می‌دهد."),
@@ -155,10 +188,21 @@ public static class Permissions
         new(Services.ManageDefinitions, "services", "خدمات و سرویس‌ها", "مدیریت تعاریف خدمات", "اجازه مدیریت تعریف سرویس‌ها را می‌دهد."),
         new(Services.ManageAssignments, "services", "خدمات و سرویس‌ها", "مدیریت تخصیص خدمات", "اجازه تخصیص و برنامه‌ریزی خدمات را می‌دهد."),
         new(Services.ManageTracking, "services", "خدمات و سرویس‌ها", "مدیریت رهگیری خدمات", "اجازه ثبت و رهگیری اجرای خدمات را می‌دهد."),
+        new(Services.PatientServicesView, "patient_services", "مدیریت خدمات بیماران", "مشاهده خدمات بیماران", "اجازه مشاهده لیست، جزئیات و آمار خدمات بیماران را می‌دهد."),
+        new(Services.PatientServicesCreate, "patient_services", "مدیریت خدمات بیماران", "ثبت خدمت جدید", "اجازه ثبت و برنامه‌ریزی خدمت جدید برای بیماران را می‌دهد."),
+        new(Services.PatientServicesEdit, "patient_services", "مدیریت خدمات بیماران", "ویرایش خدمات", "اجازه ویرایش اطلاعات ثبت‌شده خدمات را می‌دهد."),
+        new(Services.PatientServicesDelete, "patient_services", "مدیریت خدمات بیماران", "حذف خدمات", "اجازه حذف یا لغو خدمات ثبت‌شده را می‌دهد."),
+        new(Services.PatientServicesAssign, "patient_services", "مدیریت خدمات بیماران", "تخصیص خدمت‌دهنده", "اجازه تخصیص و تغییر پرستار/خدمت‌دهنده به خدمات را می‌دهد."),
+        new(Services.PatientServicesSchedule, "patient_services", "مدیریت خدمات بیماران", "برنامه‌ریزی خدمات", "اجازه برنامه‌ریزی تکرارشونده و زمان‌بندی خدمات را می‌دهد."),
+        new(Services.PatientServicesStatus, "patient_services", "مدیریت خدمات بیماران", "تغییر وضعیت خدمت", "اجازه تغییر وضعیت اجرایی خدمات (شروع، تکمیل، لغو و...) را می‌دهد."),
+        new(Services.PatientServicesNotifications, "patient_services", "مدیریت خدمات بیماران", "مدیریت اعلان‌های خدمت", "اجازه ارسال و مدیریت اعلان‌های مربوط به خدمات را می‌دهد."),
+        new(Services.PatientServicesBulk, "patient_services", "مدیریت خدمات بیماران", "عملیات گروهی خدمات", "اجازه انجام عملیات گروهی روی چند خدمت همزمان را می‌دهد."),
 
         new(Reports.View, "reports", "گزارش‌ها", "مشاهده گزارش‌ها", "اجازه مشاهده گزارش‌های مراقبتی و عملیاتی را می‌دهد."),
         new(Reports.CreateNursing, "reports", "گزارش‌ها", "ثبت گزارش پرستاری", "اجازه ایجاد گزارش پرستاری را می‌دهد."),
         new(Reports.ManageNursing, "reports", "گزارش‌ها", "مدیریت گزارش‌های پرستاری", "اجازه ویرایش یا مدیریت گزارش‌های پرستاری را می‌دهد."),
+        new(Reports.EditNursing, "reports", "گزارش‌ها", "ویرایش گزارش پرستاری", "اجازه ویرایش گزارش‌های پرستاری ثبت‌شده را می‌دهد. پرسنل مراقبت فقط می‌توانند گزارش شیفت فعلی خودشان را ویرایش کنند."),
+        new(Reports.DeleteNursing, "reports", "گزارش‌ها", "حذف گزارش پرستاری", "اجازه حذف گزارش‌های پرستاری را می‌دهد. این دسترسی فقط برای نقش‌های مدیریتی فعال می‌گردد."),
 
         new(Assessments.View, "assessments", "ارزیابی‌ها", "مشاهده ارزیابی‌ها", "اجازه مشاهده ارزیابی‌ها و فرم‌های آن‌ها را می‌دهد."),
         new(Assessments.Manage, "assessments", "ارزیابی‌ها", "مدیریت ارزیابی‌ها", "اجازه ایجاد، ویرایش و مدیریت ارزیابی‌ها را می‌دهد."),
@@ -192,7 +236,23 @@ public static class Permissions
         new(Portal.ManageProfile, "portal", "پرتال کاربری", "مدیریت پروفایل پرتال", "اجازه ویرایش پروفایل و تکمیل wizard پرتال را می‌دهد."),
         new(Portal.RecordVitals, "portal", "پرتال کاربری", "ثبت علائم حیاتی", "اجازه ثبت علائم حیاتی از پرتال یا self-service را می‌دهد."),
         new(Portal.AcknowledgeVitals, "portal", "پرتال کاربری", "تایید علائم حیاتی", "اجازه تایید یا پیگیری علائم حیاتی را می‌دهد."),
-        new(Portal.ManageMedicationTimeline, "portal", "پرتال کاربری", "مدیریت تایم‌لاین دارو", "اجازه تعامل با تایم‌لاین مصرف دارو را می‌دهد.")
+        new(Portal.ManageMedicationTimeline, "portal", "پرتال کاربری", "مدیریت تایم‌لاین دارو", "اجازه تعامل با تایم‌لاین مصرف دارو را می‌دهد."),
+
+        new(GuestRequests.ViewDashboard, "guest_requests", "درخواست‌های بدون ثبت‌نام", "مشاهده داشبورد درخواست‌ها", "اجازه مشاهده آمار و داشبورد عملیاتی درخواست‌های بدون ثبت‌نام را می‌دهد."),
+        new(GuestRequests.View, "guest_requests", "درخواست‌های بدون ثبت‌نام", "مشاهده درخواست‌ها", "اجازه مشاهده لیست و جزئیات درخواست‌های بدون ثبت‌نام را می‌دهد."),
+        new(GuestRequests.Update, "guest_requests", "درخواست‌های بدون ثبت‌نام", "ویرایش اطلاعات درخواست", "اجازه ویرایش اطلاعات پایه درخواست را می‌دهد."),
+        new(GuestRequests.Assign, "guest_requests", "درخواست‌های بدون ثبت‌نام", "تخصیص مسئول", "اجازه تخصیص و تغییر مسئول درخواست (کارشناس یا نیروی مراقبت) را می‌دهد."),
+        new(GuestRequests.Contact, "guest_requests", "درخواست‌های بدون ثبت‌نام", "ثبت تاریخچه تماس", "اجازه ثبت و مشاهده تاریخچه تماس با درخواست‌دهنده را می‌دهد."),
+        new(GuestRequests.FollowUp, "guest_requests", "درخواست‌های بدون ثبت‌نام", "مدیریت پیگیری‌ها", "اجازه ایجاد، ویرایش و انجام پیگیری‌های زمانی برای درخواست را می‌دهد."),
+        new(GuestRequests.ChangeStatus, "guest_requests", "درخواست‌های بدون ثبت‌نام", "تغییر وضعیت درخواست", "اجازه تغییر وضعیت عملیاتی درخواست (بررسی، تماس گرفته شد، واجد شرایط و...) را می‌دهد."),
+        new(GuestRequests.ChangePriority, "guest_requests", "درخواست‌های بدون ثبت‌نام", "تغییر اولویت درخواست", "اجازه تنظیم و تغییر اولویت درخواست (کم، عادی، بالا، فوری) را می‌دهد."),
+        new(GuestRequests.SendSms, "guest_requests", "درخواست‌های بدون ثبت‌نام", "ارسال پیامک", "اجازه ارسال پیامک اطلاع‌رسانی به درخواست‌دهنده را می‌دهد."),
+        new(GuestRequests.Convert, "guest_requests", "درخواست‌های بدون ثبت‌نام", "تبدیل به بیمار", "اجازه بررسی و تبدیل درخواست به پرونده بیمار (یا اتصال به بیمار موجود) را می‌دهد."),
+        new(GuestRequests.Reject, "guest_requests", "درخواست‌های بدون ثبت‌نام", "رد یا لغو درخواست", "اجازه رد یا لغو یک درخواست با ثبت دلیل را می‌دهد."),
+
+        new(Academy.View, "academy", "آکادمی سالمندیار", "مشاهده آموزش‌ها", "اجازه مشاهده لیست و جزئیات آموزش‌های آکادمی سالمندیار در پنل ادمین را می‌دهد."),
+        new(Academy.Manage, "academy", "آکادمی سالمندیار", "مدیریت آموزش‌ها", "اجازه ایجاد، ویرایش، انتشار و بایگانی آموزش‌ها را می‌دهد."),
+        new(Academy.ViewReports, "academy", "آکادمی سالمندیار", "مشاهده گزارش‌های آکادمی", "اجازه مشاهده گزارش‌های تکمیل، نمرات و وضعیت قبولی پرسنل را می‌دهد.")
     ];
 
     public static IReadOnlyList<string> All { get; } = Definitions

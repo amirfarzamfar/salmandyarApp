@@ -38,6 +38,12 @@ using Salmandyar.Application.Services.HomeCare;
 using Salmandyar.Infrastructure.Services.HomeCare;
 using Salmandyar.Application.Services.GuestRequests;
 using Salmandyar.Infrastructure.Services.GuestRequests;
+using Salmandyar.Application.Services.PatientServices;
+using Salmandyar.Infrastructure.Services.PatientServices;
+using Salmandyar.Application.Services.Contracts;
+using Salmandyar.Infrastructure.Services.Contracts;
+using Salmandyar.Application.Services.Academy;
+using Salmandyar.Infrastructure.Services.Academy;
 
 namespace Salmandyar.Infrastructure;
 
@@ -95,7 +101,9 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IOtpLoginChallengeStore, OtpLoginChallengeStore>();
+        services.AddScoped<IPasswordResetChallengeStore, PasswordResetChallengeStore>();
         services.AddScoped<IPatientService, PatientService>();
+        services.AddScoped<Salmandyar.Application.Services.ILabService, LabService>();
         services.AddScoped<Salmandyar.Application.Services.PatientSelfServiceAccess.IPatientSelfServiceAccessService, PatientSelfServiceAccessService>();
         services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
         services.AddScoped<Salmandyar.Application.Services.ReportConfig.IReportConfigurationService, Salmandyar.Infrastructure.Services.ReportConfigurationService>();
@@ -108,6 +116,7 @@ public static class DependencyInjection
         // Settings
         services.AddScoped<INotificationSettingsService, NotificationSettingsService>();
         services.AddScoped<IOtpLoginSettingsService, OtpLoginSettingsService>();
+        services.AddScoped<IPasswordResetSettingsService, PasswordResetSettingsService>();
         services.AddScoped<IMedicationAlertSettingsService, MedicationAlertSettingsService>();
 
         // Assignments
@@ -134,6 +143,24 @@ public static class DependencyInjection
 
         // Medications
         services.AddScoped<IMedicationService, MedicationService>();
+        services.AddScoped<IMedicationNotificationDispatcher, MedicationNotificationDispatcher>();
+        services.AddScoped<IMedicationNotificationComposer, MedicationNotificationComposer>();
+
+        // Patient Service Management
+        services.AddScoped<IPatientServiceManagementService, PatientServiceManagementService>();
+        services.AddScoped<IServiceNotificationDispatcher, ServiceNotificationDispatcher>();
+        services.AddScoped<IServiceNotificationComposer, ServiceNotificationComposer>();
+        services.AddScoped<IServiceNotificationTemplateService, ServiceNotificationTemplateService>();
+
+        // Collaboration Contracts Module
+        services.AddScoped<IContractService, ContractService>();
+        services.AddSingleton<IContractContentHasher, ContractContentHasher>();
+        services.AddSingleton<IContractPlaceholderRenderer, ContractPlaceholderRenderer>();
+
+        // Salmandyar Academy Module
+        services.AddScoped<IAcademyService, AcademyService>();
+        services.AddScoped<IAcademyProgressService, AcademyProgressService>();
+        services.AddScoped<IAcademyReportService, AcademyReportService>();
 
         // Background Services
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.ReminderBackgroundService>();

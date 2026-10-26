@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { medicationService } from '@/services/medication.service';
+import { medicationAlertSettingsService } from '@/services/medication-alert-settings.service';
 import { MedicationAdministrationOutcome, MedicationAdministrationReportFilters, PatientMedicationHistoryFilters, ShiftSlot } from '@/types/medication';
 
 export const useKardex = (patientId: number, date: string) => {
@@ -7,6 +8,14 @@ export const useKardex = (patientId: number, date: string) => {
     queryKey: ['kardex', patientId, date],
     queryFn: async () => medicationService.getDailySchedule(patientId, new Date(date)),
     enabled: !!patientId && !!date,
+  });
+};
+
+export const useMedicationAlertSettings = () => {
+  return useQuery({
+    queryKey: ['medication-alert-settings'],
+    queryFn: async () => medicationAlertSettingsService.get(),
+    staleTime: 5 * 60 * 1000,
   });
 };
 

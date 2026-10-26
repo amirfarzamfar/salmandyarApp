@@ -30,11 +30,23 @@ export interface ChangePasswordRequest {
 
 export interface ForgotPasswordRequest {
   identifier: string;
+  channel?: 'sms' | 'email';
+}
+
+export interface VerifyPasswordResetCodeRequest {
+  identifier: string;
+  channel?: 'sms' | 'email';
+  code: string;
+}
+
+export interface PasswordResetVerifyResponse {
+  resetToken: string;
+  expiresInSeconds: number;
+  message: string;
 }
 
 export interface ResetPasswordRequest {
-  identifier: string;
-  token: string;
+  resetToken: string;
   newPassword: string;
 }
 

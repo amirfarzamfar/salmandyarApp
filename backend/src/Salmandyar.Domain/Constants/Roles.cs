@@ -14,5 +14,7 @@ public static class Roles
     public const string Patient = "Patient";
     public const string PatientFamily = "PatientFamily";
     public const string CaregiverPanelRoles = $"{Nurse},{AssistantNurse},{ElderlyCareAssistant},{Physiotherapist}";
+    public const string AcademyCaregiverRoles = $"{Nurse},{AssistantNurse},{ElderlyCareAssistant},{Physiotherapist}";
     public const string ServiceCatalogManagementRoles = $"{SuperAdmin},{Admin},{Manager},{Supervisor},{Nurse}";
+    public const string AcademyManagementRoles = $"{SuperAdmin},{Admin},{Manager},{Supervisor}";
 }

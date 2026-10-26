@@ -30,6 +30,21 @@ internal static class NotificationEventCatalog
         },
         new()
         {
+            EventKey = NotificationEventKeys.ServiceNotification,
+            DisplayName = "اعلان خدمت بیمار",
+            Description = "اعلان‌های سفارشی ارسال‌شده برای یک خدمت بیمار (پیامک، اعلان داخل برنامه، ایمیل)",
+            IsEnabled = true,
+            SendInApp = true,
+            SendSms = true,
+            SendEmail = true,
+            InAppTitleTemplate = "اعلان خدمت {ServiceTitle}",
+            InAppBodyTemplate = "{PatientName}: خدمت {ServiceTitle} در {ScheduledTime}. {Note}",
+            SmsTemplate = "اطلاعیه خدمت {ServiceTitle} برای {PatientName} در {ScheduledTime}. {Note}",
+            EmailSubjectTemplate = "اطلاعیه خدمت {ServiceTitle}",
+            EmailBodyTemplate = "برای بیمار {PatientName} خدمت {ServiceTitle} در {ScheduledTime} برنامه‌ریزی شده است. {Note}"
+        },
+        new()
+        {
             EventKey = NotificationEventKeys.VitalSignDanger,
             DisplayName = "هشدار علائم حیاتی خطرناک",
             Description = "هشدارهای ناشی از محدوده یا روند خطرناک علائم حیاتی",
@@ -72,6 +87,21 @@ internal static class NotificationEventCatalog
             SmsTemplate = "{PatientName}: مصرف {MedicationName} ساعت {ScheduledTime} ثبت نشده است.",
             EmailSubjectTemplate = "هشدار عدم ثبت مصرف دارو",
             EmailBodyTemplate = "برای بیمار {PatientName} مصرف داروی {MedicationName} در ساعت {ScheduledTime} ثبت نشده است."
+        },
+        new()
+        {
+            EventKey = NotificationEventKeys.MedicationNotification,
+            DisplayName = "اعلان سفارشی دارو",
+            Description = "اعلان‌های سفارشی دارو (پیامک، اعلان داخل برنامه، ایمیل) با چند گیرنده و زمان‌بندی پیشرفته",
+            IsEnabled = true,
+            SendInApp = true,
+            SendSms = true,
+            SendEmail = true,
+            InAppTitleTemplate = "اعلان دارو {MedicationName}",
+            InAppBodyTemplate = "{PatientName}: داروی {MedicationName} در {ScheduledTime}. {Note}",
+            SmsTemplate = "اطلاعیه دارو {MedicationName} برای {PatientName} در {ScheduledTime}. {Note}",
+            EmailSubjectTemplate = "اطلاعیه دارو {MedicationName}",
+            EmailBodyTemplate = "برای بیمار {PatientName} داروی {MedicationName} در {ScheduledTime} ثبت شده است. {Note}"
         },
         new()
         {

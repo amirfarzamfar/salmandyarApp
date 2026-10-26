@@ -4,11 +4,13 @@ import DateObject from 'react-date-object';
 import persian from 'react-date-object/calendars/persian';
 import persian_fa from 'react-date-object/locales/persian_fa';
 import toast from 'react-hot-toast';
-import { AllergyDto, PatientProfileDto, PatientProfileService, UploadedDocumentDto } from '@/services/patient-profile.service';
+import { AllergyDto, PatientProfileDto, PatientProfileService, PATIENT_DOCUMENT_TYPES, PATIENT_DOCUMENT_ACCEPT, UploadedDocumentDto } from '@/services/patient-profile.service';
 import { useUser } from '@/components/auth/UserContext';
 import { Button } from '@/components/ui/Button';
 import { resolveApiUrl } from '@/lib/network';
 import { ChevronLeft, ChevronRight, Loader2, Save, Upload, X } from 'lucide-react';
+import PatientDocumentCard from '@/components/profile-wizard/PatientDocumentCard';
+import { DOC_ERR_NETWORK } from '@/services/document-upload';
 
 interface Props {
   currentStep: number;
@@ -18,8 +20,12 @@ interface Props {
   isSaving: boolean;
   adminUserId?: string | null;
   onDraftChange?: (data: Partial<PatientProfileDto>) => void;
+  patientDocumentFileRefs?: Record<string, React.RefObject<HTMLInputElement | null>>;
 }
 
+// ⚠️ طبق درخواست کاربر: سقف حجم عکس = 1MB. در صورت بزرگ‌تر بودن به صورت خودکار فشرده می‌شود.
+// سایر فرمت‌ها (PDF, ZIP, Office) همچنان با سقف ۵۰MB مجاز هستند.
+const MAX_IMAGE_SIZE_BYTES = 1 * 1024 * 1024;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const ALLOWED_FILE_TYPES = [
   '.pdf',
@@ -90,7 +96,7 @@ const normalizeDateForPicker = (value?: string) => {
   ));
 };
 
-export default function ProfileWizardSteps({ currentStep, formData, onNext, onPrev, isSaving, adminUserId, onDraftChange }: Props) {
+export default function ProfileWizardSteps({ currentStep, formData, onNext, onPrev, isSaving, adminUserId, onDraftChange, patientDocumentFileRefs }: Props) {
   const { user } = useUser();
   const [localData, setLocalData] = useState<Partial<PatientProfileDto>>(formData);
   const [hasNoAllergies, setHasNoAllergies] = useState(false);
@@ -219,8 +225,84 @@ export default function ProfileWizardSteps({ currentStep, formData, onNext, onPr
   const getUploadedDocument = (documentType: string) =>
     (localData.documents ?? []).find(doc => doc.documentType === documentType);
 
+  const uploadDocumentCard = async (documentType: string, file: File): Promise<UploadedDocumentDto> => {
+    const uploadedDocument = adminUserId
+      ? await PatientProfileService.uploadUserDocument(adminUserId, documentType, file)
+      : await PatientProfileService.uploadMyDocument(documentType, file);
+
+    setLocalData(prev => ({
+      ...prev,
+      documents: [
+        ...(prev.documents ?? []).filter(doc => doc.documentType !== documentType),
+        uploadedDocument,
+      ],
+    }));
+
+    return uploadedDocument;
+  };
+
+  // ⚠️ مطابق پنل پرستار: ابتدا عکس‌ها را برای کاهش حجم بهینه می‌کنیم (MAX 1MB).
+  // در اندروید بعضی عکس‌های دوربین 30MB هستند که باعث timeout یا شکست درخواست می‌شود.
+  const compressImageIfNeeded = async (file: File): Promise<File> => {
+    const typeLower = (file.type || '').toLowerCase();
+    const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+    const isSafeImage =
+      typeLower === 'image/jpeg' ||
+      typeLower === 'image/png' ||
+      typeLower === 'image/webp' ||
+      typeLower === 'image/jpg' ||
+      ext === '.jpg' ||
+      ext === '.jpeg' ||
+      ext === '.png' ||
+      ext === '.webp' ||
+      ext === '.bmp';
+
+    if (!isSafeImage) return file;
+    if (file.size <= MAX_IMAGE_SIZE_BYTES) return file;
+
+    try {
+      if (typeof createImageBitmap !== 'function') return file;
+      const imageBitmap = await createImageBitmap(file);
+      let { width, height } = imageBitmap;
+      const maxDim = 1920;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      if (!canvas || typeof canvas.getContext !== 'function') {
+        (imageBitmap as any).close?.();
+        return file;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        (imageBitmap as any).close?.();
+        return file;
+      }
+      ctx.drawImage(imageBitmap, 0, 0, width, height);
+      (imageBitmap as any).close?.();
+      const blob: Blob | null = await new Promise<Blob | null>((resolve) => {
+        try {
+          canvas.toBlob((result) => resolve(result), 'image/jpeg', 0.78);
+        } catch {
+          resolve(null);
+        }
+      });
+      if (!blob) return file;
+      const newName = file.name.replace(/\.[^.]+$/, '.jpg') || file.name + '.jpg';
+      return new File([blob], newName, { type: 'image/jpeg', lastModified: file.lastModified || Date.now() });
+    } catch {
+      return file;
+    }
+  };
+
+  const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.bmp', '.gif', '.webp', '.tif', '.tiff']);
+
   const handleDocumentSelect = async (documentType: string, files: FileList | null) => {
-    const file = files?.[0];
+    let file = files?.[0];
     if (!file) return;
 
     const fileExtension = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
@@ -229,12 +311,19 @@ export default function ProfileWizardSteps({ currentStep, formData, onNext, onPr
       return;
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      toast.error('حجم فایل نباید بیشتر از ۵۰ مگابایت باشد.');
-      return;
-    }
+    const isImage = IMAGE_EXTS.has(fileExtension) || (file.type && file.type.startsWith('image/'));
 
     try {
+      if (isImage) file = await compressImageIfNeeded(file);
+
+      const maxBytes = isImage ? MAX_IMAGE_SIZE_BYTES : MAX_FILE_SIZE;
+      if (file.size > maxBytes) {
+        const mb = (file.size / 1024 / 1024).toFixed(1);
+        const limitMb = isImage ? '۱' : '۵۰';
+        toast.error(`حجم فایل انتخاب‌شده (${mb} مگابایت) بیشتر از حدمجاز ${limitMb} مگابایت است. لطفاً فایل کوچک‌تری انتخاب کنید.`);
+        return;
+      }
+
       setUploadingDocumentType(documentType);
 
       const uploadedDocument = adminUserId
@@ -744,62 +833,33 @@ export default function ProfileWizardSteps({ currentStep, formData, onNext, onPr
       case 8:
         return (
           <div className="animate-in space-y-5 fade-in slide-in-from-right-4 duration-500 sm:space-y-6">
-            <h2 className={sectionTitleClassName}>مدارک و فایل‌ها</h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-4">لطفاً مدارک پزشکی و هویتی خود را جهت بررسی بهتر بارگذاری کنید. تصاویر به‌صورت هوشمند فشرده می‌شوند و برای هر نوع مدرک فقط یک فایل نگه داشته می‌شود.</p>
-            
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:gap-6">
-              {DOCUMENT_TYPES.map(doc => {
-                const uploadedDocument = getUploadedDocument(doc.id);
-                const isUploading = uploadingDocumentType === doc.id;
+            <h2 className={sectionTitleClassName}>آپلود مدارک پرونده درمانی</h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-2">
+              لطفاً مدارک پزشکی و هویتی خود را با رعایت حداکثر حجم ۹۰۰ کیلوبایت و فرمت‌های JPG، PNG یا WEBP بارگذاری کنید.
+              فایل‌ها همان‌طور که هستند بدون فشرده‌سازی ذخیره می‌شوند.
+            </p>
 
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {PATIENT_DOCUMENT_TYPES.map((doc) => {
+                const uploadedDocument = getUploadedDocument(doc.id);
+                const fallbackRef: React.RefObject<HTMLInputElement | null> = { current: null };
+                const ref = patientDocumentFileRefs?.[doc.id] ?? fallbackRef;
                 return (
-                <div key={doc.id} className="rounded-2xl border-2 border-dashed border-gray-300 p-5 text-center transition-colors hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800 sm:p-6">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900">
-                    <Upload className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-1">{doc.label}</h4>
-                  <p className="text-xs text-gray-500 mb-3">هر مدرک فقط یک فایل. تصاویر با حفظ خوانایی به حدود ۲۰۰KB تا ۱MB و در صورت نیاز تا ۱.۵MB بهینه می‌شوند.</p>
-                  <input
-                    id={`document-upload-${doc.id}`}
-                    type="file"
-                    accept={ACCEPTED_FILE_TYPES}
-                    className="hidden"
-                    onChange={(e) => {
-                      void handleDocumentSelect(doc.id, e.target.files);
-                      e.currentTarget.value = '';
+                  <PatientDocumentCard
+                    key={doc.id}
+                    documentId={doc.id}
+                    title={doc.label}
+                    required={doc.required}
+                    uploadedDocument={uploadedDocument}
+                    fileInputRef={ref}
+                    accept={PATIENT_DOCUMENT_ACCEPT}
+                    onUpload={(file) => uploadDocumentCard(doc.id, file)}
+                    onSuccess={() => {
+                      toast.success(`${doc.label} با موفقیت آپلود شد.`);
                     }}
                   />
-                  <label
-                    htmlFor={`document-upload-${doc.id}`}
-                    className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border-2 border-teal-600 px-3 py-2 text-sm font-medium text-teal-600 transition-colors hover:bg-teal-50 sm:min-h-0 sm:w-auto sm:rounded-full sm:py-1.5"
-                  >
-                    {isUploading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        در حال بارگذاری...
-                      </span>
-                    ) : uploadedDocument ? (
-                      'تعویض فایل'
-                    ) : (
-                      'انتخاب فایل'
-                    )}
-                  </label>
-                  {uploadedDocument?.fileUrl && (
-                    <div className="mt-3 space-y-2 text-xs">
-                      <p className="text-green-600 dark:text-green-400">فایل با موفقیت بارگذاری شده است.</p>
-                      <a
-                        href={resolveApiUrl(uploadedDocument.fileUrl)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
-                      >
-                        <Save className="h-4 w-4" />
-                        مشاهده فایل
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )})}
+                );
+              })}
             </div>
           </div>
         );

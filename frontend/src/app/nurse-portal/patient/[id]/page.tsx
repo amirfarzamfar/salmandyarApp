@@ -6,7 +6,7 @@ import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import { ServiceTracker } from "@/components/nurse-portal/service-tracker";
 import { MedicationTracker } from "@/components/nurse-portal/medication-tracker";
 import { PortalButton } from "@/components/portal/ui/portal-button";
-import { User, Phone, Activity, FileText, Calendar, AlertCircle, Loader2, Pill } from "lucide-react";
+import { User, Phone, Activity, FileText, Calendar, AlertCircle, Loader2, Pill, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { patientService } from "@/services/patient.service";
@@ -16,12 +16,14 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { PageHeader } from "@/components/navigation/PageHeader";
 import { getPanelNavigation } from "@/components/navigation/panel-navigation";
 import { usePathname } from "next/navigation";
+import { PatientLabsTab } from "@/features/labs/PatientLabsTab";
+import { formatPatientAge, formatPatientDateOfBirth } from "@/utils/patient-display";
 
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const pathname = usePathname();
   const nav = getPanelNavigation("nurse", pathname);
-  const [activeTab, setActiveTab] = useState<'vitals' | 'reports' | 'services' | 'meds'>('vitals');
+  const [activeTab, setActiveTab] = useState<'vitals' | 'reports' | 'services' | 'meds' | 'labs'>('vitals');
   const [patient, setPatient] = useState<Patient | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -124,7 +126,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               <Calendar className="w-3.5 h-3.5" />
               <span className="text-[10px] font-bold">سن</span>
             </div>
-            <div className="text-lg font-black text-gray-800 dark:text-gray-100">{new Date().getFullYear() - new Date(patient.dateOfBirth).getFullYear()} <span className="text-xs font-medium text-gray-400">سال</span></div>
+            <div className="text-lg font-black text-gray-800 dark:text-gray-100">{formatPatientAge(undefined, patient?.dateOfBirth)} <span className="text-xs font-medium text-gray-400">سال</span></div>
           </div>
           <div className="bg-neutral-warm-50/50 dark:bg-gray-700/50 p-4 rounded-2xl border border-gray-50 dark:border-gray-600">
             <div className="flex items-center gap-2 text-gray-400 mb-1">
@@ -166,6 +168,13 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           active={activeTab === 'services'} 
           onClick={() => setActiveTab('services')} 
         />
+        <TabButton 
+          id="labs" 
+          label="آزمایش‌ها" 
+          icon={FlaskConical} 
+          active={activeTab === 'labs'} 
+          onClick={() => setActiveTab('labs')} 
+        />
       </div>
 
       {/* Tab Content with Animation */}
@@ -181,6 +190,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           {activeTab === 'meds' && <MedicationTracker patientId={patient.id} />}
           {activeTab === 'reports' && <ReportWriter patientId={patient.id} />}
           {activeTab === 'services' && <ServiceTracker patientId={patient.id} />}
+          {activeTab === 'labs' && <PatientLabsTab patientId={patient.id} canManage={true} />}
         </motion.div>
       </AnimatePresence>
     </div>

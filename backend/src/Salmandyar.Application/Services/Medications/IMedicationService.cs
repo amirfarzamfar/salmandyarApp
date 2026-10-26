@@ -33,4 +33,5 @@ public interface IMedicationService
     Task GenerateDosesAsync(int medicationId, DateTime from, DateTime to);
     Task CheckMissedDosesAndEscalateAsync();
     Task SendRemindersAsync();
+    Task<int> ProcessDueMedicationNotificationsAsync(CancellationToken cancellationToken = default);
 }

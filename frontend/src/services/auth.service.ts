@@ -1,5 +1,5 @@
 import api from '@/lib/axios';
-import { LoginRequest, RegisterRequest, AuthResponse, ChangePasswordRequest, ForgotPasswordRequest, ResetPasswordRequest, OtpLoginRequest, OtpLoginVerifyRequest } from '@/types/auth';
+import { LoginRequest, RegisterRequest, AuthResponse, ChangePasswordRequest, ForgotPasswordRequest, VerifyPasswordResetCodeRequest, PasswordResetVerifyResponse, ResetPasswordRequest, OtpLoginRequest, OtpLoginVerifyRequest } from '@/types/auth';
 import { clearAuthSession, getStoredToken } from '@/lib/auth-session';
 
 export const authService = {
@@ -24,11 +24,15 @@ export const authService = {
     return response.data;
   },
   forgotPassword: async (data: ForgotPasswordRequest) => {
-    const response = await api.post('/auth/forgot-password', data);
+    const response = await api.post<{ message: string }>('/auth/forgot-password', data);
+    return response.data;
+  },
+  verifyPasswordResetCode: async (data: VerifyPasswordResetCodeRequest) => {
+    const response = await api.post<PasswordResetVerifyResponse>('/auth/forgot-password/verify', data);
     return response.data;
   },
   resetPassword: async (data: ResetPasswordRequest) => {
-    const response = await api.post('/auth/reset-password', data);
+    const response = await api.post<{ message: string }>('/auth/reset-password', data);
     return response.data;
   },
   updateProfile: async (data: { firstName: string; lastName: string; email: string; phoneNumber: string }) => {

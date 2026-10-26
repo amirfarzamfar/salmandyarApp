@@ -14,7 +14,9 @@ public interface IAssessmentService
     Task<AssessmentFormDto?> GetActiveFormAsync(AssessmentType type);
     Task<List<AssessmentFormDto>> GetActiveFormsByTypeAsync(AssessmentType type);
     Task<AssessmentFormDto?> GetActivePublicFormByWorkflowAsync(AssessmentFormWorkflow workflow, int? serviceDefinitionId = null, string? code = null);
-    Task<UserProfileDto> SubmitAssessmentAsync(string userId, SubmitAssessmentDto dto);
+    Task<UserProfileDto> SubmitAssessmentAsync(string userId, SubmitAssessmentDto dto, bool allowResubmission = false);
     Task<UserProfileDto?> GetUserProfileAsync(string userId);
-    Task<List<AssessmentFormDto>> GetAvailableAssessmentsForUserAsync(string userId, AssessmentType roleType);
+    Task<List<AssessmentFormDto>> GetAvailableAssessmentsForUserAsync(string userId, AssessmentType formType, IEnumerable<AssessmentType> userRoles);
+    Task<List<AssessmentFormDto>> GetPublicHealthTestsAsync(CancellationToken ct = default);
+    Task<AssessmentFormDto?> GetPublicHealthTestByCodeAsync(string code, CancellationToken ct = default);
 }

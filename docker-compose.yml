@@ -63,6 +63,7 @@ services:
       Networking__EnableHttpsRedirection: "false"
     volumes:
       - backend_uploads:/app/wwwroot/uploads
+      - backend_private_documents:/app/App_Data/patient-documents
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/health"]
       interval: 30s
@@ -76,6 +77,11 @@ services:
       API_INTERNAL_ORIGIN: http://backend:8080
       API_FALLBACK_ORIGIN: http://backend:8080
     restart: unless-stopped
+    environment:
+      # آدرس داخلی بک‌اند برای درخواست‌های سمت سرور (SSR)؛ بدون آن محتوای پویا از API خوانده نمی‌شود
+      API_INTERNAL_ORIGIN: ${API_INTERNAL_ORIGIN:-http://backend:8080}
+      # مسیر جایگزین برای SSR اگر آدرس داخلی در دسترس نبود (پشت nginx)
+      API_FALLBACK_ORIGIN: ${API_FALLBACK_ORIGIN:-http://nginx}
     depends_on:
       backend:
         condition: service_healthy
@@ -115,3 +121,4 @@ services:
 volumes:
   postgres_data:
   backend_uploads:
+  backend_private_documents:

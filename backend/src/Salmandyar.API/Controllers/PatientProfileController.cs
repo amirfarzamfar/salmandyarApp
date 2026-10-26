@@ -29,10 +29,12 @@ public class PatientProfileController : ControllerBase
     };
 
     private readonly IPatientProfileService _profileService;
+    private readonly IWebHostEnvironment _env;
 
-    public PatientProfileController(IPatientProfileService profileService)
+    public PatientProfileController(IPatientProfileService profileService, IWebHostEnvironment env)
     {
         _profileService = profileService;
+        _env = env;
     }
 
     [HttpGet("me")]
@@ -76,14 +78,14 @@ public class PatientProfileController : ControllerBase
     }
 
     [HttpPost("me/documents")]
-    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxUploadBytes)]
-    [RequestSizeLimit(PatientProfileDocumentStorage.MaxUploadBytes)]
-    public async Task<ActionResult<UploadedDocumentDto>> UploadMyDocument([FromForm] UploadPatientDocumentFormDto form)
+    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    [RequestSizeLimit(PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    public async Task<ActionResult<UploadedDocumentDto>> UploadMyDocument([FromForm] string? documentType, [FromForm] IFormFile? file)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Unauthorized();
 
-        return await UploadDocumentForUserAsync(userId, form);
+        return await UploadDocumentForUserAsync(userId, documentType, file);
     }
 
     [HttpPost("me/complete")]
@@ -131,38 +133,55 @@ public class PatientProfileController : ControllerBase
 
     [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
     [HttpPost("user/{userId}/documents")]
-    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxUploadBytes)]
-    [RequestSizeLimit(PatientProfileDocumentStorage.MaxUploadBytes)]
-    public async Task<ActionResult<UploadedDocumentDto>> UploadUserDocument(string userId, [FromForm] UploadPatientDocumentFormDto form)
+    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    [RequestSizeLimit(PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    public async Task<ActionResult<UploadedDocumentDto>> UploadUserDocument(string userId, [FromForm] string? documentType, [FromForm] IFormFile? file)
     {
-        return await UploadDocumentForUserAsync(userId, form);
+        return await UploadDocumentForUserAsync(userId, documentType, file);
     }
 
-    private async Task<ActionResult<UploadedDocumentDto>> UploadDocumentForUserAsync(string userId, UploadPatientDocumentFormDto form)
+    private async Task<ActionResult<UploadedDocumentDto>> UploadDocumentForUserAsync(string userId, string? documentType, IFormFile? file)
     {
-        if (form.File == null || form.File.Length == 0)
-            return BadRequest("فایلی برای بارگذاری انتخاب نشده است.");
+        if (file == null || file.Length == 0)
+            return BadRequest(new { error = "فایلی برای بارگذاری انتخاب نشده است." });
 
-        if (string.IsNullOrWhiteSpace(form.DocumentType) || !AllowedDocumentTypes.Contains(form.DocumentType))
-            return BadRequest("نوع مدرک معتبر نیست.");
+        if (string.IsNullOrWhiteSpace(documentType) || !AllowedDocumentTypes.Contains(documentType))
+            return BadRequest(new { error = "نوع مدرک معتبر نیست." });
 
-        if (form.File.Length > PatientProfileDocumentStorage.MaxUploadBytes)
-            return BadRequest("حجم فایل نباید بیشتر از ۵۰ مگابایت باشد.");
+        if (file.Length > PatientProfileDocumentStorage.MaxProfileDocumentImageBytes)
+            return BadRequest(new { error = "حجم فایل انتخاب‌شده بیشتر از ۹۰۰ کیلوبایت است. لطفاً تصویر کم‌حجم‌تری انتخاب کنید." });
 
-        var extension = Path.GetExtension(form.File.FileName);
-        if (string.IsNullOrWhiteSpace(extension) || !PatientProfileDocumentStorage.AllowedDocumentExtensions.Contains(extension))
-            return BadRequest("فرمت فایل مجاز نیست.");
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !PatientProfileDocumentStorage.AllowedProfileDocumentExtensions.Contains(extension))
+            return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
 
-        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "patient-profiles");
+        if (!string.IsNullOrWhiteSpace(file.ContentType) && !PatientProfileDocumentStorage.AllowedProfileDocumentMimeTypes.Contains(file.ContentType))
+            return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
+
+        // مدارک بیمار محرمانه هستند و در پوشه خصوصی (خارج از wwwroot) ذخیره می‌شوند.
+        // URL عمومی قبلی حفظ می‌شود اما از طریق Endpoint احراز هویت‌شده سرو می‌گردد.
+        var uploadsFolder = PrivateDocumentStorage.PatientDocumentsFolder(_env);
         var safeUserId = PatientProfileDocumentStorage.SanitizeSegment(userId);
-        var safeDocumentType = PatientProfileDocumentStorage.SanitizeSegment(form.DocumentType);
-        var optimizedFile = await PatientProfileDocumentStorage.SaveOptimizedAsync(
-            form.File,
-            uploadsFolder,
-            $"{safeUserId}_{safeDocumentType}_{Guid.NewGuid():N}",
-            HttpContext.RequestAborted);
+        var safeDocumentType = PatientProfileDocumentStorage.SanitizeSegment(documentType);
 
-        var fileUrl = $"/uploads/patient-profiles/{optimizedFile.FileName}";
+        StoredPatientDocument storedFile;
+        try
+        {
+            await using var fileStream = file.OpenReadStream();
+            storedFile = await PatientProfileDocumentStorage.SaveProfileDocumentOriginalAsync(
+                fileStream,
+                file.FileName,
+                file.ContentType,
+                uploadsFolder,
+                file.Length,
+                HttpContext.RequestAborted);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+
+        var fileUrl = $"/uploads/patient-profiles/{storedFile.FileName}";
         PatientProfileDto updatedProfile;
         try
         {
@@ -172,7 +191,7 @@ public class PatientProfileController : ControllerBase
                 {
                     new UploadedDocumentDto
                     {
-                        DocumentType = form.DocumentType,
+                        DocumentType = documentType,
                         FileUrl = fileUrl
                     }
                 }
@@ -180,22 +199,22 @@ public class PatientProfileController : ControllerBase
         }
         catch
         {
-            if (System.IO.File.Exists(optimizedFile.FilePath))
+            if (System.IO.File.Exists(storedFile.FilePath))
             {
-                System.IO.File.Delete(optimizedFile.FilePath);
+                System.IO.File.Delete(storedFile.FilePath);
             }
 
             throw;
         }
 
-        DeletePreviousDocumentFiles(uploadsFolder, $"{safeUserId}_{safeDocumentType}_", optimizedFile.FileName);
+        DeletePreviousDocumentFiles(uploadsFolder, $"{safeUserId}_{safeDocumentType}_", storedFile.FileName);
 
         var uploadedDocument = updatedProfile.Documents.LastOrDefault(d =>
             string.Equals(d.FileUrl, fileUrl, StringComparison.OrdinalIgnoreCase));
 
         return Ok(uploadedDocument ?? new UploadedDocumentDto
         {
-            DocumentType = form.DocumentType,
+            DocumentType = documentType,
             FileUrl = fileUrl,
             UploadDate = DateTime.UtcNow
         });
@@ -218,10 +237,4 @@ public class PatientProfileController : ControllerBase
             System.IO.File.Delete(filePath);
         }
     }
-}
-
-public class UploadPatientDocumentFormDto
-{
-    public string? DocumentType { get; set; }
-    public IFormFile? File { get; set; }
 }

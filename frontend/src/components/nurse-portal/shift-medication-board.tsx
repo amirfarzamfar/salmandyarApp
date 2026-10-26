@@ -5,6 +5,10 @@ import { useState } from "react";
 import { Check, ChevronLeft, Clock3, Pill, ShieldCheck, X } from "lucide-react";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
+import DateObject from 'react-date-object';
+import DatePicker from 'react-multi-date-picker';
+import persian from 'react-date-object/calendars/persian';
+import persian_fa from 'react-date-object/locales/persian_fa';
 import {
   useRecordDoseByNurse,
   useReviewDose,
@@ -20,6 +24,26 @@ import {
   getShiftSlotLabel,
   isDosePendingReview,
 } from "@/features/medications/lib/administration-ui";
+
+// تبدیل رشته تاریخ ISO yyyy-MM-dd به DateObject برای DatePicker رسمی شمسی پروژه
+const parseDateForPicker = (value?: string) => {
+  if (!value) return undefined;
+  // مطابق Project Memory: همیشه از گارد امنیتی برای new Date() روی رشته‌های خام استفاده می‌کنیم
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return new Date(date);
+};
+
+// تبدیل خروجی DatePicker شمسی به رشته ISO "YYYY-MM-DD" (همان فرمتی که قبلاً selectedDate استفاده می‌کرد و API انتظار دارد)
+const toIsoDateString = (value: DateObject | DateObject[] | null) => {
+  const target = Array.isArray(value) ? value[0] : value;
+  if (!target || !target.isValid) return undefined;
+  const realDate = new Date(target.valueOf());
+  const y = realDate.getFullYear();
+  const m = String(realDate.getMonth() + 1).padStart(2, '0');
+  const d = String(realDate.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
 
 export function ShiftMedicationBoard() {
   const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
@@ -83,11 +107,17 @@ export function ShiftMedicationBoard() {
         </div>
 
         <div className="grid gap-3 md:grid-cols-4">
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
-            className="rounded-2xl border border-gray-200 px-4 py-3 outline-none focus:border-medical-400"
+          {/* ✅ DatePicker رسمی شمسی پروژه — دقیقاً مثل سایر بخش‌ها (Profile / Caregiver Wizard / Certificates) */}
+          <DatePicker
+            value={parseDateForPicker(selectedDate)}
+            onChange={(value) => {
+              const iso = toIsoDateString(value);
+              if (iso) setSelectedDate(iso);
+            }}
+            calendar={persian}
+            locale={persian_fa}
+            calendarPosition="bottom-right"
+            inputClass="w-full rounded-2xl border border-gray-200 px-4 py-3 outline-none focus:border-medical-400"
           />
           <select
             value={shiftSlot ?? ""}

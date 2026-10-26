@@ -1,7 +1,10 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.Patients.Dtos;
+using Salmandyar.Application.Services.PatientServices;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
 using Salmandyar.Application.Services.Settings;
 using Salmandyar.Domain.Constants;
@@ -20,39 +23,134 @@ public class PatientService : IPatientService
     private readonly IUserNotificationService _userNotificationService;
     private readonly INotificationService _notificationService;
     private readonly INotificationSettingsService _notificationSettingsService;
+    private readonly IServiceNotificationDispatcher _serviceNotificationDispatcher;
 
     public PatientService(
         ApplicationDbContext context,
         IPatientSelfServiceAccessService patientSelfServiceAccessService,
         IUserNotificationService userNotificationService,
         INotificationService notificationService,
-        INotificationSettingsService notificationSettingsService)
+        INotificationSettingsService notificationSettingsService,
+        IServiceNotificationDispatcher serviceNotificationDispatcher)
     {
         _context = context;
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
         _userNotificationService = userNotificationService;
         _notificationService = notificationService;
         _notificationSettingsService = notificationSettingsService;
+        _serviceNotificationDispatcher = serviceNotificationDispatcher;
+    }
+
+    private static List<string> ResolveDisplayRoles(List<string> userRoles)
+    {
+        var patientRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            Roles.Patient,
+            Roles.Elderly,
+            Roles.PatientFamily
+        };
+
+        var roles = new List<string>();
+        if (userRoles.Any(r => string.Equals(r, Roles.Patient, StringComparison.OrdinalIgnoreCase)))
+            roles.Add(Roles.Patient);
+        if (userRoles.Any(r => string.Equals(r, Roles.Elderly, StringComparison.OrdinalIgnoreCase)))
+            roles.Add(Roles.Elderly);
+        if (userRoles.Any(r => string.Equals(r, Roles.PatientFamily, StringComparison.OrdinalIgnoreCase)))
+            roles.Add(Roles.PatientFamily);
+
+        if (roles.Count == 0)
+        {
+            var intersect = userRoles
+                .Where(r => patientRoles.Contains(r))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            roles.AddRange(intersect);
+        }
+
+        if (roles.Count == 0 && userRoles.Count > 0)
+        {
+            roles.Add(userRoles.First());
+        }
+
+        return roles;
+    }
+
+    private static string GetDisplayRole(List<string> resolvedRoles, bool isFamilyLinkedCareRecipient)
+    {
+        if (isFamilyLinkedCareRecipient)
+            return "خانواده بیمار";
+
+        if (resolvedRoles.Any(r => string.Equals(r, Roles.Elderly, StringComparison.OrdinalIgnoreCase)))
+            return "سالمند";
+
+        if (resolvedRoles.Any(r => string.Equals(r, Roles.Patient, StringComparison.OrdinalIgnoreCase)))
+            return "بیمار";
+
+        if (resolvedRoles.Any(r => string.Equals(r, Roles.PatientFamily, StringComparison.OrdinalIgnoreCase)))
+            return "خانواده بیمار";
+
+        return "نامشخص";
+    }
+
+    private async Task<Dictionary<string, List<string>>> GetRolesByUserIdsAsync(IEnumerable<string> userIds)
+    {
+        var ids = userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<string, List<string>>();
+
+        var userRolePairs = await _context.Users
+            .Join(_context.UserRoles, u => u.Id, ur => ur.UserId, (u, ur) => new { u.Id, ur.RoleId })
+            .Join(_context.Roles, x => x.RoleId, r => r.Id, (x, r) => new { x.Id, r.Name })
+            .Where(x => ids.Contains(x.Id))
+            .ToListAsync();
+
+        var dict = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var pair in userRolePairs)
+        {
+            if (!dict.ContainsKey(pair.Id))
+                dict[pair.Id] = new List<string>();
+            if (!string.IsNullOrEmpty(pair.Name))
+                dict[pair.Id].Add(pair.Name);
+        }
+
+        return dict;
     }
 
     public async Task<List<PatientListDto>> GetAllPatientsAsync(string? caregiverId = null)
     {
-        // Auto-sync users who have Patient or Elderly roles but no CareRecipient record
-        // This ensures previously registered patients show up in the admin panel
+        // Extended to include PatientFamily users as well
         var validUserIds = await _context.Users
             .Join(_context.UserRoles, u => u.Id, ur => ur.UserId, (u, ur) => new { u, ur })
             .Join(_context.Roles, x => x.ur.RoleId, r => r.Id, (x, r) => new { x.u, r.Name })
-            .Where(x => x.Name == Roles.Patient || x.Name == Roles.Elderly)
+            .Where(x => x.Name == Roles.Patient || x.Name == Roles.Elderly || x.Name == Roles.PatientFamily)
             .Select(x => x.u.Id)
             .Distinct()
             .ToListAsync();
 
+        var familyMemberCareRecipients = await _context.CareRecipients
+            .Where(cr => cr.FamilyMemberId != null && validUserIds.Contains(cr.FamilyMemberId))
+            .ToListAsync();
+        var familyUserIdsFromRecipients = familyMemberCareRecipients
+            .Where(cr => cr.FamilyMemberId != null)
+            .Select(cr => cr.FamilyMemberId!)
+            .Distinct()
+            .ToList();
+
+        foreach (var fid in familyUserIdsFromRecipients)
+        {
+            if (!validUserIds.Contains(fid)) validUserIds.Add(fid);
+        }
+
+        // Sync users (Patient / Elderly) to CareRecipients (existing behavior preserved)
+        var autoSyncUserIds = validUserIds
+            .Where(id => !familyUserIdsFromRecipients.Contains(id))
+            .ToList();
+
         var existingCareRecipientUserIds = await _context.CareRecipients
-            .Where(cr => cr.UserId != null && validUserIds.Contains(cr.UserId))
+            .Where(cr => cr.UserId != null && autoSyncUserIds.Contains(cr.UserId))
             .Select(cr => cr.UserId)
             .ToListAsync();
 
-        var missingUserIds = validUserIds.Except(existingCareRecipientUserIds).ToList();
+        var missingUserIds = autoSyncUserIds.Except(existingCareRecipientUserIds).ToList();
 
         if (missingUserIds.Any())
         {
@@ -62,7 +160,7 @@ public class PatientService : IPatientService
                 UserId = u.Id,
                 FirstName = u.FirstName ?? "نامشخص",
                 LastName = u.LastName ?? "نامشخص",
-                DateOfBirth = DateTime.UtcNow.AddYears(-60),
+                DateOfBirth = DateTime.MinValue,
                 PrimaryDiagnosis = "نامشخص",
                 CareLevel = CareLevel.Level1
             }).ToList();
@@ -71,40 +169,118 @@ public class PatientService : IPatientService
             await _context.SaveChangesAsync();
         }
 
-        // Get existing care recipients that are linked to valid Patient/Elderly users
+        // For PatientFamily users without a CareRecipient row (pure FamilyMember), create one too
+        var linkedFamilyRecipientUserIds = await _context.CareRecipients
+            .Where(cr => cr.UserId != null && familyUserIdsFromRecipients.Contains(cr.UserId))
+            .Select(cr => cr.UserId!)
+            .ToListAsync();
+
+        var missingFamilyUserIds = familyUserIdsFromRecipients
+            .Except(linkedFamilyRecipientUserIds)
+            .ToList();
+
+        if (missingFamilyUserIds.Any())
+        {
+            var missingFamilyUsers = await _context.Users.Where(u => missingFamilyUserIds.Contains(u.Id)).ToListAsync();
+            var newFamilyCareRecipients = missingFamilyUsers.Select(u => new CareRecipient
+            {
+                UserId = u.Id,
+                FamilyMemberId = u.Id,
+                FirstName = u.FirstName ?? "نامشخص",
+                LastName = u.LastName ?? "نامشخص",
+                DateOfBirth = DateTime.MinValue,
+                PrimaryDiagnosis = "ثبت توسط خانواده",
+                CareLevel = CareLevel.Level3
+            }).ToList();
+
+            _context.CareRecipients.AddRange(newFamilyCareRecipients);
+            await _context.SaveChangesAsync();
+        }
+
+        var finalRelevantUserIds = (await _context.CareRecipients
+            .Where(cr => validUserIds.Contains(cr.UserId) || validUserIds.Contains(cr.FamilyMemberId))
+            .Select(cr => new { cr.Id, cr.UserId, cr.FamilyMemberId })
+            .ToListAsync())
+            .SelectMany(x => new[] { x.UserId, x.FamilyMemberId })
+            .Where(id => !string.IsNullOrEmpty(id))
+            .Concat(validUserIds)
+            .Distinct()
+            .ToList();
+
+        var rolesByUserId = await GetRolesByUserIdsAsync(finalRelevantUserIds!);
+
         var query = _context.CareRecipients
             .Include(p => p.ResponsibleNurse)
-            .Where(cr => cr.UserId != null && validUserIds.Contains(cr.UserId))
+            .Where(cr =>
+                (cr.UserId != null && validUserIds.Contains(cr.UserId)) ||
+                (cr.FamilyMemberId != null && validUserIds.Contains(cr.FamilyMemberId)))
             .AsQueryable();
 
         if (!string.IsNullOrEmpty(caregiverId))
         {
             var validPatientIds = await GetValidPatientIdsForCaregiverAsync(caregiverId);
-            query = query.Where(p => validPatientIds.Contains(p.Id) || p.UserId == caregiverId || p.FamilyMemberId == caregiverId);
+            query = query.Where(p =>
+                validPatientIds.Contains(p.Id) ||
+                p.UserId == caregiverId ||
+                p.FamilyMemberId == caregiverId);
         }
 
         var patientEntities = await query.ToListAsync();
 
         var activeCaregiversByPatientId = await GetActiveCaregiversByPatientIdsAsync(patientEntities.Select(p => p.Id).ToList());
 
-        var userIds = patientEntities.Where(p => p.UserId != null).Select(p => p.UserId).ToList();
-        var profileCompletionDict = await _context.PatientProfiles
+        var userIds = patientEntities
+            .SelectMany(p => new[] { p.UserId, p.FamilyMemberId })
+            .Where(id => id != null)
+            .Distinct()
+            .ToList()!;
+
+        var profileData = await _context.PatientProfiles
             .Where(p => userIds.Contains(p.UserId))
-            .ToDictionaryAsync(p => p.UserId, p => p.IsCompleted);
+            .Select(p => new { p.UserId, p.DateOfBirth, p.IsCompleted })
+            .ToListAsync();
+        var profileCompletionDict = profileData.ToDictionary(p => p.UserId, p => p.IsCompleted);
+        var profileDobDict = profileData.ToDictionary(p => p.UserId, p => p.DateOfBirth);
 
         var patients = patientEntities
-            .Select(p => new PatientListDto(
-                p.Id,
-                p.UserId,
-                p.FirstName,
-                p.LastName,
-                CalculateAge(p.DateOfBirth),
-                p.PrimaryDiagnosis,
-                p.CurrentStatus,
-                (int)p.CareLevel,
-                activeCaregiversByPatientId.TryGetValue(p.Id, out var caregiver) ? caregiver.CaregiverName : null,
-                p.UserId != null && profileCompletionDict.TryGetValue(p.UserId, out var isCompleted) && isCompleted
-            ))
+            .Select(p =>
+            {
+                var linkedUserId = p.UserId ?? p.FamilyMemberId;
+                DateTime? profileDob = null;
+                bool isProfileCompleted = false;
+                if (linkedUserId != null)
+                {
+                    profileDobDict.TryGetValue(linkedUserId, out profileDob);
+                    if (profileCompletionDict.TryGetValue(linkedUserId, out var completed))
+                        isProfileCompleted = completed;
+                }
+
+                var rawRoles = linkedUserId != null && rolesByUserId.TryGetValue(linkedUserId, out var r) ? r : new List<string>();
+                var resolvedRoles = ResolveDisplayRoles(rawRoles);
+                var isFamilyLinked =
+                    (!string.IsNullOrEmpty(p.FamilyMemberId) &&
+                     string.Equals(p.FamilyMemberId, linkedUserId, StringComparison.Ordinal)) ||
+                    resolvedRoles.Any(r => string.Equals(r, Roles.PatientFamily, StringComparison.OrdinalIgnoreCase));
+                var displayRole = GetDisplayRole(resolvedRoles, isFamilyLinked);
+
+                return new PatientListDto(
+                    p.Id,
+                    p.UserId,
+                    p.FirstName,
+                    p.LastName,
+                    CalculateAge(profileDob),
+                    p.PrimaryDiagnosis,
+                    p.CurrentStatus,
+                    (int)p.CareLevel,
+                    activeCaregiversByPatientId.TryGetValue(p.Id, out var caregiver) ? caregiver.CaregiverName : null,
+                    isProfileCompleted,
+                    resolvedRoles,
+                    displayRole
+                );
+            })
+            .OrderBy(p => p.DisplayRole)
+            .ThenBy(p => p.LastName)
+            .ThenBy(p => p.FirstName)
             .ToList();
 
         return patients;
@@ -130,16 +306,39 @@ public class PatientService : IPatientService
             }
         }
 
+        var linkedUserId = p.UserId ?? p.FamilyMemberId;
+
+        DateTime? profileDob = null;
+        if (!string.IsNullOrEmpty(linkedUserId))
+        {
+            profileDob = await _context.PatientProfiles
+                .Where(pp => pp.UserId == linkedUserId)
+                .Select(pp => pp.DateOfBirth)
+                .FirstOrDefaultAsync();
+        }
+
         var activeCaregiverByPatientId = await GetActiveCaregiversByPatientIdsAsync(new List<int> { p.Id });
         var activeCaregiver = activeCaregiverByPatientId.TryGetValue(p.Id, out var cg) ? cg : ((string CaregiverId, string CaregiverName)?)null;
+
+        var relevantUserIds = new[] { p.UserId, p.FamilyMemberId }
+            .Where(id => !string.IsNullOrEmpty(id))
+            .ToList();
+        var rolesByUserId = await GetRolesByUserIdsAsync(relevantUserIds!);
+        var rawRoles = linkedUserId != null && rolesByUserId.TryGetValue(linkedUserId, out var raw) ? raw : new List<string>();
+        var resolvedRoles = ResolveDisplayRoles(rawRoles);
+        var isFamilyLinked =
+            (!string.IsNullOrEmpty(p.FamilyMemberId) &&
+             string.Equals(p.FamilyMemberId, linkedUserId, StringComparison.Ordinal)) ||
+            resolvedRoles.Any(r => string.Equals(r, Roles.PatientFamily, StringComparison.OrdinalIgnoreCase));
+        var displayRole = GetDisplayRole(resolvedRoles, isFamilyLinked);
 
         return new PatientDto(
             p.Id,
             p.UserId,
             p.FirstName,
             p.LastName,
-            p.DateOfBirth,
-            CalculateAge(p.DateOfBirth),
+            NormalizeDateOfBirthForDto(profileDob),
+            CalculateAge(profileDob),
             p.PrimaryDiagnosis,
             p.CurrentStatus,
             (int)p.CareLevel,
@@ -147,7 +346,9 @@ public class PatientService : IPatientService
             activeCaregiver?.CaregiverName,
             p.MedicalHistory,
             p.Needs,
-            p.Address
+            p.Address,
+            resolvedRoles,
+            displayRole
         );
     }
 
@@ -161,7 +362,7 @@ public class PatientService : IPatientService
                 UserId = userId,
                 FirstName = firstName,
                 LastName = lastName,
-                DateOfBirth = DateTime.UtcNow.AddYears(-60), // Default date, can be updated later
+                DateOfBirth = DateTime.MinValue,
                 PrimaryDiagnosis = "نامشخص",
                 CareLevel = CareLevel.Level1
             };
@@ -197,7 +398,7 @@ public class PatientService : IPatientService
         {
             FirstName = dto.FirstName,
             LastName = dto.LastName,
-            DateOfBirth = dto.DateOfBirth,
+            DateOfBirth = dto.DateOfBirth ?? DateTime.MinValue,
             PrimaryDiagnosis = dto.PrimaryDiagnosis,
             CurrentStatus = dto.CurrentStatus,
             CareLevel = (CareLevel)dto.CareLevel,
@@ -209,13 +410,38 @@ public class PatientService : IPatientService
         _context.CareRecipients.Add(entity);
         await _context.SaveChangesAsync();
 
+        DateTime? profileDob = null;
+        if (!string.IsNullOrEmpty(entity.UserId))
+        {
+            profileDob = await _context.PatientProfiles
+                .Where(pp => pp.UserId == entity.UserId)
+                .Select(pp => pp.DateOfBirth)
+                .FirstOrDefaultAsync();
+        }
+        var effectiveDob = IsRealDateOfBirth(profileDob) ? profileDob : entity.DateOfBirth;
+
+        var linkedUserId = entity.UserId ?? entity.FamilyMemberId;
+        var rawRoles = new List<string>();
+        if (!string.IsNullOrEmpty(linkedUserId))
+        {
+            var rolesByUserId = await GetRolesByUserIdsAsync(new[] { linkedUserId });
+            if (rolesByUserId.TryGetValue(linkedUserId, out var r))
+                rawRoles = r;
+        }
+        var resolvedRoles = ResolveDisplayRoles(rawRoles);
+        var isFamilyLinked =
+            (!string.IsNullOrEmpty(entity.FamilyMemberId) &&
+             string.Equals(entity.FamilyMemberId, linkedUserId, StringComparison.Ordinal)) ||
+            resolvedRoles.Any(r => string.Equals(r, Roles.PatientFamily, StringComparison.OrdinalIgnoreCase));
+        var displayRole = GetDisplayRole(resolvedRoles, isFamilyLinked);
+
         return new PatientDto(
             entity.Id,
             entity.UserId,
             entity.FirstName,
             entity.LastName,
-            entity.DateOfBirth,
-            CalculateAge(entity.DateOfBirth),
+            NormalizeDateOfBirthForDto(effectiveDob),
+            CalculateAge(effectiveDob),
             entity.PrimaryDiagnosis,
             entity.CurrentStatus,
             (int)entity.CareLevel,
@@ -223,7 +449,9 @@ public class PatientService : IPatientService
             null,
             entity.MedicalHistory,
             entity.Needs,
-            entity.Address
+            entity.Address,
+            resolvedRoles,
+            displayRole
         );
     }
 
@@ -244,13 +472,37 @@ public class PatientService : IPatientService
 
         await _context.SaveChangesAsync();
 
+        var linkedUserId = entity.UserId ?? entity.FamilyMemberId;
+
+        DateTime? profileDob = null;
+        if (!string.IsNullOrEmpty(linkedUserId))
+        {
+            profileDob = await _context.PatientProfiles
+                .Where(pp => pp.UserId == linkedUserId)
+                .Select(pp => pp.DateOfBirth)
+                .FirstOrDefaultAsync();
+        }
+        var effectiveDob = IsRealDateOfBirth(profileDob) ? profileDob : entity.DateOfBirth;
+
+        var relevantUserIds = new[] { entity.UserId, entity.FamilyMemberId }
+            .Where(uid => !string.IsNullOrEmpty(uid))
+            .ToList();
+        var rolesByUserId = await GetRolesByUserIdsAsync(relevantUserIds!);
+        var rawRoles = linkedUserId != null && rolesByUserId.TryGetValue(linkedUserId, out var raw) ? raw : new List<string>();
+        var resolvedRoles = ResolveDisplayRoles(rawRoles);
+        var isFamilyLinked =
+            (!string.IsNullOrEmpty(entity.FamilyMemberId) &&
+             string.Equals(entity.FamilyMemberId, linkedUserId, StringComparison.Ordinal)) ||
+            resolvedRoles.Any(r => string.Equals(r, Roles.PatientFamily, StringComparison.OrdinalIgnoreCase));
+        var displayRole = GetDisplayRole(resolvedRoles, isFamilyLinked);
+
         return new PatientDto(
             entity.Id,
             entity.UserId,
             entity.FirstName,
             entity.LastName,
-            entity.DateOfBirth,
-            CalculateAge(entity.DateOfBirth),
+            NormalizeDateOfBirthForDto(effectiveDob),
+            CalculateAge(effectiveDob),
             entity.PrimaryDiagnosis,
             entity.CurrentStatus,
             (int)entity.CareLevel,
@@ -258,7 +510,9 @@ public class PatientService : IPatientService
             entity.ResponsibleNurse != null ? $"{entity.ResponsibleNurse.FirstName} {entity.ResponsibleNurse.LastName}" : null,
             entity.MedicalHistory,
             entity.Needs,
-            entity.Address
+            entity.Address,
+            resolvedRoles,
+            displayRole
         );
     }
 
@@ -622,26 +876,57 @@ public class PatientService : IPatientService
 
     public async Task<List<CareServiceDto>> GetCareServicesAsync(int patientId)
     {
-        return await _context.CareServices
+        var services = await _context.CareServices
             .Where(s => s.CareRecipientId == patientId)
             .Include(s => s.Performer)
             .Include(s => s.ServiceDefinition)
+            .Include(s => s.Notifications)
             .OrderByDescending(s => s.PerformedAt)
-            .Select(s => new CareServiceDto(
-                s.Id,
-                s.PerformedAt,
-                s.Performer != null ? $"{s.Performer.FirstName} {s.Performer.LastName}" : "Unknown",
-                s.PerformerId,
-                s.ServiceDefinitionId,
-                s.ServiceDefinition.Title,
-                s.ServiceDefinition.Category,
-                s.Status,
-                s.StartTime,
-                s.EndTime,
-                s.Description,
-                s.Notes
-            ))
             .ToListAsync();
+
+        return services.Select(s => new CareServiceDto(
+            s.Id,
+            s.PerformedAt,
+            s.Performer != null ? $"{s.Performer.FirstName} {s.Performer.LastName}" : "Unknown",
+            s.PerformerId,
+            s.ServiceDefinitionId,
+            s.ServiceDefinition.Title,
+            s.ServiceDefinition.Category,
+            s.Status,
+            s.StartTime,
+            s.EndTime,
+            s.Description,
+            s.Notes,
+            s.ScheduledDate,
+            s.ScheduledStartTime,
+            s.ScheduledEndTime,
+            s.Notifications?
+                .OrderByDescending(n => n.CreatedAtUtc)
+                .Select(n => new ServiceNotificationRecordDto
+                {
+                    Id = n.Id,
+                    CareServiceId = n.CareServiceId,
+                    Title = n.Title,
+                    Message = n.Message,
+                    EmailSubject = n.EmailSubject,
+                    RecipientType = n.RecipientType,
+                    RecipientUserId = n.RecipientUserId,
+                    RecipientDisplayName = n.RecipientDisplayName,
+                    RecipientRole = n.RecipientRole,
+                    RecipientPhoneNumber = n.RecipientPhoneNumber,
+                    RecipientEmail = n.RecipientEmail,
+                    Channel = n.Channel,
+                    Status = n.Status,
+                    ScheduledSendAt = n.ScheduledSendAt,
+                    SentAt = n.SentAt,
+                    DeliveredAt = n.DeliveredAt,
+                    ReadAt = n.ReadAt,
+                    FailedAt = n.FailedAt,
+                    ErrorMessage = n.ErrorMessage,
+                    CreatedById = n.CreatedById,
+                    CreatedAtUtc = n.CreatedAtUtc
+                }).ToList()
+        )).ToList();
     }
 
     public async Task AddCareServiceAsync(string performerId, CreateCareServiceDto dto)
@@ -687,6 +972,9 @@ public class PatientService : IPatientService
             PerformerId = finalPerformerId,
             ServiceDefinitionId = dto.ServiceDefinitionId,
             PerformedAt = dto.PerformedAt,
+            ScheduledDate = dto.PerformedAt,
+            ScheduledStartTime = dto.StartTime?.TimeOfDay ?? dto.PerformedAt.TimeOfDay,
+            ScheduledEndTime = dto.EndTime?.TimeOfDay,
             StartTime = dto.StartTime,
             EndTime = dto.EndTime,
             Description = dto.Description,
@@ -699,6 +987,12 @@ public class PatientService : IPatientService
         await _context.SaveChangesAsync();
 
         await UpsertCareServiceRemindersAsync(entity, dto.ReminderOptions);
+
+        if (dto.CustomNotifications is { Count: > 0 })
+        {
+            await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                entity.Id, dto.CustomNotifications, finalPerformerId);
+        }
     }
 
     public async Task<int> UpdateCareServiceAsync(int serviceId, UpdateCareServiceDto dto)
@@ -739,6 +1033,9 @@ public class PatientService : IPatientService
         if (!string.IsNullOrEmpty(dto.PerformerId)) service.PerformerId = dto.PerformerId;
         service.ServiceDefinitionId = dto.ServiceDefinitionId;
         service.PerformedAt = dto.PerformedAt;
+        service.ScheduledDate = dto.PerformedAt;
+        service.ScheduledStartTime = dto.StartTime?.TimeOfDay ?? dto.PerformedAt.TimeOfDay;
+        service.ScheduledEndTime = dto.EndTime?.TimeOfDay;
         service.StartTime = dto.StartTime;
         service.EndTime = dto.EndTime;
         service.Description = dto.Description;
@@ -760,7 +1057,13 @@ public class PatientService : IPatientService
                 await UpsertCareServiceRemindersAsync(service, dto.ReminderOptions);
             }
         }
-        
+
+        if (dto.CustomNotifications is { Count: > 0 })
+        {
+            await _serviceNotificationDispatcher.DispatchCustomNotificationsAsync(
+                service.Id, dto.CustomNotifications, service.PerformerId);
+        }
+
         return service.CareRecipientId;
     }
 
@@ -920,21 +1223,69 @@ public class PatientService : IPatientService
         await _context.SaveChangesAsync();
     }
 
-    public async Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId)
+    public async Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId, string? currentUserId = null, IReadOnlyList<string>? currentUserRoles = null, bool canEditAny = false, bool canDeleteAny = false)
     {
-        return await _context.NursingReports
+        var reports = await _context.NursingReports
             .Where(r => r.CareRecipientId == patientId)
             .Include(r => r.Author)
             .OrderByDescending(r => r.CreatedAt)
             .ThenByDescending(r => r.Id)
-            .Select(r => new NursingReportDto(
+            .ToListAsync();
+
+        if (reports.Count == 0)
+            return new List<NursingReportDto>();
+
+        var isCaregiver = currentUserRoles != null && currentUserRoles.Any(r =>
+            r == Roles.Nurse || r == Roles.AssistantNurse ||
+            r == Roles.Physiotherapist || r == Roles.ElderlyCareAssistant);
+
+        // For caregivers, pre-compute assignment/shift status once for the patient.
+        bool caregiverAssignedNow = false;
+        string? caregiverCurrentShift = null;
+        if (isCaregiver && !string.IsNullOrWhiteSpace(currentUserId))
+        {
+            caregiverAssignedNow = await IsCaregiverAssignedToPatientNowAsync(currentUserId, patientId);
+            if (caregiverAssignedNow)
+            {
+                caregiverCurrentShift = await GetCaregiverCurrentShiftForPatientAsync(currentUserId, patientId);
+            }
+        }
+
+        return reports.Select(r =>
+        {
+            bool canDelete = canDeleteAny;
+
+            bool canEdit;
+            if (canEditAny)
+            {
+                canEdit = true;
+            }
+            else if (isCaregiver && !string.IsNullOrWhiteSpace(currentUserId))
+            {
+                // Caregiver can edit ONLY their own report, during their current active shift,
+                // and only if the report's shift matches their current shift
+                // (broad/non-specific shift slots allow any of their reports).
+                canEdit =
+                    r.AuthorId == currentUserId &&
+                    caregiverAssignedNow &&
+                    (caregiverCurrentShift == null || caregiverCurrentShift == r.Shift);
+            }
+            else
+            {
+                canEdit = false;
+            }
+
+            return new NursingReportDto(
                 r.Id,
                 r.CreatedAt,
                 r.Author != null ? $"{r.Author.FirstName} {r.Author.LastName}" : "Unknown",
+                r.AuthorId,
                 r.Shift,
-                r.Content
-            ))
-            .ToListAsync();
+                r.Content,
+                canEdit,
+                canDelete
+            );
+        }).ToList();
     }
 
     public async Task AddNursingReportAsync(string authorId, CreateNursingReportDto dto)
@@ -1104,11 +1455,88 @@ public class PatientService : IPatientService
         return true;
     }
 
-    private static int CalculateAge(DateTime dateOfBirth)
+    /// <summary>
+    /// Maps an assignment's shift slot to the report shift string ("Morning"/"Evening"/"Night").
+    /// Returns null for broad/non-shift-specific slots (None/Long/TwentyFourHour),
+    /// meaning the caregiver is on a long or non-specific assignment.
+    /// </summary>
+    private static string? MapShiftSlotToReportShift(ShiftSlot? slot)
     {
+        return slot switch
+        {
+            ShiftSlot.Morning => "Morning",
+            ShiftSlot.Evening => "Evening",
+            ShiftSlot.Night => "Night",
+            _ => null
+        };
+    }
+
+    public async Task<bool> IsCaregiverAssignedToPatientNowAsync(string caregiverId, int patientId)
+    {
+        if (string.IsNullOrWhiteSpace(caregiverId)) return false;
+
+        var nowUtc = DateTimeOffset.UtcNow;
+        var iranTz = ResolveIranTimeZone();
+
+        var assignments = await _context.CareAssignments
+            .Where(a => a.CaregiverId == caregiverId && a.PatientId == patientId && a.Status == AssignmentStatus.Active)
+            .ToListAsync();
+
+        return assignments.Any(a => IsAssignmentActiveNow(a, nowUtc, iranTz));
+    }
+
+    public async Task<string?> GetCaregiverCurrentShiftForPatientAsync(string caregiverId, int patientId)
+    {
+        if (string.IsNullOrWhiteSpace(caregiverId)) return null;
+
+        var nowUtc = DateTimeOffset.UtcNow;
+        var iranTz = ResolveIranTimeZone();
+
+        var assignments = await _context.CareAssignments
+            .Where(a => a.CaregiverId == caregiverId && a.PatientId == patientId && a.Status == AssignmentStatus.Active)
+            .ToListAsync();
+
+        var active = assignments
+            .Where(a => IsAssignmentActiveNow(a, nowUtc, iranTz))
+            .OrderByDescending(a => a.StartDate)
+            .FirstOrDefault();
+
+        return active == null ? null : MapShiftSlotToReportShift(active.ShiftSlot);
+    }
+
+    private static readonly PersianCalendar PersianCal = new();
+
+    private static bool IsRealDateOfBirth(DateTime? dateOfBirth)
+    {
+        if (!dateOfBirth.HasValue) return false;
+        var dob = dateOfBirth.Value;
+        if (dob.Year < 1900) return false;
+        if (dob == DateTime.MinValue) return false;
+        try
+        {
+            var jalaliYear = PersianCal.GetYear(dob);
+            var jalaliMonth = PersianCal.GetMonth(dob);
+            var jalaliDay = PersianCal.GetDayOfMonth(dob);
+            if (jalaliYear == 1345 && jalaliMonth == 7 && jalaliDay == 13) return false;
+        }
+        catch
+        {
+        }
+        return true;
+    }
+
+    private static DateTime? NormalizeDateOfBirthForDto(DateTime? dateOfBirth)
+    {
+        return IsRealDateOfBirth(dateOfBirth) ? dateOfBirth : null;
+    }
+
+    private static int? CalculateAge(DateTime? dateOfBirth)
+    {
+        if (!IsRealDateOfBirth(dateOfBirth)) return null;
+        var dob = dateOfBirth.Value;
         var today = DateTime.Today;
-        var age = today.Year - dateOfBirth.Year;
-        if (dateOfBirth.Date > today.AddYears(-age)) age--;
+        var age = today.Year - dob.Year;
+        if (dob.Date > today.AddYears(-age)) age--;
         return age;
     }
 

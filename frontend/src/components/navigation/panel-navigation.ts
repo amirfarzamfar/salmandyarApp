@@ -94,6 +94,16 @@ function getDashboardNav(pathname: string): PanelNav {
       return { title: "مدیریت شیفت‌ها", breadcrumbs: [...base, { label: "مدیریت شیفت‌ها" }], backHref: "/dashboard", show: true };
     }
 
+    if (pathname.startsWith("/dashboard/admin/patient-services")) {
+      return {
+        title: "مدیریت خدمات بیماران",
+        description: "ثبت، برنامه‌ریزی، تخصیص و پیگیری خدمات بیماران",
+        breadcrumbs: [...base, { label: "مدیریت خدمات بیماران" }],
+        backHref: "/dashboard",
+        show: true,
+      };
+    }
+
     if (pathname.startsWith("/dashboard/admin/home-care-requests")) {
       return {
         title: "درخواست‌های Home Care",
@@ -126,13 +136,16 @@ function getDashboardNav(pathname: string): PanelNav {
       return { title: "تطبیق هوشمند", breadcrumbs: [...base, { label: "تطبیق هوشمند" }], backHref: "/dashboard", show: true };
     }
 
-    if (startsWithAny(pathname, ["/dashboard/admin/settings/notifications", "/dashboard/admin/settings/auth-otp", "/dashboard/admin/settings/medication-alerts"])) {
+    if (startsWithAny(pathname, ["/dashboard/admin/settings/notifications", "/dashboard/admin/settings/auth-otp", "/dashboard/admin/settings/password-reset", "/dashboard/admin/settings/medication-alerts"])) {
       const settingsBase = [...base, { label: "تنظیمات", href: "/dashboard/admin/settings/notifications" }];
       if (pathname.startsWith("/dashboard/admin/settings/notifications")) {
         return { title: "تنظیمات پیام", breadcrumbs: [...settingsBase, { label: "تنظیمات پیام" }], backHref: "/dashboard", show: true };
       }
       if (pathname.startsWith("/dashboard/admin/settings/auth-otp")) {
         return { title: "ورود با رمز یکبار مصرف", breadcrumbs: [...settingsBase, { label: "ورود با رمز یکبار مصرف" }], backHref: "/dashboard", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/settings/password-reset")) {
+        return { title: "بازیابی رمز عبور", breadcrumbs: [...settingsBase, { label: "بازیابی رمز عبور" }], backHref: "/dashboard", show: true };
       }
       return { title: "تنظیم پیام هشدار دارو", breadcrumbs: [...settingsBase, { label: "تنظیم پیام هشدار دارو" }], backHref: "/dashboard", show: true };
     }
@@ -178,6 +191,23 @@ function getDashboardNav(pathname: string): PanelNav {
         return { title: "مدیریت ارزیابی کاربران", breadcrumbs: [...evalBase, { label: "مدیریت ارزیابی کاربران" }], backHref: "/dashboard/admin/user-evaluations", show: true };
       }
       return { title: "مدیریت ارزیابی کاربران", breadcrumbs: evalBase, backHref: "/dashboard", show: true };
+    }
+
+    if (pathname.startsWith("/dashboard/admin/contracts")) {
+      const contractsBase = [...base, { label: "مدیریت قراردادها", href: "/dashboard/admin/contracts" }];
+      if (pathname === "/dashboard/admin/contracts") {
+        return { title: "لیست شابلون‌های قرارداد", breadcrumbs: [...contractsBase, { label: "لیست شابلون‌ها" }], backHref: "/dashboard", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/contracts/templates/create")) {
+        return { title: "ایجاد شابلون قرارداد", breadcrumbs: [...contractsBase, { label: "ایجاد شابلون" }], backHref: "/dashboard/admin/contracts", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/contracts/templates/") && pathname.includes("/edit")) {
+        return { title: "ویرایش شابلون قرارداد", breadcrumbs: [...contractsBase, { label: "ویرایش شابلون" }], backHref: "/dashboard/admin/contracts", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/contracts/assignments")) {
+        return { title: "تخصیص‌های قرارداد", breadcrumbs: [...contractsBase, { label: "تخصیص‌ها" }], backHref: "/dashboard/admin/contracts", show: true };
+      }
+      return { title: "مدیریت قراردادها", breadcrumbs: contractsBase, backHref: "/dashboard", show: true };
     }
 
     return { title: "مدیریت", breadcrumbs: base, backHref: "/dashboard", show: true };
@@ -245,6 +275,16 @@ function getNurseNav(pathname: string): PanelNav {
 
   if (pathname.startsWith("/nurse-portal/employment-profile")) {
     return { title: "پروفایل استخدامی", breadcrumbs: [...breadcrumbs, { label: "پروفایل استخدامی" }], backHref: "/nurse-portal", show: true };
+  }
+
+  if (pathname.startsWith("/nurse-portal/contract")) {
+    return {
+      title: "قرارداد همکاری",
+      description: "قرارداد فعال خود را بررسی، تکمیل و در صورت تأیید، امضای الکترونیکی کنید.",
+      breadcrumbs: [...breadcrumbs, { label: "قرارداد همکاری" }],
+      backHref: "/nurse-portal",
+      show: true,
+    };
   }
 
   return { title: "پنل پرستار", breadcrumbs, backHref: "/nurse-portal", show: true };

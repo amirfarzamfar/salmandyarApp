@@ -9,9 +9,11 @@ import VitalSignsTab from '@/components/patients/tabs/VitalSignsTab';
 import MedicationsTab from '@/components/patients/tabs/MedicationsTab';
 import CareServicesTab from '@/components/patients/tabs/CareServicesTab';
 import NursingReportsTab from '@/components/patients/tabs/NursingReportsTab';
-import TimelineTab from '@/components/patients/tabs/TimelineTab';
-import { Activity, ClipboardList, Clock, FileText, User, Pill, ClipboardCheck } from 'lucide-react';
 import PatientProfileTab from '@/components/patients/tabs/PatientProfileTab';
+import TimelineTab from '@/components/patients/tabs/TimelineTab';
+import { PatientLabsTab } from '@/features/labs/PatientLabsTab';
+import { Activity, ClipboardList, Clock, FileText, User, Pill, ClipboardCheck, FlaskConical } from 'lucide-react';
+import { formatPatientAge } from '@/utils/patient-display';
 
 const tabs = [
   { id: 'overview', label: 'نمای کلی', icon: User },
@@ -19,6 +21,7 @@ const tabs = [
   { id: 'vitals', label: 'علائم حیاتی', icon: Activity },
   { id: 'medications', label: 'داروها', icon: Pill },
   { id: 'services', label: 'خدمات', icon: ClipboardList },
+  { id: 'labs', label: 'آزمایش‌ها', icon: FlaskConical },
   { id: 'reports', label: 'گزارش‌های پرستاری', icon: FileText },
   { id: 'timeline', label: 'تایم‌لاین', icon: Clock },
 ];
@@ -84,7 +87,7 @@ export default function PatientProfilePageClient() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">{patient.firstName || 'نامشخص'} {patient.lastName || ''}</h1>
             <div className="flex items-center text-gray-500 mt-1">
-              <span className="ml-4">سن: {patient.age ?? 'نامشخص'} سال</span>
+              <span className="ml-4">سن: {formatPatientAge(patient.age, patient.dateOfBirth)}</span>
               <span className="ml-4">تشخیص: {patient.primaryDiagnosis || 'نامشخص'}</span>
               <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                 patient.currentStatus === 'Critical' ? 'bg-red-100 text-red-800' :
@@ -134,6 +137,7 @@ export default function PatientProfilePageClient() {
           {activeTab === 'vitals' && <VitalSignsTab patientId={patient.id} careLevel={patient.careLevel} />}
           {activeTab === 'medications' && <MedicationsTab patientId={patient.id} highlightedDoseId={Number.isFinite(highlightedDoseId) ? highlightedDoseId : null} />}
           {activeTab === 'services' && <CareServicesTab patientId={patient.id} />}
+          {activeTab === 'labs' && <PatientLabsTab patientId={patient.id} canManage={true} />}
           {activeTab === 'reports' && <NursingReportsTab patientId={patient.id} />}
           {activeTab === 'timeline' && <TimelineTab patientId={patient.id} />}
         </div>

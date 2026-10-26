@@ -6,12 +6,14 @@ import { Loader2, Activity, AlertCircle, FileText, Upload, Heart, Phone, Edit, U
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { resolveApiUrl } from '@/lib/network';
+import { openPrivateDocument } from '@/lib/private-documents';
 import DateObject from "react-date-object";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import Link from 'next/link';
 import { useUser } from '@/components/auth/UserContext';
 import { useQuery } from '@tanstack/react-query';
+import { formatPatientDateOfBirth } from '@/utils/patient-display';
 
 interface Props {
   userId?: string;
@@ -232,7 +234,21 @@ export default function PatientProfileTab({ userId, editHref }: Props) {
             </div>
             <div className="flex justify-between border-b pb-2 border-gray-50">
               <span className="text-gray-500">تاریخ تولد:</span>
-              <span className="font-medium">{formatDate(profile.dateOfBirth)}</span>
+              <span className="font-medium">{formatPatientDateOfBirth(profile.dateOfBirth, (iso) => {
+                try {
+                  const parsedDate = new Date(iso);
+                  if (Number.isNaN(parsedDate.getTime())) return iso;
+                  const safeDate = new Date(Date.UTC(
+                    parsedDate.getUTCFullYear(),
+                    parsedDate.getUTCMonth(),
+                    parsedDate.getUTCDate(),
+                    12
+                  ));
+                  return new DateObject(safeDate).convert(persian, persian_fa).format("YYYY/MM/DD");
+                } catch {
+                  return iso;
+                }
+              })}</span>
             </div>
             <div className="flex justify-between border-b pb-2 border-gray-50">
               <span className="text-gray-500">نام پدر:</span>
@@ -442,6 +458,11 @@ export default function PatientProfileTab({ userId, editHref }: Props) {
                 href={resolveApiUrl(doc.fileUrl)} 
                 target="_blank" 
                 rel="noreferrer"
+                onClick={(event) => {
+                  // مدارک بیمار محرمانه‌اند و فقط با احراز هویت قابل دریافت هستند.
+                  event.preventDefault();
+                  void openPrivateDocument(doc.fileUrl);
+                }}
                 className="flex items-center gap-2 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 <Upload className="w-4 h-4 text-gray-400" />

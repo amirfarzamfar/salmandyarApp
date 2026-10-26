@@ -173,43 +173,6 @@ public class PatientsController : ControllerBase
             var errorId = Guid.NewGuid().ToString("N");
             _logger.LogError(ex, "DbUpdateException while saving vital sign. ErrorId={ErrorId}", errorId);
 
-            // #region debug-point blood-sugar-save-error:db-update-ex
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    using var client = new HttpClient();
-                    var payload = new
-                    {
-                        sessionId = "blood-sugar-save-error",
-                        runId = "pre-fix",
-                        hypothesisId = "H1",
-                        location = "PatientsController:AddVitalSign",
-                        msg = "[DEBUG] DbUpdateException while saving vital sign",
-                        data = new
-                        {
-                            RoutePatientId = id,
-                            dto.CareRecipientId,
-                            RecorderUserId = userId,
-                            dto,
-                            exception = new
-                            {
-                                ex.Message,
-                                InnerExceptionMessage = ex.InnerException?.Message,
-                                InnerExceptionType = ex.InnerException?.GetType().FullName,
-                                ex.StackTrace
-                            }
-                        },
-                        ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-                    };
-                    await client.PostAsJsonAsync("http://127.0.0.1:7777/event", payload);
-                }
-                catch
-                {
-                }
-            });
-            // #endregion
-
             var isDevelopment = string.Equals(
                 Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
                 "Development",
@@ -389,7 +352,14 @@ public class PatientsController : ControllerBase
         var patient = await _patientService.GetPatientByIdAsync(id, restrictedCaregiverId);
         if (patient == null) return NotFound();
 
-        return Ok(await _patientService.GetNursingReportsAsync(id));
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Distinct().ToList();
+        var canEditAny = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
+                         User.HasClaim(Permissions.ClaimType, Permissions.Reports.EditNursing);
+        var canDeleteAny = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
+                           User.HasClaim(Permissions.ClaimType, Permissions.Reports.DeleteNursing);
+
+        return Ok(await _patientService.GetNursingReportsAsync(id, userId, roles, canEditAny, canDeleteAny));
     }
 
     [HttpPost("{id}/reports")]

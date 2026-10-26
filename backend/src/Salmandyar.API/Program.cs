@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using System.Globalization;
 using Salmandyar.API.Services;
 
@@ -19,6 +20,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Salmandyar.Application.Services.Notifications.IRealtimeNotificationDispatcher, SignalRRealtimeNotificationDispatcher>();
 builder.Services.AddSingleton<Salmandyar.Application.Services.Users.IUserPresenceTracker, UserPresenceTracker>();
 builder.Services.AddHealthChecks();
@@ -48,7 +50,17 @@ builder.Services.AddControllers(options =>
     provider.SetNonPropertyUnknownValueIsInvalidAccessor(() => "مقدار نامعتبر است");
     provider.SetNonPropertyValueMustBeANumberAccessor(() => "مقدار وارد شده باید عدد باشد");
     provider.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"مقدار '{value}' نامعتبر است");
-}).AddDataAnnotationsLocalization();
+})
+.AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.DictionaryKeyPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    options.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString;
+    options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+    options.JsonSerializerOptions.MaxDepth = 64;
+})
+.AddDataAnnotationsLocalization();
 
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
@@ -124,42 +136,6 @@ app.UseExceptionHandler(exceptionHandlerApp =>
         if (exception != null)
         {
             logger.LogError(exception, "Unhandled exception occurred while processing request {Path}", context.Request.Path);
-
-            // #region debug-point blood-sugar-save-error:unhandled-ex
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    using var client = new HttpClient();
-                    var payload = new
-                    {
-                        sessionId = "blood-sugar-save-error",
-                        runId = "pre-fix",
-                        hypothesisId = "H0",
-                        location = "GlobalExceptionHandler",
-                        msg = "[DEBUG] Unhandled exception",
-                        data = new
-                        {
-                            Path = context.Request.Path.Value,
-                            Method = context.Request.Method,
-                            exception = new
-                            {
-                                Type = exception.GetType().FullName,
-                                exception.Message,
-                                InnerExceptionMessage = exception.InnerException?.Message,
-                                InnerExceptionType = exception.InnerException?.GetType().FullName,
-                                exception.StackTrace
-                            }
-                        },
-                        ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-                    };
-                    await client.PostAsJsonAsync("http://127.0.0.1:7777/event", payload);
-                }
-                catch
-                {
-                }
-            });
-            // #endregion
         }
 
         context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
@@ -194,7 +170,7 @@ if (enableHttpsRedirection)
     app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
+app.UseStaticFiles(CreatePublicUploadsStaticFileOptions(app.Environment));
 
 app.UseRouting();
 
@@ -209,6 +185,35 @@ app.MapHub<ServiceHub>("/serviceHub").RequireCors(corsPolicyName);
 app.MapHub<NotificationHub>("/notificationHub").RequireCors(corsPolicyName);
 
 app.Run();
+
+/// <summary>
+/// تنظیمات سرو فایل‌های استاتیک عمومی:
+/// ۱) مسیرهای مدارک محرمانه (<c>/uploads/patient-profiles</c> و <c>/uploads/caregiver-profiles</c>)
+///    توسط <see cref="PublicUploadsFileProvider"/> پنهان می‌شوند و درخواست آن‌ها به Endpoint امن می‌رسد.
+/// ۲) تصاویر عمومی محتوا و کاور آکادمی با نام فایل تغییرناپذیر (GUID) ذخیره می‌شوند، پس
+///    کش طولانی‌مدت HTTP برای آن‌ها امن و بهینه است.
+/// </summary>
+static StaticFileOptions CreatePublicUploadsStaticFileOptions(IWebHostEnvironment env)
+{
+    var webRootPath = string.IsNullOrWhiteSpace(env.WebRootPath)
+        ? Path.Combine(env.ContentRootPath, "wwwroot")
+        : env.WebRootPath;
+
+    return new StaticFileOptions
+    {
+        FileProvider = new PublicUploadsFileProvider(new PhysicalFileProvider(webRootPath)),
+        OnPrepareResponse = static ctx =>
+        {
+            var path = ctx.Context.Request.Path.Value ?? string.Empty;
+            if (path.StartsWith("/uploads/content/", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("/uploads/academy/", StringComparison.OrdinalIgnoreCase))
+            {
+                // نام فایل‌ها شامل GUID است و هرگز بازنویسی نمی‌شوند ⇒ immutable.
+                ctx.Context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+            }
+        }
+    };
+}
 
 static string ToPersianModelError(string message, string fieldName)
 {

@@ -12,6 +12,7 @@ import {
   CheckCircle,
   Clock3,
   Eye,
+  HandCoins,
   KeyRound,
   Lock,
   Pencil,
@@ -45,6 +46,7 @@ import type { PatientList } from '@/types/patient';
 import { translateRole } from '@/utils/role-translation';
 import { PatientSelfServiceAccessModal } from '@/components/admin/users/PatientSelfServiceAccessModal';
 import CaregiverProfileWizard from '@/components/caregiver-profile/CaregiverProfileWizard';
+import PersonnelContractsTab from '@/components/admin/contracts/PersonnelContractsTab';
 import {
   Dialog,
   DialogContent,
@@ -59,7 +61,7 @@ const caregiverRoles = ['Nurse', 'AssistantNurse', 'Physiotherapist', 'ElderlyCa
 type UserFormState = CreateAdminUserDto;
 type RoleFormState = { name: string; permissions: string[] };
 type PermissionGroup = { key: string; title: string; permissions: PermissionDefinitionDto[] };
-type DetailSection = 'overview' | 'employment-profile';
+type DetailSection = 'overview' | 'employment-profile' | 'contracts';
 type AssignmentFormState = {
   patientId: string;
   assignmentType: AssignmentType;
@@ -208,6 +210,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
   const [userPermissionDraft, setUserPermissionDraft] = useState<string[]>([]);
   const [userPermissionSearch, setUserPermissionSearch] = useState('');
   const [savingUserPermissions, setSavingUserPermissions] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   const roleOptions = useMemo(
     () =>
@@ -279,7 +282,12 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
     try {
       const detail = await userService.getUserById(userId);
       setSelectedUser(detail);
-      setDetailSection('overview');
+      const tabFromQuery = searchParams.get('tab');
+      if (tabFromQuery === 'contracts' || tabFromQuery === 'employment-profile' || tabFromQuery === 'overview') {
+        setDetailSection(tabFromQuery as DetailSection);
+      } else {
+        setDetailSection('overview');
+      }
       setUserPermissionDraft(detail.directPermissions);
       setUserPermissionSearch('');
       if (openDialog) {
@@ -308,6 +316,16 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
 
   useEffect(() => {
     void fetchRoleCatalog();
+  }, []);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user');
+    if (!storedUser) return;
+    try {
+      setIsSuperAdmin(JSON.parse(storedUser).role === 'SuperAdmin');
+    } catch {
+      setIsSuperAdmin(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -540,7 +558,37 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
       setSelectedUser(null);
       await Promise.all([fetchUsers(), fetchRoleCatalog()]);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'حذف کاربر انجام نشد.'));
+      const message = getApiErrorMessage(error, 'حذف کاربر انجام نشد.');
+      const isLinkedConflict = message.includes('پرونده بیمار') || message.includes('تخصیص مراقبتی');
+
+      if (isLinkedConflict && isSuperAdmin) {
+        const forceResult = await fireContextualAlert({
+          title: 'حذف کامل کاربر',
+          html:
+            'این کاربر به پرونده بیمار یا تخصیص مراقبتی متصل است.<br/>' +
+            'با «حذف کامل»، پرونده بیمار و ارتباطات مرتبط با این کاربر نیز حذف می‌شوند. ادامه می‌دهید؟',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'حذف کامل',
+          cancelButtonText: 'انصراف',
+          confirmButtonColor: '#dc2626'
+        });
+
+        if (!forceResult.isConfirmed) return;
+
+        try {
+          await userService.forceDeleteUser(user.id);
+          toast.success('کاربر و پرونده‌های مرتبط حذف شدند.');
+          setDetailOpen(false);
+          setSelectedUser(null);
+          await Promise.all([fetchUsers(), fetchRoleCatalog()]);
+        } catch (forceError) {
+          toast.error(getApiErrorMessage(forceError, 'حذف کامل کاربر انجام نشد.'));
+        }
+        return;
+      }
+
+      toast.error(message);
     }
   };
 
@@ -1438,6 +1486,12 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
                       label="مدیریت پروفایل استخدامی"
                       className={detailSection === 'employment-profile' ? 'border-teal-200 bg-teal-50 text-teal-700' : ''}
                     />
+                    <ActionButton
+                      onClick={() => setDetailSection('contracts')}
+                      icon={<HandCoins className="h-4 w-4" />}
+                      label="قرارداد همکاری"
+                      className={detailSection === 'contracts' ? 'border-medical-200 bg-medical-50 text-medical-700' : ''}
+                    />
                     <Link
                       href={`/dashboard/personnel/employment-profile?userId=${selectedUser.id}`}
                       className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
@@ -1488,6 +1542,17 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
                   >
                     پروفایل استخدامی
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailSection('contracts')}
+                    className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                      detailSection === 'contracts'
+                        ? 'bg-medical-500 text-white shadow-glow-medical'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    قرارداد همکاری
+                  </button>
                 </div>
               )}
 
@@ -1498,6 +1563,8 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
                   </div>
                   <CaregiverProfileWizard adminUserId={selectedUser.id} />
                 </InfoCard>
+              ) : isPersonnelMode && detailSection === 'contracts' && canReceiveAssignments(selectedUser) ? (
+                <PersonnelContractsTab userId={selectedUser.id} fullName={`${selectedUser.firstName} ${selectedUser.lastName}`.trim()} />
               ) : (
                 <>
               <InfoCard title="سطوح دسترسی موثر">

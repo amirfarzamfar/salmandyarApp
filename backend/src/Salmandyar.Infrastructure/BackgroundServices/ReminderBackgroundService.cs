@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Salmandyar.Infrastructure.Persistence;
 using Salmandyar.Application.Services.Notifications;
+using Salmandyar.Application.Services.PatientServices;
 using Salmandyar.Application.Services.Settings;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Enums;
@@ -39,6 +40,19 @@ namespace Salmandyar.Infrastructure.BackgroundServices
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Error occurred while processing reminders.");
+                }
+
+                try
+                {
+                    await ProcessScheduledServiceNotificationsAsync();
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error occurred while processing scheduled service notifications.");
                 }
 
                 try
@@ -399,6 +413,20 @@ namespace Salmandyar.Infrastructure.BackgroundServices
                 {
                     await dbContext.SaveChangesAsync();
                     _logger.LogInformation($"Processed {dueReminders.Count} reminders.");
+                }
+            }
+        }
+
+        private async Task ProcessScheduledServiceNotificationsAsync()
+        {
+            using (var scope = _serviceProvider.CreateScope())
+            {
+                var dispatcher = scope.ServiceProvider.GetRequiredService<IServiceNotificationDispatcher>();
+                var processed = await dispatcher.ProcessDueScheduledNotificationsAsync();
+
+                if (processed > 0)
+                {
+                    _logger.LogInformation("Processed {Count} scheduled service notifications.", processed);
                 }
             }
         }

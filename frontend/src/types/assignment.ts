@@ -36,8 +36,10 @@ export interface AssignmentDto {
   id: string;
   patientId: number;
   patientName: string;
+  patientRole?: string;
   caregiverId: string;
   caregiverName: string;
+  caregiverRole?: string;
   assignmentType: AssignmentType;
   shiftSlot?: ShiftSlot;
   startDate: string;

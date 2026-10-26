@@ -14,6 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { resolveApiUrl } from '@/lib/network';
+import { openPrivateDocument, usePrivateDocumentUrl } from '@/lib/private-documents';
 import {
   CAREGIVER_DOCUMENT_TYPES,
   CaregiverProfileDocumentStatus,
@@ -79,6 +80,8 @@ export default function CaregiverProfileApprovedOverview({ profile, isAdminMode 
   const profilePhoto =
     profile.personalPhotoUrl ||
     profile.documents.find((document) => document.documentType === 'ProfilePhoto')?.fileUrl;
+  // تصویر پروفایل پرسنل ممکن است مدرک محرمانه باشد و فقط با احراز هویت قابل دریافت است.
+  const resolvedProfilePhoto = usePrivateDocumentUrl(profilePhoto);
 
   return (
     <div className="space-y-4">
@@ -87,9 +90,9 @@ export default function CaregiverProfileApprovedOverview({ profile, isAdminMode 
           <div className="min-w-0">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center">
-                {profilePhoto ? (
+                {resolvedProfilePhoto ? (
                   <img
-                    src={resolveApiUrl(profilePhoto)}
+                    src={resolvedProfilePhoto}
                     alt={`${profile.firstName ?? 'پرسنل'} ${profile.lastName ?? ''}`}
                     className="h-14 w-14 shrink-0 rounded-2xl border border-white/70 object-cover shadow-sm sm:h-16 sm:w-16"
                   />
@@ -213,6 +216,11 @@ export default function CaregiverProfileApprovedOverview({ profile, isAdminMode 
                 href={resolveApiUrl(document.fileUrl)}
                 target="_blank"
                 rel="noreferrer"
+                onClick={(event) => {
+                  // مدارک پرسنل محرمانه‌اند و فقط با احراز هویت قابل دریافت هستند.
+                  event.preventDefault();
+                  void openPrivateDocument(document.fileUrl);
+                }}
                 className="block min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 transition hover:border-teal-200 hover:bg-teal-50/60 dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-teal-900"
               >
                 <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

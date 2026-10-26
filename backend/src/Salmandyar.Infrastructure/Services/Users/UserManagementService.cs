@@ -310,6 +310,60 @@ public class UserManagementService : IUserManagementService
         await _auditLogService.LogAsync(adminId, "DeleteUser", "User", userId, $"حذف کاربر '{user.FirstName} {user.LastName}'", null);
     }
 
+    public async Task ForceDeleteUserAsync(string userId, string adminId)
+    {
+        var user = await _userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+
+        var strategy = _context.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            // پرونده‌های بیمار که این کاربر خودش صاحب آن‌هاست (نقش‌های خدمت‌گیرنده مانند بیمار/سالمند)
+            var recipientIds = await _context.CareRecipients
+                .Where(x => x.UserId == userId)
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            // تخصیص‌های مراقبتی که این کاربر به‌عنوان مراقب در آن‌ها حضور دارد
+            await _context.CareAssignments
+                .Where(x => x.CaregiverId == userId)
+                .ExecuteDeleteAsync();
+
+            // پرونده‌هایی که این کاربر به‌عنوان عضو خانواده مدیریت می‌کند فقط از او جدا می‌شوند (حذف نمی‌شوند)
+            await _context.CareRecipients
+                .Where(x => x.FamilyMemberId == userId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.FamilyMemberId, (string?)null));
+
+            if (recipientIds.Count > 0)
+            {
+                // حذف وابستگی‌هایی که با FK از نوع Restrict محافظت می‌شوند پیش از حذف پرونده بیمار
+                await _context.CareAssignments.Where(x => recipientIds.Contains(x.PatientId)).ExecuteDeleteAsync();
+                await _context.ServiceSchedules.Where(x => recipientIds.Contains(x.CareRecipientId)).ExecuteDeleteAsync();
+                await _context.MedicationAlertHistories.Where(x => recipientIds.Contains(x.CareRecipientId)).ExecuteDeleteAsync();
+                await _context.PatientLabReports.Where(x => recipientIds.Contains(x.PatientId)).ExecuteDeleteAsync();
+                await _context.AssessmentSubmissions.Where(x => x.CareRecipientId != null && recipientIds.Contains(x.CareRecipientId.Value)).ExecuteDeleteAsync();
+                await _context.UserEvaluationSubmissions.Where(x => x.CareRecipientId != null && recipientIds.Contains(x.CareRecipientId.Value)).ExecuteDeleteAsync();
+
+                // حذف خود پرونده‌های بیمار (سایر فرزندان با Cascade حذف می‌شوند)
+                await _context.CareRecipients.Where(x => recipientIds.Contains(x.Id)).ExecuteDeleteAsync();
+            }
+
+            var result = await _userManager.DeleteAsync(user);
+            EnsureIdentitySucceeded(result, "حذف کاربر");
+
+            await transaction.CommitAsync();
+        });
+
+        await _auditLogService.LogAsync(
+            adminId,
+            "ForceDeleteUser",
+            "User",
+            userId,
+            $"حذف کامل کاربر '{user.FirstName} {user.LastName}' همراه با پرونده بیمار و تخصیص‌های مراقبتی مرتبط.",
+            null);
+    }
+
     public async Task<bool> ChangeUserStatusAsync(string userId, ChangeUserStatusDto dto, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);

@@ -87,6 +87,7 @@ function PatientAssessmentDetailContent() {
         backHref={nav.backHref || "/portal/assessments"}
         backLabel="بازگشت به آزمون‌ها"
         breadcrumbs={nav.breadcrumbs}
+        className="hidden sm:flex"
       />
       <AssessmentTaker 
         form={form} 

@@ -3,16 +3,27 @@ import { patientService } from '@/services/patient.service';
 import { userService, UserListDto } from '@/services/user.service';
 import { serviceCatalogService } from '@/services/service-catalog.service';
 import { serviceReminderService, ServiceReminder } from '@/services/service-reminder.service';
+import { serviceNotificationTemplateService } from '@/services/service-notification-template.service';
 import { CareService } from '@/types/patient';
 import { ServiceDefinition, CareServiceStatus, ServiceCategory } from '@/types/service';
+import {
+  CustomServiceNotificationDto,
+  ServiceNotificationRecipientDto,
+  ServiceNotificationTemplateDto,
+  ServiceNotificationChannel,
+  ServiceNotificationRecipientType,
+  ServiceNotificationRecordDto,
+  ServiceNotificationStatus,
+} from '@/types/patient-service';
 import { useForm, Controller } from 'react-hook-form';
+import toast from 'react-hot-toast';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { careServiceFormSchema, CareServiceFormValues } from '@/components/patients/CareServiceFormSchema';
-import DatePicker, { DateObject } from 'react-multi-date-picker';
+import DatePicker from 'react-multi-date-picker';
 import persian from 'react-date-object/calendars/persian';
 import persian_fa from 'react-date-object/locales/persian_fa';
-import TimePicker from 'react-multi-date-picker/plugins/time_picker';
-import { Plus, CheckCircle, Clock, XCircle, AlertCircle, Bell, Calendar, ChevronDown, Shield, Users, User } from 'lucide-react';
+import { parse as jalaliParse, isValid as jalaliIsValid } from 'date-fns-jalali';
+import { Plus, CheckCircle, Clock, XCircle, AlertCircle, Bell, Calendar, ChevronDown, Shield, Users, User, Mail, MessageSquare, Smartphone, Trash2, Save, X } from 'lucide-react';
 import ServiceReminderForm from '../ServiceReminderForm';
 import {
   createHubConnection,
@@ -20,6 +31,13 @@ import {
   reportSignalRError,
   stopHubConnectionSafely,
 } from '@/lib/network';
+
+function normalizeDigits(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/[۰-۹]/g, (digit) =>
+      String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))
+  );
+}
 
 export default function CareServicesTab({ patientId }: { patientId: number }) {
   const [services, setServices] = useState<CareService[]>([]);
@@ -32,6 +50,11 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
   const [editingService, setEditingService] = useState<CareService | null>(null);
   const [isReminderFormOpen, setIsReminderFormOpen] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<'history' | 'reminders'>('history');
+  const [customNotifications, setCustomNotifications] = useState<CustomServiceNotificationDto[]>([]);
+  const [templates, setTemplates] = useState<ServiceNotificationTemplateDto[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | ''>('');
+  const [savingTemplateIndex, setSavingTemplateIndex] = useState<number | null>(null);
+  const [templateName, setTemplateName] = useState('');
 
   const {
     register,
@@ -108,22 +131,25 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
 
   const fetchData = async () => {
     try {
-      const [servicesData, definitionsData, remindersData, usersData] = await Promise.all([
+      const [servicesData, definitionsData, remindersData, usersData, templatesData] = await Promise.all([
         patientService.getServices(patientId),
         serviceCatalogService.getAll(),
         serviceReminderService.getAll(patientId),
-        userService.getUsers({ pageNumber: 1, pageSize: 100, isActive: true })
+        userService.getUsers({ pageNumber: 1, pageSize: 100, isActive: true }),
+        serviceNotificationTemplateService.getAll(true).catch(() => [] as ServiceNotificationTemplateDto[])
       ]);
       setServices(servicesData);
       setDefinitions(definitionsData.filter(d => d.isActive));
       setReminders(remindersData);
       setPerformers(usersData.items);
+      setTemplates(templatesData);
     } catch (error) {
       console.error(error);
       setServices([]);
       setDefinitions([]);
       setReminders([]);
       setPerformers([]);
+      setTemplates([]);
     }
   };
 
@@ -208,7 +234,8 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
           inAppToSupervisor: data.inAppToSupervisor ?? false,
           inAppToAdmin: data.inAppToAdmin ?? false,
           inAppToPerformer: data.inAppToPerformer ?? false,
-        } : undefined
+        } : undefined,
+        customNotifications: customNotifications.length > 0 ? customNotifications : undefined
       };
 
       if (editingService) {
@@ -224,6 +251,8 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
       });
       setEditingService(null);
       setPerformerSearch('');
+      setCustomNotifications([]);
+      setSelectedTemplateId('');
       fetchData();
     } catch (error) {
       console.error("Error saving service", error);
@@ -242,6 +271,123 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
         return <span className="flex items-center text-red-600 text-xs bg-red-50 px-2 py-1 rounded-full"><XCircle className="w-3 h-3 ml-1" /> لغو شده</span>;
       default:
         return null;
+    }
+  };
+
+  const getChannelLabel = (channel: ServiceNotificationChannel) => {
+    switch (channel) {
+      case ServiceNotificationChannel.Sms: return 'پیامک';
+      case ServiceNotificationChannel.Email: return 'ایمیل';
+      case ServiceNotificationChannel.InApp: return 'اعلان داخل برنامه';
+      case ServiceNotificationChannel.Push: return 'نوتیف پوش';
+      default: return 'نامشخص';
+    }
+  };
+
+  const getChannelIcon = (channel: ServiceNotificationChannel) => {
+    switch (channel) {
+      case ServiceNotificationChannel.Sms: return <Smartphone className="w-4 h-4" />;
+      case ServiceNotificationChannel.Email: return <Mail className="w-4 h-4" />;
+      case ServiceNotificationChannel.InApp:
+      case ServiceNotificationChannel.Push: return <MessageSquare className="w-4 h-4" />;
+      default: return <Bell className="w-4 h-4" />;
+    }
+  };
+
+  const addCustomNotification = (channel: ServiceNotificationChannel) => {
+    setCustomNotifications(prev => [...prev, {
+      channel,
+      title: '',
+      emailSubject: channel === ServiceNotificationChannel.Email ? '' : undefined,
+      message: '',
+      recipients: [],
+      scheduledSendAt: undefined,
+    }]);
+  };
+
+  const removeCustomNotification = (index: number) => {
+    setCustomNotifications(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateCustomNotification = (index: number, patch: Partial<CustomServiceNotificationDto>) => {
+    setCustomNotifications(prev => prev.map((n, i) => i === index ? { ...n, ...patch } : n));
+  };
+
+  const addRecipient = (notifIndex: number) => {
+    setCustomNotifications(prev => prev.map((n, i) => i === notifIndex
+      ? { ...n, recipients: [...n.recipients, { name: '', role: '', phoneNumber: '', email: '', userId: undefined, recipientType: ServiceNotificationRecipientType.Other }] }
+      : n));
+  };
+
+  const removeRecipient = (notifIndex: number, recIndex: number) => {
+    setCustomNotifications(prev => prev.map((n, i) => i === notifIndex
+      ? { ...n, recipients: n.recipients.filter((_, j) => j !== recIndex) }
+      : n));
+  };
+
+  const updateRecipient = (notifIndex: number, recIndex: number, patch: Partial<ServiceNotificationRecipientDto>) => {
+    setCustomNotifications(prev => prev.map((n, i) => i === notifIndex
+      ? { ...n, recipients: n.recipients.map((r, j) => j === recIndex ? { ...r, ...patch } : r) }
+      : n));
+  };
+
+  const loadTemplate = (templateId: number) => {
+    const tpl = templates.find(t => t.id === templateId);
+    if (!tpl) return;
+    setCustomNotifications(prev => [...prev, {
+      channel: tpl.channel,
+      title: tpl.title,
+      emailSubject: tpl.emailSubject ?? undefined,
+      message: tpl.message,
+      recipients: tpl.recipients.map(r => ({
+        name: r.name,
+        role: r.role ?? undefined,
+        phoneNumber: r.phoneNumber ?? undefined,
+        email: r.email ?? undefined,
+        userId: r.userId ?? undefined,
+        recipientType: r.recipientType,
+      })),
+      scheduledSendAt: undefined,
+    }]);
+    setSelectedTemplateId('');
+  };
+
+  const handleSaveAsTemplate = async (notifIndex: number) => {
+    const notif = customNotifications[notifIndex];
+    if (!notif) return;
+    const name = templateName.trim();
+    if (!name) {
+      toast.error('نام الگو را وارد کنید.');
+      return;
+    }
+    if (!notif.title?.trim() || !notif.message?.trim()) {
+      toast.error('عنوان و متن اعلان برای ذخیره الگو الزامی است.');
+      return;
+    }
+    try {
+      await serviceNotificationTemplateService.create({
+        name,
+        channel: notif.channel,
+        title: notif.title ?? '',
+        message: notif.message ?? '',
+        emailSubject: notif.emailSubject ?? null,
+        isActive: true,
+        recipients: notif.recipients.map(r => ({
+          name: r.name,
+          role: r.role ?? null,
+          phoneNumber: r.phoneNumber ?? null,
+          email: r.email ?? null,
+          userId: r.userId ?? null,
+          recipientType: r.recipientType,
+        })),
+      });
+      toast.success('الگوی اعلان با موفقیت ذخیره شد.');
+      const refreshed = await serviceNotificationTemplateService.getAll(true).catch(() => [] as ServiceNotificationTemplateDto[]);
+      setTemplates(refreshed);
+      setTemplateName('');
+      setSavingTemplateIndex(null);
+    } catch {
+      toast.error('ذخیره الگو ناموفق بود.');
     }
   };
 
@@ -386,29 +532,72 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
                         {errors.serviceDefinitionId && <p className="text-red-500 text-xs mt-1">{errors.serviceDefinitionId.message}</p>}
                     </div>
 
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ انجام</label>
-                        <Controller
-                          control={control}
-                          name="performedAt"
-                          render={({ field: { onChange, value } }) => (
-                            <DatePicker
-                              value={value ? new Date(value) : new Date()}
-                              onChange={(date: any) => {
-                                if (date && date.isValid) {
-                                  onChange(date.toDate().toISOString());
-                                }
-                              }}
-                              calendar={persian}
-                              locale={persian_fa}
-                              calendarPosition="bottom-right"
-                              inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 text-center"
-                              containerStyle={{ width: "100%" }}
-                            />
-                          )}
-                        />
-                         {errors.performedAt && <p className="text-red-500 text-xs mt-1">{errors.performedAt.message}</p>}
-                    </div>
+                 <div>
+  <label className="block text-sm font-medium text-gray-700 mb-1">
+    تاریخ انجام
+  </label>
+
+  <Controller
+    control={control}
+    name="performedAt"
+    render={({ field }) => (
+      <DatePicker
+        value={field.value ? new Date(field.value) : new Date()}
+        onChange={(rawDate: any) => {
+          // ========== PROJECT STANDARD: Same algorithm as syncGregorianFromJalaliDate in admin/guest-requests ==========
+          // Step 1: Handle both [DateObject] array and single DateObject
+          const dateObj = Array.isArray(rawDate) ? rawDate[0] : rawDate;
+          if (!dateObj) { field.onChange(''); return; }
+
+          try {
+            // Step 2: Format DateObj to JALALI display string "1404/06/11"
+            let jalaliDisplay: string;
+            if (typeof dateObj.format === 'function') {
+              jalaliDisplay = dateObj.format('YYYY/MM/DD');
+            } else {
+              const y = dateObj.year;
+              const m = dateObj.month?.number || dateObj.month;
+              const d = dateObj.day;
+              if (!y || !m || !d) { field.onChange(''); return; }
+              jalaliDisplay = `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`;
+            }
+
+            // Step 3: Convert Jalali display string → CORRECT Gregorian native Date
+            // Using date-fns-jalali jalaliParse (PROJECT-WIDE STANDARD per guest-requests page)
+            const baseDate = new Date();
+            const jalaliDisplayNormalized = normalizeDigits(jalaliDisplay);
+            const parsedGregorianDate = jalaliParse(jalaliDisplayNormalized, 'yyyy/MM/dd', baseDate);
+            if (!jalaliIsValid(parsedGregorianDate)) {
+              console.error('[CareServicesTab performedAt] Invalid Jalali date parsed:', jalaliDisplayNormalized, '(original:', jalaliDisplay, ')');
+              field.onChange('');
+              return;
+            }
+
+            // Step 4: Gregorian native Date now has correct year (2025). Emit ISO 8601.
+            field.onChange(parsedGregorianDate.toISOString());
+            field.onBlur?.();
+
+            console.log('[CareServicesTab performedAt] Jalali=', jalaliDisplay, '→ GregorianISO=', parsedGregorianDate.toISOString());
+          } catch (e) {
+            console.error('[CareServicesTab performedAt] DatePicker conversion error:', e);
+            field.onChange('');
+          }
+        }}
+        calendar={persian}
+        locale={persian_fa}
+        calendarPosition="bottom-right"
+        inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 text-center"
+        containerStyle={{ width: "100%" }}
+      />
+    )}
+  />
+
+  {errors.performedAt && (
+    <p className="text-red-500 text-xs mt-1">
+      {errors.performedAt.message}
+    </p>
+  )}
+</div>
 
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">ساعت انجام</label>
@@ -586,6 +775,196 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
                     </div>
                 </div>
 
+                {/* ===== Custom Multi-Recipient Notifications ===== */}
+                <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                    <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-3 flex items-center justify-between text-white">
+                        <div className="flex items-center gap-2">
+                            <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
+                                <Bell className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <div className="text-sm font-black">اعلان‌های دلخواه چندگیرنده‌ای</div>
+                                <div className="text-[11px] text-indigo-100">پیامک، ایمیل و اعلان داخل برنامه</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="p-4 space-y-4">
+                        {/* Template loader */}
+                        {templates.length > 0 && (
+                            <div className="flex items-center gap-2">
+                                <select
+                                    value={selectedTemplateId}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        if (val) loadTemplate(Number(val));
+                                    }}
+                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                                >
+                                    <option value="">استفاده از الگوی ذخیره‌شده...</option>
+                                    {templates.map(t => (
+                                        <option key={t.id} value={t.id}>{t.name} ({getChannelLabel(t.channel)})</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
+                        {/* Add notification buttons */}
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" onClick={() => addCustomNotification(ServiceNotificationChannel.Sms)}
+                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100 transition-colors">
+                                <Smartphone className="w-3.5 h-3.5" /> افزودن پیامک
+                            </button>
+                            <button type="button" onClick={() => addCustomNotification(ServiceNotificationChannel.InApp)}
+                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
+                                <MessageSquare className="w-3.5 h-3.5" /> افزودن اعلان داخل برنامه
+                            </button>
+                            <button type="button" onClick={() => addCustomNotification(ServiceNotificationChannel.Email)}
+                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors">
+                                <Mail className="w-3.5 h-3.5" /> افزودن ایمیل
+                            </button>
+                        </div>
+
+                        {/* Custom notifications list */}
+                        {customNotifications.map((notif, ni) => (
+                            <div key={ni} className="border border-gray-200 rounded-xl p-3 space-y-3 bg-gray-50/50">
+                                <div className="flex items-center justify-between">
+                                    <span className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
+                                        {getChannelIcon(notif.channel)}
+                                        {getChannelLabel(notif.channel)}
+                                    </span>
+                                    <div className="flex items-center gap-1">
+                                        {savingTemplateIndex === ni ? (
+                                            <>
+                                                <input
+                                                    type="text"
+                                                    autoFocus
+                                                    placeholder="نام الگو"
+                                                    value={templateName}
+                                                    onChange={(e) => setTemplateName(e.target.value)}
+                                                    onKeyDown={(e) => { if (e.key === 'Enter') { void handleSaveAsTemplate(ni); } }}
+                                                    className="px-2 py-1 border border-gray-300 rounded text-xs w-28"
+                                                />
+                                                <button type="button" onClick={() => void handleSaveAsTemplate(ni)}
+                                                    className="text-green-600 hover:text-green-800" title="ذخیره الگو">
+                                                    <Save className="w-4 h-4" />
+                                                </button>
+                                                <button type="button" onClick={() => { setSavingTemplateIndex(null); setTemplateName(''); }}
+                                                    className="text-gray-400 hover:text-gray-600">
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <button type="button" onClick={() => { setSavingTemplateIndex(ni); setTemplateName(''); }}
+                                                className="text-indigo-500 hover:text-indigo-700" title="ذخیره به‌عنوان الگو">
+                                                <Save className="w-4 h-4" />
+                                            </button>
+                                        )}
+                                        <button type="button" onClick={() => removeCustomNotification(ni)}
+                                            className="text-red-500 hover:text-red-700">
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                    <input
+                                        type="text"
+                                        placeholder="عنوان"
+                                        value={notif.title ?? ''}
+                                        onChange={(e) => updateCustomNotification(ni, { title: e.target.value })}
+                                        className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                                    />
+                                    {notif.channel === ServiceNotificationChannel.Email && (
+                                        <input
+                                            type="text"
+                                            placeholder="موضوع ایمیل"
+                                            value={notif.emailSubject ?? ''}
+                                            onChange={(e) => updateCustomNotification(ni, { emailSubject: e.target.value })}
+                                            className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                                        />
+                                    )}
+                                </div>
+
+                                <textarea
+                                    placeholder="متن اعلان"
+                                    rows={2}
+                                    value={notif.message ?? ''}
+                                    onChange={(e) => updateCustomNotification(ni, { message: e.target.value })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                                />
+
+                                {/* Recipients */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-bold text-gray-600">گیرندگان ({notif.recipients.length})</span>
+                                        <button type="button" onClick={() => addRecipient(ni)}
+                                            className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800">
+                                            <Plus className="w-3.5 h-3.5" /> افزودن گیرنده
+                                        </button>
+                                    </div>
+                                    {notif.recipients.map((rec, ri) => (
+                                        <div key={ri} className="grid grid-cols-2 md:grid-cols-4 gap-2 p-2 bg-white rounded-lg border border-gray-200">
+                                            <input
+                                                type="text"
+                                                placeholder="نام"
+                                                value={rec.name}
+                                                onChange={(e) => updateRecipient(ni, ri, { name: e.target.value })}
+                                                className="px-2 py-1.5 border border-gray-300 rounded text-xs"
+                                            />
+                                            <input
+                                                type="text"
+                                                placeholder="سمت"
+                                                value={rec.role ?? ''}
+                                                onChange={(e) => updateRecipient(ni, ri, { role: e.target.value })}
+                                                className="px-2 py-1.5 border border-gray-300 rounded text-xs"
+                                            />
+                                            {notif.channel === ServiceNotificationChannel.Sms ? (
+                                                <input
+                                                    type="tel"
+                                                    placeholder="شماره موبایل"
+                                                    value={rec.phoneNumber ?? ''}
+                                                    onChange={(e) => updateRecipient(ni, ri, { phoneNumber: e.target.value })}
+                                                    className="px-2 py-1.5 border border-gray-300 rounded text-xs"
+                                                    style={{ direction: 'ltr' }}
+                                                />
+                                            ) : notif.channel === ServiceNotificationChannel.Email ? (
+                                                <input
+                                                    type="email"
+                                                    placeholder="ایمیل"
+                                                    value={rec.email ?? ''}
+                                                    onChange={(e) => updateRecipient(ni, ri, { email: e.target.value })}
+                                                    className="px-2 py-1.5 border border-gray-300 rounded text-xs"
+                                                    style={{ direction: 'ltr' }}
+                                                />
+                                            ) : (
+                                                <input
+                                                    type="text"
+                                                    placeholder="شناسه کاربر"
+                                                    value={rec.userId ?? ''}
+                                                    onChange={(e) => updateRecipient(ni, ri, { userId: e.target.value })}
+                                                    className="px-2 py-1.5 border border-gray-300 rounded text-xs"
+                                                    style={{ direction: 'ltr' }}
+                                                />
+                                            )}
+                                            <button type="button" onClick={() => removeRecipient(ni, ri)}
+                                                className="text-red-500 hover:text-red-700 flex items-center justify-center">
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+
+                        {customNotifications.length === 0 && (
+                            <div className="text-center py-4 text-xs text-gray-400 border border-dashed border-gray-200 rounded-lg">
+                                برای افزودن اعلان دلخواه، یکی از دکمه‌های بالا را انتخاب کنید.
+                            </div>
+                        )}
+                    </div>
+                </div>
+
                 <div className="flex justify-end pt-2">
                     <button 
                         type="submit" 
@@ -607,12 +986,15 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
                     هنوز خدمتی ثبت نشده است.
                 </div>
             ) : (
-                services.map(s => (
+                services.map(s => {
+                    const displayDate = s.scheduledDate || s.performedAt;
+                    const notifs = s.notifications ?? [];
+                    return (
                 <div 
                     key={s.id} 
-                    className={`bg-white border border-gray-200 p-4 rounded-xl transition-shadow flex flex-col md:flex-row md:items-center justify-between gap-4 ${new Date(s.performedAt) > new Date() ? 'cursor-pointer hover:shadow-md hover:border-teal-300' : ''}`}
+                    className={`bg-white border border-gray-200 p-4 rounded-xl transition-shadow flex flex-col md:flex-row md:items-center justify-between gap-4 ${new Date(displayDate) > new Date() ? 'cursor-pointer hover:shadow-md hover:border-teal-300' : ''}`}
                     onClick={() => {
-                        if (new Date(s.performedAt) > new Date()) {
+                        if (new Date(displayDate) > new Date()) {
                             handleEdit(s);
                         }
                     }}
@@ -621,15 +1003,39 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
                         <div className="flex items-center gap-2 mb-1">
                             <h4 className="font-bold text-gray-900">{s.serviceTitle}</h4>
                             {getStatusBadge(s.status)}
+                            {notifs.length > 0 && (
+                                <span className="flex items-center gap-1 text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                                    <Bell className="w-3 h-3" />
+                                    {notifs.length} اعلان
+                                </span>
+                            )}
                         </div>
                         <p className="text-sm text-gray-600 line-clamp-2">{s.description}</p>
                         {s.notes && <p className="text-xs text-gray-500 mt-1 italic">یادداشت: {s.notes}</p>}
+                        {notifs.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                                {notifs.slice(0, 4).map(n => (
+                                    <span key={n.id} className={`text-[10px] px-1.5 py-0.5 rounded ${
+                                        n.status === ServiceNotificationStatus.Sent || n.status === ServiceNotificationStatus.Delivered
+                                            ? 'bg-green-50 text-green-700'
+                                            : n.status === ServiceNotificationStatus.Failed
+                                                ? 'bg-red-50 text-red-700'
+                                                : 'bg-gray-100 text-gray-600'
+                                    }`}>
+                                        {getChannelLabel(n.channel)}: {n.recipientDisplayName || (n.recipientPhoneNumber || n.recipientEmail || '—')}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                     </div>
                     
                     <div className="flex flex-col md:items-end gap-1 text-sm text-gray-500 min-w-[150px] border-t md:border-t-0 md:border-r border-gray-100 md:pr-4 pt-2 md:pt-0">
                         <div className="flex items-center gap-1">
                             <Clock className="w-3 h-3" />
-                            <span>{new Date(s.performedAt).toLocaleDateString('fa-IR')}</span>
+                            <span>{new Date(displayDate).toLocaleDateString('fa-IR')}</span>
+                            {s.scheduledStartTime && (
+                                <span className="text-xs">ساعت {s.scheduledStartTime}</span>
+                            )}
                         </div>
                         <div className="flex items-center gap-1 text-xs">
                             <span>انجام دهنده:</span>
@@ -637,7 +1043,7 @@ export default function CareServicesTab({ patientId }: { patientId: number }) {
                         </div>
                     </div>
                 </div>
-                ))
+                );})
             )}
           </div>
       ) : (

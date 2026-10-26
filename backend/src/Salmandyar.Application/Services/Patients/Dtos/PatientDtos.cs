@@ -5,8 +5,8 @@ public record PatientDto(
     string? UserId,
     string FirstName,
     string LastName,
-    DateTime DateOfBirth,
-    int Age,
+    DateTime? DateOfBirth,
+    int? Age,
     string PrimaryDiagnosis,
     string CurrentStatus,
     int CareLevel,
@@ -14,7 +14,9 @@ public record PatientDto(
     string? ResponsibleNurseName,
     string MedicalHistory,
     string Needs,
-    string Address
+    string Address,
+    List<string>? ResolvedRoles = null,
+    string? DisplayRole = null
 );
 
 public record PatientListDto(
@@ -22,12 +24,14 @@ public record PatientListDto(
     string? UserId,
     string FirstName,
     string LastName,
-    int Age,
+    int? Age,
     string PrimaryDiagnosis,
     string CurrentStatus,
     int CareLevel,
     string? ResponsibleNurseName,
-    bool IsProfileCompleted
+    bool IsProfileCompleted,
+    List<string>? ResolvedRoles = null,
+    string? DisplayRole = null
 );
 
 public record CurrentShiftNurseContactDto(
@@ -39,7 +43,7 @@ public record CurrentShiftNurseContactDto(
 public record CreatePatientDto(
     string FirstName,
     string LastName,
-    DateTime DateOfBirth,
+    DateTime? DateOfBirth,
     string PrimaryDiagnosis,
     string CurrentStatus,
     int CareLevel,

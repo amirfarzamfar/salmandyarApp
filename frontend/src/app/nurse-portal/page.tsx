@@ -14,7 +14,10 @@ import { useUser } from "@/components/auth/UserContext";
 import { PatientSelector } from "@/components/nurse-portal/PatientSelector";
 import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import { ShiftMedicationBoard } from "@/components/nurse-portal/shift-medication-board";
+import { MandatoryAcademyBanner } from "@/components/nurse-portal/MandatoryAcademyBanner";
 import { CaregiverDashboardDto, caregiverProfileService } from "@/services/caregiver-profile.service";
+import { translateRole } from "@/utils/role-translation";
+import { formatPatientAge } from "@/utils/patient-display";
 
 export default function NursePortalPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -83,15 +86,14 @@ export default function NursePortalPage() {
     return "شب بخیر";
   };
 
-  const roleMap: Record<string, string> = {
-    'Admin': 'مدیر سیستم',
-    'Nurse': 'پرستار',
-    'Senior': 'سالمندیار',
-    'Patient': 'بیمار',
-    'Family': 'خانواده'
-  };
-
   const userInitial = user?.firstName?.charAt(0) || user?.lastName?.charAt(0) || 'U';
+
+  const getUserGreetingText = () => {
+    if (!user) return 'پرستار';
+    const roleFa = translateRole(user.role) || 'پرستار';
+    const firstName = user.firstName || '';
+    return firstName ? `${roleFa} ${firstName}` : roleFa;
+  };
 
   return (
     <div className="space-y-6 px-4 md:px-0 pb-24">
@@ -100,7 +102,7 @@ export default function NursePortalPage() {
         <div>
           <div className="flex items-center gap-2 text-medical-600 dark:text-medical-400 text-sm font-bold mb-1">
             <span className="w-2 h-2 rounded-full bg-medical-500 animate-pulse" />
-            <span>{getTimeGreeting()}، {user ? `${roleMap[user.role] || user.role} ${user.firstName}` : 'پرستار'}</span>
+            <span>{getTimeGreeting()}، {getUserGreetingText()}</span>
           </div>
           <h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">داشبورد مراقبت</h1>
         </div>
@@ -115,6 +117,8 @@ export default function NursePortalPage() {
           </div>
         </div>
       </header>
+
+      <MandatoryAcademyBanner />
 
       {/* Stats Overview */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
@@ -310,7 +314,7 @@ export default function NursePortalPage() {
                             {patient.firstName} {patient.lastName}
                           </h3>
                           <span className="text-[10px] font-bold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 px-2 py-1 rounded-lg">
-                            {patient.age} ساله
+                            {formatPatientAge(patient.age, (patient as any).dateOfBirth)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 mt-1">

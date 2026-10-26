@@ -17,8 +17,8 @@ export default function MedicationAlertSettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const { register, handleSubmit, setValue, formState: { isSubmitting } } = useForm<FormData>({
     defaultValues: {
-      allowEarlyConfirmationMinutes: 30,
-      allowLateConfirmationMinutes: 120,
+      allowEarlyConfirmationMinutes: 60,
+      allowLateConfirmationMinutes: 60,
       smsTemplate: '',
       emailSubjectTemplate: '',
       emailBodyTemplate: '',

@@ -100,6 +100,31 @@ public class UsersController : ControllerBase
         }
     }
 
+    [HttpDelete("{id}/force")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> ForceDeleteUser(string id)
+    {
+        try
+        {
+            var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            if (string.Equals(adminId, id, StringComparison.Ordinal))
+            {
+                return BadRequest(new { error = "حذف حساب کاربری فعلی مجاز نیست." });
+            }
+
+            await _userService.ForceDeleteUserAsync(id, adminId);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+    }
+
     [HttpGet("{id}/self-service-access")]
     [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
     public async Task<IActionResult> GetSelfServiceAccess(string id)

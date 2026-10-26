@@ -181,6 +181,10 @@ export const userService = {
     await api.delete(`/admin/users/${id}`);
   },
 
+  forceDeleteUser: async (id: string) => {
+    await api.delete(`/admin/users/${id}/force`);
+  },
+
   changeStatus: async (id: string, isActive: boolean, banReason?: string) => {
     await api.patch(`/admin/users/${id}/status`, { isActive, banReason });
   },

@@ -33,10 +33,12 @@ public class CaregiverProfilesController : ControllerBase
     };
 
     private readonly ICaregiverProfileService _caregiverProfileService;
+    private readonly IWebHostEnvironment _env;
 
-    public CaregiverProfilesController(ICaregiverProfileService caregiverProfileService)
+    public CaregiverProfilesController(ICaregiverProfileService caregiverProfileService, IWebHostEnvironment env)
     {
         _caregiverProfileService = caregiverProfileService;
+        _env = env;
     }
 
     [HttpGet("me")]
@@ -121,9 +123,9 @@ public class CaregiverProfilesController : ControllerBase
 
     [HttpPost("me/documents")]
     [Authorize(Roles = Roles.CaregiverPanelRoles)]
-    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxUploadBytes)]
-    [RequestSizeLimit(PatientProfileDocumentStorage.MaxUploadBytes)]
-    public async Task<ActionResult<CaregiverProfileDocumentDto>> UploadMyDocument([FromForm] UploadCaregiverDocumentFormDto form)
+    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    [RequestSizeLimit(PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    public async Task<ActionResult<CaregiverProfileDocumentDto>> UploadMyDocument([FromForm] string? documentType, [FromForm] IFormFile? file)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null)
@@ -131,7 +133,7 @@ public class CaregiverProfilesController : ControllerBase
             return Unauthorized();
         }
 
-        return await UploadDocumentForUserAsync(userId, form, false);
+        return await UploadDocumentForUserAsync(userId, documentType, file, false);
     }
 
     [HttpGet("user/{userId}")]
@@ -171,11 +173,11 @@ public class CaregiverProfilesController : ControllerBase
 
     [HttpPost("user/{userId}/documents")]
     [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
-    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxUploadBytes)]
-    [RequestSizeLimit(PatientProfileDocumentStorage.MaxUploadBytes)]
-    public async Task<ActionResult<CaregiverProfileDocumentDto>> UploadUserDocument(string userId, [FromForm] UploadCaregiverDocumentFormDto form)
+    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    [RequestSizeLimit(PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
+    public async Task<ActionResult<CaregiverProfileDocumentDto>> UploadUserDocument(string userId, [FromForm] string? documentType, [FromForm] IFormFile? file)
     {
-        return await UploadDocumentForUserAsync(userId, form, true);
+        return await UploadDocumentForUserAsync(userId, documentType, file, true);
     }
 
     [HttpPatch("user/{userId}/documents/{documentId}/status")]
@@ -198,40 +200,64 @@ public class CaregiverProfilesController : ControllerBase
         }
     }
 
-    private async Task<ActionResult<CaregiverProfileDocumentDto>> UploadDocumentForUserAsync(string userId, UploadCaregiverDocumentFormDto form, bool isAdmin)
+    private async Task<ActionResult<CaregiverProfileDocumentDto>> UploadDocumentForUserAsync(string userId, string? documentType, IFormFile? file, bool isAdmin)
     {
-        if (form.File == null || form.File.Length == 0)
+        if (file == null || file.Length == 0)
         {
             return BadRequest(new { error = "فایلی برای بارگذاری انتخاب نشده است." });
         }
 
-        if (string.IsNullOrWhiteSpace(form.DocumentType) || !AllowedDocumentTypes.Contains(form.DocumentType))
+        if (string.IsNullOrWhiteSpace(documentType) || !AllowedDocumentTypes.Contains(documentType))
         {
             return BadRequest(new { error = "نوع مدرک معتبر نیست." });
         }
 
-        var extension = Path.GetExtension(form.File.FileName);
-        if (string.IsNullOrWhiteSpace(extension) || !PatientProfileDocumentStorage.AllowedDocumentExtensions.Contains(extension))
+        if (file.Length > PatientProfileDocumentStorage.MaxProfileDocumentImageBytes)
         {
-            return BadRequest(new { error = "فرمت فایل مجاز نیست." });
+            return BadRequest(new { error = "حجم فایل انتخاب‌شده بیشتر از ۹۰۰ کیلوبایت است. لطفاً تصویر کم‌حجم‌تری انتخاب کنید." });
         }
 
-        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "caregiver-profiles");
-        var optimizedFile = await PatientProfileDocumentStorage.SaveOptimizedAsync(
-            form.File,
-            uploadsFolder,
-            $"{PatientProfileDocumentStorage.SanitizeSegment(userId)}_{PatientProfileDocumentStorage.SanitizeSegment(form.DocumentType)}_{Guid.NewGuid():N}",
-            HttpContext.RequestAborted);
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !PatientProfileDocumentStorage.AllowedProfileDocumentExtensions.Contains(extension))
+        {
+            return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
+        }
 
-        var fileUrl = $"/uploads/caregiver-profiles/{optimizedFile.FileName}";
+        if (!string.IsNullOrWhiteSpace(file.ContentType) && !PatientProfileDocumentStorage.AllowedProfileDocumentMimeTypes.Contains(file.ContentType))
+        {
+            return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
+        }
+
+        // مدارک پرسنل محرمانه هستند و در پوشه خصوصی (خارج از wwwroot) ذخیره می‌شوند.
+        // URL عمومی قبلی حفظ می‌شود اما از طریق Endpoint احراز هویت‌شده سرو می‌گردد.
+        var uploadsFolder = PrivateDocumentStorage.CaregiverDocumentsFolder(_env);
+
+        StoredPatientDocument storedFile;
+        try
+        {
+            await using var fileStream = file.OpenReadStream();
+            storedFile = await PatientProfileDocumentStorage.SaveProfileDocumentOriginalAsync(
+                fileStream,
+                file.FileName,
+                file.ContentType,
+                uploadsFolder,
+                file.Length,
+                HttpContext.RequestAborted);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+
+        var fileUrl = $"/uploads/caregiver-profiles/{storedFile.FileName}";
         try
         {
             var document = await _caregiverProfileService.UploadDocumentAsync(
                 userId,
-                form.DocumentType,
+                documentType,
                 fileUrl,
-                optimizedFile.FileName,
-                form.File.ContentType,
+                storedFile.FileName,
+                file.ContentType,
                 User.FindFirstValue(ClaimTypes.NameIdentifier),
                 GetActorName(),
                 isAdmin);
@@ -239,9 +265,9 @@ public class CaregiverProfilesController : ControllerBase
         }
         catch
         {
-            if (System.IO.File.Exists(optimizedFile.FilePath))
+            if (System.IO.File.Exists(storedFile.FilePath))
             {
-                System.IO.File.Delete(optimizedFile.FilePath);
+                System.IO.File.Delete(storedFile.FilePath);
             }
 
             throw;
@@ -253,10 +279,4 @@ public class CaregiverProfilesController : ControllerBase
         var fullName = $"{User.FindFirstValue(JwtRegisteredClaimNames.GivenName)} {User.FindFirstValue(JwtRegisteredClaimNames.FamilyName)}".Trim();
         return string.IsNullOrWhiteSpace(fullName) ? "کاربر سیستم" : fullName;
     }
-}
-
-public class UploadCaregiverDocumentFormDto
-{
-    public string DocumentType { get; set; } = string.Empty;
-    public IFormFile? File { get; set; }
 }

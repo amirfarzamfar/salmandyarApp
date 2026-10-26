@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Patient, CareLevel } from "@/types/patient";
 import { User, Calendar, Activity, MapPin, FileText, Stethoscope, HeartPulse, ShieldCheck } from "lucide-react";
 import { PatientProfileDto } from "@/services/patient-profile.service";
+import { formatPatientAge, formatPatientDateOfBirth } from "@/utils/patient-display";
 
 interface PatientDetailsModalProps {
   isOpen: boolean;
@@ -20,32 +21,13 @@ export function PatientDetailsModal({ isOpen, onClose, patient, profile }: Patie
     return trimmed.length > 0 ? trimmed : "ثبت نشده";
   };
 
-  const calculateAge = (dateOfBirth: Date) => {
-    const today = new Date();
-    let age = today.getFullYear() - dateOfBirth.getFullYear();
-    const m = today.getMonth() - dateOfBirth.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < dateOfBirth.getDate())) age--;
-    return age;
-  };
-
-  const formatDateFa = (value: string | null | undefined) => {
-    if (!value) return "ثبت نشده";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return "ثبت نشده";
-    return d.toLocaleDateString("fa-IR");
-  };
-
-  const getProfileDateOfBirth = () => {
-    const value = profile?.dateOfBirth;
-    if (!value) return null;
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return null;
-    return d;
-  };
-
-  const profileDob = getProfileDateOfBirth();
-  const displayAge = profileDob ? calculateAge(profileDob) : patient.age;
-  const displayDob = profileDob ? profileDob.toLocaleDateString("fa-IR") : formatDateFa(patient.dateOfBirth);
+  const displayAge = formatPatientAge(
+    patient.age,
+    profile?.dateOfBirth ?? patient.dateOfBirth
+  );
+  const displayDob = formatPatientDateOfBirth(
+    profile?.dateOfBirth ?? patient.dateOfBirth
+  );
 
   const displayAddress = (() => {
     const full = formatText(profile?.address?.fullAddress);
@@ -187,7 +169,7 @@ export function PatientDetailsModal({ isOpen, onClose, patient, profile }: Patie
                         وضعیت: {statusMeta.label}
                     </span>
                     <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full border border-blue-100">
-                        سن: {displayAge} سال
+                        سن: {displayAge}
                     </span>
                 </div>
             </div>

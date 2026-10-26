@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.DTOs.Assignments;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.Services.Assignments;
+using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
@@ -51,7 +52,22 @@ public class CareAssignmentService : ICareAssignmentService
             return await MapToDto(duplicate);
         }
 
-        // 2. Active Primary Caregiver Check
+        // 2. Caregiver cannot be assigned to more than one patient at the same time.
+        //    (A patient CAN have multiple caregivers in the same shift, but a caregiver
+        //     cannot be in two places at once.)
+        var caregiverConflict = await _context.CareAssignments
+            .AnyAsync(a => a.CaregiverId == dto.CaregiverId &&
+                           a.PatientId != dto.PatientId &&
+                           a.Status == AssignmentStatus.Active &&
+                           (endDateUtc == null || a.StartDate < endDateUtc) &&
+                           (a.EndDate == null || a.EndDate > startDateUtc));
+
+        if (caregiverConflict)
+        {
+            throw new InvalidOperationException("این پرستار در این بازه زمانی برای بیمار دیگری تخصیص یافته است.");
+        }
+
+        // 3. Active Primary Caregiver Check
         if (dto.IsPrimaryCaregiver)
         {
             var existingPrimaries = await _context.CareAssignments
@@ -141,7 +157,21 @@ public class CareAssignmentService : ICareAssignmentService
             throw new InvalidOperationException("این تخصیص قبلاً در این بازه زمانی ثبت شده است.");
         }
 
-        // 2. Active Primary Caregiver Check (Excluding current assignment)
+        // 2. Caregiver cannot be assigned to more than one patient at the same time.
+        var caregiverConflict = await _context.CareAssignments
+            .AnyAsync(a => a.Id != id &&
+                           a.CaregiverId == dto.CaregiverId &&
+                           a.PatientId != dto.PatientId &&
+                           a.Status == AssignmentStatus.Active &&
+                           (endDateUtc == null || a.StartDate < endDateUtc) &&
+                           (a.EndDate == null || a.EndDate > startDateUtc));
+
+        if (caregiverConflict)
+        {
+            throw new InvalidOperationException("این پرستار در این بازه زمانی برای بیمار دیگری تخصیص یافته است.");
+        }
+
+        // 3. Active Primary Caregiver Check (Excluding current assignment)
         if (dto.IsPrimaryCaregiver)
         {
             var existingPrimaries = await _context.CareAssignments
@@ -233,14 +263,18 @@ public class CareAssignmentService : ICareAssignmentService
             query = query.Where(a => a.Status == status.Value);
 
         var assignments = await query.ToListAsync();
-        
+
+        var roles = await GetRolesByUserIdsAsync(CollectUserIds(assignments));
+
         return assignments.Select(a => new AssignmentDto
         {
             Id = a.Id,
             PatientId = a.PatientId,
             PatientName = $"{a.Patient.FirstName} {a.Patient.LastName}",
+            PatientRole = GetPatientDisplayRole(a.Patient, roles),
             CaregiverId = a.CaregiverId,
             CaregiverName = $"{a.Caregiver.FirstName} {a.Caregiver.LastName}",
+            CaregiverRole = GetCaregiverDisplayRole(a.CaregiverId, roles),
             AssignmentType = a.AssignmentType,
             ShiftSlot = a.ShiftSlot,
             StartDate = a.StartDate,
@@ -291,6 +325,8 @@ public class CareAssignmentService : ICareAssignmentService
             .Take(pageSize)
             .ToListAsync();
 
+        var roles = await GetRolesByUserIdsAsync(CollectUserIds(assignments));
+
         return new PagedResponse<AssignmentDto>
         {
             TotalCount = totalCount,
@@ -301,8 +337,10 @@ public class CareAssignmentService : ICareAssignmentService
                 Id = a.Id,
                 PatientId = a.PatientId,
                 PatientName = $"{a.Patient.FirstName} {a.Patient.LastName}",
+                PatientRole = GetPatientDisplayRole(a.Patient, roles),
                 CaregiverId = a.CaregiverId,
                 CaregiverName = $"{a.Caregiver.FirstName} {a.Caregiver.LastName}",
+                CaregiverRole = GetCaregiverDisplayRole(a.CaregiverId, roles),
                 AssignmentType = a.AssignmentType,
                 ShiftSlot = a.ShiftSlot,
                 StartDate = a.StartDate,
@@ -322,13 +360,17 @@ public class CareAssignmentService : ICareAssignmentService
         await _context.Entry(a).Reference(x => x.Patient).LoadAsync();
         await _context.Entry(a).Reference(x => x.Caregiver).LoadAsync();
 
+        var roles = await GetRolesByUserIdsAsync(CollectUserIds(new[] { a }));
+
         return new AssignmentDto
         {
             Id = a.Id,
             PatientId = a.PatientId,
             PatientName = $"{a.Patient.FirstName} {a.Patient.LastName}",
+            PatientRole = GetPatientDisplayRole(a.Patient, roles),
             CaregiverId = a.CaregiverId,
             CaregiverName = $"{a.Caregiver.FirstName} {a.Caregiver.LastName}",
+            CaregiverRole = GetCaregiverDisplayRole(a.CaregiverId, roles),
             AssignmentType = a.AssignmentType,
             ShiftSlot = a.ShiftSlot,
             StartDate = a.StartDate,
@@ -338,5 +380,80 @@ public class CareAssignmentService : ICareAssignmentService
             Notes = a.Notes,
             CreatedAt = a.CreatedAt
         };
+    }
+
+    // Collects all user IDs needed for role lookup: patient's own/family user + caregiver.
+    private static IEnumerable<string> CollectUserIds(IEnumerable<CareAssignment> assignments)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var a in assignments)
+        {
+            if (a.Patient?.UserId != null) ids.Add(a.Patient.UserId);
+            if (a.Patient?.FamilyMemberId != null) ids.Add(a.Patient.FamilyMemberId);
+            if (!string.IsNullOrEmpty(a.CaregiverId)) ids.Add(a.CaregiverId);
+        }
+        return ids;
+    }
+
+    // Fetches role names for the given user IDs via explicit JOIN (User has no UserRoles nav property).
+    private async Task<Dictionary<string, List<string>>> GetRolesByUserIdsAsync(IEnumerable<string> userIds)
+    {
+        var ids = userIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToList();
+        if (ids.Count == 0) return new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
+        var pairs = await _context.Users
+            .Join(_context.UserRoles, u => u.Id, ur => ur.UserId, (u, ur) => new { u.Id, ur.RoleId })
+            .Join(_context.Roles, x => x.RoleId, r => r.Id, (x, r) => new { x.Id, r.Name })
+            .Where(x => ids.Contains(x.Id))
+            .ToListAsync();
+
+        var dict = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var p in pairs)
+        {
+            if (!dict.ContainsKey(p.Id)) dict[p.Id] = new List<string>();
+            if (!string.IsNullOrEmpty(p.Name)) dict[p.Id].Add(p.Name);
+        }
+        return dict;
+    }
+
+    // Resolves the display role for a care recipient (patient/elderly/family).
+    private static string GetPatientDisplayRole(CareRecipient? patient, Dictionary<string, List<string>> roles)
+    {
+        if (patient == null) return "بیمار";
+
+        // If managed by a family member, the recipient is represented by the family.
+        if (!string.IsNullOrEmpty(patient.FamilyMemberId))
+            return "خانواده بیمار";
+
+        var userId = patient.UserId;
+        if (string.IsNullOrEmpty(userId) || !roles.TryGetValue(userId, out var userRoles))
+            return "بیمار";
+
+        if (userRoles.Any(r => string.Equals(r, Roles.Elderly, StringComparison.OrdinalIgnoreCase)))
+            return "سالمند";
+        if (userRoles.Any(r => string.Equals(r, Roles.Patient, StringComparison.OrdinalIgnoreCase)))
+            return "بیمار";
+        if (userRoles.Any(r => string.Equals(r, Roles.PatientFamily, StringComparison.OrdinalIgnoreCase)))
+            return "خانواده بیمار";
+
+        return "بیمار";
+    }
+
+    // Resolves the display role for a caregiver (nurse/assistant/elderly-care-assistant/physiotherapist).
+    private static string GetCaregiverDisplayRole(string caregiverId, Dictionary<string, List<string>> roles)
+    {
+        if (string.IsNullOrEmpty(caregiverId) || !roles.TryGetValue(caregiverId, out var userRoles))
+            return "پرستار";
+
+        if (userRoles.Any(r => string.Equals(r, Roles.Nurse, StringComparison.OrdinalIgnoreCase)))
+            return "پرستار";
+        if (userRoles.Any(r => string.Equals(r, Roles.AssistantNurse, StringComparison.OrdinalIgnoreCase)))
+            return "کمک پرستار";
+        if (userRoles.Any(r => string.Equals(r, Roles.ElderlyCareAssistant, StringComparison.OrdinalIgnoreCase)))
+            return "سالمندیار";
+        if (userRoles.Any(r => string.Equals(r, Roles.Physiotherapist, StringComparison.OrdinalIgnoreCase)))
+            return "فیزیوتراپیست";
+
+        return "پرستار";
     }
 }

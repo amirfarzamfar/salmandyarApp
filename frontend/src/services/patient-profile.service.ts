@@ -1,4 +1,21 @@
 import api from '@/lib/axios';
+import {
+  DOC_ERR_INVALID_TYPE,
+  DOC_ERR_TOO_LARGE,
+  DOC_ERR_EMPTY,
+  DOCUMENT_UPLOAD_ACCEPT_ATTR,
+  validateDocumentFile,
+} from '@/services/document-upload';
+
+export const PATIENT_DOCUMENT_TYPES = [
+  { id: 'NationalId', label: 'کارت ملی', required: true },
+  { id: 'Insurance', label: 'کارت بیمه', required: true },
+  { id: 'Prescription', label: 'نسخه پزشک', required: false },
+  { id: 'LabTest', label: 'آزمایش پزشکی', required: false },
+  { id: 'CT_MRI', label: 'تصویر سی‌تی / آم‌آر‌آی', required: false },
+] as const;
+
+export const PATIENT_DOCUMENT_ACCEPT = DOCUMENT_UPLOAD_ACCEPT_ATTR;
 
 // #region debug-point C:profile-service
 const reportPatientProfileDebug = (hypothesisId: string, msg: string, data?: unknown) =>
@@ -157,14 +174,17 @@ export const PatientProfileService = {
   },
 
   uploadMyDocument: async (documentType: string, file: File): Promise<UploadedDocumentDto> => {
+    const validation = validateDocumentFile(file);
+    if (!validation.ok) {
+      return Promise.reject(new Error(validation.error));
+    }
+
     const formData = new FormData();
     formData.append('documentType', documentType);
     formData.append('file', file);
 
     const response = await api.post('/PatientProfile/me/documents', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+      timeout: 120000,
     });
     return response.data;
   },
@@ -210,14 +230,17 @@ export const PatientProfileService = {
   },
 
   uploadUserDocument: async (userId: string, documentType: string, file: File): Promise<UploadedDocumentDto> => {
+    const validation = validateDocumentFile(file);
+    if (!validation.ok) {
+      return Promise.reject(new Error(validation.error));
+    }
+
     const formData = new FormData();
     formData.append('documentType', documentType);
     formData.append('file', file);
 
     const response = await api.post(`/PatientProfile/user/${userId}/documents`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+      timeout: 120000,
     });
     return response.data;
   }

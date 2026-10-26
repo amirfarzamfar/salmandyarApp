@@ -6,6 +6,7 @@ const protectedPrefixes = ['/dashboard', '/nurse-portal', '/portal'];
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
+  timeout: 12000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -18,6 +19,21 @@ api.interceptors.request.use((config) => {
       config.headers.Authorization = `Bearer ${token}`;
     }
   }
+
+  const isFormData =
+    (typeof FormData !== 'undefined' && config.data instanceof FormData) ||
+    (config.data && typeof config.data === 'object' && typeof (config.data as { append?: unknown }).append === 'function');
+
+  if (isFormData) {
+    if (config.headers) {
+      delete (config.headers as Record<string, unknown>)['Content-Type'];
+      delete (config.headers as Record<string, unknown>)['content-type'];
+    }
+    if (!config.transformRequest) {
+      config.transformRequest = [(data) => data];
+    }
+  }
+
   return config;
 });
 
