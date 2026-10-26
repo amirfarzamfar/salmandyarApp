@@ -93,6 +93,28 @@ function deepCamelize(obj: unknown): unknown {
   return out;
 }
 
+const HEALTH_TOOL_TYPES = ['Calculator', 'Checklist', 'Assessment', 'Converter', 'Tracker'] as const;
+
+/**
+ * API عمومی `toolType` را به‌صورت عدد enum برمی‌گرداند (Calculator=0, Checklist=1, ...)
+ * ولی رابط کاربری انتظار نام رشته‌ای دارد؛ این تابع هر دو حالت را نرمال می‌کند
+ * تا رنگ/آیکون/برچسب ابزارها درست نمایش داده شود.
+ */
+function normalizeToolType(value: unknown): HealthTool['toolType'] {
+  if (typeof value === 'number' && value >= 0 && value < HEALTH_TOOL_TYPES.length) {
+    return HEALTH_TOOL_TYPES[value];
+  }
+  if (typeof value === 'string' && (HEALTH_TOOL_TYPES as readonly string[]).includes(value)) {
+    return value as HealthTool['toolType'];
+  }
+  return 'Calculator';
+}
+
+function normalizeTool<T extends { toolType?: unknown }>(tool: T): T {
+  if (!tool || typeof tool !== 'object') return tool;
+  return { ...tool, toolType: normalizeToolType(tool.toolType) };
+}
+
 async function requestJson(
   origin: string,
   path: string,
@@ -416,7 +438,8 @@ export async function listTools(): Promise<HealthTool[]> {
       const orderB = (b.isFeatured ? 0 : 1) * 1000 + (b.displayOrder ?? 999);
       return orderA - orderB;
     });
-  return safeFetch<HealthTool[]>('/tools', fallback);
+  const tools = await safeFetch<HealthTool[]>('/tools', fallback);
+  return Array.isArray(tools) ? tools.map(normalizeTool) : tools;
 }
 
 export async function getFeaturedTools(count = 4): Promise<HealthTool[]> {
@@ -429,12 +452,14 @@ export async function getFeaturedTools(count = 4): Promise<HealthTool[]> {
       return orderA - orderB;
     })
     .slice(0, count);
-  return safeFetch<HealthTool[]>(`/tools/featured?${qs.toString()}`, fallback);
+  const tools = await safeFetch<HealthTool[]>(`/tools/featured?${qs.toString()}`, fallback);
+  return Array.isArray(tools) ? tools.map(normalizeTool) : tools;
 }
 
 export async function getToolBySlug(slug: string): Promise<HealthTool | null> {
   const fallback = (mock.healthTools.find((t: any) => t.slug === slug) as HealthTool) || null;
-  return safeFetch<HealthTool | null>(`/tools/${slug}`, fallback);
+  const tool = await safeFetch<HealthTool | null>(`/tools/${slug}`, fallback);
+  return tool ? normalizeTool(tool) : tool;
 }
 
 export async function listAuthors(): Promise<Author[]> {

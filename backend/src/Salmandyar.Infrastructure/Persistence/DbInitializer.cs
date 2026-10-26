@@ -493,6 +493,10 @@ public static class DbInitializer
 
             // مقاله‌ی «همکاری با ما» باید مستقل از داده‌های نمونه و در محیط تولید هم منتشر شود
             await SeedCooperationArticleAsync(context, CreateContentJsonOptions(), null);
+
+            // ابزارهای سلامت از قابلیت‌های اصلی سایت‌اند (نه دادهٔ نمونه) و مگا‌منوی «ابزارهای سلامت»
+            // بدون وجود آن‌ها در دیتابیس خالی می‌مانَد؛ پس در محیط تولید هم ایجاد می‌شوند.
+            await SeedHealthToolsAsync(context, CreateContentJsonOptions());
             return;
         }
 
@@ -862,6 +866,177 @@ public static class DbInitializer
         }
     }
 
+    /// <summary>
+    /// ابزارهای سلامت بخشی از قابلیت‌های اصلی سایت هستند (نه دادهٔ نمونه)؛ بنابراین باید در همه
+    /// محیط‌ها از جمله Production در دیتابیس موجود باشند تا مگا‌منوی «ابزارهای سلامت» و صفحات
+    /// ‎/tools‎ کار کنند. این متد بر اساس Slug عمل می‌کند تا روی دیتابیس‌های نیمه‌پر نیز
+    /// ابزارهای جاافتاده تکمیل شوند.
+    /// </summary>
+    private static async Task SeedHealthToolsAsync(ApplicationDbContext context, JsonSerializerOptions jsonOptions)
+    {
+        // نامک قدیمی «braden-scale» در نسخه‌های قبلی ذخیره شده بود؛ فرانت‌اند از
+        // «braden-scale-pressure-ulcer-risk» استفاده می‌کند و در غیر این صورت ابزار نمایش داده نمی‌شود.
+        var legacyBraden = await context.HealthTools.FirstOrDefaultAsync(t => t.Slug == "braden-scale");
+        if (legacyBraden != null && !await context.HealthTools.AnyAsync(t => t.Slug == "braden-scale-pressure-ulcer-risk"))
+        {
+            legacyBraden.Slug = "braden-scale-pressure-ulcer-risk";
+            legacyBraden.CanonicalUrl = "https://salmandyar.com/tools/braden-scale-pressure-ulcer-risk";
+            legacyBraden.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync();
+        }
+
+        var existingSlugs = await context.HealthTools.Select(t => t.Slug).ToListAsync();
+
+        var tools = new List<HealthTool>
+        {
+            new()
+            {
+                Name = "محاسبه توده بدنی BMI اختصاصی سالمندان",
+                Slug = "bmi-calculator",
+                ShortDescription = "ابزار رایگان و آنلاین محاسبه BMI با مقیاس اصلاح‌شده برای افراد بالای ۶۵ سال؛ محدوده ایده‌آل ۲۲ تا ۲۷ BMI",
+                Description = "شاخص توده بدنی (BMI Body Mass Index) نسبت وزن به قد فرد است. برای سالمندان بالای ۶۵ سال محدوده طبیعی ایده‌آل طبق دستورالعمل‌های انجمن تغذیه آمریکا و انجمن سالمندی ۲۰۲۳ کمی بالاتر از جمعیت عمومی تعیین شده است. محدوده BMI بین ۲۲ تا ۲۷ برای سالمندان بیشترین بقای ۵ ساله را نشان می‌دهد و کمتر از ۲۲ نشان‌دهنده ریسک سوءتغذیه و بالای ۳۰ نشان‌دهنده خطرات قلبی-متابولیک است. این ابزار براساس آخرین استانداردهای پزشکی برای سالمندان طراحی شده است.",
+                ToolType = HealthToolType.Calculator,
+                ToolConfigurationJson = JsonSerializer.Serialize(new { elderlyIdealRange = new { min = 22.0, max = 27.0 }, generalIdealRange = new { min = 18.5, max = 24.9 } }, jsonOptions),
+                HowToUse = "۱. قد را به سانتی‌متر (بدون کفش) وارد کنید. ۲. وزن را به کیلوگرم با لباس کم و قبل از ناهار وارد کنید. ۳. سن سال‌های کامل را وارد کنید. ۴. جنسیت و گروه جمعیت (سالمند/زن/مرد) را انتخاب کنید. ۵. روی محاسبه کلیک کنید و نتیجه را تفسیر کنید.",
+                InterpretationGuide = "زیر ۲۰: کمبود وزن جدی → ریسک سوءتغذیه و پوکی استخوان. ۲۰ تا ۲۲: کمبود وزن خفیف نیاز به مشورت با متخصص تغذیه. ۲۲ تا ۲۷: محدوده ایده‌آل سالمندی. ۲۷ تا ۳۰: اضافه وزن نیاز به مدیریت رژیم. ۳۰ به بالا: چاقی درجه یک و بالاتر. ۳۵ به بالا: چاقی موربید همراه با عوارض.",
+                Disclaimers = "این ابزار صرفاً برای اطلاع‌رسانی عمومی است و به هیچ عنوان جایگزین مشاوره پزشکی یا پزشک متخصص نمی‌باشد. BMI در افراد عضلانی، افراد کم‌قد (May stature) و یا کسانی که زخم بستر یا التهاب مزمن دارند به درستی عمل نمی‌کند. برای تشخیص دقیق وضعیت تغذیه با متخصص تغذیه بالینی سالمندیار تماس حاصل فرمایید.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1200&auto=format&fit=crop",
+                OgImageUrl = "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1200&auto=format&fit=crop",
+                MetaTitle = "محاسبه BMI سالمندان | ابزار توده بدنی آنلاین رایگان",
+                MetaDescription = "محاسبه توده بدنی با استاندارد جدید سالمندی؛ محدوده ایده‌آل ۲۲ تا ۲۷ BMI برای افراد بالای ۶۵ سال با تفسیر پزشکی اختصاصی.",
+                PrimaryKeyword = "محاسبه BMI سالمند",
+                SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "BMI ایده‌آل سالمند ۷۰ ساله", "فرمول BMI قد و وزن", "شاخص توده بدنی پایین در سالمند", "چاقی در سالمندان", "سوءتغذیه در سالمند تشخیص" }, jsonOptions),
+                CanonicalUrl = "https://salmandyar.com/tools/bmi-calculator",
+                IsActive = true,
+                DisplayOrder = 1,
+                ViewCount = 3421,
+                UsageCount = 1876
+            },
+            new()
+            {
+                Name = "محاسبه کمای گلاسگو GCS برای سالمندان",
+                Slug = "gcs-calculator",
+                ShortDescription = "ابزار فوری محاسبه امتیاز GCS جهت ارزیابی سطح هوشیاری بیمار سالمند بر اساس سه معیار چشم، گفتار و واکنش حرکتی.",
+                Description = "مقیاس کمای گلاسگو (Glasgow Coma Scale - GCS) پرکاربردترین ابزار بالینی برای اندازه‌گیری سریع سطح هوشیاری است که در بخش‌های اورژانس، ICU و همچنین مراقبت در منزل بیماران نورولوژیک استفاده می‌شود. این ابزار از سه جزء ۴ تایی چشم (Eye)، ۵ تایی گفتار (Verbal) و ۶ تایی حرکتی (Motor) تشکیل شده است. مجموع امتیاز از ۳ تا ۱۵ متغیر است. امتیاز ≤ ۸ نشان‌دهنده کما شدید (Severe)، ۹ تا ۱۲ کما متوسط (Moderate) و ۱۳ تا ۱۵ اختلال خفیف (Mild) می‌باشد.",
+                ToolType = HealthToolType.Assessment,
+                ToolConfigurationJson = JsonSerializer.Serialize(new { scales = new { E = 4, V = 5, M = 6 } }, jsonOptions),
+                HowToUse = "۱. بیمار را با صدای بلند صدا بزنید و در صورت بی‌پاسخ لمس دردناک (نیشگن روی ناخن یا فشار روی ماستوئید) را اعمال کنید. ۲. بهترین پاسخ چشم، گفتار و حرکتی را در هر سه جزء ثبت کنید. ۳. روی دکمه محاسبه کلیک کنید و تفسیر شدت و اقدام پرستاری را بخوانید.",
+                InterpretationGuide = "GCS ≤ 8: کما شدید → نیاز به حمایت راه هوایی و انتقال فوری به ICU. GCS 9-12: متوسط → نیاز به مانیتورینگ نزدیک و معاینه عصبی مکرر. GCS 13-15: خفیف → ارزیابی علل زمینه‌ای مثل هیپوگلیسمی یا عفونت.",
+                Disclaimers = "این محاسبه صرفاً برای آموزش و کمک تصمیم‌گیری است. هرگونه افت ناگهانی یک نقطه GCS یا ثابت ماندن زیر ۹ نیازمند انتقال فوری به اورژانس عصب و پزشک متخصص نورولوژی است. در بیماران تراکئوستومی یا لارنگکتومی، جزء گفتار با حرف T جایگزین می‌شود.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
+                OgImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
+                MetaTitle = "محاسبه GCS کمای گلاسگو | مقیاس هوشیاری آنلاین",
+                MetaDescription = "محاسبه امتیاز کمای گلاسگو (E4V5M6) برای ارزیابی سریع سطح هوشیاری بیمار سالمند در منزل با تفسیر شدت و اقدامات پرستاری فوری.",
+                PrimaryKeyword = "محاسبه GCS در منزل",
+                SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "مقیاس گلاسگو چیست", "GCS 15 یعنی چه", "GCS کمای شدید چقدر است", "ارزیابی سطح هوشیاری سالمند", "نوار مغزی و GCS بیمار" }, jsonOptions),
+                CanonicalUrl = "https://salmandyar.com/tools/gcs-calculator",
+                IsActive = true,
+                DisplayOrder = 2,
+                ViewCount = 2891,
+                UsageCount = 1432
+            },
+            new()
+            {
+                Name = "محاسبه قطره سرم (Drip Rate) در پرستاری",
+                Slug = "drip-rate-calculator",
+                ShortDescription = "ابزار محاسبه دقیق سرعت انفوزیون سرم بر اساس حجم، زمان و نوع ست (ماکرو ۲۰، میکرو ۶۰، بیورتی ۶۰) برای پرستاران و مراقبان.",
+                Description = "محاسبه سرعت قطره سرم (Drip Rate یا Drop Factor) یکی از محاسبات مهم روزانه پرستاران در مراقبت در منزل است. قطره در دقیقه gtt/min بر اساس سه متغیر حجم انفوزیون (mL)، زمان انفوزیون (min یا hr) و ضریب قطره Drop Factor تعیین می‌شود. ست‌های ماکرو (Macro Drip) برای سرعت‌های بالا و بالغین دارای ضریب ۱۰، ۱۵ یا ۲۰ و ست‌های میکرو (Micro Drip / Burette / Soluset) برای نوزادان، کودکان و بیماران حساس با ضریب ۶۰ قطره بر میلی‌لیتر هستند.",
+                ToolType = HealthToolType.Calculator,
+                ToolConfigurationJson = JsonSerializer.Serialize(new { dropFactors = new { macro = 20, micro = 60, burette = 60 } }, jsonOptions),
+                HowToUse = "۱. حجم کل سرم یا دارو را بر حسب میلی‌لیتر وارد کنید. ۲. مدت زمان انفوزیون را بر حسب ساعت یا دقیقه وارد کنید. ۳. نوع ست سرم (ماکرو/میکرو/بیورتی) را انتخاب کنید. ۴. روی دکمه محاسبه کلیک کنید و قطره در دقیقه را روی رگولاتور چرخ تنظیم کنید.",
+                InterpretationGuide = "سرعت‌های کمتر از ۱۰ قطره در دقیقه معمولاً نیاز به پمپ اینفوزیون دارند. سرعت‌های بیش از ۱۲۰ قطره در دقیقه برای ماکرو در بیماران قلبی نیازمند احتیاط و همراهی با پزشک است.",
+                Disclaimers = "این محاسبه صرفاً کمکی است و نباید جایگزین مداومت بالینی پرستار باتجربه باشد. در داروهای خاص (وازوپرسورها، کاتکولامین‌ها، انسولین IV، داروهای شیمی‌درمانی) حتماً باید از پمپ انفوزیون حجمی استفاده شود.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=1200&auto=format&fit=crop",
+                OgImageUrl = "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=1200&auto=format&fit=crop",
+                MetaTitle = "محاسبه قطره سرم (Drip Rate) | فرمول و ابزار پرستاری",
+                MetaDescription = "محاسبه سرعت قطره سرم (gtt/min) بر اساس حجم، زمان و نوع ست ماکرو/میکرو؛ ابزار رایگان پرستاری سالمندیار برای استفاده در منزل.",
+                PrimaryKeyword = "محاسبه قطره سرم در منزل",
+                SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "فرمول قطره سرم", "قطره در دقیقه ماکرو ۲۰ میکرو ۶۰", "سرعت تزریق سرم", "محاسبه cc در ساعت سرم", "چگونه رگولاتور سرم را تنظیم کنیم" }, jsonOptions),
+                CanonicalUrl = "https://salmandyar.com/tools/drip-rate-calculator",
+                IsActive = true,
+                DisplayOrder = 3,
+                ViewCount = 2187,
+                UsageCount = 1654
+            },
+            new()
+            {
+                Name = "مقیاس برادن ارزیابی ریسک زخم بستر",
+                Slug = "braden-scale-pressure-ulcer-risk",
+                ShortDescription = "ابزار استاندارد ۶ پارامتره پیش‌بینی ریسک زخم بستر در بیماران بستری؛ امتیازدهی ۶ تا ۲۳ با برنامه پیشگیری طبق هر سطح ریسک.",
+                Description = "مقیاس برادن (Braden Scale for Predicting Pressure Ulcer Risk) استاندارد جهانی برای پیش‌بینی زخم بستر در بیماران مسن و بستری است که توسط وزارت بهداشت آمریکا و NPUAP تأیید شده است. این مقیاس شش زیرمقیاس حسی، رطوبت، فعالیت، تحرک، تغذیه و اصطکاک/برش را اندازه‌گیری می‌کند. مجموع امتیاز از ۶ (بسیار پرخطر) تا ۲۳ (بدون خطر) متغیر است. هر بیمار با امتیاز ≤ ۱۸ در اولویت برنامه پیشگیری قرار می‌گیرد.",
+                ToolType = HealthToolType.Assessment,
+                ToolConfigurationJson = JsonSerializer.Serialize(new { thresholds = new { veryHigh = 9, high = 12, moderate = 14, mild = 18 } }, jsonOptions),
+                HowToUse = "۱. بیمار را در یک روز معمولی از نظر هر شش جنبه ارزیابی کنید. ۲. در هر پارامتر گزینه مناسب را انتخاب نماید. ۳. مجموع امتیاز را ببینید و طبق برنامه پیشگیری پیشنهادی عمل کنید. تکرار ارزیابی هر ۲۴ ساعت برای بیماران پرخطر.",
+                InterpretationGuide = "≥ 19: بی خطر → ارزیابی هفتگی. 15-18: خطر کم → برنامه استاندارد. 13-14: خطر متوسط → افزودن تشک هوا + چرخش ۲ ساعته. 10-12: خطر بالا → سیستم بستر Low Air Loss + برنامه تغذیه پر پروتئین. ≤ 9: بسیار بالا → اورژانسی + ویزیت متخصص زخم در ۴۸ ساعت.",
+                Disclaimers = "این ابزار برای تربیت پرستار و مراقبان خانه تهیه شده است. بیمارانی که در گروه پرخطر قرار می‌گیرند باید توسط پرستار متخصص سالمندیار دیده شوند و برنامه مدیریت تهیه گردد.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1200&auto=format&fit=crop",
+                OgImageUrl = "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1200&auto=format&fit=crop",
+                MetaTitle = "مقیاس برادن Braden Scale | ارزیابی ریسک زخم بستر",
+                MetaDescription = "محاسبه استاندارد ریسک زخم بستر با ابزار ۶ پارامتره برادن؛ تفسیر امتیاز و برنامه پیشگیری علمی برای بیمار بستری در منزل.",
+                PrimaryKeyword = "مقیاس برادن زخم بستر",
+                SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "امتیاز ایده‌آل برادن چقدر است", "زیرمقیاس‌های برادن چیست", "چرخش بیمار هر چند ساعت", "تشک هوا برای ریسک زخم بستر", "برنامه پیشگیری زخم بستر" }, jsonOptions),
+                CanonicalUrl = "https://salmandyar.com/tools/braden-scale-pressure-ulcer-risk",
+                IsActive = true,
+                DisplayOrder = 4,
+                ViewCount = 1543,
+                UsageCount = 872
+            },
+            new()
+            {
+                Name = "چک‌لیست مراقبت روزانه بیمار سالمند در منزل",
+                Slug = "daily-care-checklist",
+                ShortDescription = "چک‌لیست جامع ۳۲ آیتمی ۸ بخشی مراقبت روزانه از سالمند بستری؛ قابل ذخیره، پرینت و دنبال‌کردن تکمیل روزانه با درصد پیشرفت.",
+                Description = "چک‌لیست مراقبت روزانه ابزار اصلی مدیریت کیفیت مراقبت در منزل است. این چک لیست بر اساس استانداردهای سازمان جهانی بهداشت (WHO) و انجمن پرستاران آمریکا (ANA) ۲۰۲۳ در هشت بخش مراقبت‌های صبحگاهی، تغذیه، بهداشت شخصی، دارو، پوست و تخت، فیزیوتراپی، سلامت روان و مراقبت‌های شبانه تهیه شده است. هر آیتم به صورت دوتایی (انجام شده / انجام نشده) بررسی می‌شود و درصد پیشرفت روزانه محاسبه می‌گردد.",
+                ToolType = HealthToolType.Checklist,
+                ToolConfigurationJson = JsonSerializer.Serialize(new { sectionsCount = 8, itemsCount = 32 }, jsonOptions),
+                HowToUse = "۱. چک‌لیست را هر روز صبح پس از بیدار شدن باز کنید. ۲. مطابق ترتیب بخش‌ها را تکمیل کنید. ۳. هر آیتم اجراشده را با کلیک روی مربع علامت بزنید. ۴. نوار پیشرفت را دنبال کنید تا به ۱۰۰ درصد برسد. ۵. در پایان روز می‌توانید یادداشت روزانه را پر کرده و نتیجه را به صورت PDF چاپ کنید.",
+                InterpretationGuide = "درصد تکمیل زیر ۷۰٪ در روزهای پیاپی نشان‌دهنده نیاز به بازبینی برنامه مراقبتی و احتمالاً درخواست حضور پرستار روزانه یا شبانه‌روزی در خانه است.",
+                Disclaimers = "این چک‌لیست صرفاً سازمان‌دهنده برنامه مراقبتی است و جایگزین ویزیت دکتر یا پرستار متخصص نمی‌باشد. در صورت بروز علائم اورژانسی مانند تنگی نفس، درد قفسه سینه یا افت ناگهانی هوشیاری حتماً با اورژانس ۱۱۵ تماس بگیرید.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
+                OgImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
+                MetaTitle = "چک‌لیست مراقبت روزانه بیمار سالمند در منزل",
+                MetaDescription = "برنامه جامع ۳۲ آیتمی مراقبت روزانه از سالمند بستری؛ ۸ بخش تغذیه، بهداشت، دارو، پوست، فیزیوتراپی و سلامت روان با ذخیره و چاپ.",
+                PrimaryKeyword = "چک لیست مراقبت روزانه از سالمند",
+                SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "برنامه روزانه سالمند در خانه", "چک لیست دارو روزانه", "مراقبت پوستی سالمند", "بهداشت بیمار بستری", "یادداشت پرستاری روزانه" }, jsonOptions),
+                CanonicalUrl = "https://salmandyar.com/tools/daily-care-checklist",
+                IsActive = true,
+                DisplayOrder = 5,
+                ViewCount = 1872,
+                UsageCount = 1121
+            },
+            new()
+            {
+                Name = "ماشین حساب محاسبات دارویی پرستاری و ICU",
+                Slug = "drug-dosage-calculator",
+                ShortDescription = "مجموعه ۱۳ ماشین‌حساب دارویی تخصصی برای دوپامین، هپارین، اپی‌نفرین، نیتروگلیسیرین، آمیودارون، میدازولام، فنتانیل، پنتاپرازول و سایر داروهای ICU همراه با فرمول و واحد اختصاصی هر دارو.",
+                Description = "محاسبات دارویی یکی از پرتکرارترین و حساس‌ترین وظایف پرستاران در بخش‌های ویژه، اورژانس و مراقبت در منزل است. این مجموعه شامل ۱۳ ماشین‌حساب اختصاصی برای داروهای انفوزیون وریدی بر اساس وزن بیمار و سرعت تجویز (mcg/kg/min، واحد/ساعت، mg/ساعت) است و در کنار هر دارو، فرمول، واحد، محدوده مصرف، عوارض و نکات ایمنی آن ارائه می‌شود. همچنین مبدل واحد و محاسبه‌گر عمومی برای سایر داروها در دسترس است.",
+                ToolType = HealthToolType.Calculator,
+                ToolConfigurationJson = JsonSerializer.Serialize(new { calculatorsCount = 13 }, jsonOptions),
+                HowToUse = "۱. داروی مورد نظر را از فهرست سمت راست انتخاب کنید. ۲. وزن بیمار، مقدار دارو (mg یا واحد) و حجم سرم را وارد کنید. ۳. سرعت تجویز پزشک را بر اساس واحد همان دارو (mcg/kg/min یا واحد/ساعت) وارد کنید. ۴. روی محاسبه کلیک کنید. ۵. عدد نهایی (cc/hr یا قطره در دقیقه) را روی پمپ انفوزیون یا رگولاتور تنظیم کنید.",
+                InterpretationGuide = "مقدار محاسبه‌شده همیشه باید با دستور پزشک و پروتکل بخش تطبیق داده شود. اگر سرعت محاسبه‌شده خارج از محدوده درمانی ذکرشده در کارت همان دارو باشد، پیش از تنظیم پمپ با پزشک تماس بگیرید. برای داروهای وازواکتیو، هر تغییر سرعت باید با پایش فشار خون و ضربان قلب همراه باشد.",
+                Disclaimers = "این ماشین‌حساب‌ها ابزار کمکی آموزشی برای پرستاران و دانشجویان علوم پزشکی هستند و جایگزین دستور پزشک، پروتکل بیمارستان یا دارونامه رسمی نمی‌شوند. در داروهای با پنجره درمانی باریک (هپارین، انسولین، وازوپرسورها) محاسبه باید دو بار و توسط دو پرستار بازبینی شود. مسئولیت نهایی دوز تجویز شده بر عهده پزشک معالج است.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1585435557343-3b092031a831?w=1200&auto=format&fit=crop",
+                OgImageUrl = "https://images.unsplash.com/photo-1585435557343-3b092031a831?w=1200&auto=format&fit=crop",
+                MetaTitle = "ماشین حساب محاسبات دارویی | ۱۳ ابزار پرستاری و ICU",
+                MetaDescription = "۱۳ ماشین‌حساب دارویی برای دوپامین، هپارین، اپی نفرین، نیتروگلیسیرین، میدازولام، فنتانیل، پنتاپرازول، قطره سرم و مبدل واحد؛ رایگان و بدون ثبت نام.",
+                PrimaryKeyword = "ماشین حساب محاسبات دارویی",
+                SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "محاسبه دوز دارو", "محاسبه دوپامین", "محاسبه هپارین", "محاسبه اپی نفرین", "سرعت پمپ انفوزیون" }, jsonOptions),
+                CanonicalUrl = "https://salmandyar.com/tools/drug-dosage-calculator",
+                IsActive = true,
+                DisplayOrder = 6,
+                ViewCount = 1320,
+                UsageCount = 968
+            }
+        };
+
+        var missing = tools.Where(t => !existingSlugs.Contains(t.Slug)).ToList();
+        if (missing.Count > 0)
+        {
+            context.HealthTools.AddRange(missing);
+            await context.SaveChangesAsync();
+        }
+    }
+
     private static async Task SeedContentPlatformAsync(ApplicationDbContext context)
     {
         var jsonOptions = CreateContentJsonOptions();
@@ -1166,129 +1341,7 @@ public static class DbInitializer
         }
 
         // 6. Seed Health Tools
-        if (!context.HealthTools.Any())
-        {
-            var tools = new List<HealthTool>
-            {
-                new()
-                {
-                    Name = "محاسبه توده بدنی BMI اختصاصی سالمندان",
-                    Slug = "bmi-calculator",
-                    ShortDescription = "ابزار رایگان و آنلاین محاسبه BMI با مقیاس اصلاح‌شده برای افراد بالای ۶۵ سال؛ محدوده ایده‌آل ۲۲ تا ۲۷ BMI",
-                    Description = "شاخص توده بدنی (BMI Body Mass Index) نسبت وزن به قد فرد است. برای سالمندان بالای ۶۵ سال محدوده طبیعی ایده‌آل طبق دستورالعمل‌های انجمن تغذیه آمریکا و انجمن سالمندی ۲۰۲۳ کمی بالاتر از جمعیت عمومی تعیین شده است. محدوده BMI بین ۲۲ تا ۲۷ برای سالمندان بیشترین بقای ۵ ساله را نشان می‌دهد و کمتر از ۲۲ نشان‌دهنده ریسک سوءتغذیه و بالای ۳۰ نشان‌دهنده خطرات قلبی-متابولیک است. این ابزار براساس آخرین استانداردهای پزشکی برای سالمندان طراحی شده است.",
-                    ToolType = HealthToolType.Calculator,
-                    ToolConfigurationJson = JsonSerializer.Serialize(new { elderlyIdealRange = new { min = 22.0, max = 27.0 }, generalIdealRange = new { min = 18.5, max = 24.9 } }, jsonOptions),
-                    HowToUse = "۱. قد را به سانتی‌متر (بدون کفش) وارد کنید. ۲. وزن را به کیلوگرم با لباس کم و قبل از ناهار وارد کنید. ۳. سن سال‌های کامل را وارد کنید. ۴. جنسیت و گروه جمعیت (سالمند/زن/مرد) را انتخاب کنید. ۵. روی محاسبه کلیک کنید و نتیجه را تفسیر کنید.",
-                    InterpretationGuide = "زیر ۲۰: کمبود وزن جدی → ریسک سوءتغذیه و پوکی استخوان. ۲۰ تا ۲۲: کمبود وزن خفیف نیاز به مشورت با متخصص تغذیه. ۲۲ تا ۲۷: محدوده ایده‌آل سالمندی. ۲۷ تا ۳۰: اضافه وزن نیاز به مدیریت رژیم. ۳۰ به بالا: چاقی درجه یک و بالاتر. ۳۵ به بالا: چاقی موربید همراه با عوارض.",
-                    Disclaimers = "این ابزار صرفاً برای اطلاع‌رسانی عمومی است و به هیچ عنوان جایگزین مشاوره پزشکی یا پزشک متخصص نمی‌باشد. BMI در افراد عضلانی، افراد کم‌قد (May stature) و یا کسانی که زخم بستر یا التهاب مزمن دارند به درستی عمل نمی‌کند. برای تشخیص دقیق وضعیت تغذیه با متخصص تغذیه بالینی سالمندیار تماس حاصل فرمایید.",
-                    CoverImageUrl = "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1200&auto=format&fit=crop",
-                    OgImageUrl = "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1200&auto=format&fit=crop",
-                    MetaTitle = "محاسبه BMI سالمندان | ابزار توده بدنی آنلاین رایگان",
-                    MetaDescription = "محاسبه توده بدنی با استاندارد جدید سالمندی؛ محدوده ایده‌آل ۲۲ تا ۲۷ BMI برای افراد بالای ۶۵ سال با تفسیر پزشکی اختصاصی.",
-                    PrimaryKeyword = "محاسبه BMI سالمند",
-                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "BMI ایده‌آل سالمند ۷۰ ساله", "فرمول BMI قد و وزن", "شاخص توده بدنی پایین در سالمند", "چاقی در سالمندان", "سوءتغذیه در سالمند تشخیص" }, jsonOptions),
-                    CanonicalUrl = "https://salmandyar.com/tools/bmi-calculator",
-                    IsActive = true,
-                    DisplayOrder = 1,
-                    ViewCount = 3421,
-                    UsageCount = 1876
-                },
-                new()
-                {
-                    Name = "محاسبه کمای گلاسگو GCS برای سالمندان",
-                    Slug = "gcs-calculator",
-                    ShortDescription = "ابزار فوری محاسبه امتیاز GCS جهت ارزیابی سطح هوشیاری بیمار سالمند بر اساس سه معیار چشم، گفتار و واکنش حرکتی.",
-                    Description = "مقیاس کمای گلاسگو (Glasgow Coma Scale - GCS) پرکاربردترین ابزار بالینی برای اندازه‌گیری سریع سطح هوشیاری است که در بخش‌های اورژانس، ICU و همچنین مراقبت در منزل بیماران نورولوژیک استفاده می‌شود. این ابزار از سه جزء ۴ تایی چشم (Eye)، ۵ تایی گفتار (Verbal) و ۶ تایی حرکتی (Motor) تشکیل شده است. مجموع امتیاز از ۳ تا ۱۵ متغیر است. امتیاز ≤ ۸ نشان‌دهنده کما شدید (Severe)، ۹ تا ۱۲ کما متوسط (Moderate) و ۱۳ تا ۱۵ اختلال خفیف (Mild) می‌باشد.",
-                    ToolType = HealthToolType.Assessment,
-                    ToolConfigurationJson = JsonSerializer.Serialize(new { scales = new { E = 4, V = 5, M = 6 } }, jsonOptions),
-                    HowToUse = "۱. بیمار را با صدای بلند صدا بزنید و در صورت بی‌پاسخ لمس دردناک (نیشگن روی ناخن یا فشار روی ماستوئید) را اعمال کنید. ۲. بهترین پاسخ چشم، گفتار و حرکتی را در هر سه جزء ثبت کنید. ۳. روی دکمه محاسبه کلیک کنید و تفسیر شدت و اقدام پرستاری را بخوانید.",
-                    InterpretationGuide = "GCS ≤ 8: کما شدید → نیاز به حمایت راه هوایی و انتقال فوری به ICU. GCS 9-12: متوسط → نیاز به مانیتورینگ نزدیک و معاینه عصبی مکرر. GCS 13-15: خفیف → ارزیابی علل زمینه‌ای مثل هیپوگلیسمی یا عفونت.",
-                    Disclaimers = "این محاسبه صرفاً برای آموزش و کمک تصمیم‌گیری است. هرگونه افت ناگهانی یک نقطه GCS یا ثابت ماندن زیر ۹ نیازمند انتقال فوری به اورژانس عصب و پزشک متخصص نورولوژی است. در بیماران تراکئوستومی یا لارنگکتومی، جزء گفتار با حرف T جایگزین می‌شود.",
-                    CoverImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
-                    OgImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
-                    MetaTitle = "محاسبه GCS کمای گلاسگو | مقیاس هوشیاری آنلاین",
-                    MetaDescription = "محاسبه امتیاز کمای گلاسگو (E4V5M6) برای ارزیابی سریع سطح هوشیاری بیمار سالمند در منزل با تفسیر شدت و اقدامات پرستاری فوری.",
-                    PrimaryKeyword = "محاسبه GCS در منزل",
-                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "مقیاس گلاسگو چیست", "GCS 15 یعنی چه", "GCS کمای شدید چقدر است", "ارزیابی سطح هوشیاری سالمند", "نوار مغزی و GCS بیمار" }, jsonOptions),
-                    CanonicalUrl = "https://salmandyar.com/tools/gcs-calculator",
-                    IsActive = true,
-                    DisplayOrder = 2,
-                    ViewCount = 2891,
-                    UsageCount = 1432
-                },
-                new()
-                {
-                    Name = "محاسبه قطره سرم (Drip Rate) در پرستاری",
-                    Slug = "drip-rate-calculator",
-                    ShortDescription = "ابزار محاسبه دقیق سرعت انفوزیون سرم بر اساس حجم، زمان و نوع ست (ماکرو ۲۰، میکرو ۶۰، بیورتی ۶۰) برای پرستاران و مراقبان.",
-                    Description = "محاسبه سرعت قطره سرم (Drip Rate یا Drop Factor) یکی از محاسبات مهم روزانه پرستاران در مراقبت در منزل است. قطره در دقیقه gtt/min بر اساس سه متغیر حجم انفوزیون (mL)، زمان انفوزیون (min یا hr) و ضریب قطره Drop Factor تعیین می‌شود. ست‌های ماکرو (Macro Drip) برای سرعت‌های بالا و بالغین دارای ضریب ۱۰، ۱۵ یا ۲۰ و ست‌های میکرو (Micro Drip / Burette / Soluset) برای نوزادان، کودکان و بیماران حساس با ضریب ۶۰ قطره بر میلی‌لیتر هستند.",
-                    ToolType = HealthToolType.Calculator,
-                    ToolConfigurationJson = JsonSerializer.Serialize(new { dropFactors = new { macro = 20, micro = 60, burette = 60 } }, jsonOptions),
-                    HowToUse = "۱. حجم کل سرم یا دارو را بر حسب میلی‌لیتر وارد کنید. ۲. مدت زمان انفوزیون را بر حسب ساعت یا دقیقه وارد کنید. ۳. نوع ست سرم (ماکرو/میکرو/بیورتی) را انتخاب کنید. ۴. روی دکمه محاسبه کلیک کنید و قطره در دقیقه را روی رگولاتور چرخ تنظیم کنید.",
-                    InterpretationGuide = "سرعت‌های کمتر از ۱۰ قطره در دقیقه معمولاً نیاز به پمپ اینفوزیون دارند. سرعت‌های بیش از ۱۲۰ قطره در دقیقه برای ماکرو در بیماران قلبی نیازمند احتیاط و همراهی با پزشک است.",
-                    Disclaimers = "این محاسبه صرفاً کمکی است و نباید جایگزین مداومت بالینی پرستار باتجربه باشد. در داروهای خاص (وازوپرسورها، کاتکولامین‌ها، انسولین IV، داروهای شیمی‌درمانی) حتماً باید از پمپ انفوزیون حجمی استفاده شود.",
-                    CoverImageUrl = "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=1200&auto=format&fit=crop",
-                    OgImageUrl = "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=1200&auto=format&fit=crop",
-                    MetaTitle = "محاسبه قطره سرم (Drip Rate) | فرمول و ابزار پرستاری",
-                    MetaDescription = "محاسبه سرعت قطره سرم (gtt/min) بر اساس حجم، زمان و نوع ست ماکرو/میکرو؛ ابزار رایگان پرستاری سالمندیار برای استفاده در منزل.",
-                    PrimaryKeyword = "محاسبه قطره سرم در منزل",
-                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "فرمول قطره سرم", "قطره در دقیقه ماکرو ۲۰ میکرو ۶۰", "سرعت تزریق سرم", "محاسبه cc در ساعت سرم", "چگونه رگولاتور سرم را تنظیم کنیم" }, jsonOptions),
-                    CanonicalUrl = "https://salmandyar.com/tools/drip-rate-calculator",
-                    IsActive = true,
-                    DisplayOrder = 3,
-                    ViewCount = 2187,
-                    UsageCount = 1654
-                },
-                new()
-                {
-                    Name = "مقیاس برادن ارزیابی ریسک زخم بستر",
-                    Slug = "braden-scale",
-                    ShortDescription = "ابزار استاندارد ۶ پارامتره پیش‌بینی ریسک زخم بستر در بیماران بستری؛ امتیازدهی ۶ تا ۲۳ با برنامه پیشگیری طبق هر سطح ریسک.",
-                    Description = "مقیاس برادن (Braden Scale for Predicting Pressure Ulcer Risk) استاندارد جهانی برای پیش‌بینی زخم بستر در بیماران مسن و بستری است که توسط وزارت بهداشت آمریکا و NPUAP تأیید شده است. این مقیاس شش زیرمقیاس حسی، رطوبت، فعالیت، تحرک، تغذیه و اصطکاک/برش را اندازه‌گیری می‌کند. مجموع امتیاز از ۶ (بسیار پرخطر) تا ۲۳ (بدون خطر) متغیر است. هر بیمار با امتیاز ≤ ۱۸ در اولویت برنامه پیشگیری قرار می‌گیرد.",
-                    ToolType = HealthToolType.Assessment,
-                    ToolConfigurationJson = JsonSerializer.Serialize(new { thresholds = new { veryHigh = 9, high = 12, moderate = 14, mild = 18 } }, jsonOptions),
-                    HowToUse = "۱. بیمار را در یک روز معمولی از نظر هر شش جنبه ارزیابی کنید. ۲. در هر پارامتر گزینه مناسب را انتخاب نماید. ۳. مجموع امتیاز را ببینید و طبق برنامه پیشگیری پیشنهادی عمل کنید. تکرار ارزیابی هر ۲۴ ساعت برای بیماران پرخطر.",
-                    InterpretationGuide = "≥ 19: بی خطر → ارزیابی هفتگی. 15-18: خطر کم → برنامه استاندارد. 13-14: خطر متوسط → افزودن تشک هوا + چرخش ۲ ساعته. 10-12: خطر بالا → سیستم بستر Low Air Loss + برنامه تغذیه پر پروتئین. ≤ 9: بسیار بالا → اورژانسی + ویزیت متخصص زخم در ۴۸ ساعت.",
-                    Disclaimers = "این ابزار برای تربیت پرستار و مراقبان خانه تهیه شده است. بیمارانی که در گروه پرخطر قرار می‌گیرند باید توسط پرستار متخصص سالمندیار دیده شوند و برنامه مدیریت تهیه گردد.",
-                    CoverImageUrl = "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1200&auto=format&fit=crop",
-                    OgImageUrl = "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1200&auto=format&fit=crop",
-                    MetaTitle = "مقیاس برادن Braden Scale | ارزیابی ریسک زخم بستر",
-                    MetaDescription = "محاسبه استاندارد ریسک زخم بستر با ابزار ۶ پارامتره برادن؛ تفسیر امتیاز و برنامه پیشگیری علمی برای بیمار بستری در منزل.",
-                    PrimaryKeyword = "مقیاس برادن زخم بستر",
-                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "امتیاز ایده‌آل برادن چقدر است", "زیرمقیاس‌های برادن چیست", "چرخش بیمار هر چند ساعت", "تشک هوا برای ریسک زخم بستر", "برنامه پیشگیری زخم بستر" }, jsonOptions),
-                    CanonicalUrl = "https://salmandyar.com/tools/braden-scale",
-                    IsActive = true,
-                    DisplayOrder = 4,
-                    ViewCount = 1543,
-                    UsageCount = 872
-                },
-                new()
-                {
-                    Name = "چک‌لیست مراقبت روزانه بیمار سالمند در منزل",
-                    Slug = "daily-care-checklist",
-                    ShortDescription = "چک‌لیست جامع ۳۲ آیتمی ۸ بخشی مراقبت روزانه از سالمند بستری؛ قابل ذخیره، پرینت و دنبال‌کردن تکمیل روزانه با درصد پیشرفت.",
-                    Description = "چک‌لیست مراقبت روزانه ابزار اصلی مدیریت کیفیت مراقبت در منزل است. این چک لیست بر اساس استانداردهای سازمان جهانی بهداشت (WHO) و انجمن پرستاران آمریکا (ANA) ۲۰۲۳ در هشت بخش مراقبت‌های صبحگاهی، تغذیه، بهداشت شخصی، دارو، پوست و تخت، فیزیوتراپی، سلامت روان و مراقبت‌های شبانه تهیه شده است. هر آیتم به صورت دوتایی (انجام شده / انجام نشده) بررسی می‌شود و درصد پیشرفت روزانه محاسبه می‌گردد.",
-                    ToolType = HealthToolType.Checklist,
-                    ToolConfigurationJson = JsonSerializer.Serialize(new { sectionsCount = 8, itemsCount = 32 }, jsonOptions),
-                    HowToUse = "۱. چک‌لیست را هر روز صبح پس از بیدار شدن باز کنید. ۲. مطابق ترتیب بخش‌ها را تکمیل کنید. ۳. هر آیتم اجراشده را با کلیک روی مربع علامت بزنید. ۴. نوار پیشرفت را دنبال کنید تا به ۱۰۰ درصد برسد. ۵. در پایان روز می‌توانید یادداشت روزانه را پر کرده و نتیجه را به صورت PDF چاپ کنید.",
-                    InterpretationGuide = "درصد تکمیل زیر ۷۰٪ در روزهای پیاپی نشان‌دهنده نیاز به بازبینی برنامه مراقبتی و احتمالاً درخواست حضور پرستار روزانه یا شبانه‌روزی در خانه است.",
-                    Disclaimers = "این چک‌لیست صرفاً سازمان‌دهنده برنامه مراقبتی است و جایگزین ویزیت دکتر یا پرستار متخصص نمی‌باشد. در صورت بروز علائم اورژانسی مانند تنگی نفس، درد قفسه سینه یا افت ناگهانی هوشیاری حتماً با اورژانس ۱۱۵ تماس بگیرید.",
-                    CoverImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
-                    OgImageUrl = "https://images.unsplash.com/photo-1551076805-e1869033e561?w=1200&auto=format&fit=crop",
-                    MetaTitle = "چک‌لیست مراقبت روزانه بیمار سالمند در منزل",
-                    MetaDescription = "برنامه جامع ۳۲ آیتمی مراقبت روزانه از سالمند بستری؛ ۸ بخش تغذیه، بهداشت، دارو، پوست، فیزیوتراپی و سلامت روان با ذخیره و چاپ.",
-                    PrimaryKeyword = "چک لیست مراقبت روزانه از سالمند",
-                    SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "برنامه روزانه سالمند در خانه", "چک لیست دارو روزانه", "مراقبت پوستی سالمند", "بهداشت بیمار بستری", "یادداشت پرستاری روزانه" }, jsonOptions),
-                    CanonicalUrl = "https://salmandyar.com/tools/daily-care-checklist",
-                    IsActive = true,
-                    DisplayOrder = 5,
-                    ViewCount = 1872,
-                    UsageCount = 1121
-                }
-            };
-            context.HealthTools.AddRange(tools);
-            await context.SaveChangesAsync();
-        }
+        await SeedHealthToolsAsync(context, jsonOptions);
 
         // 7. Seed Cities
         if (!context.Cities.Any())

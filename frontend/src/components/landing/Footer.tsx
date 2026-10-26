@@ -35,7 +35,7 @@ export default async function Footer() {
     .slice(0, 6);
   const topDiseases = (diseasesResult?.items || []).slice(0, 5);
   const topCities = (citiesResult || []).slice(0, 6);
-  const topTools = (toolsResult || []).slice(0, 5);
+  const topTools = (toolsResult || []).slice(0, 6);
   const topAuthors = (authorsResult || [])
     .filter((a: any) => a.isMedicalReviewer)
     .slice(0, 3);

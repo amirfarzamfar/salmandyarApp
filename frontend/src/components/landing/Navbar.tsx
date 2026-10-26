@@ -152,6 +152,14 @@ export default function Navbar() {
   const topCities = (menuData?.cities || []).slice(0, 6);
   const topDiseases = (menuData?.diseases || []);
 
+  // API عمومی فیلد isFeatured را برنمی‌گرداند؛ در این حالت اولین ابزارهای فعال به‌عنوان
+  // «ویژه» نمایش داده می‌شوند تا ستون ابزارهای ویژه مگا‌منو خالی نماند.
+  const featuredTools = useMemo(() => {
+    const list = (topTools || []) as any[];
+    const marked = list.filter((t: any) => !!t.isFeatured);
+    return (marked.length > 0 ? marked : list).slice(0, 2);
+  }, [topTools]);
+
   return (
     <nav className="fixed top-0 z-50 w-full bg-white/80 backdrop-blur-lg border-b border-gray-100/60 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.08)]">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -365,7 +373,7 @@ export default function Navbar() {
                             </div>
                           </Link>
 
-                          {topTools.filter((t: any) => !!t.isFeatured).slice(0, 2).map((tool: any) => {
+                          {featuredTools.map((tool: any) => {
                             const Icon = TOOL_ICON_BY_SLUG[tool.slug] || Calculator;
                             const color = TOOL_COLORS[tool.toolType as keyof typeof TOOL_COLORS] || TOOL_COLORS.Calculator;
                             return (
