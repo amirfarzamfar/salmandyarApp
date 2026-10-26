@@ -281,6 +281,58 @@ export async function getArticleBySlug(slug: string): Promise<Article | null> {
   return safeFetch<Article | null>(`/articles/${slug}`, fallback);
 }
 
+/**
+ * نامک را برای استفاده در مسیر URL نرمال می‌کند.
+ * پارامتر مسیر در Next.js ممکن است percent-encoded برگردد؛ اگر همان مقدار
+ * دوباره کدگذاری شود نامک‌های فارسی دو بار کدگذاری شده و API مقاله را پیدا نمی‌کند.
+ * بنابراین ابتدا یک بار decode و سپس یک بار encode می‌کنیم تا همیشه یک‌بار کدگذاری شود.
+ */
+function normalizeSlugParam(slug: string): string {
+  const raw = (slug || '').trim();
+  if (!raw) return '';
+  try {
+    return encodeURIComponent(decodeURIComponent(raw));
+  } catch {
+    return encodeURIComponent(raw);
+  }
+}
+
+/**
+ * دریافت نسخه‌ی کامل مقاله برای پیش‌نمایش پنل ادمین (شامل پیش‌نویس‌ها و مقالات منتشرنشده).
+ * این تابع هیچ‌گاه به داده‌ی نمونه برنمی‌گردد؛ چون هدف نمایش وضعیت واقعی همان مقاله است.
+ * در سرور از طریق شبکه‌ی داخلی داکر و در مرورگر از آدرس نسبی همان دامنه فراخوانی می‌شود.
+ */
+export async function getArticlePreviewBySlug(
+  slug: string
+): Promise<Record<string, unknown> | null> {
+  const safeSlug = normalizeSlugParam(slug);
+  if (!safeSlug) return null;
+
+  const path = `/api/admin/content/articles/preview/${safeSlug}`;
+  for (const origin of resolveApiOrigins()) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(`${origin}${path}`, {
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+      });
+      // ۴۰۴ یعنی مقاله‌ای با این نامک وجود ندارد؛ این پاسخ نهایی است و origin
+      // دیگری امتحان نمی‌شود تا پیش‌نمایش بی‌دلیل معطل نماند.
+      if (res.status === 404) return null;
+      if (!res.ok) continue;
+      const json = await res.json();
+      return json ? (deepCamelize(json) as Record<string, unknown>) : null;
+    } catch {
+      // این origin پاسخ نداد؛ origin بعدی امتحان می‌شود
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  return null;
+}
+
 export async function listCategories(): Promise<ContentCategory[]> {
   const fallback = mock.contentCategories as ContentCategory[];
   return safeFetch<ContentCategory[]>('/categories', fallback);

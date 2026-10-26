@@ -450,7 +450,7 @@ public class AdminContentController : ControllerBase
                 }
             }).ToList(),
             Sources = article.Sources.Select(s => new { s.Id, s.Title, s.Url, s.Publisher, s.PublicationYear, s.DisplayOrder }).ToList(),
-            FAQs = faqs,
+            Faqs = faqs,
             InternalLinks = internalLinks
         });
     }

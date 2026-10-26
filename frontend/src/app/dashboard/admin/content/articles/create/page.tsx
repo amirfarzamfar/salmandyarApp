@@ -774,7 +774,8 @@ export default function CreateArticlePage() {
       // در صورت عدم دسترسی به حافظه‌ی مرورگر، پیش‌نمایش از نسخه‌ی ذخیره‌شده روی سرور استفاده می‌کند.
     }
 
-    window.open(`/articles/preview/${targetSlug}`, '_blank', 'noopener,noreferrer');
+    // نامک کدگذاری می‌شود تا نامک‌های فارسی/دارای کاراکتر خاص در آدرس درست منتقل شوند.
+    window.open(`/articles/preview/${encodeURIComponent(targetSlug)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleDiscardChanges = () => {
