@@ -106,6 +106,99 @@ export interface CreateArticlePayload {
 }
 export interface UpdateArticlePayload extends Partial<CreateArticlePayload> { }
 
+/* ============ Disease (بیماری‌ها) ============ */
+
+export interface DiseaseItem {
+  id: number;
+  name: string;
+  slug: string;
+  shortDescription: string | null;
+  coverImageUrl: string | null;
+  icd10Code: string | null;
+  severityLevel: number | null;
+  prevalenceRank: number | null;
+  requiresImmediateMedicalAttention: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  viewCount: number | null;
+  createdAt: string;
+  updatedAt: string | null;
+  medicalReviewerId: number | null;
+  medicalReviewer: AuthorStub | null;
+  articleCount: number;
+}
+
+export interface DiseasePagedResult { total: number; page: number; pageSize: number; items: DiseaseItem[]; }
+
+export interface DiseaseDetail {
+  id: number;
+  name: string;
+  slug: string;
+  shortDescription: string | null;
+  definition: string | null;
+  causes: string | null;
+  symptoms: string | null;
+  riskFactors: string | null;
+  diagnosis: string | null;
+  treatment: string | null;
+  prevention: string | null;
+  homeCareInstructions: string | null;
+  complications: string | null;
+  prognosis: string | null;
+  relatedServicesJson: string | null;
+  coverImageUrl: string | null;
+  ogImageUrl: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  primaryKeyword: string | null;
+  secondaryKeywordsJson: string | null;
+  canonicalUrl: string | null;
+  icd10Code: string | null;
+  severityLevel: number | null;
+  prevalenceRank: number | null;
+  requiresImmediateMedicalAttention: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  viewCount: number | null;
+  createdAt: string;
+  updatedAt: string | null;
+  medicalReviewerId: number | null;
+  medicalReviewer: AuthorStub | null;
+  articleCount: number;
+}
+
+export interface CreateDiseasePayload {
+  name: string;
+  slug: string;
+  shortDescription?: string | null;
+  definition?: string | null;
+  causes?: string | null;
+  symptoms?: string | null;
+  riskFactors?: string | null;
+  diagnosis?: string | null;
+  treatment?: string | null;
+  prevention?: string | null;
+  homeCareInstructions?: string | null;
+  complications?: string | null;
+  prognosis?: string | null;
+  relatedServicesJson?: string | null;
+  coverImageUrl?: string | null;
+  ogImageUrl?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  primaryKeyword?: string | null;
+  secondaryKeywordsJson?: string | null;
+  canonicalUrl?: string | null;
+  icd10Code?: string | null;
+  severityLevel?: number | null;
+  prevalenceRank?: number | null;
+  requiresImmediateMedicalAttention?: boolean;
+  isActive?: boolean;
+  displayOrder?: number;
+  medicalReviewerId?: number;
+}
+export interface UpdateDiseasePayload extends Partial<CreateDiseasePayload> { }
+
 export interface UploadImageResult {
   url: string;
   fullUrl: string;
@@ -470,6 +563,34 @@ export const adminContentApi = {
 
   unpublishArticle: (id: number) =>
     api.post(`/admin/content/articles/${id}/unpublish`).then(r => r.data),
+
+  /* ============ Disease (بیماری‌ها) ============ */
+  listDiseases: (params?: {
+    page?: number; pageSize?: number; search?: string;
+    isActive?: boolean; requiresImmediate?: boolean; medicalReviewerId?: number;
+  }): Promise<DiseasePagedResult> => {
+    const { page = 1, pageSize = DEFAULT_PAGE_SIZE, search, isActive, requiresImmediate, medicalReviewerId } = params ?? {};
+    const qs = new URLSearchParams();
+    qs.set('page', String(page));
+    qs.set('pageSize', String(pageSize));
+    if (search) qs.set('search', search);
+    if (isActive != null) qs.set('isActive', String(isActive));
+    if (requiresImmediate != null) qs.set('requiresImmediate', String(requiresImmediate));
+    if (medicalReviewerId != null) qs.set('medicalReviewerId', String(medicalReviewerId));
+    return api.get(`/admin/content/diseases?${qs.toString()}`).then(r => r.data as DiseasePagedResult);
+  },
+
+  getDisease: (id: number): Promise<DiseaseDetail> =>
+    api.get(`/admin/content/diseases/${id}`).then(r => r.data as DiseaseDetail),
+
+  createDisease: (payload: CreateDiseasePayload) =>
+    api.post('/admin/content/diseases', payload).then(r => r.data),
+
+  updateDisease: (id: number, payload: UpdateDiseasePayload) =>
+    api.put(`/admin/content/diseases/${id}`, payload).then(r => r.data),
+
+  deleteDisease: (id: number) =>
+    api.delete(`/admin/content/diseases/${id}`).then(r => r.data),
 
   uploadImage: (file: File, use: 'featured' | 'inline' = 'featured'): Promise<UploadImageResult> => {
     const fd = new FormData();

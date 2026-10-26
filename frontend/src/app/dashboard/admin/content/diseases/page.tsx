@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { toast } from 'react-hot-toast';
 import {
   Plus,
   Eye,
@@ -17,24 +18,12 @@ import {
   BarChart,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import type { Disease } from '@/lib/types/content';
-import {
-  diseases,
-  articles,
-} from '@/lib/data/content-data';
+import adminContentApi, { type DiseaseItem } from '@/lib/content-admin-api';
 
-type DiseaseExt = Disease & {
-  isFeatured?: boolean;
-  isActive?: boolean;
-  prevalenceRank?: number;
-  lastUpdatedAt?: string;
-};
-
-const faDate = (d?: string) =>
+const faDate = (d?: string | null) =>
   d
-    ? new Intl.DateTimeFormat('fa-IR', {
+    ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
         dateStyle: 'medium',
-        timeStyle: 'short',
       }).format(new Date(d))
     : '—';
 
@@ -46,15 +35,13 @@ const getSeverityInfo = (level: number) => {
     return {
       label: 'بحرانی',
       en: 'Critical',
-      className:
-        'bg-red-50 text-red-700 border border-red-200',
+      className: 'bg-red-50 text-red-700 border border-red-200',
     };
   if (level >= 60)
     return {
       label: 'شدید',
       en: 'Severe',
-      className:
-        'bg-orange-50 text-orange-700 border border-orange-200',
+      className: 'bg-orange-50 text-orange-700 border border-orange-200',
     };
   if (level >= 35)
     return {
@@ -65,41 +52,61 @@ const getSeverityInfo = (level: number) => {
   return {
     label: 'خفیف',
     en: 'Mild',
-    className:
-      'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    className: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   };
 };
 
 export default function DiseasesAdminPage() {
+  const [diseases, setDiseases] = useState<DiseaseItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'featured'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'immediate'>('all');
+  const [togglingId, setTogglingId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
+  const loadDiseases = async () => {
+    setLoading(true);
+    try {
+      const res = await adminContentApi.listDiseases({ page: 1, pageSize: 200 });
+      setDiseases(res?.items ?? []);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در دریافت فهرست بیماری‌ها';
+      toast.error(msg);
+      setDiseases([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDiseases();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const filtered = useMemo(() => {
-    return (diseases || []).filter((item) => {
-      const d = item as DiseaseExt;
+    return diseases.filter((item) => {
       const q = search.trim().toLowerCase();
       const matchesSearch =
         !q ||
-        d.name.toLowerCase().includes(q) ||
-        d.slug.toLowerCase().includes(q) ||
-        (d.icd10Code || '').toLowerCase().includes(q);
+        item.name.toLowerCase().includes(q) ||
+        item.slug.toLowerCase().includes(q) ||
+        (item.icd10Code || '').toLowerCase().includes(q);
       let matchesStatus = true;
-      if (statusFilter === 'featured') matchesStatus = d.isFeatured === true;
-      if (statusFilter === 'active') matchesStatus = d.isActive !== false;
-      if (statusFilter === 'inactive') matchesStatus = d.isActive === false;
+      if (statusFilter === 'active') matchesStatus = item.isActive !== false;
+      if (statusFilter === 'inactive') matchesStatus = item.isActive === false;
+      if (statusFilter === 'immediate') matchesStatus = item.requiresImmediateMedicalAttention === true;
       return matchesSearch && matchesStatus;
     });
-  }, [search, statusFilter]);
+  }, [diseases, search, statusFilter]);
 
   const metrics = useMemo(() => {
-    const list = (diseases || []) as DiseaseExt[];
-    const featured = list.filter((d) => d.isFeatured === true).length;
-    const immediate = list.filter((d) => d.requiresImmediateMedicalAttention).length;
-    const relatedArticles = (articles || []).filter((a) => a.diseaseId).length;
-    return { total: list.length, featured, immediate, relatedArticles };
-  }, []);
+    const total = diseases.length;
+    const active = diseases.filter((d) => d.isActive !== false).length;
+    const immediate = diseases.filter((d) => d.requiresImmediateMedicalAttention).length;
+    const relatedArticles = diseases.reduce((sum, d) => sum + (d.articleCount || 0), 0);
+    return { total, active, immediate, relatedArticles };
+  }, [diseases]);
 
   const paginated = useMemo(() => {
     const start = (page - 1) * pageSize;
@@ -107,6 +114,35 @@ export default function DiseasesAdminPage() {
   }, [filtered, page]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+
+  const handleDelete = async (item: DiseaseItem) => {
+    if (!confirm(`آیا از حذف بیماری «${item.name}» اطمینان دارید؟`)) return;
+    try {
+      await adminContentApi.deleteDisease(item.id);
+      setDiseases((prev) => prev.filter((d) => d.id !== item.id));
+      toast.success('بیماری با موفقیت حذف شد');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در حذف بیماری';
+      toast.error(msg);
+    }
+  };
+
+  const handleToggleActive = async (item: DiseaseItem) => {
+    const nextActive = !item.isActive;
+    setTogglingId(item.id);
+    try {
+      await adminContentApi.updateDisease(item.id, { isActive: nextActive });
+      setDiseases((prev) =>
+        prev.map((d) => (d.id === item.id ? { ...d, isActive: nextActive } : d))
+      );
+      toast.success(nextActive ? 'بیماری فعال شد' : 'بیماری غیرفعال شد');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در تغییر وضعیت بیماری';
+      toast.error(msg);
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
@@ -120,17 +156,18 @@ export default function DiseasesAdminPage() {
         <div className="flex flex-row-reverse flex-wrap items-center gap-2">
           <Link
             href="/diseases"
+            target="_blank"
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
           >
             <Eye className="h-4 w-4" />
-            پیش‌نمایش عمومی /diseases
+            پیش‌نمایش عمومی
           </Link>
           <Link
-            href="#"
+            href="/dashboard/admin/content/diseases/create"
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700"
           >
             <Plus className="h-4 w-4" />
-            جدید +Plus
+            بیماری جدید
           </Link>
         </div>
       </div>
@@ -143,10 +180,10 @@ export default function DiseasesAdminPage() {
           tint="bg-teal-50"
         />
         <MetricCard
-          title="بیماری‌های ویژه"
-          value={metrics.featured}
-          icon={<CheckCircle2 className="h-5 w-5 text-amber-600" />}
-          tint="bg-amber-50"
+          title="بیماری‌های فعال"
+          value={metrics.active}
+          icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />}
+          tint="bg-emerald-50"
         />
         <MetricCard
           title="نیاز به مراقبت فوری"
@@ -169,28 +206,34 @@ export default function DiseasesAdminPage() {
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="جستجو: نام بیماری، slug، کد ICD..."
                 className="w-full rounded-2xl border border-slate-200 bg-white py-2 pr-9 pl-3 text-sm outline-none focus:border-teal-500"
               />
             </div>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive' | 'featured')}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as 'all' | 'active' | 'inactive' | 'immediate');
+                setPage(1);
+              }}
               className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500"
             >
               <option value="all">همه وضعیت‌ها</option>
               <option value="active">فعال</option>
               <option value="inactive">غیرفعال</option>
-              <option value="featured">ویژه</option>
+              <option value="immediate">نیاز به مراقبت فوری</option>
             </select>
           </div>
           <div className="flex flex-row-reverse items-center gap-2">
-            <Button variant="outline" size="sm" className="flex-row-reverse">
+            <Button variant="outline" size="sm" className="flex-row-reverse" onClick={loadDiseases}>
               <Filter className="h-4 w-4" />
-              فیلتر
+              بازخوانی
             </Button>
-            <Button variant="secondary" size="sm" className="flex-row-reverse">
+            <Button variant="secondary" size="sm" className="flex-row-reverse" disabled>
               <Download className="h-4 w-4" />
               خروجی اکسل
             </Button>
@@ -198,8 +241,17 @@ export default function DiseasesAdminPage() {
         </div>
 
         <div className="mt-5 overflow-x-auto">
-          {filtered.length === 0 ? (
-            <EmptyState title="هنوز بیماری ثبت نشده است" description="با دکمه «جدید +Plus» اولین بیماری را اضافه کنید." icon={<Stethoscope className="h-12 w-12 text-slate-300" />} />
+          {loading ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-16">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-100 border-t-teal-600" />
+              <div className="text-sm font-bold text-slate-500">در حال بارگذاری بیماری‌ها...</div>
+            </div>
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              title="هنوز بیماری ثبت نشده است"
+              description="با دکمه «بیماری جدید» اولین بیماری را اضافه کنید."
+              icon={<Stethoscope className="h-12 w-12 text-slate-300" />}
+            />
           ) : (
             <table className="w-full border-collapse text-sm">
               <thead>
@@ -216,15 +268,14 @@ export default function DiseasesAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {paginated.map((item, idx) => {
-                  const d = item as DiseaseExt;
+                {paginated.map((d, idx) => {
                   const sev = getSeverityInfo(d.severityLevel || 0);
-                  const articleCount = (articles || []).filter(
-                    (a) => a.diseaseId === d.id,
-                  ).length;
                   const hasReviewer = !!d.medicalReviewer;
                   const isActive = d.isActive !== false;
                   const prevRank = d.prevalenceRank;
+                  const reviewerName = d.medicalReviewer
+                    ? `${d.medicalReviewer.firstName} ${d.medicalReviewer.lastName}`.trim()
+                    : '';
                   return (
                     <tr
                       key={d.id}
@@ -235,7 +286,7 @@ export default function DiseasesAdminPage() {
                       </td>
                       <td className="px-3 py-4">
                         <div className="font-black text-gray-900">{d.name}</div>
-                        <div className="mt-0.5 text-xs text-slate-500">
+                        <div className="mt-0.5 text-xs text-slate-500" dir="ltr">
                           /{d.slug}
                         </div>
                       </td>
@@ -253,7 +304,7 @@ export default function DiseasesAdminPage() {
                         {hasReviewer ? (
                           <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
                             <CheckCircle2 className="h-3 w-3" />
-                            {d.medicalReviewer?.fullName || 'تایید شده'}
+                            {reviewerName || 'تایید شده'}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-500">
@@ -264,33 +315,49 @@ export default function DiseasesAdminPage() {
                       </td>
                       <td className="px-3 py-4 text-slate-700">
                         <span className="rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-bold">
-                          {toFaDigits(articleCount)} مقاله
+                          {toFaDigits(d.articleCount || 0)} مقاله
                         </span>
                       </td>
                       <td className="px-3 py-4">
-                        <FakeSwitch value={isActive} />
+                        <button
+                          type="button"
+                          disabled={togglingId === d.id}
+                          onClick={() => handleToggleActive(d)}
+                          title={isActive ? 'غیرفعال کردن' : 'فعال کردن'}
+                          className={`inline-flex h-5 w-9 items-center rounded-full transition disabled:opacity-50 ${
+                            isActive ? 'bg-teal-600' : 'bg-slate-200'
+                          }`}
+                        >
+                          <span
+                            className={`h-4 w-4 rounded-full bg-white shadow transition ${
+                              isActive ? 'mr-4' : 'mr-0.5'
+                            }`}
+                          />
+                        </button>
                       </td>
                       <td className="px-3 py-4 text-xs text-slate-500">
-                        {faDate(d.lastUpdatedAt)}
+                        {faDate(d.updatedAt || d.createdAt)}
                       </td>
                       <td className="px-3 py-4">
                         <div className="flex flex-row-reverse items-center justify-start gap-1">
                           <Link
                             href={`/diseases/${d.slug}`}
+                            target="_blank"
                             className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-50"
                             title="پیش‌نمایش"
                           >
                             <Eye className="h-4 w-4" />
                           </Link>
-                          <button
-                            type="button"
+                          <Link
+                            href={`/dashboard/admin/content/diseases/create?edit=${d.id}`}
                             className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-50"
                             title="ویرایش"
                           >
                             <Pencil className="h-4 w-4" />
-                          </button>
+                          </Link>
                           <button
                             type="button"
+                            onClick={() => handleDelete(d)}
                             className="inline-flex items-center justify-center rounded-xl border border-red-100 bg-white p-2 text-red-600 transition hover:bg-red-50"
                             title="حذف"
                           >
@@ -306,7 +373,7 @@ export default function DiseasesAdminPage() {
           )}
         </div>
 
-        {filtered.length > 0 && (
+        {!loading && filtered.length > 0 && (
           <Pagination page={page} totalPages={totalPages} onChange={setPage} />
         )}
       </section>
@@ -336,22 +403,6 @@ function MetricCard({
         </div>
         <div className={`rounded-2xl p-3 ${tint}`}>{icon}</div>
       </div>
-    </div>
-  );
-}
-
-function FakeSwitch({ value }: { value: boolean }) {
-  return (
-    <div
-      className={`inline-flex h-5 w-9 items-center rounded-full transition ${
-        value ? 'bg-teal-600' : 'bg-slate-200'
-      }`}
-    >
-      <div
-        className={`h-4 w-4 rounded-full bg-white shadow transition ${
-          value ? 'mr-4' : 'mr-0.5'
-        }`}
-      />
     </div>
   );
 }

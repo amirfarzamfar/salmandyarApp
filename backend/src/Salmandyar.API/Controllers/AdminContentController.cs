@@ -755,6 +755,253 @@ public class AdminContentController : ControllerBase
 
     #endregion
 
+    #region Diseases
+
+    [HttpGet("diseases")]
+    public async Task<ActionResult<object>> GetDiseases(int page = 1, int pageSize = 20, string? search = null,
+        bool? isActive = null, bool? requiresImmediate = null, int? medicalReviewerId = null,
+        int? severityMin = null, int? severityMax = null)
+    {
+        var q = _db.Diseases.AsNoTracking()
+            .Include(d => d.MedicalReviewer)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+            q = q.Where(d => d.Name.Contains(search) ||
+                             d.Slug.Contains(search) ||
+                             (d.Icd10Code != null && d.Icd10Code.Contains(search)) ||
+                             (d.ShortDescription != null && d.ShortDescription.Contains(search)));
+        if (isActive.HasValue) q = q.Where(d => d.IsActive == isActive);
+        if (requiresImmediate.HasValue) q = q.Where(d => d.RequiresImmediateMedicalAttention == requiresImmediate);
+        if (medicalReviewerId.HasValue) q = q.Where(d => d.MedicalReviewerId == medicalReviewerId);
+        if (severityMin.HasValue) q = q.Where(d => d.SeverityLevel != null && d.SeverityLevel >= severityMin);
+        if (severityMax.HasValue) q = q.Where(d => d.SeverityLevel != null && d.SeverityLevel <= severityMax);
+
+        var total = await q.CountAsync();
+        var items = await q
+            .OrderBy(d => d.DisplayOrder).ThenByDescending(d => d.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(d => new
+            {
+                d.Id, d.Name, d.Slug, d.ShortDescription, d.CoverImageUrl,
+                d.Icd10Code, d.SeverityLevel, d.PrevalenceRank,
+                d.RequiresImmediateMedicalAttention, d.IsActive, d.DisplayOrder,
+                d.ViewCount, d.CreatedAt, d.UpdatedAt,
+                d.MedicalReviewerId,
+                MedicalReviewer = d.MedicalReviewer == null ? null : new
+                {
+                    d.MedicalReviewer.Id, d.MedicalReviewer.FirstName,
+                    d.MedicalReviewer.LastName, d.MedicalReviewer.Title
+                },
+                ArticleCount = d.RelatedArticles.Count
+            })
+            .ToListAsync();
+
+        _logger.LogDebug(
+            "AdminDiseases.List page={Page} pageSize={PageSize} search={Search} isActive={IsActive} total={Total} returned={Returned}",
+            page, pageSize, search, isActive, total, items.Count);
+
+        return Ok(new { total, page, pageSize, items });
+    }
+
+    [HttpGet("diseases/{id:int}")]
+    public async Task<ActionResult<object>> GetDisease(int id)
+    {
+        var d = await _db.Diseases.AsNoTracking()
+            .Include(x => x.MedicalReviewer)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (d == null) return NotFound(new { message = "بیماری یافت نشد" });
+
+        var articleCount = await _db.Articles.CountAsync(a => a.DiseaseId == d.Id);
+
+        return Ok(new
+        {
+            d.Id, d.Name, d.Slug, d.ShortDescription,
+            d.Definition, d.Causes, d.Symptoms, d.RiskFactors, d.Diagnosis,
+            d.Treatment, d.Prevention, d.HomeCareInstructions, d.Complications, d.Prognosis,
+            d.RelatedServicesJson, d.CoverImageUrl, d.OgImageUrl,
+            d.MetaTitle, d.MetaDescription, d.PrimaryKeyword, d.SecondaryKeywordsJson, d.CanonicalUrl,
+            d.Icd10Code, d.SeverityLevel, d.PrevalenceRank, d.RequiresImmediateMedicalAttention,
+            d.IsActive, d.DisplayOrder, d.ViewCount, d.CreatedAt, d.UpdatedAt,
+            d.MedicalReviewerId,
+            MedicalReviewer = d.MedicalReviewer == null ? null : new
+            {
+                d.MedicalReviewer.Id, d.MedicalReviewer.FirstName,
+                d.MedicalReviewer.LastName, d.MedicalReviewer.Title
+            },
+            ArticleCount = articleCount
+        });
+    }
+
+    [HttpPost("diseases")]
+    public async Task<IActionResult> CreateDisease([FromBody] CreateDiseaseDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Slug))
+            return BadRequest(new { message = "نام و نامک بیماری الزامی است" });
+
+        // محافظ: مسیر پروژه/فایل نباید به‌عنوان نام بیماری ذخیره شود
+        if (LooksLikeFilePath(dto.Name))
+            return BadRequest(new { message = "نام بیماری نامعتبر است و شبیه مسیر فایل است." });
+
+        var slug = dto.Slug.Trim().ToLowerInvariant();
+        if (await _db.Diseases.AnyAsync(d => d.Slug == slug))
+            return Conflict(new { message = "این نامک بیماری قبلاً ثبت شده است" });
+
+        if (dto.MedicalReviewerId > 0 && !await _db.Authors.AnyAsync(a => a.Id == dto.MedicalReviewerId))
+            return BadRequest(new { message = "بررسی‌کننده پزشکی انتخاب‌شده یافت نشد" });
+
+        var disease = new Disease
+        {
+            Name = dto.Name.Trim(),
+            Slug = slug,
+            ShortDescription = Trim(dto.ShortDescription),
+            Definition = dto.Definition,
+            Causes = dto.Causes,
+            Symptoms = dto.Symptoms,
+            RiskFactors = dto.RiskFactors,
+            Diagnosis = dto.Diagnosis,
+            Treatment = dto.Treatment,
+            Prevention = dto.Prevention,
+            HomeCareInstructions = dto.HomeCareInstructions,
+            Complications = dto.Complications,
+            Prognosis = dto.Prognosis,
+            RelatedServicesJson = dto.RelatedServicesJson,
+            CoverImageUrl = Trim(dto.CoverImageUrl),
+            OgImageUrl = Trim(dto.OgImageUrl),
+            MetaTitle = Trim(dto.MetaTitle),
+            MetaDescription = Trim(dto.MetaDescription),
+            PrimaryKeyword = Trim(dto.PrimaryKeyword),
+            SecondaryKeywordsJson = dto.SecondaryKeywordsJson,
+            CanonicalUrl = Trim(dto.CanonicalUrl),
+            Icd10Code = Trim(dto.Icd10Code),
+            SeverityLevel = ClampPercent(dto.SeverityLevel),
+            PrevalenceRank = ClampPercent(dto.PrevalenceRank),
+            RequiresImmediateMedicalAttention = dto.RequiresImmediateMedicalAttention,
+            IsActive = dto.IsActive,
+            DisplayOrder = dto.DisplayOrder,
+            MedicalReviewerId = dto.MedicalReviewerId > 0 ? dto.MedicalReviewerId : null,
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.Diseases.Add(disease);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "بیماری با موفقیت ایجاد شد", id = disease.Id, name = disease.Name, slug = disease.Slug });
+    }
+
+    [HttpPut("diseases/{id:int}")]
+    public async Task<IActionResult> UpdateDisease(int id, [FromBody] UpdateDiseaseDto dto)
+    {
+        var disease = await _db.Diseases.FirstOrDefaultAsync(d => d.Id == id);
+        if (disease == null) return NotFound(new { message = "بیماری یافت نشد" });
+
+        if (!string.IsNullOrWhiteSpace(dto.Name))
+        {
+            if (LooksLikeFilePath(dto.Name))
+                return BadRequest(new { message = "نام بیماری نامعتبر است و شبیه مسیر فایل است." });
+            disease.Name = dto.Name.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Slug) && dto.Slug.Trim().ToLowerInvariant() != disease.Slug)
+        {
+            var slug = dto.Slug.Trim().ToLowerInvariant();
+            if (await _db.Diseases.AnyAsync(d => d.Slug == slug && d.Id != id))
+                return Conflict(new { message = "این نامک بیماری قبلاً ثبت شده است" });
+            disease.Slug = slug;
+        }
+
+        if (dto.MedicalReviewerId.HasValue)
+        {
+            if (dto.MedicalReviewerId > 0 && !await _db.Authors.AnyAsync(a => a.Id == dto.MedicalReviewerId))
+                return BadRequest(new { message = "بررسی‌کننده پزشکی انتخاب‌شده یافت نشد" });
+            disease.MedicalReviewerId = dto.MedicalReviewerId > 0 ? dto.MedicalReviewerId : null;
+        }
+
+        if (dto.CoverImageUrl != null)
+        {
+            var newUrl = Trim(dto.CoverImageUrl);
+            if (newUrl != disease.CoverImageUrl && !string.IsNullOrWhiteSpace(disease.CoverImageUrl))
+            {
+                _ = Task.Run(() => ContentImageStorage.TryDeleteImage(_env, disease.CoverImageUrl));
+            }
+            disease.CoverImageUrl = newUrl;
+        }
+
+        if (dto.ShortDescription != null) disease.ShortDescription = Trim(dto.ShortDescription);
+        if (dto.Definition != null) disease.Definition = string.IsNullOrWhiteSpace(dto.Definition) ? null : dto.Definition;
+        if (dto.Causes != null) disease.Causes = string.IsNullOrWhiteSpace(dto.Causes) ? null : dto.Causes;
+        if (dto.Symptoms != null) disease.Symptoms = string.IsNullOrWhiteSpace(dto.Symptoms) ? null : dto.Symptoms;
+        if (dto.RiskFactors != null) disease.RiskFactors = string.IsNullOrWhiteSpace(dto.RiskFactors) ? null : dto.RiskFactors;
+        if (dto.Diagnosis != null) disease.Diagnosis = string.IsNullOrWhiteSpace(dto.Diagnosis) ? null : dto.Diagnosis;
+        if (dto.Treatment != null) disease.Treatment = string.IsNullOrWhiteSpace(dto.Treatment) ? null : dto.Treatment;
+        if (dto.Prevention != null) disease.Prevention = string.IsNullOrWhiteSpace(dto.Prevention) ? null : dto.Prevention;
+        if (dto.HomeCareInstructions != null) disease.HomeCareInstructions = string.IsNullOrWhiteSpace(dto.HomeCareInstructions) ? null : dto.HomeCareInstructions;
+        if (dto.Complications != null) disease.Complications = string.IsNullOrWhiteSpace(dto.Complications) ? null : dto.Complications;
+        if (dto.Prognosis != null) disease.Prognosis = string.IsNullOrWhiteSpace(dto.Prognosis) ? null : dto.Prognosis;
+        if (dto.RelatedServicesJson != null) disease.RelatedServicesJson = dto.RelatedServicesJson;
+        if (dto.OgImageUrl != null) disease.OgImageUrl = Trim(dto.OgImageUrl);
+        if (dto.MetaTitle != null) disease.MetaTitle = Trim(dto.MetaTitle);
+        if (dto.MetaDescription != null) disease.MetaDescription = Trim(dto.MetaDescription);
+        if (dto.PrimaryKeyword != null) disease.PrimaryKeyword = Trim(dto.PrimaryKeyword);
+        if (dto.SecondaryKeywordsJson != null) disease.SecondaryKeywordsJson = dto.SecondaryKeywordsJson;
+        if (dto.CanonicalUrl != null) disease.CanonicalUrl = Trim(dto.CanonicalUrl);
+        if (dto.Icd10Code != null) disease.Icd10Code = Trim(dto.Icd10Code);
+        if (dto.SeverityLevel.HasValue) disease.SeverityLevel = ClampPercent(dto.SeverityLevel);
+        if (dto.PrevalenceRank.HasValue) disease.PrevalenceRank = ClampPercent(dto.PrevalenceRank);
+        if (dto.RequiresImmediateMedicalAttention.HasValue) disease.RequiresImmediateMedicalAttention = dto.RequiresImmediateMedicalAttention.Value;
+        if (dto.IsActive.HasValue) disease.IsActive = dto.IsActive.Value;
+        if (dto.DisplayOrder.HasValue) disease.DisplayOrder = dto.DisplayOrder.Value;
+        disease.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "بیماری با موفقیت به‌روزرسانی شد", id = disease.Id, name = disease.Name });
+    }
+
+    [HttpDelete("diseases/{id:int}")]
+    public async Task<IActionResult> DeleteDisease(int id)
+    {
+        var disease = await _db.Diseases.FirstOrDefaultAsync(d => d.Id == id);
+        if (disease == null) return NotFound(new { message = "بیماری یافت نشد" });
+
+        // ارتباط مقالات با این بیماری در سطح دیتابیس به‌صورت SetNull تعریف شده است؛
+        // بنابراین مقالات حذف نمی‌شوند و فقط ارتباطشان با بیماری پاک می‌شود.
+        _db.Diseases.Remove(disease);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "بیماری با موفقیت حذف شد", id });
+    }
+
+    private static string? Trim(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static int? ClampPercent(int? value) =>
+        value.HasValue ? Math.Clamp(value.Value, 0, 100) : null;
+
+    public record CreateDiseaseDto(
+        string Name, string Slug,
+        string? ShortDescription = null, string? Definition = null, string? Causes = null,
+        string? Symptoms = null, string? RiskFactors = null, string? Diagnosis = null,
+        string? Treatment = null, string? Prevention = null, string? HomeCareInstructions = null,
+        string? Complications = null, string? Prognosis = null, string? RelatedServicesJson = null,
+        string? CoverImageUrl = null, string? OgImageUrl = null,
+        string? MetaTitle = null, string? MetaDescription = null,
+        string? PrimaryKeyword = null, string? SecondaryKeywordsJson = null, string? CanonicalUrl = null,
+        string? Icd10Code = null, int? SeverityLevel = null, int? PrevalenceRank = null,
+        bool RequiresImmediateMedicalAttention = false, bool IsActive = true, int DisplayOrder = 0,
+        int MedicalReviewerId = 0);
+
+    public record UpdateDiseaseDto(
+        string? Name = null, string? Slug = null,
+        string? ShortDescription = null, string? Definition = null, string? Causes = null,
+        string? Symptoms = null, string? RiskFactors = null, string? Diagnosis = null,
+        string? Treatment = null, string? Prevention = null, string? HomeCareInstructions = null,
+        string? Complications = null, string? Prognosis = null, string? RelatedServicesJson = null,
+        string? CoverImageUrl = null, string? OgImageUrl = null,
+        string? MetaTitle = null, string? MetaDescription = null,
+        string? PrimaryKeyword = null, string? SecondaryKeywordsJson = null, string? CanonicalUrl = null,
+        string? Icd10Code = null, int? SeverityLevel = null, int? PrevalenceRank = null,
+        bool? RequiresImmediateMedicalAttention = null, bool? IsActive = null, int? DisplayOrder = null,
+        int? MedicalReviewerId = null);
+
+    #endregion
+
     #region ServiceLanding
 
     [HttpGet("services")]
