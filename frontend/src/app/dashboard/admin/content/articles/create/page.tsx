@@ -33,11 +33,10 @@ import { Progress } from '@/components/ui/progress';
 import {
   contentCategories as mockCategories,
   contentTags as mockTags,
-  serviceSeoProfiles,
-  diseases,
   cities,
   authors as mockAuthors,
 } from '@/lib/data/content-data';
+import { listDiseases } from '@/lib/content-api';
 import adminContentApi, {
   type CategoryItem,
   type TagItem,
@@ -163,7 +162,7 @@ function mapApiArticleToFormState(a: RawApiArticle) {
 
   const resolveServices = (): number[] => {
     const raw = (a.Services ?? a.services ?? a.ServiceIds ?? a.serviceIds ?? []) as unknown[];
-    return Array.isArray(raw)
+    const ids = Array.isArray(raw)
       ? raw
           .map((s: unknown) =>
             safeNumber(
@@ -173,6 +172,10 @@ function mapApiArticleToFormState(a: RawApiArticle) {
           )
           .filter(Boolean)
       : [];
+    if (ids.length > 0) return ids;
+    // API ادمین خدمت مرتبط را به‌صورت یک شناسهٔ واحد (serviceDefinitionId) برمی‌گرداند.
+    const single = safeNumber(a.ServiceDefinitionId ?? a.serviceDefinitionId ?? 0, 0);
+    return single > 0 ? [single] : [];
   };
 
   return {
@@ -227,6 +230,8 @@ export default function CreateArticlePage() {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [tags, setTags] = useState<TagItem[]>([]);
   const [authors, setAuthors] = useState<AuthorOption[]>(MOCK_AUTHOR_OPTIONS);
+  const [diseaseOptions, setDiseaseOptions] = useState<Array<{ id: number; name: string }>>([]);
+  const [serviceOptions, setServiceOptions] = useState<Array<{ id: number; title: string }>>([]);
   const [lookupLoading, setLookupLoading] = useState({ cats: true, tags: true });
 
   const [loadingArticle, setLoadingArticle] = useState(false);
@@ -285,6 +290,26 @@ export default function CreateArticlePage() {
         if (mapped.length > 0) setAuthors(mapped);
       })
       .catch(() => { /* در صورت خطا، نویسندگان پیش‌فرض باقی می‌مانند */ });
+    // بیماری‌ها باید از API واقعی خوانده شوند؛ دادهٔ نمونه شناسه‌های نامعتبری دارد
+    // که با جدول Diseases در محیط عملیاتی مطابقت نمی‌کند و ذخیره‌سازی را با خطای کلید خارجی متوقف می‌کند.
+    listDiseases({ pageSize: 200 })
+      .then((res) => {
+        if (!alive) return;
+        setDiseaseOptions((res?.items ?? []).map((d) => ({ id: d.id, name: d.name })));
+      })
+      .catch(() => { if (alive) setDiseaseOptions([]); });
+    // خدمات مرتبط هم باید از شناسه‌های واقعی ServiceDefinitions بیایند؛ فهرست نمونه
+    // شناسه‌های لندینگ (نه شناسهٔ خدمت) را نگه می‌دارد و ذخیره را با خطای کلید خارجی متوقف می‌کند.
+    adminContentApi.listServiceLandings()
+      .then((items) => {
+        if (!alive) return;
+        const unique = new Map<number, { id: number; title: string }>();
+        (items ?? []).forEach((l) => {
+          if (l?.service?.id) unique.set(l.service.id, { id: l.service.id, title: l.service.title });
+        });
+        setServiceOptions(Array.from(unique.values()).sort((a, b) => a.id - b.id));
+      })
+      .catch(() => { if (alive) setServiceOptions([]); });
     return () => { alive = false; };
   }, []);
 
@@ -1350,7 +1375,7 @@ export default function CreateArticlePage() {
                   className="w-full rounded-2xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
                 >
                   <option value="">بدون ارتباط</option>
-                  {diseases.map((d) => (
+                  {diseaseOptions.map((d) => (
                     <option key={d.id} value={String(d.id)}>
                       {d.name}
                     </option>
@@ -1361,10 +1386,10 @@ export default function CreateArticlePage() {
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-600 block">خدمات مرتبط</label>
                 <div className="flex flex-wrap gap-1.5 p-2.5 rounded-2xl border border-gray-200 bg-white max-h-[160px] overflow-y-auto">
-                  {serviceSeoProfiles.length === 0 ? (
+                  {serviceOptions.length === 0 ? (
                     <span className="text-xs text-slate-400 py-1 px-1">سرویسی تعریف نشده</span>
                   ) : (
-                    serviceSeoProfiles.map((service) => {
+                    serviceOptions.map((service) => {
                       const active = selectedServices.includes(service.id);
                       return (
                         <button
@@ -1377,7 +1402,7 @@ export default function CreateArticlePage() {
                               : 'bg-slate-50 text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
                           }`}
                         >
-                          {service.serviceDefinition?.title || `سرویس ${service.id}`}
+                          {service.title || `سرویس ${service.id}`}
                         </button>
                       );
                     })

@@ -6,13 +6,19 @@ import {
 } from '@/lib/content-api';
 import type { Article, ContentCategory } from '@/lib/types/content';
 import CategoryLandingPage from '@/components/content/CategoryLandingPage';
+import CategoryArticlesView from '@/components/content/CategoryArticlesView';
 import {
   CollectionPageSchema,
   CategoryFAQSchema,
 } from '@/lib/seo/structured-data';
 import { getCategoryContent } from '@/lib/data/category-content';
 
-export const revalidate = 3600;
+/**
+ * این صفحه با فچ `no-store` از CMS تغذیه می‌شود؛ در Next.js 16 رندر استاتیک +
+ * فچ no-store باعث خطای «static to dynamic» و 500 در محیط عملیاتی می‌شود،
+ * پس صراحتاً Dynamic است تا تغییرات دسته‌بندی/مقاله‌های CMS بلافاصله دیده شود.
+ */
+export const dynamic = 'force-dynamic';
 
 const VALID_CAT_STATUSES: string[] = ['Draft', 'PendingReview', 'Published', 'Archived'];
 const CAT_STATUS_NUM_TO_STR: Record<number, string> = {
@@ -29,18 +35,17 @@ function normalizeCatStatus(v: unknown): string {
   return 'Draft';
 }
 
-const PAGE_PATH_BASE = '/articles/category';
-
-export async function generateStaticParams() {
-  try {
-    const categories = await listCategories();
-    return (categories || [])
-      .filter((c: ContentCategory) => c.isActive && !c.parentId)
-      .map((c: ContentCategory) => ({ slug: c.slug }));
-  } catch {
-    return [];
-  }
+/**
+ * اندپوینت عمومی فقط مقالات منتشرشده را برمی‌گرداند و فیلد status را نمی‌فرستد؛
+ * بنابراین نبودِ status یعنی «منتشرشده».
+ */
+function isPublishedCatArticle(article: any): boolean {
+  const status = article?.status;
+  if (status === undefined || status === null || status === '') return true;
+  return normalizeCatStatus(status) === 'Published';
 }
+
+const PAGE_PATH_BASE = '/articles/category';
 
 export async function generateMetadata({
   params,
@@ -129,7 +134,8 @@ export default async function CategoryPage({
     | ContentCategory
     | undefined;
 
-  if (!category || !category.isActive) {
+  // اندپوینت عمومی همیشه فیلد isActive را برنمی‌گرداند؛ فقط false صریح یعنی غیرفعال.
+  if (!category || category.isActive === false) {
     notFound();
   }
 
@@ -141,7 +147,7 @@ export default async function CategoryPage({
   ]);
 
   const publishedArticles: Article[] = (articlesResult?.items || []).filter(
-    (a: any) => normalizeCatStatus((a as any).status) === 'Published'
+    isPublishedCatArticle
   ) as Article[];
 
   const sortedArticles: Article[] = [...publishedArticles].sort((a: any, b: any) => {
@@ -177,11 +183,21 @@ export default async function CategoryPage({
           pagePath={pagePath}
         />
       )}
-      <CategoryLandingPage
-        category={category}
-        articles={sortedArticles}
-        allCategories={(categories || []) as ContentCategory[]}
-      />
+      {content ? (
+        <CategoryLandingPage
+          category={category}
+          articles={sortedArticles}
+          allCategories={(categories || []) as ContentCategory[]}
+        />
+      ) : (
+        // دسته‌بندی‌هایی که صفحهٔ لندینگ اختصاصی ندارند هم باید فهرست مقالات
+        // خودشان را نشان دهند (قبلاً صفحه سفید/خالی بود).
+        <CategoryArticlesView
+          category={category}
+          articles={sortedArticles}
+          allCategories={(categories || []) as ContentCategory[]}
+        />
+      )}
     </>
   );
 }

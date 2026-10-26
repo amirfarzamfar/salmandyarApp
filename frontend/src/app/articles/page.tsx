@@ -50,6 +50,21 @@ function normalizePublicStatus(v: unknown): string {
   return 'Draft';
 }
 
+/**
+ * اندپوینت عمومی «/articles» فقط مقالات منتشرشده را برمی‌گرداند و فیلد status را
+ * در پاسخ نمی‌فرستد؛ بنابراین نبودِ status یعنی «منتشرشده» و نباید مقاله را حذف کند.
+ */
+function isPublishedArticle(article: any): boolean {
+  const status = article?.status;
+  if (status === undefined || status === null || status === '') return true;
+  return normalizePublicStatus(status) === 'Published';
+}
+
+/** شناسهٔ دسته‌بندی را از هر دو شکل پاسخ API (category.id یا categoryId) استخراج می‌کند. */
+function resolveCategoryId(article: any): number | undefined {
+  return article?.category?.id ?? article?.categoryId;
+}
+
 export default async function ArticlesListPage() {
   const [articlesResult, categoriesResult, tagsResult] = await Promise.all([
     listArticles({ pageSize: 9 }),
@@ -57,16 +72,19 @@ export default async function ArticlesListPage() {
     listTags(),
   ]);
 
-  const published: Article[] = (articlesResult?.items || []).filter(
-    (a: any) => normalizePublicStatus((a as any).status) === 'Published'
-  );
+  const published: Article[] = (articlesResult?.items || []).filter(isPublishedArticle);
+
+  const totalArticles = articlesResult?.total ?? published.length;
 
   const allCategories: ContentCategory[] = categoriesResult || [];
   const categoriesWithCount = allCategories
-    .filter((c: any) => !c.parentId)
+    .filter((c: any) => c.isActive !== false && c.parentId == null)
     .map((c: any) => ({
       ...c,
-      count: published.filter((a: any) => a.categoryId === c.id).length,
+      count:
+        typeof (c as any).articleCount === 'number'
+          ? (c as any).articleCount
+          : published.filter((a: any) => resolveCategoryId(a) === c.id).length,
     }));
 
   const popularTags: ContentTag[] = (tagsResult || []).slice(0, 10);
@@ -82,7 +100,7 @@ export default async function ArticlesListPage() {
           <div className="mb-10 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-50 text-teal-700 text-xs font-bold mb-4 border border-teal-100">
               <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
-              {published.length} مقاله تخصصی
+              {totalArticles} مقاله تخصصی
             </div>
             <h1 className="text-4xl sm:text-5xl font-black text-gray-900 mb-4 leading-tight">
               مجله سلامت <span className="text-teal-600">سالمندیار</span>
@@ -125,6 +143,14 @@ export default async function ArticlesListPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Articles Grid */}
             <div className="lg:col-span-8 space-y-5">
+              {published.length === 0 && (
+                <div className="bg-white rounded-3xl border border-gray-100 p-10 text-center">
+                  <p className="text-lg font-black text-gray-900 mb-2">هنوز مقاله‌ای منتشر نشده است</p>
+                  <p className="text-sm text-gray-500">
+                    به‌محض انتشار مقالات توسط تیم محتوا، اینجا نمایش داده می‌شوند.
+                  </p>
+                </div>
+              )}
               {published.map(article => (
                 <Link
                   key={article.id}
@@ -216,7 +242,7 @@ export default async function ArticlesListPage() {
                   <li>
                     <Link href="/articles" className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-teal-600 transition">
                       <span>همه مقالات</span>
-                      <span className="text-xs text-gray-400">{published.length}</span>
+                      <span className="text-xs text-gray-400">{totalArticles}</span>
                     </Link>
                   </li>
                   {categoriesWithCount.map(c => (

@@ -40,13 +40,17 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      if (typeof window !== 'undefined') {
-        clearAuthSession('expired');
-        const isProtectedPage = protectedPrefixes.some((prefix) => window.location.pathname === prefix || window.location.pathname.startsWith(`${prefix}/`));
-        if (isProtectedPage && window.location.pathname !== '/login') {
-          window.location.replace('/login');
-        }
+    // فقط اگر درخواست با توکن کاربر ارسال شده باشد، خطای ۴۰۱ یعنی «نشست باطل است».
+    // پاسخ ۴۰۱ در صفحات عمومی (مجله سلامت، پیش‌نمایش مقاله و …) نباید باعث پاک‌شدن
+    // نشست و خروج کاربر از پنل ادمین در تب‌های دیگر شود.
+    const requestHeaders = error?.config?.headers;
+    const hadAuthHeader = Boolean(requestHeaders?.Authorization || requestHeaders?.authorization);
+
+    if (error?.response?.status === 401 && hadAuthHeader && typeof window !== 'undefined') {
+      clearAuthSession('expired');
+      const isProtectedPage = protectedPrefixes.some((prefix) => window.location.pathname === prefix || window.location.pathname.startsWith(`${prefix}/`));
+      if (isProtectedPage && window.location.pathname !== '/login') {
+        window.location.replace('/login');
       }
     }
     return Promise.reject(error);

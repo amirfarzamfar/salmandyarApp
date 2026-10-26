@@ -11,7 +11,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useUser } from '@/components/auth/UserContext';
 import { resolveRoleHomePath } from '@/utils/role-routing';
-import { getMegamenu, listTools, type MegamenuResponse } from '@/lib/content-api';
+import { getMegamenu, listTools, MOCK_FALLBACK_ENABLED, type MegamenuResponse } from '@/lib/content-api';
 import * as mock from '@/lib/data/content-data';
 
 const TOOL_ICON_BY_SLUG: Record<string, any> = {
@@ -32,6 +32,11 @@ const TOOL_COLORS: Record<string, { bg: string; text: string; ring: string }> = 
 };
 
 function createFallbackMegamenu(): MegamenuResponse {
+  // در Production منو نباید دادهٔ نمونه نشان دهد؛ محتوا فقط از CMS (پنل ادمین) خوانده می‌شود.
+  if (!MOCK_FALLBACK_ENABLED) {
+    return { categories: [], services: [], diseases: [], cities: [] };
+  }
+
   return {
     categories: mock.contentCategories
       .filter((c: any) => !c.parentId)
@@ -76,22 +81,26 @@ export default function Navbar() {
   }, []);
 
   const fallbackMega = useMemo(() => createFallbackMegamenu(), []);
-  const fallbackTools = useMemo(() => (
-    (mock.healthTools as any[])
+  const fallbackTools = useMemo(() => {
+    if (!MOCK_FALLBACK_ENABLED) return [];
+    return (mock.healthTools as any[])
       .slice()
       .sort((a: any, b: any) => {
         const oa = (a.isFeatured ? 0 : 1) * 1000 + (a.displayOrder ?? 999);
         const ob = (b.isFeatured ? 0 : 1) * 1000 + (b.displayOrder ?? 999);
         return oa - ob;
       })
-      .slice(0, 8)
-  ), []);
+      .slice(0, 8);
+  }, []);
 
   const { data: menuData } = useQuery<MegamenuResponse>({
     queryKey: ['megamenu'],
     queryFn: () => getMegamenu(),
     initialData: fallbackMega,
-    staleTime: 5 * 60 * 1000,
+    // دادهٔ اولیه صرفاً برای نمایش لحظه‌ای است؛ با اعلام کهنه‌بودن آن،
+    // منو بلافاصله از CMS (دسته‌بندی‌ها و بیماری‌های تعریف‌شده در پنل ادمین) تازه‌سازی می‌شود.
+    initialDataUpdatedAt: 0,
+    staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
@@ -135,9 +144,13 @@ export default function Navbar() {
     priceRangeText: svc.priceRangeText || '',
   })).slice(0, 8);
 
-  const menuCategories = (menuData?.categories || []).slice(0, 6);
+  // دسته‌بندی‌ها و بیماری‌ها دقیقاً همان‌هایی هستند که در پنل ادمین (CMS) تعریف شده‌اند؛
+  // تنها موارد غیرفعال یا خارج‌شده از منو حذف می‌شوند.
+  const menuCategories = (menuData?.categories || []).filter(
+    (c: any) => c.isActive !== false && c.showInMenu !== false
+  );
   const topCities = (menuData?.cities || []).slice(0, 6);
-  const topDiseases = (menuData?.diseases || []).slice(0, 5);
+  const topDiseases = (menuData?.diseases || []);
 
   return (
     <nav className="fixed top-0 z-50 w-full bg-white/80 backdrop-blur-lg border-b border-gray-100/60 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.08)]">
@@ -225,7 +238,7 @@ export default function Navbar() {
                       <div className="grid grid-cols-12 gap-6">
                         <div className="col-span-4">
                           <h4 className="text-xs font-bold text-teal-600 mb-3 uppercase tracking-wide">دسته‌بندی‌ها</h4>
-                          <ul className="space-y-1">
+                          <ul className="space-y-1 max-h-72 overflow-y-auto pr-1">
                             {menuCategories.map((cat) => (
                               <li key={cat.id}>
                                 <Link
@@ -241,7 +254,7 @@ export default function Navbar() {
                         </div>
                         <div className="col-span-4">
                           <h4 className="text-xs font-bold text-teal-600 mb-3 uppercase tracking-wide">بیماری‌ها</h4>
-                          <ul className="space-y-1">
+                          <ul className="space-y-1 max-h-72 overflow-y-auto pr-1">
                             {topDiseases.map((d) => (
                               <li key={d.id}>
                                 <Link

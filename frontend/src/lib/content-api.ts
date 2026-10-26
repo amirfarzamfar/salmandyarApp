@@ -26,7 +26,7 @@ const API_PREFIX = '/api/public/content';
  * در محیط Production نباید دادهٔ نمونه (mock) جایگزین پاسخ واقعی API شود؛
  * چون شناسه‌ها و نامک‌های ساختگی با رکوردهای واقعی دیتابیس قاطی می‌شوند.
  */
-const MOCK_FALLBACK_ENABLED = process.env.NODE_ENV !== 'production';
+export const MOCK_FALLBACK_ENABLED = process.env.NODE_ENV !== 'production';
 
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '');
 
@@ -169,28 +169,32 @@ export async function getHomePageData(): Promise<HomeResponse> {
 }
 
 export async function getMegamenu(): Promise<MegamenuResponse> {
-  const fallback: MegamenuResponse = {
-    categories: mock.contentCategories
-      .filter((c: any) => !c.parentId)
-      .slice(0, 6)
-      .map((c: any) => ({
-        ...c,
-        articles: mock.articles
-          .filter((a: any) => a.status === 'Published' && a.categoryId === c.id)
-          .slice(0, 5),
-      })),
-    services: mock.serviceSeoProfiles
-      .filter((s: any) => s.serviceDefinition)
-      .slice(0, 8)
-      .map((s: any) => ({
-        id: s.serviceDefinition?.id,
-        code: s.serviceDefinition?.code,
-        title: s.serviceDefinition?.title,
-        slug: s.slug,
-      })),
-    diseases: mock.diseases.slice(0, 8).map((d: any) => ({ id: d.id, name: d.name, slug: d.slug })),
-    cities: mock.cities.slice(0, 8).map((c: any) => ({ id: c.id, name: c.name, slug: c.slug })),
-  };
+  // در Production اگر API در دسترس نباشد، منو باید خالی بماند؛ چون نمایش
+  // دسته‌بندی/بیماری ساختگی با چیزی که در پنل ادمین تعریف شده تفاوت دارد.
+  const fallback: MegamenuResponse = MOCK_FALLBACK_ENABLED
+    ? {
+        categories: mock.contentCategories
+          .filter((c: any) => !c.parentId)
+          .slice(0, 6)
+          .map((c: any) => ({
+            ...c,
+            articles: mock.articles
+              .filter((a: any) => a.status === 'Published' && a.categoryId === c.id)
+              .slice(0, 5),
+          })),
+        services: mock.serviceSeoProfiles
+          .filter((s: any) => s.serviceDefinition)
+          .slice(0, 8)
+          .map((s: any) => ({
+            id: s.serviceDefinition?.id,
+            code: s.serviceDefinition?.code,
+            title: s.serviceDefinition?.title,
+            slug: s.slug,
+          })),
+        diseases: mock.diseases.slice(0, 8).map((d: any) => ({ id: d.id, name: d.name, slug: d.slug })),
+        cities: mock.cities.slice(0, 8).map((c: any) => ({ id: c.id, name: c.name, slug: c.slug })),
+      }
+    : { categories: [], services: [], diseases: [], cities: [] };
   return safeFetch<MegamenuResponse>('/megamenu', fallback);
 }
 
@@ -334,12 +338,12 @@ export async function getArticlePreviewBySlug(
 }
 
 export async function listCategories(): Promise<ContentCategory[]> {
-  const fallback = mock.contentCategories as ContentCategory[];
+  const fallback = MOCK_FALLBACK_ENABLED ? (mock.contentCategories as ContentCategory[]) : [];
   return safeFetch<ContentCategory[]>('/categories', fallback);
 }
 
 export async function listTags(): Promise<ContentTag[]> {
-  const fallback = mock.contentTags as ContentTag[];
+  const fallback = MOCK_FALLBACK_ENABLED ? (mock.contentTags as ContentTag[]) : [];
   return safeFetch<ContentTag[]>('/tags', fallback);
 }
 

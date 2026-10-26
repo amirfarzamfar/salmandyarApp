@@ -41,14 +41,13 @@ function normalizeDetailStatus(v: unknown): string {
   return 'Draft';
 }
 
-export async function generateStaticParams() {
-  try {
-    const result = await listArticles({ pageSize: 100 });
-    return (result?.items || []).filter((a: any) => normalizeDetailStatus((a as any).status) === 'Published').map((a: any) => ({ slug: a.slug }));
-  } catch {
-    return [];
-  }
-}
+/**
+ * صفحهٔ جزئیات مقاله باید در زمان درخواست رندر شود؛ چون محتوای آن از CMS
+ * با fetch بدون‌کش (no-store) خوانده می‌شود. اگر این مسیر به‌صورت استاتیک
+ * پیش‌رندر شود، Next.js در زمان اجرا خطای «static to dynamic» می‌دهد و
+ * صفحهٔ عمومی مقاله با ۵۰۰ از کار می‌افتد.
+ */
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -81,10 +80,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
+/**
+ * اندپوینت عمومی «/articles/{slug}» فقط مقالات منتشرشده را برمی‌گرداند و فیلد
+ * status را در پاسخ نمی‌فرستد؛ بنابراین نبودِ status یعنی «منتشرشده» و نباید
+ * صفحه را با ۴۰۴ از کار بیندازد.
+ */
+function isPublishedDetailArticle(article: any): boolean {
+  const status = article?.status;
+  if (status === undefined || status === null || status === '') return true;
+  return normalizeDetailStatus(status) === 'Published';
+}
+
 export default async function ArticleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const article = await getArticleBySlug(slug) as Article | undefined;
-  if (!article || normalizeDetailStatus(article.status) !== 'Published') notFound();
+  if (!article || !isPublishedDetailArticle(article)) notFound();
   const art = article as Article;
 
   const [articlesResult, servicesSeoResult] = await Promise.all([
@@ -93,7 +103,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
   ]);
 
   const approvedReview = art.medicalReviews?.find(r => r.isApproved || r.approved);
-  const relatedArticles = (articlesResult?.items || []).filter((a: any) => a.id !== art.id && normalizeDetailStatus((a as any).status) === 'Published').slice(0, 3);
+  const relatedArticles = (articlesResult?.items || []).filter((a: any) => a.id !== art.id && isPublishedDetailArticle(a)).slice(0, 3);
   const matchedServices = art.serviceDefinitionId ? (servicesSeoResult || []).filter(s => s.serviceDefinitionId === art.serviceDefinitionId) : [];
   const relatedServices = matchedServices.concat((servicesSeoResult || []).slice(0, Math.max(0, 3 - matchedServices.length))).slice(0, 3);
   const relatedDiseases: any[] = [];

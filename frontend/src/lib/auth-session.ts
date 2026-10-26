@@ -202,8 +202,12 @@ export function clearAuthSession(reason: AuthEventReason = "logout") {
   }
 
   try {
-    localStorage.clear();
-    sessionStorage.clear();
+    // فقط کلیدهای مرتبط با احراز هویت حذف می‌شوند؛ پاک‌کردن کل localStorage باعث
+    // از دست رفتن داده‌های نامرتبط (مثل نسخهٔ موقت پیش‌نمایش مقاله) می‌شد.
+    for (const key of [tokenStorageKey, userStorageKey, authEventStorageKey]) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
   } finally {
     deleteCookie(authCookieName);
     broadcastAuthChange(reason);

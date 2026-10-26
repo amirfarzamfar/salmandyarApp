@@ -61,10 +61,19 @@ export function UserProvider({ children }: { children: ReactNode }) {
       setUser(nextUser);
       return nextUser;
     } catch (error) {
-      console.error('Error validating current session:', error);
-      clearAuthSession('invalid');
-      setUser(null);
-      return null;
+      // فقط زمانی نشست پاک می‌شود که سرور توکن را صریحاً رد کرده باشد (۴۰۱/۴۰۳).
+      // خطای شبکه، تایم‌اوت یا پاسخ‌های موقت (مثل ۵۰۳ وقتی API در دسترس نیست)
+      // نباید کاربر را خارج کند؛ در غیر این صورت باز کردن «پیش‌نمایش» در یک تب جدید
+      // باعث خروج خودکار از پنل ادمین در همان تبِ باز می‌شد.
+      const status = (error as { response?: { status?: number } } | undefined)?.response?.status;
+      if (status === 401 || status === 403) {
+        clearAuthSession('invalid');
+        setUser(null);
+        return null;
+      }
+      const fallbackUser = getStoredUser();
+      setUser(fallbackUser);
+      return fallbackUser;
     } finally {
       setLoading(false);
     }

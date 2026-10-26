@@ -489,6 +489,16 @@ public class AdminContentController : ControllerBase
                 dto.CategoryId, categoriesCount);
             return BadRequest(new { message = "دسته‌بندی یافت نشد" });
         }
+        if (dto.DiseaseId is > 0 && !await _db.Diseases.AnyAsync(d => d.Id == dto.DiseaseId))
+        {
+            _logger.LogWarning("AdminArticles.Create failed: disease {DiseaseId} not found.", dto.DiseaseId);
+            return BadRequest(new { message = "بیماری انتخاب‌شده یافت نشد" });
+        }
+        if (dto.ServiceDefinitionId is > 0 && !await _db.ServiceDefinitions.AnyAsync(s => s.Id == dto.ServiceDefinitionId))
+        {
+            _logger.LogWarning("AdminArticles.Create failed: service {ServiceDefinitionId} not found.", dto.ServiceDefinitionId);
+            return BadRequest(new { message = "خدمت انتخاب‌شده یافت نشد" });
+        }
 
         var status = ArticleStatus.Draft;
         if (!string.IsNullOrWhiteSpace(dto.Status))
@@ -589,6 +599,16 @@ public class AdminContentController : ControllerBase
         {
             _logger.LogWarning("AdminArticles.Update failed: category {CategoryId} not found. id={Id}", dto.CategoryId, id);
             return BadRequest(new { message = "دسته‌بندی یافت نشد" });
+        }
+        if (dto.DiseaseId is > 0 && !await _db.Diseases.AnyAsync(d => d.Id == dto.DiseaseId))
+        {
+            _logger.LogWarning("AdminArticles.Update failed: disease {DiseaseId} not found. id={Id}", dto.DiseaseId, id);
+            return BadRequest(new { message = "بیماری انتخاب‌شده یافت نشد" });
+        }
+        if (dto.ServiceDefinitionId is > 0 && !await _db.ServiceDefinitions.AnyAsync(s => s.Id == dto.ServiceDefinitionId))
+        {
+            _logger.LogWarning("AdminArticles.Update failed: service {ServiceDefinitionId} not found. id={Id}", dto.ServiceDefinitionId, id);
+            return BadRequest(new { message = "خدمت انتخاب‌شده یافت نشد" });
         }
 
         if (!string.IsNullOrWhiteSpace(dto.Slug) && dto.Slug.Trim().ToLowerInvariant() != article.Slug)

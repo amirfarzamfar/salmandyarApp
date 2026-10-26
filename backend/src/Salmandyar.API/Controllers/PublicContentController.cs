@@ -71,7 +71,7 @@ public class PublicContentController : ControllerBase
             .OrderBy(c => c.DisplayOrder)
             .Select(c => new
             {
-                c.Id, c.Name, c.Slug, c.DisplayOrder,
+                c.Id, c.Name, c.Slug, c.DisplayOrder, c.ParentId, c.IsActive, c.ShowInMenu,
                 Articles = _db.Articles
                     .Where(a => a.Status == ArticleStatus.Published && a.CategoryId == c.Id)
                     .OrderByDescending(a => a.PublishedAt)
@@ -88,11 +88,12 @@ public class PublicContentController : ControllerBase
             .Select(sp => new { sp.ServiceDefinition.Id, sp.ServiceDefinition.Code, sp.ServiceDefinition.Title, sp.Slug })
             .ToListAsync();
 
+        // فقط بیماری‌های فعالِ تعریف‌شده در پنل ادمین، به ترتیب نمایش؛ تا منو
+        // دقیقاً همان فهرست مدیریت‌شده در CMS را نشان دهد.
         var diseases = await _db.Diseases
             .AsNoTracking()
-            .Where(d => d.IsActive && d.PrevalenceRank.HasValue)
-            .OrderBy(d => d.PrevalenceRank)
-            .Take(8)
+            .Where(d => d.IsActive)
+            .OrderBy(d => d.DisplayOrder)
             .Select(d => new { d.Id, d.Name, d.Slug })
             .ToListAsync();
 
@@ -129,7 +130,7 @@ public class PublicContentController : ControllerBase
             {
                 a.Id, a.Title, a.Slug, Excerpt = a.Excerpt,
                 a.FeaturedImageUrl, ReadingTime = a.EstimatedReadingTimeMinutes, a.PublishedAt, a.LastUpdatedAt,
-                a.ViewCount, a.IsMedicalContent, a.IsFactChecked,
+                a.ViewCount, a.IsFeatured, a.IsMedicalContent, a.IsFactChecked,
                 Category = new { a.Category.Id, a.Category.Name, a.Category.Slug },
                 Author = new { a.Author.Id, a.Author.FirstName, a.Author.LastName, a.Author.Title, a.Author.ProfileImageUrl, a.Author.Slug }
             })
@@ -280,7 +281,8 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             .OrderBy(c => c.DisplayOrder)
             .Select(c => new
             {
-                c.Id, c.Name, c.Slug, c.Description, c.DisplayOrder, c.MetaTitle, c.MetaDescription,
+                c.Id, c.Name, c.Slug, c.Description, c.DisplayOrder, c.ParentId, c.IsActive, c.ShowInMenu,
+                c.CanonicalUrl, c.CoverImageUrl, c.MetaTitle, c.MetaDescription,
                 ArticleCount = _db.Articles.Count(a => a.Status == ArticleStatus.Published && a.CategoryId == c.Id)
             })
             .ToListAsync();
