@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals */
 /* global self, Response, Request, caches, fetch */
 
-const CACHE_VERSION = 'salmandyar-v2';
+const CACHE_VERSION = 'salmandyar-v3';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGES_CACHE = `${CACHE_VERSION}-images`;
@@ -82,7 +82,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function networkFirst(request, cacheName, timeoutMs = 10000) {
+async function networkFirst(request, cacheName, timeoutMs = 10000, cacheResponse = true) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -92,11 +92,14 @@ async function networkFirst(request, cacheName, timeoutMs = 10000) {
       credentials: 'same-origin',
     });
     clearTimeout(timeoutId);
-    const cache = await caches.open(cacheName);
-    try {
-      cache.put(request, response.clone());
-    } catch {
-      /* ignore */
+    // پاسخ‌های HTML ناوبری کش نمی‌شوند تا صفحات قدیمی/ناهمخوان نمایش داده نشوند.
+    if (cacheResponse) {
+      const cache = await caches.open(cacheName);
+      try {
+        cache.put(request, response.clone());
+      } catch {
+        /* ignore */
+      }
     }
     return response;
   } catch (err) {
@@ -105,6 +108,18 @@ async function networkFirst(request, cacheName, timeoutMs = 10000) {
     if (cached) return cached;
     throw err;
   }
+}
+
+/** پاسخ JSON جایگزین هنگام قطع ارتباط با API تا خطای خام «Failed to fetch» به کاربر نمایش داده نشود. */
+function apiUnavailableResponse() {
+  return new Response(
+    JSON.stringify({ message: 'ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید.' }),
+    {
+      status: 503,
+      statusText: 'Service Unavailable',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    }
+  );
 }
 
 async function cacheFirst(request, cacheName, options = {}) {
@@ -167,14 +182,15 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (isApiRequest(url)) {
-    event.respondWith(networkOnly(request));
+    // درخواست‌های API از کش سرو نمی‌شوند؛ در صورت قطع شبکه یک پاسخ JSON 503 برگردانده می‌شود.
+    event.respondWith(networkOnly(request).catch(() => apiUnavailableResponse()));
     return;
   }
 
   if (isProtectedPath(url.pathname)) {
     if (request.mode === 'navigate') {
       event.respondWith(
-        networkFirst(request, RUNTIME_CACHE, 10000).catch(() =>
+        networkFirst(request, RUNTIME_CACHE, 10000, false).catch(() =>
           offlineFallbackDocument(request)
         )
       );
@@ -206,7 +222,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      networkFirst(request, RUNTIME_CACHE, 10000).catch(() =>
+      networkFirst(request, RUNTIME_CACHE, 10000, false).catch(() =>
         offlineFallbackDocument(request)
       )
     );

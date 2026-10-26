@@ -22,6 +22,12 @@ import type {
 
 const API_PREFIX = '/api/public/content';
 
+/**
+ * در محیط Production نباید دادهٔ نمونه (mock) جایگزین پاسخ واقعی API شود؛
+ * چون شناسه‌ها و نامک‌های ساختگی با رکوردهای واقعی دیتابیس قاطی می‌شوند.
+ */
+const MOCK_FALLBACK_ENABLED = process.env.NODE_ENV !== 'production';
+
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, '');
 
 /**
@@ -204,7 +210,9 @@ export async function listArticles(params?: {
     ...(search ? { search } : {}),
   });
 
-  const allPublished = [...mock.articles].filter((a: any) => a.status === 'Published');
+  const allPublished = MOCK_FALLBACK_ENABLED
+    ? [...mock.articles].filter((a: any) => a.status === 'Published')
+    : [];
   const filtered = allPublished.filter((a: any) => {
     if (categoryId != null && a.categoryId !== categoryId) return false;
     if (diseaseId != null && a.diseaseId !== diseaseId) return false;
@@ -219,7 +227,14 @@ export async function listArticles(params?: {
     items: filtered.slice(start, start + pageSize) as Article[],
   };
   const apiResult = await safeFetch<PagedResponse<Article>>(`/articles?${qs.toString()}`, fallback);
-  if (!apiResult || !Array.isArray(apiResult.items) || apiResult.items.length === 0) {
+  if (!apiResult || !Array.isArray(apiResult.items)) {
+    return fallback;
+  }
+  // در Production فقط پاسخ واقعی API برگردانده می‌شود و دادهٔ نمونه با آن ادغام نمی‌شود.
+  if (!MOCK_FALLBACK_ENABLED) {
+    return apiResult;
+  }
+  if (apiResult.items.length === 0) {
     return fallback;
   }
   const seen = new Set<number>((apiResult.items as any[]).map((a: any) => a.id));
@@ -260,7 +275,9 @@ export async function getFeaturedArticles(count = 3): Promise<Article[]> {
 }
 
 export async function getArticleBySlug(slug: string): Promise<Article | null> {
-  const fallback = (mock.articles.find((a: any) => a.slug === slug) as Article) || null;
+  const fallback = MOCK_FALLBACK_ENABLED
+    ? ((mock.articles.find((a: any) => a.slug === slug) as Article) || null)
+    : null;
   return safeFetch<Article | null>(`/articles/${slug}`, fallback);
 }
 

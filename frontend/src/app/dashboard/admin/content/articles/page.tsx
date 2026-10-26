@@ -20,7 +20,6 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import {
-  articles as mockArticles,
   contentCategories,
   authors,
 } from '@/lib/data/content-data';
@@ -111,9 +110,9 @@ const mapApiArticleToUiArticle = (a: ArticleItem): Article => ({
 });
 
 export default function ArticlesAdminPage() {
-  const [articles, setArticles] = useState<Article[]>(mockArticles);
+  const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
-  const [serverTotal, setServerTotal] = useState<number>(mockArticles.length);
+  const [serverTotal, setServerTotal] = useState<number>(0);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -122,7 +121,6 @@ export default function ArticlesAdminPage() {
   const pageSize = 10;
 
   const loadArticles = async (silent = false) => {
-    console.log('[DEBUG-ARTICLES] loadArticles called with params:', { currentPage, search, categoryFilter, statusFilter });
     if (!silent) setLoading(true);
     try {
       const params: {
@@ -136,19 +134,15 @@ export default function ArticlesAdminPage() {
       if (statusFilter !== 'all') params.status = statusFilter;
       const res = await adminContentApi.listArticles(params);
       const items = res?.items ?? [];
-      console.log('[DEBUG-ARTICLES] loadArticles response received. items.length=', items.length, 'serverTotal=', res?.total);
-      if (items.length > 0) {
-        setArticles(items.map(mapApiArticleToUiArticle));
-        setServerTotal(res.total ?? items.length);
-      } else {
-        console.log('[DEBUG-ARTICLES] loadArticles: no API items, falling back to mockArticles');
-        setArticles(mockArticles);
-        setServerTotal(mockArticles.length);
-      }
+      // فهرست ادمین فقط از API پر می‌شود؛ جایگزینی با داده‌های نمونه باعث می‌شد لینک ویرایش و پیش‌نمایش
+      // به شناسه‌ها و نامک‌هایی اشاره کند که در دیتابیس وجود ندارند.
+      setArticles(items.map(mapApiArticleToUiArticle));
+      setServerTotal(res?.total ?? items.length);
     } catch (err: any) {
-      console.error('[DEBUG-ARTICLES] loadArticles ERROR:', err?.message, err?.response?.data);
-      setArticles(mockArticles);
-      setServerTotal(mockArticles.length);
+      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در دریافت فهرست مقالات';
+      toast.error(msg);
+      setArticles([]);
+      setServerTotal(0);
     } finally {
       if (!silent) setLoading(false);
     }
@@ -257,7 +251,6 @@ export default function ArticlesAdminPage() {
 
   const handleDelete = async (id: number | string) => {
     const numId = typeof id === 'string' ? Number(id) : id;
-    console.log('[DEBUG-ARTICLES] handleDelete called. articleId=', id, 'numId=', numId);
     if (!confirm('آیا از حذف این مقاله اطمینان دارید؟')) return;
     try {
       await adminContentApi.deleteArticle(numId);
@@ -265,21 +258,17 @@ export default function ArticlesAdminPage() {
       toast.success('مقاله با موفقیت حذف شد');
     } catch (err: any) {
       const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در حذف مقاله';
-      console.error('[DEBUG-ARTICLES] handleDelete ERROR:', err?.message, 'responseData=', err?.response?.data);
       toast.error(msg);
     }
   };
 
   const handleTogglePublish = async (article: Article) => {
     const shouldPublish = article.status !== 'Published';
-    console.log('[DEBUG-ARTICLES] handleTogglePublish called. articleId=', article.id, 'currentStatus=', article.status, 'shouldPublish=', shouldPublish);
     try {
       if (shouldPublish) {
         await adminContentApi.publishArticle(article.id);
-        console.log('[DEBUG-ARTICLES] handleTogglePublish: publishArticle API call SUCCESS');
       } else {
         await adminContentApi.unpublishArticle(article.id);
-        console.log('[DEBUG-ARTICLES] handleTogglePublish: unpublishArticle API call SUCCESS');
       }
       const newStatus: ArticleStatus = shouldPublish ? 'Published' : 'Draft';
       setArticles((prev) =>
@@ -288,7 +277,6 @@ export default function ArticlesAdminPage() {
       toast.success(shouldPublish ? 'مقاله منتشر شد' : 'مقاله از حالت انتشار خارج شد');
     } catch (err: any) {
       const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در تغییر وضعیت انتشار';
-      console.error('[DEBUG-ARTICLES] handleTogglePublish ERROR:', err?.message, 'responseData=', err?.response?.data);
       toast.error(msg);
     }
   };

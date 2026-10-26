@@ -116,12 +116,13 @@ export default function HeroSection() {
                   </defs>
                   
                   {/* Background Blob */}
-                  <motion.path 
-                    d="M400,300 Q600,100 700,300 T400,500 T100,300 T400,300" 
-                    fill="url(#grad1)" 
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1, d: ["M400,300 Q600,100 700,300 T400,500 T100,300 T400,300", "M400,300 Q650,150 750,300 T400,550 T50,300 T400,300", "M400,300 Q600,100 700,300 T400,500 T100,300 T400,300"] }}
+                  <motion.path
+                    d="M400,300 Q600,100 700,300 T400,500 T100,300 T400,300"
+                    fill="url(#grad1)"
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: [1, 1.04, 1], opacity: 1 }}
                     transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                   />
 
                   {/* Nurse Figure */}

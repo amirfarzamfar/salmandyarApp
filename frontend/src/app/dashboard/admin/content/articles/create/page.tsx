@@ -54,6 +54,37 @@ type NestedStub = { Id?: number; id?: number } & Record<string, unknown>;
 type RawApiArticle = Record<string, unknown>;
 type ApiErrorShape = { response?: { data?: { message?: string } }; message?: string };
 
+type AuthorOption = {
+  id: number;
+  fullName: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  title?: string | null;
+  specialization?: string | null;
+  slug?: string | null;
+  profileImageUrl?: string | null;
+  yearsOfExperience?: number | null;
+  isMedicalReviewer?: boolean;
+};
+
+// نویسندگان پیش‌فرض تا زمان دریافت فهرست واقعی از API
+const MOCK_AUTHOR_OPTIONS: AuthorOption[] = mockAuthors.map((a) => ({
+  id: a.id,
+  fullName: a.fullName,
+  firstName: a.firstName,
+  lastName: a.lastName,
+  title: a.title,
+  specialization: a.specialization,
+  slug: a.slug,
+  profileImageUrl: a.profileImageUrl,
+  yearsOfExperience: a.yearsOfExperience,
+  isMedicalReviewer: a.isMedicalReviewer,
+}));
+
+// کلید ذخیره‌ی موقت پیش‌نویس در مرورگر؛ صفحه‌ی پیش‌نمایش این مقدار را برای محتوای ذخیره‌نشده می‌خواند.
+const PREVIEW_STORAGE_KEY = 'salmandyar:article-preview';
+const PREVIEW_SNAPSHOT_TTL_MS = 30 * 60 * 1000;
+
 const VALID_STATUSES: ArticleStatus[] = ['Draft', 'PendingReview', 'Published', 'Archived'];
 const STATUS_NUM_TO_STR: Record<number, ArticleStatus> = {
   0: 'Draft',
@@ -195,6 +226,7 @@ export default function CreateArticlePage() {
 
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [tags, setTags] = useState<TagItem[]>([]);
+  const [authors, setAuthors] = useState<AuthorOption[]>(MOCK_AUTHOR_OPTIONS);
   const [lookupLoading, setLookupLoading] = useState({ cats: true, tags: true });
 
   const [loadingArticle, setLoadingArticle] = useState(false);
@@ -235,6 +267,24 @@ export default function CreateArticlePage() {
       .then(data => { if (alive) setTags(data); })
       .catch(() => { if (alive) setTags(mockTags as unknown as TagItem[]); })
       .finally(() => { if (alive) setLookupLoading(p => ({ ...p, tags: false })); });
+    adminContentApi.listAuthors()
+      .then(data => {
+        if (!alive) return;
+        const mapped: AuthorOption[] = (data ?? []).map((a) => ({
+          id: a.id,
+          fullName: a.fullName || `${a.firstName} ${a.lastName}`.trim(),
+          firstName: a.firstName,
+          lastName: a.lastName,
+          title: a.title,
+          specialization: a.specialization,
+          slug: a.slug,
+          profileImageUrl: a.profileImageUrl,
+          yearsOfExperience: a.yearsOfExperience,
+          isMedicalReviewer: a.isMedicalReviewer,
+        }));
+        if (mapped.length > 0) setAuthors(mapped);
+      })
+      .catch(() => { /* در صورت خطا، نویسندگان پیش‌فرض باقی می‌مانند */ });
     return () => { alive = false; };
   }, []);
 
@@ -389,7 +439,6 @@ export default function CreateArticlePage() {
       : mockCategories;
   const contentTags: { id: number; name: string }[] =
     tags.length > 0 ? (tags as unknown as { id: number; name: string }[]) : mockTags;
-  const authors = mockAuthors;
 
   const medicalReviewers = useMemo(
     () => authors.filter((a) => a.isMedicalReviewer),
@@ -530,10 +579,15 @@ export default function CreateArticlePage() {
         : [...prev, serviceId]);
   };
 
+  /** تشخیص مسیر فایل/پوشه تا مسیر پروژه به‌عنوان عنوان مقاله ارسال نشود. */
+  const looksLikeFilePath = (value: string) =>
+    /(^[A-Za-z]:[\\/])|([\\/](Users|home|Desktop|AppData|salmandyar)[\\/])/i.test((value || '').trim());
+
   const resolvePayload = (overrideStatus?: ArticleStatus) => {
-    console.log('[DEBUG-ARTICLES] resolvePayload called. overrideStatus=', overrideStatus, 'current status state=', status);
-    const effectiveAuthorId = safeNumber(authorId, 0) || safeNumber(mockAuthors[0]?.id, 0) || 1;
-    const effectiveCategoryId = safeNumber(categoryId, 0) || safeNumber(contentCategories[0]?.id, 0) || 1;
+    // از شناسه‌ی ثابت/ساختگی استفاده نمی‌شود؛ اگر نویسنده یا دسته‌بندی انتخاب نشده باشد، مقدار ۰ ارسال می‌شود
+    // و سمت فرانت و بک‌اند آن را به‌عنوان خطای اعتبارسنجی اعلام می‌کنند.
+    const effectiveAuthorId = safeNumber(authorId, 0) || safeNumber(authors[0]?.id, 0);
+    const effectiveCategoryId = safeNumber(categoryId, 0) || safeNumber(contentCategories[0]?.id, 0);
     const effectiveSlug = ((slug.trim() || title.trim())
       .trim()
       .toLowerCase()
@@ -543,7 +597,6 @@ export default function CreateArticlePage() {
       .replace(/^-|-$/g, '')
     ) || `article-${Date.now()}`;
     const finalStatus = overrideStatus ?? status;
-    console.log('[DEBUG-ARTICLES] final status to send=', finalStatus, 'publishedAtIso=', publishedAtIso);
     return {
       title: title.trim(),
       slug: effectiveSlug,
@@ -586,6 +639,12 @@ export default function CreateArticlePage() {
     setSubmitting(false);
     setSaveStatus(success ? 'saved' : 'error');
     if (success) {
+      // پس از ذخیره‌ی موفق، نسخه‌ی موقت مرورگر پاک می‌شود تا پیش‌نمایش از داده‌ی واقعی سرور خوانده شود.
+      try {
+        window.localStorage.removeItem(PREVIEW_STORAGE_KEY);
+      } catch {
+        /* ignore */
+      }
       window.setTimeout(() => {
         if (aliveRef.current) {
           setSaveStatus('idle');
@@ -604,33 +663,118 @@ export default function CreateArticlePage() {
         releaseSaveLock(false);
         return;
       }
-      console.log('[DEBUG-ARTICLES] handleSaveDraft: saving with status from dropdown =', status);
+      if (looksLikeFilePath(title)) {
+        toast.error('عنوان مقاله نامعتبر است؛ به نظر می‌رسد به‌جای عنوان، مسیر فایل وارد شده است');
+        releaseSaveLock(false);
+        return;
+      }
       const payload = resolvePayload();
-      console.log('[DEBUG-ARTICLES] handleSaveDraft payload:', JSON.stringify({ status: payload.status, publishedAt: payload.publishedAt }));
       const res = (editId
         ? await adminContentApi.updateArticle(editId, payload)
         : await adminContentApi.createArticle(payload)) as { message?: string } | undefined;
-      console.log('[DEBUG-ARTICLES] handleSaveDraft response:', res);
       toast.success(res?.message || 'تغییرات مقاله با موفقیت ذخیره شد');
       releaseSaveLock(true);
       window.setTimeout(() => router.push('/dashboard/admin/content/articles'), 800);
     } catch (err: unknown) {
       const e = err as ApiErrorShape;
       const msg = e?.response?.data?.message ?? e?.message ?? 'خطا در ذخیره تغییرات';
-      console.error('[DEBUG-ARTICLES] handleSaveDraft error:', err);
       toast.error(msg);
       releaseSaveLock(false);
     }
   };
 
   const handlePreview = () => {
-    if (editId || slug.trim()) {
-      const targetSlug = (slug || '').trim() || '#';
-      const win = window.open(`/articles/preview/${targetSlug}`, '_blank', 'noopener,noreferrer');
-      if (!win) toast.success('صفحه پیش‌نمایش باز شد');
-    } else {
-      toast('ذخیره مقاله برای مشاهده پیش‌نمایش', { icon: '📝' });
+    const targetSlug = (slug || '').trim();
+    if (!targetSlug) {
+      toast('برای پیش‌نمایش، ابتدا نامک (Slug) مقاله را وارد کنید', { icon: '📝' });
+      return;
     }
+
+    const splitName = (a: AuthorOption | null) => {
+      if (!a) return { firstName: '', lastName: '' };
+      if (a.firstName || a.lastName) return { firstName: a.firstName ?? '', lastName: a.lastName ?? '' };
+      const parts = (a.fullName || '').trim().split(/\s+/);
+      return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
+    };
+
+    try {
+      const selectedAuthor = authors.find((a) => a.id === safeNumber(authorId, 0)) ?? null;
+      const selectedReviewer = authors.find((a) => a.id === safeNumber(medicalReviewerId, 0)) ?? null;
+      const selectedCategory = categories.find((c) => String(c.id) === categoryId) ?? null;
+      const authorName = splitName(selectedAuthor);
+      const reviewerName = splitName(selectedReviewer);
+
+      // پیش‌نمایش باید محتوای فعلی فرم را نمایش دهد، حتی اگر مقاله هنوز ذخیره نشده باشد؛
+      // بنابراین یک نسخه‌ی موقت در مرورگر ذخیره می‌شود و صفحه‌ی پیش‌نمایش آن را در اولویت قرار می‌دهد.
+      window.localStorage.setItem(
+        PREVIEW_STORAGE_KEY,
+        JSON.stringify({
+          slug: targetSlug,
+          savedAt: Date.now(),
+          article: {
+            title: title.trim(),
+            slug: targetSlug,
+            content: content || '',
+            excerpt: excerpt || null,
+            shortAnswer: excerpt || null,
+            status,
+            featuredImageUrl: featuredImageUrl || null,
+            featuredImageAlt: imageAlt || null,
+            metaTitle: metaTitle || null,
+            metaDescription: metaDescription || null,
+            estimatedReadingTimeMinutes: estimatedReadTime,
+            viewCount: 0,
+            publishedAt: publishedAtIso,
+            lastUpdatedAt: new Date().toISOString(),
+            isMedicalContent: true,
+            isFactChecked: isMedicallyValidated,
+            category: selectedCategory
+              ? { id: selectedCategory.id, name: selectedCategory.name, slug: selectedCategory.slug }
+              : null,
+            author: selectedAuthor
+              ? {
+                  id: selectedAuthor.id,
+                  firstName: authorName.firstName,
+                  lastName: authorName.lastName,
+                  title: selectedAuthor.title ?? null,
+                  specialization: selectedAuthor.specialization ?? null,
+                  slug: selectedAuthor.slug ?? null,
+                  profileImageUrl: selectedAuthor.profileImageUrl ?? null,
+                  yearsOfExperience: selectedAuthor.yearsOfExperience ?? null,
+                  isMedicalReviewer: !!selectedAuthor.isMedicalReviewer,
+                }
+              : null,
+            medicalReviews:
+              isMedicallyValidated && selectedReviewer
+                ? [
+                    {
+                      isApproved: true,
+                      reviewedAt: new Date().toISOString(),
+                      medicalReviewer: {
+                        firstName: reviewerName.firstName,
+                        lastName: reviewerName.lastName,
+                        title: selectedReviewer.title ?? null,
+                        specialization: selectedReviewer.specialization ?? null,
+                        slug: selectedReviewer.slug ?? null,
+                        yearsOfExperience: selectedReviewer.yearsOfExperience ?? null,
+                      },
+                    },
+                  ]
+                : [],
+            tags: selectedTags
+              .map((id) => {
+                const tag = tags.find((t) => t.id === id);
+                return tag ? { id: tag.id, name: tag.name, slug: tag.slug } : null;
+              })
+              .filter((t): t is { id: number; name: string; slug: string } => t !== null),
+          },
+        })
+      );
+    } catch {
+      // در صورت عدم دسترسی به حافظه‌ی مرورگر، پیش‌نمایش از نسخه‌ی ذخیره‌شده روی سرور استفاده می‌کند.
+    }
+
+    window.open(`/articles/preview/${targetSlug}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleDiscardChanges = () => {
@@ -658,26 +802,32 @@ export default function CreateArticlePage() {
         releaseSaveLock(false);
         return;
       }
+      if (looksLikeFilePath(title)) {
+        toast.error('عنوان مقاله نامعتبر است؛ به نظر می‌رسد به‌جای عنوان، مسیر فایل وارد شده است');
+        releaseSaveLock(false);
+        return;
+      }
       if (!categoryId && !contentCategories[0]) {
         toast.error('انتخاب دسته‌بندی الزامی است');
         releaseSaveLock(false);
         return;
       }
-      console.log('[DEBUG-ARTICLES] handlePublish: forcing status=Published, current status state=', status);
+      if (!safeNumber(authorId, 0) && !authors[0]?.id) {
+        toast.error('انتخاب نویسنده الزامی است');
+        releaseSaveLock(false);
+        return;
+      }
       setStatus('Published');
       const payload = resolvePayload('Published');
-      console.log('[DEBUG-ARTICLES] handlePublish payload:', JSON.stringify({ status: payload.status, publishedAt: payload.publishedAt }));
       const res = (editId
         ? await adminContentApi.updateArticle(editId, payload)
         : await adminContentApi.createArticle(payload)) as { message?: string } | undefined;
-      console.log('[DEBUG-ARTICLES] handlePublish response:', res);
       toast.success(res?.message || 'مقاله با موفقیت منتشر شد');
       releaseSaveLock(true);
       window.setTimeout(() => router.push('/dashboard/admin/content/articles'), 800);
     } catch (err: unknown) {
       const e = err as ApiErrorShape;
       const msg = e?.response?.data?.message ?? e?.message ?? 'خطا در انتشار مقاله';
-      console.error('[DEBUG-ARTICLES] handlePublish error:', err);
       toast.error(msg);
       releaseSaveLock(false);
     }

@@ -39,6 +39,19 @@ export interface TagItem {
 export interface AuthorStub { id: number; firstName: string; lastName: string; title: string | null; }
 export interface CategoryStub { id: number; name: string; slug: string; }
 
+export interface AuthorListItem {
+  id: number;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  title: string | null;
+  specialization: string | null;
+  isMedicalReviewer: boolean;
+  slug: string | null;
+  profileImageUrl: string | null;
+  yearsOfExperience: number | null;
+}
+
 export interface ArticleItem {
   id: number;
   title: string;
@@ -419,6 +432,10 @@ export const adminContentApi = {
 
   deleteTag: (id: number) =>
     api.delete(`/admin/content/tags/${id}`).then(r => r.data),
+
+  /* ============ Authors (نویسندگان) ============ */
+  listAuthors: (): Promise<AuthorListItem[]> =>
+    api.get('/public/content/authors').then(r => r.data as AuthorListItem[]),
 
   /* ============ Article ============ */
   listArticles: (params?: {

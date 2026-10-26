@@ -487,6 +487,10 @@ public static class DbInitializer
 
         if (!seedSampleData)
         {
+            // داده‌های پایه پلتفرم محتوا (نویسندگان، دسته‌بندی‌ها و تگ‌ها) در محیط تولید هم لازم است؛
+            // بدون این داده‌ها ساخت/ویرایش مقاله با خطای «نویسنده یافت نشد» مواجه می‌شود.
+            await SeedContentReferenceDataAsync(context);
+
             // مقاله‌ی «همکاری با ما» باید مستقل از داده‌های نمونه و در محیط تولید هم منتشر شود
             await SeedCooperationArticleAsync(context, CreateContentJsonOptions(), null);
             return;
@@ -668,10 +672,8 @@ public static class DbInitializer
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    private static async Task SeedContentPlatformAsync(ApplicationDbContext context)
+    private static async Task SeedContentReferenceDataAsync(ApplicationDbContext context)
     {
-        var jsonOptions = CreateContentJsonOptions();
-
         // 1. Seed Authors
         if (!context.Authors.Any())
         {
@@ -858,6 +860,15 @@ public static class DbInitializer
             context.ContentTags.AddRange(tags);
             await context.SaveChangesAsync();
         }
+    }
+
+    private static async Task SeedContentPlatformAsync(ApplicationDbContext context)
+    {
+        var jsonOptions = CreateContentJsonOptions();
+
+        // داده‌های پایه پلتفرم محتوا (نویسندگان، دسته‌بندی‌ها و تگ‌ها) پیش از داده‌های نمونه ایجاد می‌شوند
+        // تا در محیط تولید نیز امکان ساخت و ویرایش مقاله وجود داشته باشد.
+        await SeedContentReferenceDataAsync(context);
 
         var medicalReviewer = await context.Authors.FirstOrDefaultAsync(a => a.Slug == "dr-sara-rezaei");
         var nurseAuthor = await context.Authors.FirstOrDefaultAsync(a => a.Slug == "nastaran-kazemi");

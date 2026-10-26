@@ -51,6 +51,9 @@ const RICH_TEXT_EDITOR_EXTENSIONS = [
       levels: [2, 3, 4],
     },
     codeBlock: false,
+    // در نسخه ۳ Tiptap این دو اکستنشن داخل StarterKit هستند؛ برای پیکربندی سفارشی زیر، نسخه داخلی غیرفعال می‌شود
+    link: false,
+    underline: false,
   }),
   Underline,
   Link.configure({

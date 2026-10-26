@@ -14,6 +14,27 @@ import adminContentApi from '@/lib/content-admin-api';
 import { getArticleBySlug } from '@/lib/content-api';
 import DOMPurify from 'isomorphic-dompurify';
 
+// کلید یکسان با صفحه‌ی ویرایش مقاله در پنل ادمین
+const PREVIEW_STORAGE_KEY = 'salmandyar:article-preview';
+const PREVIEW_SNAPSHOT_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * نسخه‌ی موقت مقاله که از فرم ادمین در مرورگر ذخیره شده است.
+ * این نسخه امکان پیش‌نمایش مقاله‌ی ذخیره‌نشده را فراهم می‌کند.
+ */
+function readEditorSnapshot(slug: string): Record<string, unknown> | null {
+  try {
+    const raw = window.localStorage.getItem(PREVIEW_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { slug?: string; savedAt?: number; article?: Record<string, unknown> };
+    if (!parsed?.article || parsed.slug !== slug) return null;
+    if (Date.now() - (parsed.savedAt ?? 0) > PREVIEW_SNAPSHOT_TTL_MS) return null;
+    return parsed.article;
+  } catch {
+    return null;
+  }
+}
+
 const VALID_PREVIEW_STATUSES: string[] = ['Draft', 'PendingReview', 'Published', 'Archived'];
 const PREVIEW_STATUS_NUM_TO_STR: Record<number, string> = {
   0: 'Draft',
@@ -81,39 +102,47 @@ export default function ArticlePreviewPage() {
     setLoading(true);
     setError(null);
 
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    const safetyTimeout = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => {
-        reject(new Error('TIMEOUT_SAFETY'));
-      }, 7000);
-    });
+    /**
+     * یک timeout امن که پشت سرش تایمر پاک می‌شود؛ بنابراین promise بازنده
+     * باعث Unhandled Rejection یا تکرار بی‌پایان درخواست نمی‌شود.
+     */
+    const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> => {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('TIMEOUT')), ms);
+      });
+      // جلوگیری از Unhandled Rejection در صورت پیروزی timeout
+      promise.catch(() => { /* handled by race */ });
+      return Promise.race([promise, timeout]).finally(() => {
+        if (timer) clearTimeout(timer);
+      }) as Promise<T>;
+    };
 
     const fetchPreview = async () => {
+      // اولویت اول: نسخه‌ی در حال ویرایش در پنل ادمین (حتی اگر هنوز ذخیره نشده باشد)
+      const snapshot = readEditorSnapshot(slug);
+      if (snapshot) {
+        if (alive) setRawData(deepCamelize(snapshot));
+        return;
+      }
+
       try {
-        const data = await Promise.race([
-          adminContentApi.previewArticleBySlug(slug),
-          safetyTimeout,
-        ]);
-        if (alive) {
-          if (data) {
-            setRawData(deepCamelize(data));
-            return;
-          }
-          throw new Error('EMPTY_PREVIEW');
+        const data = await withTimeout(adminContentApi.previewArticleBySlug(slug), 7000);
+        if (!alive) return;
+        if (data) {
+          setRawData(deepCamelize(data));
+          return;
         }
+        throw new Error('EMPTY_PREVIEW');
       } catch (err: any) {
         if (!alive) return;
         // eslint-disable-next-line no-console
-        console.debug('[article-preview] admin preview failed, falling back to public mock article:', err?.message || err);
+        console.debug('[article-preview] admin preview unavailable:', err?.message || err);
       }
 
-      // Fallback 1: try the public content API (it has mock fallback -> articles[])
+      // Fallback: API عمومی محتوا
       try {
-        const publicArticle = await Promise.race([
-          getArticleBySlug(slug),
-          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('FALLBACK_TIMEOUT')), 5000)),
-        ]);
+        const publicArticle = await withTimeout(getArticleBySlug(slug), 5000);
         if (alive && publicArticle) {
           setRawData(deepCamelize(publicArticle));
           return;
@@ -123,19 +152,20 @@ export default function ArticlePreviewPage() {
         console.debug('[article-preview] public fallback also failed:', fallbackErr?.message || fallbackErr);
       }
 
-      // Final fallback: take the first available mock article as emergency content
-      try {
-        // @ts-ignore - dynamic import is safe
-        const mod = await import('@/lib/data/content-data');
-        const mockArticles = (mod?.articles || []) as any[];
-        const direct = mockArticles.find((a: any) => a.slug === slug);
-        const pick = direct || mockArticles[0] || null;
-        if (alive && pick) {
-          setRawData(deepCamelize(pick));
-          return;
+      // آخرین تلاش: داده‌ی نمونه — فقط خارج از Production تا شناسه/نامک ساختگی نمایش داده نشود
+      if (process.env.NODE_ENV !== 'production') {
+        try {
+          // @ts-ignore - dynamic import is safe
+          const mod = await import('@/lib/data/content-data');
+          const mockArticles = (mod?.articles || []) as any[];
+          const pick = mockArticles.find((a: any) => a.slug === slug) || null;
+          if (alive && pick) {
+            setRawData(deepCamelize(pick));
+            return;
+          }
+        } catch {
+          /* ignore */
         }
-      } catch {
-        /* ignore */
       }
 
       if (alive) {
@@ -144,13 +174,11 @@ export default function ArticlePreviewPage() {
     };
 
     fetchPreview().finally(() => {
-      if (timeoutId) clearTimeout(timeoutId);
       if (alive) setLoading(false);
     });
 
     return () => {
       alive = false;
-      if (timeoutId) clearTimeout(timeoutId);
     };
   }, [slug]);
 

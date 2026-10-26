@@ -17,12 +17,25 @@ public class AdminContentController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
     private readonly IHostEnvironment _env;
+    private readonly ILogger<AdminContentController> _logger;
 
-    public AdminContentController(ApplicationDbContext db, IHostEnvironment env)
+    public AdminContentController(ApplicationDbContext db, IHostEnvironment env, ILogger<AdminContentController> logger)
     {
         _db = db;
         _env = env;
+        _logger = logger;
     }
+
+    /// <summary>
+    /// تشخیص می‌دهد که آیا یک رشته، مسیر فایل/پوشه است (مثل «C:\\Users\\...» یا «/home/...»).
+    /// این محافظ جلوی ذخیره‌ی مسیر پروژه به‌عنوان عنوان مقاله را می‌گیرد.
+    /// </summary>
+    private static readonly Regex FilePathLikePattern = new(
+        @"(^[A-Za-z]:[\\/])|([\\/](Users|home|Desktop|AppData|salmandyar)[\\/])",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static bool LooksLikeFilePath(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && FilePathLikePattern.IsMatch(value);
 
     #region ContentCategory
 
@@ -309,6 +322,11 @@ public class AdminContentController : ControllerBase
                 a.DiseaseId, a.ServiceDefinitionId,
             })
             .ToListAsync();
+
+        _logger.LogDebug(
+            "AdminArticles.List page={Page} pageSize={PageSize} search={Search} categoryId={CategoryId} status={Status} onlyMedical={OnlyMedical} total={Total} returned={Returned}",
+            page, pageSize, search, categoryId, status, onlyMedical, total, items.Count);
+
         return Ok(new { total, page, pageSize, items });
     }
 
@@ -320,7 +338,14 @@ public class AdminContentController : ControllerBase
             .Include(a => a.ArticleTags).ThenInclude(at => at.ContentTag)
             .FirstOrDefaultAsync(a => a.Id == id);
 
-        if (a == null) return NotFound(new { message = "مقاله یافت نشد" });
+        if (a == null)
+        {
+            var articlesCount = await _db.Articles.CountAsync();
+            _logger.LogWarning(
+                "AdminArticles.GetById NOT FOUND id={Id}. ArticlesCountInDb={Count}",
+                id, articlesCount);
+            return NotFound(new { message = "مقاله یافت نشد" });
+        }
 
         var response = new
         {
@@ -372,7 +397,11 @@ public class AdminContentController : ControllerBase
             .Include(a => a.Sources)
             .FirstOrDefaultAsync();
 
-        if (article == null) return NotFound($"Article with slug '{slug}' not found.");
+        if (article == null)
+        {
+            _logger.LogWarning("AdminArticles.Preview NOT FOUND slug={Slug}", slug);
+            return NotFound($"Article with slug '{slug}' not found.");
+        }
 
         var faqs = await _db.FAQs
             .AsNoTracking()
@@ -434,12 +463,32 @@ public class AdminContentController : ControllerBase
         if (dto.AuthorId <= 0) return BadRequest(new { message = "نویسنده الزامی است" });
         if (dto.CategoryId <= 0) return BadRequest(new { message = "دسته‌بندی الزامی است" });
 
+        // محافظ: مسیر پروژه/فایل نباید به‌عنوان عنوان مقاله ذخیره شود
+        if (LooksLikeFilePath(dto.Title))
+        {
+            _logger.LogWarning("AdminArticles.Create rejected: title looks like a file path. authorId={AuthorId} categoryId={CategoryId}",
+                dto.AuthorId, dto.CategoryId);
+            return BadRequest(new { message = "عنوان مقاله نامعتبر است و شبیه مسیر فایل است." });
+        }
+
         if (await _db.Articles.AnyAsync(a => a.Slug == dto.Slug.Trim().ToLowerInvariant()))
             return Conflict(new { message = "این نامک مقاله قبلاً ثبت شده است" });
         if (!await _db.Authors.AnyAsync(au => au.Id == dto.AuthorId))
+        {
+            var authorsCount = await _db.Authors.CountAsync();
+            _logger.LogWarning(
+                "AdminArticles.Create failed: author {AuthorId} not found. AuthorsCountInDb={Count}",
+                dto.AuthorId, authorsCount);
             return BadRequest(new { message = "نویسنده یافت نشد" });
+        }
         if (!await _db.ContentCategories.AnyAsync(c => c.Id == dto.CategoryId))
+        {
+            var categoriesCount = await _db.ContentCategories.CountAsync();
+            _logger.LogWarning(
+                "AdminArticles.Create failed: category {CategoryId} not found. CategoriesCountInDb={Count}",
+                dto.CategoryId, categoriesCount);
             return BadRequest(new { message = "دسته‌بندی یافت نشد" });
+        }
 
         var status = ArticleStatus.Draft;
         if (!string.IsNullOrWhiteSpace(dto.Status))
@@ -517,7 +566,30 @@ public class AdminContentController : ControllerBase
     public async Task<IActionResult> UpdateArticle(int id, [FromBody] UpdateArticleDto dto)
     {
         var article = await _db.Articles.Include(a => a.ArticleTags).FirstOrDefaultAsync(a => a.Id == id);
-        if (article == null) return NotFound(new { message = "مقاله یافت نشد" });
+        if (article == null)
+        {
+            var articlesCount = await _db.Articles.CountAsync();
+            _logger.LogWarning("AdminArticles.Update NOT FOUND id={Id}. ArticlesCountInDb={Count}", id, articlesCount);
+            return NotFound(new { message = "مقاله یافت نشد" });
+        }
+
+        // محافظ: مسیر پروژه/فایل نباید به‌عنوان عنوان مقاله ذخیره شود
+        if (!string.IsNullOrWhiteSpace(dto.Title) && LooksLikeFilePath(dto.Title))
+        {
+            _logger.LogWarning("AdminArticles.Update rejected: title looks like a file path. id={Id}", id);
+            return BadRequest(new { message = "عنوان مقاله نامعتبر است و شبیه مسیر فایل است." });
+        }
+
+        if (dto.AuthorId.HasValue && dto.AuthorId > 0 && !await _db.Authors.AnyAsync(au => au.Id == dto.AuthorId))
+        {
+            _logger.LogWarning("AdminArticles.Update failed: author {AuthorId} not found. id={Id}", dto.AuthorId, id);
+            return BadRequest(new { message = "نویسنده یافت نشد" });
+        }
+        if (dto.CategoryId.HasValue && dto.CategoryId > 0 && !await _db.ContentCategories.AnyAsync(c => c.Id == dto.CategoryId))
+        {
+            _logger.LogWarning("AdminArticles.Update failed: category {CategoryId} not found. id={Id}", dto.CategoryId, id);
+            return BadRequest(new { message = "دسته‌بندی یافت نشد" });
+        }
 
         if (!string.IsNullOrWhiteSpace(dto.Slug) && dto.Slug.Trim().ToLowerInvariant() != article.Slug)
         {
