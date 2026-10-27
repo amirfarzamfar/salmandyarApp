@@ -487,16 +487,11 @@ public static class DbInitializer
 
         if (!seedSampleData)
         {
-            // داده‌های پایه پلتفرم محتوا (نویسندگان، دسته‌بندی‌ها و تگ‌ها) در محیط تولید هم لازم است؛
-            // بدون این داده‌ها ساخت/ویرایش مقاله با خطای «نویسنده یافت نشد» مواجه می‌شود.
-            await SeedContentReferenceDataAsync(context);
-
-            // مقاله‌ی «همکاری با ما» باید مستقل از داده‌های نمونه و در محیط تولید هم منتشر شود
-            await SeedCooperationArticleAsync(context, CreateContentJsonOptions(), null);
-
-            // ابزارهای سلامت از قابلیت‌های اصلی سایت‌اند (نه دادهٔ نمونه) و مگا‌منوی «ابزارهای سلامت»
-            // بدون وجود آن‌ها در دیتابیس خالی می‌مانَد؛ پس در محیط تولید هم ایجاد می‌شوند.
-            await SeedHealthToolsAsync(context, CreateContentJsonOptions());
+            // در محیط تولید، داده‌های پایهٔ پلتفرم محتوا (نویسندگان، دسته‌بندی‌ها، تگ‌ها)،
+            // شهرها، لندینگ‌های سئوی خدمات، ابزارهای سلامت و مقالهٔ «همکاری با ما»
+            // باید ایجاد شوند تا مگامنو و صفحات محتوایی سایت خالی نمانند؛
+            // اما محتوای نمونه (بیماری‌ها، راهنماها، مقالات و تگ‌های مقاله) ساخته نمی‌شود.
+            await SeedContentPlatformAsync(context, includeSampleContent: false);
             return;
         }
 
@@ -1037,7 +1032,7 @@ public static class DbInitializer
         }
     }
 
-    private static async Task SeedContentPlatformAsync(ApplicationDbContext context)
+    private static async Task SeedContentPlatformAsync(ApplicationDbContext context, bool includeSampleContent = true)
     {
         var jsonOptions = CreateContentJsonOptions();
 
@@ -1058,7 +1053,7 @@ public static class DbInitializer
         var nutritionCat = await context.ContentCategories.FirstAsync(c => c.Slug == "elderly-nutrition");
 
         // 4. Seed Diseases
-        if (!context.Diseases.Any())
+        if (includeSampleContent && !context.Diseases.Any())
         {
             var diseases = new List<Disease>
             {
@@ -1222,13 +1217,14 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        var alzheimer = await context.Diseases.FirstAsync(d => d.Slug == "alzheimer");
-        var stroke = await context.Diseases.FirstAsync(d => d.Slug == "stroke");
-        var diabetes = await context.Diseases.FirstAsync(d => d.Slug == "diabetes");
-        var parkinson = await context.Diseases.FirstAsync(d => d.Slug == "parkinson");
+        // در محیط تولید (بدون دادهٔ نمونه) ممکن است بیماری‌ها وجود نداشته باشند؛ لذا به صورت اختیاری خوانده می‌شوند.
+        var alzheimer = await context.Diseases.FirstOrDefaultAsync(d => d.Slug == "alzheimer");
+        var stroke = await context.Diseases.FirstOrDefaultAsync(d => d.Slug == "stroke");
+        var diabetes = await context.Diseases.FirstOrDefaultAsync(d => d.Slug == "diabetes");
+        var parkinson = await context.Diseases.FirstOrDefaultAsync(d => d.Slug == "parkinson");
 
         // 5. Seed Guides
-        if (!context.Guides.Any())
+        if (includeSampleContent && !context.Guides.Any())
         {
             var guides = new List<Guide>
             {
@@ -1263,7 +1259,7 @@ public static class DbInitializer
                     SecondaryKeywordsJson = JsonSerializer.Serialize(new[]{ "توانبخشی بعد از عمل قلب", "پانسمان زخم جراحی قلب", "رژیم غذایی بعد از عمل قلب", "قیمت پرستار بعد از عمل", "چه زمانی بعد از عمل قلب بیمارستان را ترک می‌کنیم" }, jsonOptions),
                     CanonicalUrl = "https://salmandyar.com/guides/post-surgery-care",
                     CategoryId = nursingCat.Id,
-                    RelatedDiseaseId = alzheimer.Id == default ? null : 5, // heart failure
+                    RelatedDiseaseId = alzheimer == null ? null : 5, // heart failure
                     AuthorId = nurseAuthor?.Id,
                     IsActive = true,
                     DisplayOrder = 1,
@@ -1488,13 +1484,12 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        var tehran = await context.Cities.FirstAsync(c => c.Slug == "tehran");
         var homeCareService = await context.ServiceDefinitions.FirstOrDefaultAsync(s => s.Code == "ELDER");
         var woundService = await context.ServiceDefinitions.FirstOrDefaultAsync(s => s.Code == "WOUND");
         var icuService = await context.ServiceDefinitions.FirstOrDefaultAsync(s => s.Code == "ICU");
 
         // 8. Seed Articles
-        if (!context.Articles.Any())
+        if (includeSampleContent && !context.Articles.Any())
         {
             var articles = new List<Article>
             {
@@ -1520,7 +1515,7 @@ public static class DbInitializer
                     LastUpdatedAt = UtcDate(2025, 12, 5),
                     AuthorId = medicalReviewer?.Id ?? 1,
                     CategoryId = chronicCat.Id,
-                    DiseaseId = alzheimer.Id,
+                    DiseaseId = alzheimer?.Id,
                     ViewCount = 4213,
                     IsMedicalContent = true,
                     IsFactChecked = true,
@@ -1550,7 +1545,7 @@ public static class DbInitializer
                     LastUpdatedAt = UtcDate(2025, 12, 12),
                     AuthorId = nurseAuthor?.Id ?? 2,
                     CategoryId = nursingCat.Id,
-                    DiseaseId = stroke.Id,
+                    DiseaseId = stroke?.Id,
                     ViewCount = 3987,
                     IsMedicalContent = true,
                     IsFactChecked = true,
@@ -1578,7 +1573,7 @@ public static class DbInitializer
                     LastUpdatedAt = UtcDate(2025, 12, 1),
                     AuthorId = contentManager?.Id ?? 4,
                     CategoryId = nutritionCat.Id,
-                    DiseaseId = diabetes.Id,
+                    DiseaseId = diabetes?.Id,
                     ViewCount = 5120,
                     IsMedicalContent = true,
                     IsFactChecked = true,
@@ -1615,22 +1610,22 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        var alzheimerArticle = await context.Articles.FirstAsync(a => a.Slug == "early-signs-alzheimer-elderly");
-        var strokeArticle = await context.Articles.FirstAsync(a => a.Slug == "stroke-home-care-recovery");
-        var diabetesArticle = await context.Articles.FirstAsync(a => a.Slug == "diabetes-meal-plan-elderly-1404");
-        var fallArticle = await context.Articles.FirstAsync(a => a.Slug == "fall-prevention-elderly-home-safety");
-
-        var alzheimerTag = await context.ContentTags.FirstAsync(t => t.Slug == "alzheimer");
-        var diabetesTag = await context.ContentTags.FirstAsync(t => t.Slug == "diabetes");
-        var strokeTag = await context.ContentTags.FirstAsync(t => t.Slug == "stroke");
-        var woundTag = await context.ContentTags.FirstAsync(t => t.Slug == "pressure-ulcer");
-        var fallTag = await context.ContentTags.FirstAsync(t => t.Slug == "fall-prevention");
-        var heartTag = await context.ContentTags.FirstAsync(t => t.Slug == "heart-disease");
-        var bpTag = await context.ContentTags.FirstAsync(t => t.Slug == "hypertension");
-
         // 9. Seed Article Tags (Many to Many)
-        if (!context.Set<ArticleTag>().Any())
+        if (includeSampleContent && !context.Set<ArticleTag>().Any())
         {
+            var alzheimerArticle = await context.Articles.FirstAsync(a => a.Slug == "early-signs-alzheimer-elderly");
+            var strokeArticle = await context.Articles.FirstAsync(a => a.Slug == "stroke-home-care-recovery");
+            var diabetesArticle = await context.Articles.FirstAsync(a => a.Slug == "diabetes-meal-plan-elderly-1404");
+            var fallArticle = await context.Articles.FirstAsync(a => a.Slug == "fall-prevention-elderly-home-safety");
+
+            var alzheimerTag = await context.ContentTags.FirstAsync(t => t.Slug == "alzheimer");
+            var diabetesTag = await context.ContentTags.FirstAsync(t => t.Slug == "diabetes");
+            var strokeTag = await context.ContentTags.FirstAsync(t => t.Slug == "stroke");
+            var woundTag = await context.ContentTags.FirstAsync(t => t.Slug == "pressure-ulcer");
+            var fallTag = await context.ContentTags.FirstAsync(t => t.Slug == "fall-prevention");
+            var heartTag = await context.ContentTags.FirstAsync(t => t.Slug == "heart-disease");
+            var bpTag = await context.ContentTags.FirstAsync(t => t.Slug == "hypertension");
+
             var articleTags = new List<ArticleTag>
             {
                 new() { ArticleId = alzheimerArticle.Id, ContentTagId = alzheimerTag.Id },

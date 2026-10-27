@@ -175,7 +175,7 @@ export default function Navbar() {
 
             {/* Desktop Mega Menu */}
             <div className="hidden lg:block mr-10">
-              <div className="flex items-baseline gap-1">
+              <div className="flex items-center gap-1">
                 {/* Services Mega Menu */}
                 <div className="relative" data-mega-wrapper>
                   <button
