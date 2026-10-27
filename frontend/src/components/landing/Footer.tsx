@@ -1,6 +1,7 @@
 import { Heart, Mail, Phone, MapPin, Instagram, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import NewsletterSubscribeForm from './NewsletterSubscribeForm';
+import { FooterDynamicMenus } from '@/components/menu/SiteMenu';
 import {
   listServicesWithSeo,
   listCategories,
@@ -192,6 +193,9 @@ export default async function Footer() {
             ]}
           />
         </div>
+
+        {/* منوهای داینامیک فوتر (تنها در صورت تعریف در پنل ادمین نمایش داده می‌شوند) */}
+        <FooterDynamicMenus />
 
         {/* Medical Reviewers Section */}
         {topAuthors.length > 0 && (

@@ -1761,7 +1761,171 @@ public static class DbInitializer
 
         // 12. انتشار مقاله‌ی «همکاری با ما» به صورت ایدمپوتنت (برای دیتابیس‌های موجود هم اجرا می‌شود)
         await SeedCooperationArticleAsync(context, jsonOptions, contentManager);
+
+        // 13. منوی پیش‌فرض سایت (منوی اصلی هدر) به صورت ایدمپوتنت
+        await SeedDefaultNavigationMenuAsync(context);
     }
+
+    /// <summary>
+    /// درج منوی پیش‌فرض سایت (منوی اصلی هدر) به‌صورت ایدمپوتنت.
+    /// ساختار این منو دقیقاً بر اساس منوی ثابت فعلی سایت ساخته می‌شود و آیتم‌های زیرمنو به
+    /// محتوای واقعی CMS (لندینگ خدمات، دسته‌بندی مقالات، ابزارهای سلامت و شهرها) متصل می‌شوند
+    /// تا با تغییر عنوان یا نامک محتوا، منو خودکار به‌روز بماند.
+    /// </summary>
+    private static async Task SeedDefaultNavigationMenuAsync(ApplicationDbContext context)
+    {
+        const string menuKey = "main-header";
+
+        var menu = await context.WebMenus.FirstOrDefaultAsync(m => m.Key == menuKey);
+        if (menu == null)
+        {
+            menu = new WebMenu
+            {
+                Title = "منوی اصلی سایت",
+                Key = menuKey,
+                Description = "منوی پیش‌فرض هدر سالمندیار: خدمات، مجله سلامت، ابزارهای سلامت، بازی‌ها، شهرها، همکاری با ما و درباره ما.",
+                Location = MenuLocation.Header,
+                IsActive = true,
+                ShowOnMobile = true,
+                ShowOnTablet = true,
+                ShowOnDesktop = true,
+                DisplayOrder = 0,
+                CreatedAt = DateTime.UtcNow
+            };
+            context.WebMenus.Add(menu);
+            await context.SaveChangesAsync();
+        }
+
+        // اگر منو از قبل آیتم دارد، seed دوباره اجرا نمی‌شود تا ویرایش‌های ادمین حفظ گردد.
+        if (await context.WebMenuItems.AnyAsync(i => i.MenuId == menu.Id))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+
+        // ---------- ۱) خدمات + لندینگ‌های خدمات ----------
+        var services = await context.ServiceSeoProfiles.AsNoTracking()
+            .OrderBy(s => s.DisplayOrder).ThenBy(s => s.Id)
+            .Take(8)
+            .Select(s => new { s.Id, s.Slug, Title = s.ServiceDefinition.Title })
+            .ToListAsync();
+
+        // ---------- ۲) مجله سلامت + دسته‌بندی مقالات ----------
+        var categories = await context.ContentCategories.AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.DisplayOrder).ThenBy(c => c.Id)
+            .Take(10)
+            .Select(c => new { c.Id, c.Slug, c.Name })
+            .ToListAsync();
+
+        // ---------- ۳) ابزارهای سلامت (کامل؛ دقیقاً ابزارهای فعال فعلی سایت) ----------
+        var toolSlugs = new[]
+        {
+            "bmi-calculator",
+            "gcs-calculator",
+            "drip-rate-calculator",
+            "daily-care-checklist",
+            "braden-scale-pressure-ulcer-risk",
+            "drug-dosage-calculator"
+        };
+        var tools = (await context.HealthTools.AsNoTracking()
+                .Where(t => t.IsActive && toolSlugs.Contains(t.Slug))
+                .Select(t => new { t.Id, t.Slug, t.Name })
+                .ToListAsync())
+            .OrderBy(t => Array.IndexOf(toolSlugs, t.Slug))
+            .ToList();
+
+        // ---------- ۵) شهرهای تحت پوشش ----------
+        var citySlugs = new[] { "tehran", "karaj", "isfahan", "shiraz", "mashhad" };
+        var cities = (await context.Cities.AsNoTracking()
+                .Where(c => c.IsActive && citySlugs.Contains(c.Slug))
+                .Select(c => new { c.Id, c.Slug, c.Name })
+                .ToListAsync())
+            .OrderBy(c => Array.IndexOf(citySlugs, c.Slug))
+            .ToList();
+
+        // ---------- ساخت آیتم‌های ریشه (سطح اول) ----------
+        var servicesRoot = NewRoot(menu.Id, "خدمات", "/services", "Stethoscope", 0, now);
+        var articlesRoot = NewRoot(menu.Id, "مجله سلامت", "/articles", "BookOpen", 1, now);
+        var toolsRoot = NewRoot(menu.Id, "ابزارهای سلامت", "/tools", "Wrench", 2, now);
+        var gamesRoot = NewRoot(menu.Id, "بازی‌های سالمندیار", "/games/memory", "Dices", 3, now);
+        var citiesRoot = NewRoot(menu.Id, "شهرها", "/cities", "MapPin", 4, now);
+        var cooperationRoot = NewRoot(menu.Id, "همکاری با ما", "/cooperation", "HandHeart", 5, now);
+        var aboutRoot = NewRoot(menu.Id, "درباره ما", "/login", "Info", 6, now);
+
+        context.WebMenuItems.AddRange(
+            servicesRoot, articlesRoot, toolsRoot, gamesRoot, citiesRoot, cooperationRoot, aboutRoot);
+        await context.SaveChangesAsync();
+
+        // ---------- ساخت زیرمنوها (سطح دوم) ----------
+        var children = new List<WebMenuItem>();
+        var order = 0;
+
+        foreach (var s in services)
+        {
+            children.Add(NewChild(menu.Id, servicesRoot.Id, s.Title, MenuLinkType.ServiceLanding, s.Id, s.Slug, "Stethoscope", order++, now));
+        }
+
+        order = 0;
+        foreach (var c in categories)
+        {
+            children.Add(NewChild(menu.Id, articlesRoot.Id, c.Name, MenuLinkType.ArticleCategory, c.Id, c.Slug, "BookOpen", order++, now));
+        }
+
+        order = 0;
+        foreach (var t in tools)
+        {
+            children.Add(NewChild(menu.Id, toolsRoot.Id, t.Name, MenuLinkType.HealthTool, t.Id, t.Slug, "Calculator", order++, now));
+        }
+
+        // بازی فعلی سایت (تنها بازی فعال)
+        children.Add(NewChild(menu.Id, gamesRoot.Id, "بازی تقویت حافظه سالمندان", MenuLinkType.Custom, null, null, "Brain", 0, now, url: "/games/memory"));
+
+        order = 0;
+        foreach (var c in cities)
+        {
+            children.Add(NewChild(menu.Id, citiesRoot.Id, c.Name, MenuLinkType.City, c.Id, c.Slug, "MapPin", order++, now));
+        }
+
+        context.WebMenuItems.AddRange(children);
+        await context.SaveChangesAsync();
+    }
+
+    private static WebMenuItem NewRoot(int menuId, string title, string url, string icon, int order, DateTime now) => new()
+    {
+        MenuId = menuId,
+        Title = title,
+        LinkType = MenuLinkType.Custom,
+        LinkUrl = url,
+        IconName = icon,
+        DisplayOrder = order,
+        IsActive = true,
+        ShowOnMobile = true,
+        ShowOnTablet = true,
+        ShowOnDesktop = true,
+        CreatedAt = now
+    };
+
+    private static WebMenuItem NewChild(
+        int menuId, int parentId, string? title, MenuLinkType type, int? targetId, string? slug,
+        string? icon, int order, DateTime now, string? url = null) => new()
+    {
+        MenuId = menuId,
+        ParentId = parentId,
+        Title = title,
+        LinkType = type,
+        LinkUrl = url,
+        TargetId = targetId,
+        TargetSlug = slug,
+        IconName = icon,
+        DisplayOrder = order,
+        IsActive = true,
+        ShowOnMobile = true,
+        ShowOnTablet = true,
+        ShowOnDesktop = true,
+        CreatedAt = now
+    };
 
     private static async Task SeedCooperationArticleAsync(
         ApplicationDbContext context,

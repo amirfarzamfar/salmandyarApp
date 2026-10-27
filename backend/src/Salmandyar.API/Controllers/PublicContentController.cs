@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.API.Services;
 using Salmandyar.Domain.Entities.Content;
+using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.API.Controllers;
@@ -104,6 +106,95 @@ public class PublicContentController : ControllerBase
             .ToListAsync();
 
         return Ok(new { Categories = categories, Services = services, Diseases = diseases, Cities = cities });
+    }
+
+    /// <summary>
+    /// منوهای فعال سایت (هدر، موبایل، فوتر) به‌همراه آیتم‌ها و زیرمنوهای مجاز.
+    /// لینک هر آیتم از روی محتوای واقعی CMS ساخته می‌شود و آیتم‌های ارجاع‌دهنده به محتوای
+    /// حذف‌شده/پیش‌نویس حذف می‌شوند تا هرگز لینک شکسته در سایت نمایش داده نشود.
+    /// </summary>
+    [HttpGet("menus")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMenus()
+    {
+        var menus = await _db.WebMenus.AsNoTracking()
+            .Where(m => m.IsActive)
+            .OrderBy(m => m.Location).ThenBy(m => m.DisplayOrder).ThenBy(m => m.Id)
+            .ToListAsync();
+
+        if (menus.Count == 0)
+            return Ok(new { menus = Array.Empty<object>() });
+
+        var items = await _db.WebMenuItems.AsNoTracking()
+            .Where(i => i.IsActive)
+            .OrderBy(i => i.DisplayOrder).ThenBy(i => i.Id)
+            .ToListAsync();
+
+        var contentMap = await MenuContentResolver.LoadValidContentAsync(_db, items);
+
+        var result = menus.Select(m => new
+        {
+            m.Id,
+            m.Key,
+            m.Title,
+            Location = m.Location.ToString(),
+            m.DisplayOrder,
+            m.ShowOnMobile,
+            m.ShowOnTablet,
+            m.ShowOnDesktop,
+            Items = BuildPublicBranch(items, m.Id, null, contentMap)
+        }).ToList();
+
+        return Ok(new { menus = result });
+    }
+
+    private static List<object> BuildPublicBranch(
+        List<WebMenuItem> items,
+        int menuId,
+        int? parentId,
+        Dictionary<string, ResolvedContent> contentMap)
+    {
+        var branch = new List<object>();
+        foreach (var item in items.Where(i => i.MenuId == menuId && i.ParentId == parentId)
+                     .OrderBy(i => i.DisplayOrder).ThenBy(i => i.Id))
+        {
+            string? slug = item.TargetSlug;
+            string? contentTitle = null;
+            var valid = item.LinkType is MenuLinkType.Custom or MenuLinkType.StaticPage;
+
+            if (!valid && item.TargetId.HasValue &&
+                contentMap.TryGetValue(MenuContentResolver.KeyOf(item.LinkType, item.TargetId.Value), out var resolved))
+            {
+                valid = true;
+                slug = resolved.Slug;
+                contentTitle = resolved.Title;
+            }
+
+            if (!valid) continue;
+
+            var url = MenuLinkResolver.Resolve(item.LinkType, slug, item.LinkUrl);
+            if (string.IsNullOrWhiteSpace(url)) continue;
+
+            var title = !string.IsNullOrWhiteSpace(item.Title)
+                ? item.Title
+                : (!string.IsNullOrWhiteSpace(contentTitle) ? contentTitle : slug);
+
+            branch.Add(new
+            {
+                item.Id,
+                item.ParentId,
+                Title = title,
+                Url = url,
+                item.IconName,
+                item.BadgeText,
+                item.OpenInNewTab,
+                item.ShowOnMobile,
+                item.ShowOnTablet,
+                item.ShowOnDesktop,
+                Children = BuildPublicBranch(items, menuId, item.Id, contentMap)
+            });
+        }
+        return branch;
     }
 
     [HttpGet("articles")]

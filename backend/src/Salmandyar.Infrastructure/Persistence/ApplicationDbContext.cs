@@ -130,6 +130,8 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<ServiceCoverageArea> ServiceCoverageAreas { get; set; }
     public DbSet<ServiceTestimonial> ServiceTestimonials { get; set; }
     public DbSet<ServiceLandingOverride> ServiceLandingOverrides { get; set; }
+    public DbSet<WebMenu> WebMenus { get; set; }
+    public DbSet<WebMenuItem> WebMenuItems { get; set; }
 
     // Salmandyar Academy Module
     public DbSet<TrainingCategory> TrainingCategories { get; set; }
@@ -1822,6 +1824,37 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<ServiceLandingOverride>()
             .HasIndex(o => o.Slug)
             .IsUnique();
+
+        // ============================================================
+        // Navigation Menus (مدیریت منوهای سایت از پنل ادمین)
+        // ============================================================
+
+        builder.Entity<WebMenu>().ToTable("WebMenus");
+        builder.Entity<WebMenu>()
+            .Property(m => m.Location)
+            .HasConversion<string>();
+        builder.Entity<WebMenu>()
+            .HasIndex(m => m.Key)
+            .IsUnique();
+        builder.Entity<WebMenu>()
+            .HasIndex(m => new { m.Location, m.IsActive, m.DisplayOrder });
+
+        builder.Entity<WebMenuItem>().ToTable("WebMenuItems");
+        builder.Entity<WebMenuItem>()
+            .Property(i => i.LinkType)
+            .HasConversion<string>();
+        builder.Entity<WebMenuItem>()
+            .HasIndex(i => new { i.MenuId, i.ParentId, i.DisplayOrder });
+        builder.Entity<WebMenuItem>()
+            .HasOne(i => i.Menu)
+            .WithMany(m => m.Items)
+            .HasForeignKey(i => i.MenuId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<WebMenuItem>()
+            .HasOne(i => i.Parent)
+            .WithMany(i => i.Children)
+            .HasForeignKey(i => i.ParentId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // ============================================================
         // Collaboration Contracts Module Configurations

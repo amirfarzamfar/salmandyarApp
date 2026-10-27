@@ -491,6 +491,123 @@ export interface UpsertServiceLandingOverridePayload {
   relatedServicesSlugs?: string[] | null;
 }
 
+/* ============ مدیریت منوها (Navigation Menus) ============ */
+
+export type MenuLocationValue = 'Header' | 'Footer' | 'Mobile';
+
+export type MenuLinkTypeValue =
+  | 'Custom'
+  | 'Article'
+  | 'ArticleCategory'
+  | 'Disease'
+  | 'City'
+  | 'HealthTool'
+  | 'ServiceLanding'
+  | 'Guide'
+  | 'Author'
+  | 'StaticPage';
+
+export interface MenuListItem {
+  id: number;
+  title: string;
+  key: string;
+  description: string | null;
+  location: MenuLocationValue;
+  isActive: boolean;
+  showOnMobile: boolean;
+  showOnTablet: boolean;
+  showOnDesktop: boolean;
+  displayOrder: number;
+  createdAt: string;
+  updatedAt: string | null;
+  itemCount: number;
+  rootItemCount: number;
+}
+
+export interface MenuItemNode {
+  id: number;
+  menuId: number;
+  parentId: number | null;
+  title: string | null;
+  resolvedTitle: string | null;
+  linkType: MenuLinkTypeValue;
+  linkUrl: string | null;
+  targetId: number | null;
+  targetSlug: string | null;
+  iconName: string | null;
+  badgeText: string | null;
+  url: string | null;
+  contentValid: boolean;
+  displayOrder: number;
+  isActive: boolean;
+  showOnMobile: boolean;
+  showOnTablet: boolean;
+  showOnDesktop: boolean;
+  openInNewTab: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  children: MenuItemNode[];
+}
+
+export interface MenuDetail {
+  id: number;
+  title: string;
+  key: string;
+  description: string | null;
+  location: MenuLocationValue;
+  isActive: boolean;
+  showOnMobile: boolean;
+  showOnTablet: boolean;
+  showOnDesktop: boolean;
+  displayOrder: number;
+  createdAt: string;
+  updatedAt: string | null;
+  items: MenuItemNode[];
+}
+
+export interface ContentSourceItem {
+  id: number;
+  title: string;
+  slug: string;
+  url: string;
+  subtitle: string;
+}
+
+export interface UpsertMenuPayload {
+  title: string;
+  key?: string | null;
+  description?: string | null;
+  location: MenuLocationValue;
+  isActive?: boolean;
+  showOnMobile?: boolean;
+  showOnTablet?: boolean;
+  showOnDesktop?: boolean;
+  displayOrder?: number;
+}
+
+export interface UpsertMenuItemPayload {
+  parentId?: number | null;
+  title?: string | null;
+  linkType: MenuLinkTypeValue;
+  linkUrl?: string | null;
+  targetId?: number | null;
+  targetSlug?: string | null;
+  iconName?: string | null;
+  badgeText?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+  showOnMobile?: boolean;
+  showOnTablet?: boolean;
+  showOnDesktop?: boolean;
+  openInNewTab?: boolean;
+}
+
+export interface ReorderMenuItemPayload {
+  id: number;
+  parentId: number | null;
+  displayOrder: number;
+}
+
 const DEFAULT_PAGE_SIZE = 20;
 
 export const adminContentApi = {
@@ -636,6 +753,45 @@ export const adminContentApi = {
 
   resetServiceLandingOverride: (slug: string) =>
     api.delete(`/admin/content/service-landings/${encodeURIComponent(slug)}`).then(r => r.data),
+
+  /* ============ مدیریت منوها (Navigation Menus) ============ */
+  listMenus: (): Promise<MenuListItem[]> =>
+    api.get('/admin/menus').then(r => r.data as MenuListItem[]),
+
+  getMenu: (id: number): Promise<MenuDetail> =>
+    api.get(`/admin/menus/${id}`).then(r => r.data as MenuDetail),
+
+  createMenu: (payload: UpsertMenuPayload) =>
+    api.post('/admin/menus', payload).then(r => r.data),
+
+  updateMenu: (id: number, payload: UpsertMenuPayload) =>
+    api.put(`/admin/menus/${id}`, payload).then(r => r.data),
+
+  deleteMenu: (id: number) =>
+    api.delete(`/admin/menus/${id}`).then(r => r.data),
+
+  createMenuItem: (menuId: number, payload: UpsertMenuItemPayload) =>
+    api.post(`/admin/menus/${menuId}/items`, payload).then(r => r.data),
+
+  updateMenuItem: (itemId: number, payload: UpsertMenuItemPayload) =>
+    api.put(`/admin/menus/items/${itemId}`, payload).then(r => r.data),
+
+  deleteMenuItem: (itemId: number) =>
+    api.delete(`/admin/menus/items/${itemId}`).then(r => r.data),
+
+  reorderMenuItems: (menuId: number, items: ReorderMenuItemPayload[]) =>
+    api.post(`/admin/menus/${menuId}/reorder`, items).then(r => r.data),
+
+  searchMenuContentSources: (type: MenuLinkTypeValue, q?: string): Promise<ContentSourceItem[]> => {
+    const qs = new URLSearchParams();
+    qs.set('type', type);
+    if (q) qs.set('q', q);
+    return api.get(`/admin/menus/content-sources?${qs.toString()}`)
+      .then(r => (r.data?.items ?? []) as ContentSourceItem[]);
+  },
+
+  getMenuStaticPages: (): Promise<{ title: string; url: string }[]> =>
+    api.get('/admin/menus/static-pages').then(r => r.data as { title: string; url: string }[]),
 };
 
 export default adminContentApi;

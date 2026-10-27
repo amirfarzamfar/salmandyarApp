@@ -2726,6 +2726,137 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("ServiceTestimonials", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.WebMenu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("ShowOnDesktop")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowOnMobile")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowOnTablet")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.HasIndex("Location", "IsActive", "DisplayOrder");
+
+                    b.ToTable("WebMenus", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.WebMenuItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BadgeText")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IconName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LinkType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("MenuId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("OpenInNewTab")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ShowOnDesktop")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowOnMobile")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowOnTablet")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("TargetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TargetSlug")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("MenuId", "ParentId", "DisplayOrder");
+
+                    b.ToTable("WebMenuItems", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -7438,6 +7569,24 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("ServiceSeoProfile");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.WebMenuItem", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Content.WebMenu", "Menu")
+                        .WithMany("Items")
+                        .HasForeignKey("MenuId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.Content.WebMenuItem", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Menu");
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractAssignment", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.Contracts.ContractTemplate", "ContractTemplate")
@@ -8577,6 +8726,16 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("TargetPatients");
 
                     b.Navigation("Testimonials");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.WebMenu", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.WebMenuItem", b =>
+                {
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.Contracts.ContractAssignment", b =>

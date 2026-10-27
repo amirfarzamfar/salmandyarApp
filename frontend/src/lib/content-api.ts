@@ -177,6 +177,48 @@ export interface MegamenuResponse {
   cities: Array<{ id: number; name: string; slug: string; province?: string }>;
 }
 
+/* ============ منوهای داینامیک سایت (مدیریت‌شده از پنل ادمین) ============ */
+
+export type SiteMenuLocation = 'Header' | 'Footer' | 'Mobile';
+
+export interface SiteMenuItem {
+  id: number;
+  parentId: number | null;
+  title: string;
+  url: string;
+  iconName?: string | null;
+  badgeText?: string | null;
+  openInNewTab: boolean;
+  showOnMobile: boolean;
+  showOnTablet: boolean;
+  showOnDesktop: boolean;
+  children: SiteMenuItem[];
+}
+
+export interface SiteMenu {
+  id: number;
+  key: string;
+  title: string;
+  location: SiteMenuLocation;
+  displayOrder: number;
+  showOnMobile: boolean;
+  showOnTablet: boolean;
+  showOnDesktop: boolean;
+  items: SiteMenuItem[];
+}
+
+export interface SiteMenusResponse {
+  menus: SiteMenu[];
+}
+
+/**
+ * دریافت منوهای فعال سایت. در صورت در دسترس نبودن API، پاسخ خالی برگردانده می‌شود
+ * تا سایت با خطا مواجه نشود و منوی پیش‌فرض فعلی (hardcode) نمایش داده شود.
+ */
+export async function getSiteMenus(): Promise<SiteMenusResponse> {
+  return safeFetch<SiteMenusResponse>('/menus', { menus: [] });
+}
+
 export async function getHomePageData(): Promise<HomeResponse> {
   const fallback: HomeResponse = {
     featuredArticles: mock.articles

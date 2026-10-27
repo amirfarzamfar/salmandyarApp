@@ -8,7 +8,7 @@ import {
   ChevronDown, ChevronLeft, Bell, Clock, List, Brain, UserCheck, BarChart2, X,
   ShieldCheck, MessageSquareMore, Sparkles, BookOpen, Stethoscope, MapPin,
   GraduationCap, Calculator, UserPen, Tag, Layers, Plus, HandHeart, FlaskConical,
-  HandCoins, KeyRound
+  HandCoins, KeyRound, Menu
 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
 
@@ -85,6 +85,7 @@ const navigation = [
       { name: 'دسته‌بندی‌ها و تگ‌ها', href: '/dashboard/admin/content/taxonomy', icon: Tag },
     ]
   },
+  { name: 'مدیریت منوها', href: '/dashboard/admin/menus', icon: Menu },
   // { name: 'گزارش‌ها', href: '/dashboard/reports', icon: FileText },
   {
     name: 'تنظیمات',

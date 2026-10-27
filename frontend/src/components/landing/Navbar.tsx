@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useUser } from '@/components/auth/UserContext';
 import { resolveRoleHomePath } from '@/utils/role-routing';
 import { getMegamenu, listTools, MOCK_FALLBACK_ENABLED, type MegamenuResponse } from '@/lib/content-api';
+import { useSiteMenus, useDevice, pickMenu, filterItems, DesktopMenuBar, MobileMenuSectionDynamic } from '@/components/menu/SiteMenu';
 import * as mock from '@/lib/data/content-data';
 
 const TOOL_ICON_BY_SLUG: Record<string, any> = {
@@ -124,6 +125,15 @@ export default function Navbar() {
   const { user, loading } = useUser();
 
   const panelHref = resolveRoleHomePath(user?.role);
+
+  // منوهای داینامیک تعریف‌شده در پنل ادمین (در صورت وجود) جایگزین منوی پیش‌فرض می‌شوند.
+  // اگر API در دسترس نباشد یا منویی تنظیم نشده باشد، همان منوی hardcode فعلی نمایش داده می‌شود.
+  const siteMenus = useSiteMenus();
+  const device = useDevice();
+  const headerMenu = pickMenu(siteMenus, 'Header');
+  const mobileMenu = pickMenu(siteMenus, 'Mobile');
+  const hasHeaderMenuItems = !!headerMenu && filterItems(headerMenu.items, device).length > 0;
+  const hasMobileMenuItems = !!mobileMenu && filterItems(mobileMenu.items, device).length > 0;
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -238,7 +248,10 @@ export default function Navbar() {
               <span className="text-xl font-bold bg-gradient-to-l from-teal-600 to-teal-500 bg-clip-text text-transparent">سالمندیار</span>
             </Link>
 
-            {/* Desktop Mega Menu */}
+            {/* منوی داینامیک دسکتاپ (پنل ادمین)؛ در صورت نبود، همان مگا‌منوی پیش‌فرض نمایش داده می‌شود */}
+            {hasHeaderMenuItems ? (
+              <DesktopMenuBar menu={headerMenu!} device={device} />
+            ) : (
             <div className="hidden lg:block mr-10">
               <div className="flex items-center gap-1">
                 {/* Services Mega Menu */}
@@ -647,14 +660,15 @@ export default function Navbar() {
                   )}
                 </div>
 
-                <Link href="/cooperation" className="text-gray-700 hover:text-teal-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                <Link href="/cooperation" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
                   همکاری با ما
                 </Link>
-                <Link href="/login" className="text-gray-700 hover:text-teal-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                <Link href="/login" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
                   درباره ما
                 </Link>
               </div>
             </div>
+            )}
           </div>
 
           {/* Actions */}
@@ -728,6 +742,11 @@ export default function Navbar() {
               </div>
             </Link>
 
+            {/* منوی داینامیک موبایل (پنل ادمین)؛ در صورت نبود، بخش‌های پیش‌فرض نمایش داده می‌شود */}
+            {hasMobileMenuItems ? (
+              <MobileMenuSectionDynamic menu={mobileMenu!} device={device} onNavigate={() => setIsOpen(false)} />
+            ) : (
+              <>
             <MobileMenuSection title="خدمات پرستاری" icon={<Stethoscope size={16} />} items={servicesWithSeo.map(s => ({ label: s.serviceDefinition?.title || '', href: `/services/${s.slug}` }))} />
             <MobileMenuSection title="بازی‌های سالمندیار" icon={<Dices size={16} />} items={[
               { label: 'بازی تقویت حافظه سالمندان', href: '/games/memory' },
@@ -736,6 +755,8 @@ export default function Navbar() {
             <MobileMenuSection title="بیماری‌ها" icon={<UserRound size={16} />} items={topDiseases.map(d => ({ label: d.name, href: `/diseases/${d.slug}` }))} />
             <MobileMenuSection title="ابزارهای سلامت" icon={<Wrench size={16} />} items={topTools.map(t => ({ label: t.name, href: `/tools/${t.slug}` }))} />
             <MobileMenuSection title="شهرها" icon={<MapPin size={16} />} items={topCities.map(c => ({ label: c.name, href: `/cities/${c.slug}` }))} />
+              </>
+            )}
 
             <div className="pt-4 space-y-2">
               <Link href="/articles" className="block w-full">
