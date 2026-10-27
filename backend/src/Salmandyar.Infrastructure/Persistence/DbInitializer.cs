@@ -759,7 +759,12 @@ public static class DbInitializer
         }
 
         // 2. Seed Content Categories
-        if (!context.ContentCategories.Any())
+        // دسته‌بندی‌ها ایدمپوتنت (بر اساس Slug) اضافه می‌شوند؛ روی دیتابیس‌های نیمه‌پر که
+        // فقط بخشی از دسته‌ها را دارند (مثلاً دستهٔ «همکاری و استخدام» که از CMS ساخته شده)
+        // باید دسته‌های پایهٔ موردنیاز مقاله‌ها ساخته شوند.
+        var requiredCategorySlugs = new[] { "elderly-care", "chronic-diseases", "specialized-nursing", "rehabilitation", "mental-health", "elderly-nutrition" };
+        var existingCategorySlugs = await context.ContentCategories.Select(c => c.Slug).ToListAsync();
+        if (requiredCategorySlugs.Any(s => !existingCategorySlugs.Contains(s)))
         {
             var categories = new List<ContentCategory>
             {
@@ -836,12 +841,15 @@ public static class DbInitializer
                     IsActive = true
                 }
             };
-            context.ContentCategories.AddRange(categories);
+            context.ContentCategories.AddRange(categories.Where(c => !existingCategorySlugs.Contains(c.Slug)));
             await context.SaveChangesAsync();
         }
 
         // 3. Seed Content Tags
-        if (!context.ContentTags.Any())
+        // تگ‌ها نیز بر اساس Slug به‌صورت ایدمپوتنت اضافه می‌شوند تا روی دیتابیس‌های نیمه‌پر تکمیل شوند.
+        var requiredTagSlugs = new[] { "alzheimer", "diabetes", "stroke", "pressure-ulcer", "wound-care", "hypertension", "heart-disease", "fall-prevention", "home-nurse", "home-icu" };
+        var existingTagSlugs = await context.ContentTags.Select(t => t.Slug).ToListAsync();
+        if (requiredTagSlugs.Any(s => !existingTagSlugs.Contains(s)))
         {
             var tags = new List<ContentTag>
             {
@@ -856,7 +864,7 @@ public static class DbInitializer
                 new() { Name = "پرستار در منزل", Slug = "home-nurse", MetaTitle = "خدمات پرستار در منزل", MetaDescription = "معرفی خدمات پرستاری در منزل، روند درخواست و هزینه آن." },
                 new() { Name = "ICU", Slug = "home-icu", MetaTitle = "ICU در منزل", MetaDescription = "خدمات ICU و پرستاری ویژه بیماران بستری در خانه." }
             };
-            context.ContentTags.AddRange(tags);
+            context.ContentTags.AddRange(tags.Where(t => !existingTagSlugs.Contains(t.Slug)));
             await context.SaveChangesAsync();
         }
     }
