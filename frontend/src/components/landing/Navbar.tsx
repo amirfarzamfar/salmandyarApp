@@ -31,6 +31,62 @@ const TOOL_COLORS: Record<string, { bg: string; text: string; ring: string }> = 
   Tracker: { bg: 'from-rose-500 to-red-600', text: 'text-rose-700', ring: 'ring-rose-500/20' },
 };
 
+/**
+ * ابزارهای اصلی پلتفرم که باید همیشه در مگا‌منوی «ابزارهای سلامت» دیده شوند.
+ * این‌ها قابلیت‌های ثابت سایت هستند (نه محتوای نمونه)؛ بنابراین حتی اگر API دیر پاسخ دهد یا
+ * خطا بدهد، مگا‌منو خالی نمی‌ماند. داده‌های واقعی CMS در صورت وجود، جایگزین این موارد می‌شوند.
+ */
+const PLATFORM_TOOLS = [
+  {
+    id: 'bmi-calculator',
+    slug: 'bmi-calculator',
+    name: 'محاسبه توده بدنی BMI اختصاصی سالمندان',
+    shortDescription: 'محاسبه شاخص توده بدنی با مقیاس اصلاح‌شده برای افراد بالای ۶۵ سال',
+    toolType: 'Calculator',
+    displayOrder: 1,
+  },
+  {
+    id: 'gcs-calculator',
+    slug: 'gcs-calculator',
+    name: 'محاسبه کمای گلاسگو GCS برای سالمندان',
+    shortDescription: 'ارزیابی سطح هوشیاری بیمار بر اساس سه معیار چشم، گفتار و واکنش حرکتی',
+    toolType: 'Assessment',
+    displayOrder: 2,
+  },
+  {
+    id: 'drip-rate-calculator',
+    slug: 'drip-rate-calculator',
+    name: 'محاسبه قطره سرم (Drip Rate) در پرستاری',
+    shortDescription: 'محاسبه دقیق سرعت انفوزیون سرم بر اساس حجم، زمان و نوع ست',
+    toolType: 'Calculator',
+    displayOrder: 3,
+  },
+  {
+    id: 'braden-scale-pressure-ulcer-risk',
+    slug: 'braden-scale-pressure-ulcer-risk',
+    name: 'مقیاس برادن ارزیابی ریسک زخم بستر',
+    shortDescription: 'پیش‌بینی ریسک زخم بستر با امتیازدهی ۶ تا ۲۳ و برنامه پیشگیری',
+    toolType: 'Assessment',
+    displayOrder: 4,
+  },
+  {
+    id: 'daily-care-checklist',
+    slug: 'daily-care-checklist',
+    name: 'چک‌لیست مراقبت روزانه بیمار سالمند در منزل',
+    shortDescription: 'چک‌لیست جامع مراقبت روزانه؛ قابل ذخیره، پرینت و پیگیری درصد پیشرفت',
+    toolType: 'Checklist',
+    displayOrder: 5,
+  },
+  {
+    id: 'drug-dosage-calculator',
+    slug: 'drug-dosage-calculator',
+    name: 'ماشین حساب محاسبات دارویی پرستاری و ICU',
+    shortDescription: 'محاسبات دارویی تخصصی دوپامین، هپارین، اپی‌نفرین و سایر داروهای ICU',
+    toolType: 'Calculator',
+    displayOrder: 6,
+  },
+];
+
 function createFallbackMegamenu(): MegamenuResponse {
   // در Production منو نباید دادهٔ نمونه نشان دهد؛ محتوا فقط از CMS (پنل ادمین) خوانده می‌شود.
   if (!MOCK_FALLBACK_ENABLED) {
@@ -104,13 +160,22 @@ export default function Navbar() {
     refetchOnWindowFocus: false,
   });
 
-  const { data: topTools = fallbackTools } = useQuery({
+  const { data: fetchedTools } = useQuery({
     queryKey: ['topTools'],
     queryFn: () => listTools().then(list => (list as any[]).slice(0, 8)),
     initialData: fallbackTools,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
+
+  // فهرست نهایی ابزارهای مگا‌منو: داده‌های CMS (در صورت وجود) + تکمیل ابزارهای پایهٔ جاافتاده،
+  // تا «ابزارهای سلامت» همیشه همه‌ی ۶ ابزار اصلی را نشان دهد.
+  const topTools = useMemo(() => {
+    const apiList = (fetchedTools || []) as any[];
+    const apiSlugs = new Set(apiList.map((t: any) => t.slug));
+    const missing = PLATFORM_TOOLS.filter(t => !apiSlugs.has(t.slug));
+    return [...apiList, ...missing].slice(0, 8);
+  }, [fetchedTools]);
 
   const renderDesktopActions = () => {
     if (loading) {
