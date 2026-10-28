@@ -229,7 +229,7 @@ export default async function GuideDetailPage({ params }: Params) {
                 <section className="bg-white rounded-3xl p-7 sm:p-8 border border-gray-100 shadow-sm">
                   <h2 className="text-2xl font-black text-gray-900 mb-6">توضیحات تکمیلی</h2>
                   <div
-                    className="prose prose-slate max-w-none prose-lg prose-headings:font-black prose-h2:text-2xl prose-h2:mb-4 prose-h2:mt-8 prose-p:text-gray-700 prose-p:leading-loose prose-a:text-teal-600 prose-a:no-underline hover:prose-a:underline prose-strong:text-gray-900 prose-ul:space-y-2 prose-ol:space-y-2"
+                    className="richtext-content max-w-none"
                     dir="rtl"
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(g.content || '', { ADD_ATTR: ['target', 'rel'], ADD_TAGS: ['iframe'] }) }}
                   />

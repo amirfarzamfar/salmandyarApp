@@ -215,3 +215,405 @@ table {
 .light-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* ==========================================================================
+   Rich Text Content
+   استایل مشترک محتوای مقاله؛ در سه جای زیر استفاده می‌شود:
+   ۱) ویرایشگر مقاله در پنل مدیریت (.ProseMirror.richtext-content)
+   ۲) صفحه پیش‌نمایش مقاله
+   ۳) صفحه عمومی مقاله
+   چون پلاگین Typography نصب نیست، کلاس‌های `prose` هیچ استایلی تولید
+   نمی‌کنند؛ بنابراین استایل واقعی اینجا و به‌صورت اسکوپ‌شده تعریف شده است.
+   ========================================================================== */
+
+.richtext-content {
+  color: #334155;
+  font-family: var(--font-vazirmatn), Vazirmatn, Tahoma, Arial, Helvetica, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 2;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.richtext-content > :first-child {
+  margin-top: 0;
+}
+
+.richtext-content > :last-child {
+  margin-bottom: 0;
+}
+
+.richtext-content p {
+  margin: 0 0 1.1em;
+}
+
+.richtext-content h1,
+.richtext-content h2,
+.richtext-content h3,
+.richtext-content h4,
+.richtext-content h5,
+.richtext-content h6 {
+  margin: 1.9em 0 0.7em;
+  color: #0f172a;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.richtext-content h1 { font-size: 1.9rem; }
+.richtext-content h2 { font-size: 1.5rem; }
+.richtext-content h3 { font-size: 1.25rem; }
+.richtext-content h4 { font-size: 1.1rem; }
+.richtext-content h5 { font-size: 1rem; }
+.richtext-content h6 { font-size: 0.95rem; color: #475569; }
+
+.richtext-content strong,
+.richtext-content b {
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.richtext-content em { font-style: italic; }
+
+.richtext-content u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.richtext-content s,
+.richtext-content del { text-decoration: line-through; }
+
+.richtext-content mark {
+  background: #fef08a;
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 4px;
+}
+
+.richtext-content a {
+  color: #0d9488;
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(13, 148, 136, 0.45);
+  /* جلوگیری از اعمال حداقل اندازه دکمه‌ها روی لینک‌های داخل متن */
+  min-width: auto;
+  min-height: auto;
+}
+
+.richtext-content a:hover {
+  color: #0f766e;
+  border-bottom-style: solid;
+}
+
+.richtext-content ul,
+.richtext-content ol {
+  margin: 0 0 1.1em;
+  padding-inline-start: 1.6rem;
+}
+
+.richtext-content ul { list-style: disc; }
+.richtext-content ol { list-style: decimal; }
+
+.richtext-content li { margin: 0.35em 0; }
+.richtext-content li > p { margin: 0; }
+
+.richtext-content ul ul,
+.richtext-content ul ol,
+.richtext-content ol ul,
+.richtext-content ol ol {
+  margin: 0.35em 0 0;
+}
+
+.richtext-content blockquote {
+  margin: 1.4em 0;
+  padding: 0.85rem 1rem;
+  border-inline-start: 4px solid #0d9488;
+  border-radius: 0.75rem;
+  background: rgba(240, 253, 250, 0.7);
+  color: #334155;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.richtext-content blockquote > :first-child { margin-top: 0; }
+.richtext-content blockquote > :last-child { margin-bottom: 0; }
+
+.richtext-content hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.richtext-content code {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  color: #0f172a;
+}
+
+.richtext-content pre {
+  margin: 1.4em 0;
+  padding: 1rem 1.1rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 1rem;
+  overflow-x: auto;
+  direction: ltr;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+
+.richtext-content pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* ---------- تصاویر و کپشن ---------- */
+.richtext-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+}
+
+/* تراز تصویر کپشن‌دار با text-align روی figure و تصویر inline-block اعمال می‌شود */
+.richtext-content figure {
+  margin: 1.6rem 0;
+  text-align: center;
+}
+
+.richtext-content figure img {
+  display: inline-block;
+  margin: 0;
+}
+
+.richtext-content figcaption {
+  margin-top: 0.6rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.9;
+}
+
+/* پیش‌نمایش کپشن خالی، فقط داخل ویرایشگر */
+.ProseMirror.richtext-content figcaption:empty::before {
+  content: 'کپشن تصویر را بنویسید…';
+  color: #cbd5e1;
+}
+
+/* ---------- جدول ---------- */
+.richtext-content table {
+  display: table;
+  width: 100%;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+  border: 1px solid #e2e8f0;
+  font-size: 0.95rem;
+}
+
+.richtext-content .tableWrapper {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+}
+
+.richtext-content .tableWrapper table { margin: 0; }
+
+.richtext-content th,
+.richtext-content td {
+  position: relative;
+  border: 1px solid #e2e8f0;
+  padding: 0.6rem 0.8rem;
+  text-align: right;
+  vertical-align: top;
+}
+
+.richtext-content th {
+  background: #f8fafc;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.richtext-content tbody tr:nth-child(even) { background: #fcfdfe; }
+
+.richtext-content .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 148, 136, 0.12);
+  pointer-events: none;
+}
+
+.richtext-content .column-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: -2px;
+  width: 4px;
+  background: #0d9488;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .richtext-content table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* ---------- باکس‌های محتوایی سالمندیار ---------- */
+.rt-box {
+  --rt-accent: #0d9488;
+  --rt-bg: #f0fdfa;
+  --rt-border: #99f6e4;
+  position: relative;
+  margin: 1.5rem 0;
+  padding: 0.9rem 1.05rem;
+  background: var(--rt-bg);
+  border: 1px solid var(--rt-border);
+  border-inline-start: 4px solid var(--rt-accent);
+  border-radius: 1rem;
+}
+
+.rt-box--tip { --rt-accent: #16a34a; --rt-bg: #f0fdf4; --rt-border: #bbf7d0; }
+.rt-box--warning { --rt-accent: #d97706; --rt-bg: #fffbeb; --rt-border: #fde68a; }
+.rt-box--danger { --rt-accent: #dc2626; --rt-bg: #fef2f2; --rt-border: #fecaca; }
+.rt-box--info { --rt-accent: #2563eb; --rt-bg: #eff6ff; --rt-border: #bfdbfe; }
+.rt-box--care { --rt-accent: #0d9488; --rt-bg: #f0fdfa; --rt-border: #99f6e4; }
+
+.rt-box__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  min-height: 1.9rem;
+}
+
+.rt-box__head::before {
+  content: 'i';
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 0.5rem;
+  background: var(--rt-accent);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.rt-box--tip .rt-box__head::before { content: '✓'; }
+.rt-box--warning .rt-box__head::before { content: '!'; }
+.rt-box--danger .rt-box__head::before { content: '!'; }
+.rt-box--info .rt-box__head::before {
+  content: 'i';
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+}
+.rt-box--care .rt-box__head::before { content: '♥'; font-size: 0.7rem; }
+
+.rt-box__title,
+.rt-box__title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--rt-accent);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.8;
+}
+
+.rt-box__title-input {
+  appearance: none;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+}
+
+.rt-box__title-input::placeholder {
+  color: var(--rt-accent);
+  opacity: 0.55;
+  font-weight: 700;
+}
+
+.rt-box__title-input:focus {
+  box-shadow: inset 0 -2px 0 var(--rt-accent);
+}
+
+.rt-box__remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--rt-accent);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.rt-box__remove:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.rt-box__remove-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.rt-box__body > :first-child { margin-top: 0; }
+.rt-box__body > :last-child { margin-bottom: 0; }
+.rt-box__body p:last-child { margin-bottom: 0; }
+
+.rt-box.is-selected {
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
+}
+
+/* ---------- رفتار پایه ویرایشگر ProseMirror ---------- */
+.ProseMirror {
+  outline: none;
+}
+
+.ProseMirror-selectednode {
+  outline: 2px solid #0d9488;
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+.rt-box .ProseMirror-selectednode {
+  outline: none;
+}
+
+/* ---------- Placeholder ویرایشگر ---------- */
+.ProseMirror.richtext-content .is-empty::before,
+.ProseMirror.richtext-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: right;
+  height: 0;
+  color: #94a3b8;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.ProseMirror.richtext-content .is-empty.has-focus::before {
+  color: #64748b;
+}
