@@ -68,6 +68,7 @@ public class CaregiverProfileDto
     public string EmploymentStatusLabel { get; set; } = string.Empty;
     public string? ReviewNote { get; set; }
     public bool ForceCompletedByAdmin { get; set; }
+    public bool IsReopenedForEdit { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public DateTime? LastUpdatedAt { get; set; }
@@ -149,6 +150,7 @@ public class CaregiverProfileStatusDto
     public int RejectedDocuments { get; set; }
     public int UploadedDocuments { get; set; }
     public string? ReviewNote { get; set; }
+    public bool IsReopenedForEdit { get; set; }
 }
 
 public class CaregiverDashboardDto
@@ -182,6 +184,12 @@ public class UpdateCaregiverDocumentStatusDto
     public CaregiverProfileDocumentStatus Status { get; set; }
     public string? ReviewNote { get; set; }
     public DateTime? ExpireAt { get; set; }
+}
+
+public class ReopenCaregiverProfileDto
+{
+    // دلیلی که ادمین برای بازگشایی پروفایل برای ویرایش مجدد می‌نویسد و به پرسنل نمایش داده می‌شود.
+    public string Reason { get; set; } = string.Empty;
 }
 
 public class CoverageAreaDto

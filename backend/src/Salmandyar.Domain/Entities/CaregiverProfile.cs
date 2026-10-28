@@ -79,6 +79,9 @@ public class CaregiverProfile
     public CaregiverEmploymentApprovalStatus EmploymentStatus { get; set; } = CaregiverEmploymentApprovalStatus.Draft;
     public string? ReviewNote { get; set; }
     public bool ForceCompletedByAdmin { get; set; }
+    // وقتی ادمین پروفایل تاییدشده را برای ویرایش مجدد باز می‌کند، این پرچم فعال می‌شود
+    // تا پروفایل تا زمان ثبت نهایی مجدد کاربر، در حالت «نیاز به اصلاح» و قابل ویرایش باقی بماند.
+    public bool IsReopenedForEdit { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? SubmittedAt { get; set; }
     public DateTime? LastUpdatedAt { get; set; }

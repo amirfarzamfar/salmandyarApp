@@ -8,6 +8,7 @@ import {
   Clock3,
   FileImage,
   Loader2,
+  ShieldCheck,
   Upload,
   XCircle,
 } from 'lucide-react';
@@ -38,6 +39,11 @@ type CaregiverDocumentCardProps = {
   accept?: string;
   onUpload: (file: File) => Promise<CaregiverProfileDocumentDto>;
   onSuccess?: () => void;
+  /** حالت بررسی ادمین: امکان تایید یا رد مدرک */
+  canReview?: boolean;
+  isReviewing?: boolean;
+  onApprove?: () => void;
+  onReject?: () => void;
 };
 
 type CardStatus =
@@ -83,6 +89,10 @@ export default function CaregiverDocumentCard({
   accept = DOCUMENT_UPLOAD_ACCEPT_ATTR,
   onUpload,
   onSuccess,
+  canReview = false,
+  isReviewing = false,
+  onApprove,
+  onReject,
 }: CaregiverDocumentCardProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -482,7 +492,7 @@ export default function CaregiverDocumentCard({
       : undefined;
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-5">
+    <div className="min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-5">
       {/**
        * مهم:
        *
@@ -524,7 +534,11 @@ export default function CaregiverDocumentCard({
         </div>
       )}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div
+        className={`flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start ${
+          canReview ? 'sm:gap-2.5' : ''
+        }`}
+      >
         {/**
          * Preview
          */}
@@ -534,7 +548,9 @@ export default function CaregiverDocumentCard({
               href={previewUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group block h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
+              className={`group block shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800 ${
+                canReview ? 'h-24 w-24 sm:h-20 sm:w-20' : 'h-24 w-24'
+              }`}
               onClick={(event) => {
                 if (isUploading) {
                   event.preventDefault();
@@ -550,7 +566,11 @@ export default function CaregiverDocumentCard({
               />
             </a>
           ) : (
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500">
+            <div
+              className={`flex shrink-0 items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500 ${
+                canReview ? 'h-24 w-24 sm:h-20 sm:w-20' : 'h-24 w-24'
+              }`}
+            >
               <FileImage
                 className="h-8 w-8"
                 strokeWidth={1.5}
@@ -562,17 +582,21 @@ export default function CaregiverDocumentCard({
         {/**
          * اطلاعات فایل
          */}
-        <div className="flex min-w-0 flex-1 flex-col space-y-2">
+        <div className="flex min-w-0 flex-1 flex-col space-y-1.5">
           {(selectedFile || hasUploadedDoc) && (
-            <div className="space-y-1 text-xs leading-6">
+            <div className="min-w-0 space-y-0.5 overflow-hidden text-xs leading-5">
               {selectedFile ? (
                 <>
-                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-                    <span className="font-bold">
+                  <div className="flex min-w-0 items-center gap-2 text-slate-700 dark:text-slate-200">
+                    <span className="shrink-0 font-bold">
                       فایل انتخاب‌شده:
                     </span>
 
-                    <span className="truncate">
+                    <span
+                      className="min-w-0 flex-1 truncate"
+                      dir="ltr"
+                      title={selectedFile.name}
+                    >
                       {truncateFileName(
                         selectedFile.name,
                         28,
@@ -588,24 +612,27 @@ export default function CaregiverDocumentCard({
                   </div>
                 </>
               ) : (
-                <div className="text-slate-600 dark:text-slate-300">
-                  <span className="font-bold">
+                <div className="min-w-0 text-slate-600 dark:text-slate-300">
+                  <div
+                    className="block max-w-full truncate font-bold"
+                    dir="ltr"
+                    title={uploadedDocument?.fileName}
+                  >
                     {uploadedDocument?.fileName
                       ? truncateFileName(
                           uploadedDocument.fileName,
-                          28,
+                          canReview ? 22 : 28,
                         )
                       : 'فایل آپلودشده'}
-                  </span>
+                  </div>
 
                   {uploadedDocument?.uploadedAt && (
-                    <span className="mr-2 text-slate-500 dark:text-slate-400">
-                      (تاریخ:{' '}
+                    <div className="text-slate-500 dark:text-slate-400">
+                      تاریخ:{' '}
                       {new Date(
                         uploadedDocument.uploadedAt,
                       ).toLocaleDateString('fa-IR')}
-                      )
-                    </span>
+                    </div>
                   )}
 
                   {uploadedDocument?.statusLabel && (
@@ -646,7 +673,7 @@ export default function CaregiverDocumentCard({
         {/**
          * دکمه انتخاب / جایگزینی
          */}
-        <div className="sm:shrink-0">
+        <div className="sm:shrink-0 sm:self-start">
           <Button
             type="button"
             variant={
@@ -658,7 +685,9 @@ export default function CaregiverDocumentCard({
             }
             disabled={isUploading}
             onClick={handleSelectClick}
-            className="h-11 w-full rounded-2xl sm:w-auto"
+            className={`w-full rounded-2xl sm:w-auto ${
+              canReview ? 'h-10 sm:px-4' : 'h-11'
+            }`}
           >
             {isUploading ? (
               <Loader2 className="ml-2 h-4 w-4 animate-spin" />
@@ -670,6 +699,48 @@ export default function CaregiverDocumentCard({
           </Button>
         </div>
       </div>
+
+      {/**
+       * بخش بررسی ادمین: تایید یا رد مدرک
+       */}
+      {canReview && hasUploadedDoc && uploadedDocument && (
+        <div className="mt-2 flex flex-col gap-2 border-t border-dashed border-slate-200 pt-2 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+            <ShieldCheck className="h-4 w-4 text-teal-600" />
+            بررسی کارشناس
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              disabled={isReviewing || cardStatus === 'approved'}
+              onClick={() => onApprove?.()}
+              className="h-10 rounded-2xl bg-emerald-600 hover:bg-emerald-700"
+            >
+              {isReviewing ? (
+                <Loader2 className="ml-1 h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="ml-1 h-4 w-4" />
+              )}
+              تایید مدرک
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isReviewing || cardStatus === 'rejected'}
+              onClick={() => onReject?.()}
+              className="h-10 rounded-2xl border-rose-500 text-rose-600 hover:bg-rose-50"
+            >
+              <XCircle className="ml-1 h-4 w-4" />
+              رد مدرک
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

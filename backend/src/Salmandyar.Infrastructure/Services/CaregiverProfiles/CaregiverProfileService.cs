@@ -116,7 +116,8 @@ public class CaregiverProfileService : ICaregiverProfileService
             NeedsCorrectionDocuments = stats.NeedsCorrection,
             RejectedDocuments = stats.Rejected,
             UploadedDocuments = profile.Documents.Count,
-            ReviewNote = profile.ReviewNote
+            ReviewNote = profile.ReviewNote,
+            IsReopenedForEdit = profile.IsReopenedForEdit
         };
     }
 
@@ -355,6 +356,8 @@ public class CaregiverProfileService : ICaregiverProfileService
         profile.LastUpdatedAt = DateTime.UtcNow;
         profile.LastUpdatedByUserId = actorUserId ?? userId;
         profile.LastUpdatedByName = actorName;
+        // با ثبت نهایی مجدد توسط کاربر، حالت «بازگشایی برای ویرایش» بسته می‌شود.
+        profile.IsReopenedForEdit = false;
         RefreshEmploymentStatus(profile);
 
         await _context.SaveChangesAsync();
@@ -434,6 +437,12 @@ public class CaregiverProfileService : ICaregiverProfileService
 
     public async Task<CaregiverProfileDocumentDto> UpdateDocumentStatusAsync(string userId, int documentId, UpdateCaregiverDocumentStatusDto dto, string actorUserId, string actorName)
     {
+        if (dto.Status is CaregiverProfileDocumentStatus.Rejected or CaregiverProfileDocumentStatus.NeedsCorrection
+            && string.IsNullOrWhiteSpace(dto.ReviewNote))
+        {
+            throw new InvalidOperationException("برای رد کردن یا نیاز به اصلاح مدرک، وارد کردن دلیل الزامی است.");
+        }
+
         var profile = await _context.CaregiverProfiles
             .Include(x => x.User)
             .Include(x => x.Documents)
@@ -442,6 +451,8 @@ public class CaregiverProfileService : ICaregiverProfileService
 
         var document = profile.Documents.FirstOrDefault(x => x.Id == documentId)
             ?? throw new KeyNotFoundException("مدرک موردنظر یافت نشد.");
+
+        var previousStatus = profile.EmploymentStatus;
 
         document.Status = dto.Status;
         document.ReviewNote = NormalizeOptional(dto.ReviewNote);
@@ -460,6 +471,13 @@ public class CaregiverProfileService : ICaregiverProfileService
         profile.CompletionPercentage = CalculateCompletionPercentage(profile);
         RefreshEmploymentStatus(profile);
 
+        // با تایید نهایی پروفایل، یادداشت‌های قبلی (دلیل رد/اصلاح) پاک می‌شوند
+        // تا در نمای تاییدشده برای پرسنل نمایش داده نشوند.
+        if (profile.EmploymentStatus == CaregiverEmploymentApprovalStatus.Approved)
+        {
+            profile.ReviewNote = null;
+        }
+
         await _context.SaveChangesAsync();
         await _auditLogService.LogAsync(
             actorUserId,
@@ -477,7 +495,65 @@ public class CaregiverProfileService : ICaregiverProfileService
             documentId.ToString(),
             "/nurse-portal/employment-profile");
 
+        // وقتی با تایید آخرین مدرک، کل پروفایل تایید می‌شود، پیام خوش‌آمدگویی برای پرسنل ارسال می‌شود.
+        if (previousStatus != CaregiverEmploymentApprovalStatus.Approved
+            && profile.EmploymentStatus == CaregiverEmploymentApprovalStatus.Approved)
+        {
+            var fullName = $"{profile.FirstName} {profile.LastName}".Trim();
+            await _userNotificationService.CreateNotificationAsync(
+                userId,
+                "تایید مدارک استخدامی",
+                $"{fullName} عزیز، مدارک شما مورد تایید کارشناسان ما قرار گرفت. به مجموعه سالمندیار خوش آمدید.",
+                NotificationType.System,
+                userId,
+                "/nurse-portal/employment-profile");
+        }
+
         return MapDocument(document);
+    }
+
+    public async Task<CaregiverProfileDto> ReopenProfileForEditAsync(string userId, string reason, string actorUserId, string actorName)
+    {
+        var normalizedReason = NormalizeOptional(reason);
+        if (string.IsNullOrWhiteSpace(normalizedReason))
+        {
+            throw new InvalidOperationException("برای بازگشایی پروفایل، وارد کردن دلیل الزامی است.");
+        }
+
+        var profile = await _context.CaregiverProfiles
+            .Include(x => x.User)
+            .Include(x => x.Documents)
+            .FirstOrDefaultAsync(x => x.UserId == userId)
+            ?? throw new KeyNotFoundException("پروفایل استخدامی یافت نشد.");
+
+        profile.IsReopenedForEdit = true;
+        profile.ReviewNote = normalizedReason;
+        profile.ReviewedAt = DateTime.UtcNow;
+        profile.ReviewedByUserId = actorUserId;
+        profile.ReviewedByName = actorName;
+        profile.LastUpdatedAt = DateTime.UtcNow;
+        profile.LastUpdatedByUserId = actorUserId;
+        profile.LastUpdatedByName = actorName;
+        RefreshEmploymentStatus(profile);
+
+        await _context.SaveChangesAsync();
+        await _auditLogService.LogAsync(
+            actorUserId,
+            "ReopenCaregiverProfileForEdit",
+            "CaregiverProfile",
+            userId,
+            $"پروفایل استخدامی برای ویرایش مجدد بازگشایی شد. دلیل: {normalizedReason}",
+            null);
+
+        await _userNotificationService.CreateNotificationAsync(
+            userId,
+            "بازگشایی پروفایل استخدامی برای ویرایش",
+            $"پروفایل استخدامی شما برای ویرایش مجدد بازگشایی شد. دلیل: {normalizedReason}",
+            NotificationType.System,
+            userId,
+            "/nurse-portal/employment-profile");
+
+        return MapToDto(profile, await GetCaregiverAuditLogsAsync(userId));
     }
 
     private async Task<CaregiverProfile> GetOrCreateProfileAsync(string userId)
@@ -832,6 +908,14 @@ public class CaregiverProfileService : ICaregiverProfileService
 
     private static void RefreshEmploymentStatus(CaregiverProfile profile)
     {
+        // تا زمانی که ادمین پروفایل را برای ویرایش بازگشایی کرده است، وضعیت «نیاز به اصلاح» باقی می‌ماند
+        // تا کاربر بتواند مشخصات و مدارک خود را ویرایش کند.
+        if (profile.IsReopenedForEdit)
+        {
+            profile.EmploymentStatus = CaregiverEmploymentApprovalStatus.NeedsCorrection;
+            return;
+        }
+
         var stats = BuildDocumentStats(profile.Documents);
         if (!profile.IsCompleted)
         {
@@ -969,6 +1053,7 @@ public class CaregiverProfileService : ICaregiverProfileService
             EmploymentStatusLabel = ToEmploymentStatusLabel(profile.EmploymentStatus),
             ReviewNote = profile.ReviewNote,
             ForceCompletedByAdmin = profile.ForceCompletedByAdmin,
+            IsReopenedForEdit = profile.IsReopenedForEdit,
             CreatedAt = profile.CreatedAt,
             SubmittedAt = profile.SubmittedAt,
             LastUpdatedAt = profile.LastUpdatedAt,

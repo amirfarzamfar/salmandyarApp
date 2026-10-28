@@ -4,13 +4,32 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClipboardCheck, GraduationCap, FileText, Calendar, BriefcaseBusiness, UserCircle, X, LogOut, HandCoins, BookOpen } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/components/auth/UserContext";
+import { CaregiverEmploymentApprovalStatus, caregiverProfileService } from "@/services/caregiver-profile.service";
+
+const caregiverRoles = new Set(["Nurse", "AssistantNurse", "ElderlyCareAssistant", "Physiotherapist"]);
 
 export function NurseMobileDrawer() {
   const pathname = usePathname();
-  const { logout } = useUser();
+  const { user, logout } = useUser();
   const [open, setOpen] = useState(false);
+
+  const isCaregiver = !!user?.role && caregiverRoles.has(user.role);
+  const { data: profileStatus } = useQuery({
+    queryKey: ["caregiver-profile-status"],
+    queryFn: caregiverProfileService.getMyStatus,
+    enabled: isCaregiver,
+    retry: false,
+  });
+
+  // پس از تایید نهایی مدارک، پروفایل استخدامی از منو حذف می‌شود؛
+  // اگر ادمین آن را برای ویرایش بازگشایی کند (isReopenedForEdit) دوباره نمایش داده می‌شود.
+  const hideEmploymentProfile =
+    !!profileStatus &&
+    profileStatus.employmentStatus === CaregiverEmploymentApprovalStatus.Approved &&
+    !profileStatus.isReopenedForEdit;
 
   const items = useMemo(
     () => [
@@ -22,8 +41,8 @@ export function NurseMobileDrawer() {
       { icon: BriefcaseBusiness, label: "پروفایل استخدامی", href: "/nurse-portal/employment-profile" },
       { icon: HandCoins, label: "قرارداد همکاری", href: "/nurse-portal/contract" },
       { icon: UserCircle, label: "پروفایل", href: "/nurse-portal/profile" },
-    ],
-    []
+    ].filter((item) => !(hideEmploymentProfile && item.href === "/nurse-portal/employment-profile")),
+    [hideEmploymentProfile]
   );
 
   useEffect(() => {

@@ -1131,6 +1131,9 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsReopenedForEdit")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LandlinePhone")
                         .HasColumnType("text");
 

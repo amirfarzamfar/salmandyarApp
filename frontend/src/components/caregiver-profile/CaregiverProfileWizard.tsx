@@ -19,6 +19,7 @@ import {
   FileCheck2,
   FileText,
   HardDriveUpload,
+  KeyRound,
   Loader2,
   MapPin,
   Repeat2,
@@ -26,11 +27,20 @@ import {
   ShieldCheck,
   Sparkles,
   Upload,
+  XCircle,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { resolveApiUrl } from '@/lib/network';
 import { getCitiesByProvince, iranProvinces } from '@/data/iran-locations';
@@ -41,6 +51,7 @@ import {
   CAREGIVER_DOCUMENT_ACCEPT,
   CaregiverEmploymentApprovalStatus,
   CaregiverProfileDocumentDto,
+  CaregiverProfileDocumentStatus,
   CaregiverProfileDto,
   CourseCertificateDto,
   CoverageAreaDto,
@@ -107,6 +118,7 @@ const defaultProfile = (): CaregiverProfileDto => ({
   employmentStatus: CaregiverEmploymentApprovalStatus.Draft,
   employmentStatusLabel: 'پیش‌نویس',
   forceCompletedByAdmin: false,
+  isReopenedForEdit: false,
   documents: [],
   auditLogs: [],
   canStayAtPatientHome: false,
@@ -217,6 +229,11 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
   const [showSuccess, setShowSuccess] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<CaregiverProfileDocumentDto | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [reviewingDocumentId, setReviewingDocumentId] = useState<number | null>(null);
+  const [isReopenDialogOpen, setIsReopenDialogOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState('');
   const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const caregiverDocumentFileRefs = useMemo(
@@ -285,11 +302,17 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
       lastSyncedQueryVersionRef.current += 1;
     }
 
+    // اگر مدرکی رد شده یا پروفایل نیاز به اصلاح دارد، به جای صفحه «ثبت شد»، فرم ویرایش نمایش داده می‌شود.
+    const needsUserAction =
+      profileQuery.data.employmentStatus === CaregiverEmploymentApprovalStatus.NeedsCorrection ||
+      profileQuery.data.employmentStatus === CaregiverEmploymentApprovalStatus.Rejected;
+
     setShowSuccess(
       !isAdminMode &&
         profileQuery.data.isCompleted &&
         profileQuery.data.currentStep >= 10 &&
-        profileQuery.data.employmentStatus !== CaregiverEmploymentApprovalStatus.Approved,
+        profileQuery.data.employmentStatus !== CaregiverEmploymentApprovalStatus.Approved &&
+        !needsUserAction,
     );
     if (!isDirty) setIsDirty(false);
   }, [profileQuery.data]);
@@ -340,6 +363,91 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
     },
   });
 
+  // بررسی مدارک توسط ادمین (تایید / رد) — فقط در حالت مدیریت پنل ادمین
+  const documentReviewMutation = useMutation({
+    mutationFn: async ({
+      documentId,
+      status,
+      note,
+    }: {
+      documentId: number;
+      status: CaregiverProfileDocumentStatus;
+      note?: string;
+    }) => {
+      setReviewingDocumentId(documentId);
+      await caregiverProfileService.updateDocumentStatus(adminUserId as string, documentId, {
+        status,
+        reviewNote: note,
+      });
+      // پس از بررسی، وضعیت کلی پروفایل از سرور خوانده می‌شود تا برچسب‌ها به‌روز شوند.
+      return caregiverProfileService.getUserProfile(adminUserId as string);
+    },
+    onSuccess: (fresh) => {
+      queryClient.setQueryData(['caregiver-profile', adminUserId ?? 'me'], fresh);
+      setForm((prev) => ({
+        ...prev,
+        documents: fresh.documents ?? prev.documents,
+        employmentStatus: fresh.employmentStatus,
+        employmentStatusLabel: fresh.employmentStatusLabel,
+        isCompleted: fresh.isCompleted,
+        reviewNote: fresh.reviewNote,
+        isReopenedForEdit: fresh.isReopenedForEdit,
+        reviewedAt: fresh.reviewedAt,
+        reviewedByName: fresh.reviewedByName,
+      }));
+      setRejectTarget(null);
+      setRejectReason('');
+      toast.success('وضعیت مدرک با موفقیت به‌روزرسانی شد.');
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.error ?? 'به‌روزرسانی وضعیت مدرک انجام نشد.');
+    },
+    onSettled: () => setReviewingDocumentId(null),
+  });
+
+  // بازگشایی پروفایل تاییدشده برای ویرایش مجدد توسط ادمین
+  const reopenMutation = useMutation({
+    mutationFn: () => caregiverProfileService.reopenUserProfile(adminUserId as string, reopenReason.trim()),
+    onSuccess: (fresh) => {
+      queryClient.setQueryData(['caregiver-profile', adminUserId ?? 'me'], fresh);
+      setForm((prev) => ({ ...prev, ...fresh }));
+      setIsReopenDialogOpen(false);
+      setReopenReason('');
+      toast.success('پروفایل برای ویرایش مجدد بازگشایی شد.');
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.error ?? 'بازگشایی پروفایل انجام نشد.');
+    },
+  });
+
+  const handleApproveDocument = (document: CaregiverProfileDocumentDto) => {
+    documentReviewMutation.mutate({
+      documentId: document.id,
+      status: CaregiverProfileDocumentStatus.Approved,
+    });
+  };
+
+  const handleConfirmReject = () => {
+    if (!rejectTarget) return;
+    if (!rejectReason.trim()) {
+      toast.error('لطفاً دلیل رد مدرک را وارد کنید.');
+      return;
+    }
+    documentReviewMutation.mutate({
+      documentId: rejectTarget.id,
+      status: CaregiverProfileDocumentStatus.Rejected,
+      note: rejectReason.trim(),
+    });
+  };
+
+  const handleConfirmReopen = () => {
+    if (!reopenReason.trim()) {
+      toast.error('لطفاً دلیل بازگشایی پروفایل را وارد کنید.');
+      return;
+    }
+    reopenMutation.mutate();
+  };
+
   useEffect(() => {
     if (!isInitialized || !isDirty) return;
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
@@ -381,6 +489,11 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
   }, [form.employmentStatus]);
 
   const isApprovedProfile = form.employmentStatus === CaregiverEmploymentApprovalStatus.Approved;
+
+  const isRejectedProfile = form.employmentStatus === CaregiverEmploymentApprovalStatus.Rejected;
+  const needsUserAction =
+    !isApprovedProfile &&
+    (form.employmentStatus === CaregiverEmploymentApprovalStatus.NeedsCorrection || isRejectedProfile);
 
   const setField = <K extends keyof CaregiverProfileDto>(key: K, value: CaregiverProfileDto[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -479,6 +592,28 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-1 sm:px-0">
       {isApprovedProfile && <CaregiverProfileApprovedOverview profile={form} isAdminMode={isAdminMode} />}
+
+      {needsUserAction && form.reviewNote && (
+        <div
+          className={cn(
+            'rounded-[24px] border p-4 text-sm leading-7 shadow-sm sm:p-5',
+            isRejectedProfile
+              ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200'
+              : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200',
+          )}
+        >
+          <div className="mb-2 flex items-center gap-2 text-base font-black">
+            <AlertTriangle className="h-5 w-5" />
+            {isRejectedProfile ? 'پروفایل استخدامی شما رد شد' : 'پروفایل استخدامی شما نیاز به اصلاح دارد'}
+          </div>
+          <div className="text-xs font-bold">دلیل کارشناسان ما:</div>
+          <div className="mt-1 font-bold leading-7">{form.reviewNote}</div>
+          <div className="mt-3 text-xs leading-6 opacity-90">
+            لطفاً موارد گفته‌شده را اصلاح کنید و مدارک مورد نیاز را مجدداً بارگذاری کنید، سپس با دکمه «ثبت نهایی» اطلاعات را ارسال کنید.
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-4 lg:gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="light-scrollbar rounded-[24px] border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 sm:rounded-[28px] sm:p-5 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -565,6 +700,17 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
                 <Button className="w-full sm:w-auto" variant="secondary" onClick={() => completeMutation.mutate()} disabled={completeMutation.isPending}>
                   <ShieldCheck className="ml-2 h-4 w-4" />
                   Force Complete
+                </Button>
+              )}
+              {isAdminMode && (
+                <Button
+                  className="w-full sm:w-auto"
+                  variant="outline"
+                  onClick={() => setIsReopenDialogOpen(true)}
+                  disabled={reopenMutation.isPending || form.isReopenedForEdit}
+                >
+                  <KeyRound className="ml-2 h-4 w-4" />
+                  بازگشایی برای ویرایش
                 </Button>
               )}
             </div>
@@ -802,7 +948,7 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
                 حداکثر حجم هر مدرک ۹۰۰ کیلوبایت و فقط فرمت‌های تصویری JPG، PNG و WEBP مجاز هستند.
                 فایل‌ها همان‌طور که هستند بدون فشرده‌سازی روی سرور ذخیره می‌شوند.
               </div>
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                 {CAREGIVER_DOCUMENT_TYPES.map((doc) => {
                   const uploadedDoc = getUploadedCaregiverDocument(doc.id);
                   const fallbackRef: React.RefObject<HTMLInputElement | null> = { current: null };
@@ -819,6 +965,14 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
                       onUpload={(file) => uploadCaregiverDocumentCard(doc.id, file)}
                       onSuccess={() => {
                         toast.success(`${doc.label} با موفقیت آپلود شد.`);
+                      }}
+                      canReview={isAdminMode}
+                      isReviewing={reviewingDocumentId === uploadedDoc?.id}
+                      onApprove={() => uploadedDoc && handleApproveDocument(uploadedDoc)}
+                      onReject={() => {
+                        if (!uploadedDoc) return;
+                        setRejectReason(uploadedDoc.reviewNote ?? '');
+                        setRejectTarget(uploadedDoc);
                       }}
                     />
                   );
@@ -893,6 +1047,117 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
           )}
         </section>
       </div>
+
+      {/* دیالوگ رد مدرک توسط ادمین همراه با ثبت دلیل */}
+      <Dialog
+        open={Boolean(rejectTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRejectTarget(null);
+            setRejectReason('');
+          }
+        }}
+      >
+        <DialogContent dir="rtl" className="max-w-lg text-right">
+          <DialogHeader className="text-right">
+            <DialogTitle className="text-right text-lg font-black text-slate-900 dark:text-slate-100">
+              رد مدرک استخدامی
+            </DialogTitle>
+            <DialogDescription className="text-right text-sm leading-7 text-slate-600 dark:text-slate-300">
+              دلیل رد مدرک را بنویسید؛ این دلیل برای پرسنل نمایش داده می‌شود و پروفایل استخدامی برای ویرایش مجدد باز می‌شود.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">دلیل رد مدرک</label>
+            <textarea
+              value={rejectReason}
+              onChange={(event) => setRejectReason(event.target.value)}
+              rows={4}
+              placeholder="مثلاً: تصویر کارت ملی ناخوانا است؛ لطفاً تصویر واضح‌تری بارگذاری کنید."
+              className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-rose-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-start">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setRejectTarget(null);
+                setRejectReason('');
+              }}
+              disabled={documentReviewMutation.isPending}
+            >
+              انصراف
+            </Button>
+            <Button
+              variant="primary"
+              className="bg-rose-600 hover:bg-rose-700"
+              onClick={handleConfirmReject}
+              disabled={documentReviewMutation.isPending}
+            >
+              {documentReviewMutation.isPending ? (
+                <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+              ) : (
+                <XCircle className="ml-2 h-4 w-4" />
+              )}
+              تایید رد مدرک
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* دیالوگ بازگشایی پروفایل استخدامی برای ویرایش توسط ادمین */}
+      <Dialog
+        open={isReopenDialogOpen}
+        onOpenChange={(open) => {
+          setIsReopenDialogOpen(open);
+          if (!open) setReopenReason('');
+        }}
+      >
+        <DialogContent dir="rtl" className="max-w-lg text-right">
+          <DialogHeader className="text-right">
+            <DialogTitle className="text-right text-lg font-black text-slate-900 dark:text-slate-100">
+              بازگشایی پروفایل استخدامی برای ویرایش
+            </DialogTitle>
+            <DialogDescription className="text-right text-sm leading-7 text-slate-600 dark:text-slate-300">
+              پس از بازگشایی، امکان ویرایش مشخصات و مدارک برای پرسنل فعال می‌شود. دلیلی که می‌نویسید در پروفایل استخدامی پرسنل نمایش داده می‌شود.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">دلیل بازگشایی</label>
+            <textarea
+              value={reopenReason}
+              onChange={(event) => setReopenReason(event.target.value)}
+              rows={4}
+              placeholder="مثلاً: لطفاً شماره شبا و تصویر گواهی سلامت را اصلاح کنید."
+              className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-teal-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-start">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsReopenDialogOpen(false);
+                setReopenReason('');
+              }}
+              disabled={reopenMutation.isPending}
+            >
+              انصراف
+            </Button>
+            <Button variant="secondary" onClick={handleConfirmReopen} disabled={reopenMutation.isPending}>
+              {reopenMutation.isPending ? (
+                <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="ml-2 h-4 w-4" />
+              )}
+              بازگشایی برای ویرایش
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

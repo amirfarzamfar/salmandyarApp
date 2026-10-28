@@ -124,6 +124,7 @@ export interface CaregiverProfileDto {
   employmentStatusLabel: string;
   reviewNote?: string;
   forceCompletedByAdmin: boolean;
+  isReopenedForEdit: boolean;
   createdAt: string;
   submittedAt?: string;
   lastUpdatedAt?: string;
@@ -151,6 +152,7 @@ export interface CaregiverProfileStatusDto {
   rejectedDocuments: number;
   uploadedDocuments: number;
   reviewNote?: string;
+  isReopenedForEdit: boolean;
 }
 
 export interface CaregiverDashboardDto {
@@ -310,6 +312,11 @@ export const caregiverProfileService = {
 
   async updateDocumentStatus(userId: string, documentId: number, payload: UpdateCaregiverDocumentStatusDto) {
     const response = await api.patch<CaregiverProfileDocumentDto>(`/CaregiverProfiles/user/${userId}/documents/${documentId}/status`, payload);
+    return response.data;
+  },
+
+  async reopenUserProfile(userId: string, reason: string) {
+    const response = await api.post<CaregiverProfileDto>(`/CaregiverProfiles/user/${userId}/reopen`, { reason });
     return response.data;
   },
 };

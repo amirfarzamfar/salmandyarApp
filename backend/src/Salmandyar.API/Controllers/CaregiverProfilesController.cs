@@ -198,6 +198,33 @@ public class CaregiverProfilesController : ControllerBase
         {
             return NotFound(new { error = ex.Message });
         }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPost("user/{userId}/reopen")]
+    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    public async Task<ActionResult<CaregiverProfileDto>> ReopenUserProfile(string userId, [FromBody] ReopenCaregiverProfileDto dto)
+    {
+        try
+        {
+            var profile = await _caregiverProfileService.ReopenProfileForEditAsync(
+                userId,
+                dto?.Reason ?? string.Empty,
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty,
+                GetActorName());
+            return Ok(profile);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     private async Task<ActionResult<CaregiverProfileDocumentDto>> UploadDocumentForUserAsync(string userId, string? documentType, IFormFile? file, bool isAdmin)

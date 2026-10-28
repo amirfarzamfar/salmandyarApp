@@ -3,12 +3,31 @@
 import { FileText, Calendar, UserCircle, ClipboardCheck, LogOut, LayoutDashboard, Activity, GraduationCap, BriefcaseBusiness, FlaskConical, HandCoins, BookOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/components/auth/UserContext";
+import { CaregiverEmploymentApprovalStatus, caregiverProfileService } from "@/services/caregiver-profile.service";
 import { cn } from "@/lib/utils";
+
+const caregiverRoles = new Set(["Nurse", "AssistantNurse", "ElderlyCareAssistant", "Physiotherapist"]);
 
 export function NurseSidebar() {
   const pathname = usePathname();
-  const { logout } = useUser();
+  const { user, logout } = useUser();
+
+  const isCaregiver = !!user?.role && caregiverRoles.has(user.role);
+  const { data: profileStatus } = useQuery({
+    queryKey: ["caregiver-profile-status"],
+    queryFn: caregiverProfileService.getMyStatus,
+    enabled: isCaregiver,
+    retry: false,
+  });
+
+  // پس از تایید نهایی مدارک، پروفایل استخدامی از منو حذف می‌شود؛
+  // اگر ادمین آن را برای ویرایش بازگشایی کند (isReopenedForEdit) دوباره نمایش داده می‌شود.
+  const hideEmploymentProfile =
+    !!profileStatus &&
+    profileStatus.employmentStatus === CaregiverEmploymentApprovalStatus.Approved &&
+    !profileStatus.isReopenedForEdit;
 
   const menuItems = [
     { icon: LayoutDashboard, label: "داشبورد", href: "/nurse-portal" },
@@ -22,7 +41,7 @@ export function NurseSidebar() {
     { icon: BriefcaseBusiness, label: "پروفایل استخدامی", href: "/nurse-portal/employment-profile" },
     { icon: HandCoins, label: "قرارداد همکاری", href: "/nurse-portal/contract" },
     { icon: UserCircle, label: "پروفایل", href: "/nurse-portal/profile" },
-  ];
+  ].filter((item) => !(hideEmploymentProfile && item.href === "/nurse-portal/employment-profile"));
 
   return (
     <aside className="hidden md:flex flex-col w-64 h-screen fixed top-0 right-0 bg-white dark:bg-gray-900 border-l border-gray-100 dark:border-gray-800 z-50 transition-colors duration-300">

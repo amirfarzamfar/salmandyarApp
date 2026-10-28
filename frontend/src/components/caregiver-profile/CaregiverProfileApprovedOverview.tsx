@@ -8,6 +8,7 @@ import {
   FileCheck2,
   GraduationCap,
   MapPin,
+  PartyPopper,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
@@ -82,9 +83,26 @@ export default function CaregiverProfileApprovedOverview({ profile, isAdminMode 
     profile.documents.find((document) => document.documentType === 'ProfilePhoto')?.fileUrl;
   // تصویر پروفایل پرسنل ممکن است مدرک محرمانه باشد و فقط با احراز هویت قابل دریافت است.
   const resolvedProfilePhoto = usePrivateDocumentUrl(profilePhoto);
+  const caregiverFullName = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim() || 'پرسنل درمانی';
 
   return (
     <div className="space-y-4">
+      {!isAdminMode && (
+        <section className="overflow-hidden rounded-[22px] border border-emerald-300 bg-gradient-to-l from-emerald-600 via-emerald-500 to-teal-500 p-4 text-white shadow-sm sm:rounded-[28px] sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 rounded-2xl bg-white/15 p-2.5">
+              <PartyPopper className="h-6 w-6" />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="break-words text-base font-black sm:text-lg">{caregiverFullName} عزیز</div>
+              <p className="text-sm leading-7 text-emerald-50">
+                مدارک شما مورد تایید کارشناسان ما قرار گرفت. به مجموعه سالمندیار خوش آمدید.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="overflow-hidden rounded-[22px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 shadow-sm dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-teal-950/20 sm:rounded-[28px]">
         <div className="grid gap-4 p-4 sm:gap-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">
