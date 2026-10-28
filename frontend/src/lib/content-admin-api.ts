@@ -52,6 +52,41 @@ export interface AuthorListItem {
   yearsOfExperience: number | null;
 }
 
+export interface AuthorAdminItem {
+  id: number;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  title: string | null;
+  specialization: string | null;
+  biography: string | null;
+  experienceSummary: string | null;
+  yearsOfExperience: number | null;
+  profileImageUrl: string | null;
+  medicalLicenseNumber: string | null;
+  email: string | null;
+  slug: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  isMedicalReviewer: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  articleCount: number;
+  reviewedCount: number;
+}
+
+export interface CreateAuthorPayload {
+  firstName: string; lastName: string;
+  title?: string | null; specialization?: string | null; biography?: string | null;
+  experienceSummary?: string | null; yearsOfExperience?: number | null;
+  profileImageUrl?: string | null; medicalLicenseNumber?: string | null;
+  email?: string | null; slug?: string | null;
+  metaTitle?: string | null; metaDescription?: string | null;
+  isMedicalReviewer?: boolean; isActive?: boolean;
+}
+export interface UpdateAuthorPayload extends Partial<CreateAuthorPayload> { }
+
 export interface ArticleItem {
   id: number;
   title: string;
@@ -646,6 +681,22 @@ export const adminContentApi = {
   /* ============ Authors (نویسندگان) ============ */
   listAuthors: (): Promise<AuthorListItem[]> =>
     api.get('/public/content/authors').then(r => r.data as AuthorListItem[]),
+
+  /* ============ Author (مدیریت اعضای تیم محتوا و پزشکی) ============ */
+  listContentAuthors: (): Promise<AuthorAdminItem[]> =>
+    api.get('/admin/content/authors').then(r => r.data as AuthorAdminItem[]),
+
+  getContentAuthor: (id: number): Promise<AuthorAdminItem> =>
+    api.get(`/admin/content/authors/${id}`).then(r => r.data as AuthorAdminItem),
+
+  createAuthor: (payload: CreateAuthorPayload) =>
+    api.post('/admin/content/authors', payload).then(r => r.data),
+
+  updateAuthor: (id: number, payload: UpdateAuthorPayload) =>
+    api.put(`/admin/content/authors/${id}`, payload).then(r => r.data),
+
+  deleteAuthor: (id: number) =>
+    api.delete(`/admin/content/authors/${id}`).then(r => r.data),
 
   /* ============ Article ============ */
   listArticles: (params?: {

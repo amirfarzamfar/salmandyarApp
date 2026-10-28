@@ -20,9 +20,12 @@ import {
   X,
   Loader2
 } from 'lucide-react';
-import { contentCategories, contentTags, articles } from '@/lib/data/content-data';
-import type { ContentCategory, ContentTag } from '@/lib/types/content';
 import adminContentApi, { type CategoryItem, type TagItem } from '@/lib/content-admin-api';
+import { ConfirmDialog, type ConfirmDialogState } from '@/components/admin/content/ConfirmDialog';
+
+type TaxonomyKind = 'cat' | 'tag';
+type ApiErrorShape = { response?: { data?: { message?: string } }; message?: string };
+type MutationResult = { message?: string };
 
 export default function TaxonomyAdminPage() {
   const [catSearch, setCatSearch] = useState('');
@@ -35,8 +38,12 @@ export default function TaxonomyAdminPage() {
 
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [tagModalOpen, setTagModalOpen] = useState(false);
+  const [editingCatId, setEditingCatId] = useState<number | null>(null);
+  const [editingTagId, setEditingTagId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState<'cat' | 'tag' | null>(null);
   const [deletingId, setDeletingId] = useState<{ kind: 'cat' | 'tag'; id: number } | null>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmDialogState | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ kind: TaxonomyKind; id: number } | null>(null);
 
   const [catForm, setCatForm] = useState({ name: '', slug: '', description: '', parentId: 0 as number | '', displayOrder: 0 as number | '', isActive: true, showInMenu: true, metaTitle: '', metaDescription: '' });
   const [tagForm, setTagForm] = useState({ name: '', slug: '', description: '', isActive: true, metaTitle: '', metaDescription: '' });
@@ -49,10 +56,10 @@ export default function TaxonomyAdminPage() {
       adminContentApi.listTags().catch(() => null),
     ]).then(([catsData, tagsData]) => {
       if (!alive) return;
-      if (Array.isArray(catsData) && catsData.length > 0) setCategories(catsData);
-      else setCategories((contentCategories as unknown) as CategoryItem[]);
-      if (Array.isArray(tagsData) && tagsData.length > 0) setTags(tagsData);
-      else setTags((contentTags as unknown) as TagItem[]);
+      if (Array.isArray(catsData)) setCategories(catsData);
+      else setCategories([]);
+      if (Array.isArray(tagsData)) setTags(tagsData);
+      else setTags([]);
       setLoading({ cats: false, tags: false });
     });
     return () => { alive = false; };
@@ -62,36 +69,40 @@ export default function TaxonomyAdminPage() {
     if (kind === 'cats' || kind === 'both') {
       setLoading(prev => ({ ...prev, cats: true }));
       adminContentApi.listCategories()
-        .then(data => setCategories(data))
-        .catch(() => setCategories((contentCategories as unknown) as CategoryItem[]))
+        .then(data => setCategories(Array.isArray(data) ? data : []))
+        .catch((err: ApiErrorShape) => {
+          setCategories([]);
+          toast.error(err?.response?.data?.message ?? err?.message ?? 'خطا در دریافت دسته‌بندی‌ها');
+        })
         .finally(() => setLoading(prev => ({ ...prev, cats: false })));
     }
     if (kind === 'tags' || kind === 'both') {
       setLoading(prev => ({ ...prev, tags: true }));
       adminContentApi.listTags()
-        .then(data => setTags(data))
-        .catch(() => setTags((contentTags as unknown) as TagItem[]))
+        .then(data => setTags(Array.isArray(data) ? data : []))
+        .catch((err: ApiErrorShape) => {
+          setTags([]);
+          toast.error(err?.response?.data?.message ?? err?.message ?? 'خطا در دریافت برچسب‌ها');
+        })
         .finally(() => setLoading(prev => ({ ...prev, tags: false })));
     }
   };
 
   const articleCountByCategory = useMemo(() => {
     const m = new Map<number, number>();
-    if (Array.isArray(categories)) categories.forEach(c => { if ((c as any).articleCount) m.set(c.id, (c as any).articleCount); });
-    if (m.size === 0) articles.forEach((a) => { if (a.categoryId) m.set(a.categoryId, (m.get(a.categoryId) ?? 0) + 1); });
+    categories.forEach(c => m.set(c.id, c.articleCount ?? 0));
     return m;
   }, [categories]);
 
   const articleCountByTag = useMemo(() => {
     const m = new Map<number, number>();
-    if (Array.isArray(tags)) tags.forEach(t => { if ((t as any).articleCount) m.set(t.id, (t as any).articleCount); });
-    if (m.size === 0) articles.forEach((a) => { a.tags?.forEach((t) => { m.set(t.id, (m.get(t.id) ?? 0) + 1); }); });
+    tags.forEach(t => m.set(t.id, t.articleCount ?? 0));
     return m;
   }, [tags]);
 
   const catMetrics = useMemo(() => {
     const total = categories.length;
-    const roots = categories.filter((c) => !(c as any).parentId).length;
+    const roots = categories.filter((c) => !c.parentId).length;
     const subs = total - roots;
     return { total, roots, subs };
   }, [categories]);
@@ -111,7 +122,7 @@ export default function TaxonomyAdminPage() {
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.slug.toLowerCase().includes(q) ||
-        ((c as any).description ?? '').toLowerCase().includes(q)
+        (c.description ?? '').toLowerCase().includes(q)
     );
   }, [catSearch, categories]);
 
@@ -122,7 +133,7 @@ export default function TaxonomyAdminPage() {
       (t) =>
         t.name.toLowerCase().includes(q) ||
         t.slug.toLowerCase().includes(q) ||
-        ((t as any).description ?? '').toLowerCase().includes(q)
+        (t.description ?? '').toLowerCase().includes(q)
     );
   }, [tagSearch, tags]);
 
@@ -137,7 +148,7 @@ export default function TaxonomyAdminPage() {
 
   const getParentName = (parentId?: number | null) => {
     if (!parentId) return null;
-    return categories.find((c) => c.id === parentId)?.name ?? (contentCategories.find((c: any) => c.id === parentId)?.name ?? null);
+    return categories.find((c) => c.id === parentId)?.name ?? null;
   };
 
   const tagColors = [
@@ -161,82 +172,118 @@ export default function TaxonomyAdminPage() {
     .replace(/^-|-$/g, '');
 
   const handleCreateCat = () => {
+    setEditingCatId(null);
     setCatForm({ name: '', slug: '', description: '', parentId: 0, displayOrder: 0, isActive: true, showInMenu: true, metaTitle: '', metaDescription: '' });
     setCatModalOpen(true);
   };
-  const submitCreateCat = async (e: React.FormEvent) => {
+  const submitCat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catForm.name.trim() || !catForm.slug.trim()) { toast.error('نام و نامک الزامی است'); return; }
     setSubmitting('cat');
     try {
-      const res: any = await adminContentApi.createCategory({
-        name: catForm.name.trim(), slug: catForm.slug.trim(), description: catForm.description || null,
+      const payload = {
+        name: catForm.name.trim(), slug: catForm.slug.trim(), description: catForm.description.trim(),
         parentId: Number(catForm.parentId) || 0, displayOrder: Number(catForm.displayOrder) || 0,
         isActive: catForm.isActive, showInMenu: catForm.showInMenu,
-        metaTitle: catForm.metaTitle || null, metaDescription: catForm.metaDescription || null,
-      });
-      toast.success(res?.message || 'دسته‌بندی با موفقیت ساخته شد');
+        metaTitle: catForm.metaTitle.trim(), metaDescription: catForm.metaDescription.trim(),
+      };
+      const res = (editingCatId
+        ? await adminContentApi.updateCategory(editingCatId, payload)
+        : await adminContentApi.createCategory(payload)) as MutationResult;
+      toast.success(res?.message || (editingCatId ? 'دسته‌بندی با موفقیت به‌روزرسانی شد' : 'دسته‌بندی با موفقیت ساخته شد'));
       setCatModalOpen(false);
+      setEditingCatId(null);
       refresh('cats');
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در ساخت دسته‌بندی';
-      toast.error(msg);
+    } catch (err: unknown) {
+      const e = err as ApiErrorShape;
+      toast.error(e?.response?.data?.message ?? e?.message ?? 'خطا در ذخیره دسته‌بندی');
     } finally { setSubmitting(null); }
   };
 
   const handleCreateTag = () => {
+    setEditingTagId(null);
     setTagForm({ name: '', slug: '', description: '', isActive: true, metaTitle: '', metaDescription: '' });
     setTagModalOpen(true);
   };
-  const submitCreateTag = async (e: React.FormEvent) => {
+  const submitTag = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tagForm.name.trim() || !tagForm.slug.trim()) { toast.error('نام و نامک الزامی است'); return; }
     setSubmitting('tag');
     try {
-      const res: any = await adminContentApi.createTag({
-        name: tagForm.name.trim(), slug: tagForm.slug.trim(), description: tagForm.description || null,
+      const payload = {
+        name: tagForm.name.trim(), slug: tagForm.slug.trim(), description: tagForm.description.trim(),
         isActive: tagForm.isActive,
-        metaTitle: tagForm.metaTitle || null, metaDescription: tagForm.metaDescription || null,
-      });
-      toast.success(res?.message || 'برچسب با موفقیت ساخته شد');
+        metaTitle: tagForm.metaTitle.trim(), metaDescription: tagForm.metaDescription.trim(),
+      };
+      const res = (editingTagId
+        ? await adminContentApi.updateTag(editingTagId, payload)
+        : await adminContentApi.createTag(payload)) as MutationResult;
+      toast.success(res?.message || (editingTagId ? 'برچسب با موفقیت به‌روزرسانی شد' : 'برچسب با موفقیت ساخته شد'));
       setTagModalOpen(false);
+      setEditingTagId(null);
       refresh('tags');
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در ساخت برچسب';
-      toast.error(msg);
+    } catch (err: unknown) {
+      const e = err as ApiErrorShape;
+      toast.error(e?.response?.data?.message ?? e?.message ?? 'خطا در ذخیره برچسب');
     } finally { setSubmitting(null); }
   };
 
-  const handleDeleteCat = async (c: CategoryItem) => {
-    if (!confirm(`آیا از حذف دسته «${c.name}» مطمئن هستید؟`)) return;
-    setDeletingId({ kind: 'cat', id: c.id });
-    try {
-      const res: any = await adminContentApi.deleteCategory(c.id);
-      toast.success(res?.message || 'دسته‌بندی با موفقیت حذف شد');
-      refresh('cats');
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در حذف دسته‌بندی';
-      toast.error(msg);
-    } finally { setDeletingId(null); }
-  };
   const handleEditCat = (c: CategoryItem) => {
-    toast.success(`ویرایش دسته «${c.name}» (بعداً پیاده‌سازی)`);
+    setEditingCatId(c.id);
+    setCatForm({
+      name: c.name,
+      slug: c.slug,
+      description: c.description ?? '',
+      parentId: c.parentId ?? 0,
+      displayOrder: c.displayOrder ?? 0,
+      isActive: c.isActive,
+      showInMenu: c.showInMenu,
+      metaTitle: c.metaTitle ?? '',
+      metaDescription: c.metaDescription ?? '',
+    });
+    setCatModalOpen(true);
   };
 
-  const handleDeleteTag = async (t: TagItem) => {
-    if (!confirm(`آیا از حذف برچسب «${t.name}» مطمئن هستید؟`)) return;
-    setDeletingId({ kind: 'tag', id: t.id });
-    try {
-      const res: any = await adminContentApi.deleteTag(t.id);
-      toast.success(res?.message || 'برچسب با موفقیت حذف شد');
-      refresh('tags');
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'خطا در حذف برچسب';
-      toast.error(msg);
-    } finally { setDeletingId(null); }
-  };
   const handleEditTag = (t: TagItem) => {
-    toast.success(`ویرایش برچسب «${t.name}» (بعداً پیاده‌سازی)`);
+    setEditingTagId(t.id);
+    setTagForm({
+      name: t.name,
+      slug: t.slug,
+      description: t.description ?? '',
+      isActive: t.isActive,
+      metaTitle: t.metaTitle ?? '',
+      metaDescription: t.metaDescription ?? '',
+    });
+    setTagModalOpen(true);
+  };
+
+  const requestDelete = (kind: TaxonomyKind, id: number, name: string) => {
+    setConfirmState({
+      title: kind === 'cat' ? 'حذف دسته‌بندی' : 'حذف برچسب',
+      message: `آیا از حذف «${name}» اطمینان دارید؟ این عملیات قابل بازگشت نیست.`,
+      confirmLabel: 'حذف کن',
+      danger: true,
+    });
+    setPendingDelete({ kind, id });
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeletingId({ kind: pendingDelete.kind, id: pendingDelete.id });
+    try {
+      const res = (pendingDelete.kind === 'cat'
+        ? await adminContentApi.deleteCategory(pendingDelete.id)
+        : await adminContentApi.deleteTag(pendingDelete.id)) as MutationResult;
+      toast.success(res?.message || (pendingDelete.kind === 'cat' ? 'دسته‌بندی با موفقیت حذف شد' : 'برچسب با موفقیت حذف شد'));
+      setConfirmState(null);
+      setPendingDelete(null);
+      refresh(pendingDelete.kind === 'cat' ? 'cats' : 'tags');
+    } catch (err: unknown) {
+      const e = err as ApiErrorShape;
+      toast.error(e?.response?.data?.message ?? e?.message ?? 'خطا در حذف');
+      setConfirmState(null);
+      setPendingDelete(null);
+    } finally { setDeletingId(null); }
   };
 
   return (
@@ -381,7 +428,7 @@ export default function TaxonomyAdminPage() {
                     </tr>
                   ) : (
                     filteredCategories.map((c) => {
-                      const hasChildren = categories.some((x) => (x as any).parentId === c.id);
+                      const hasChildren = categories.some((x) => x.parentId === c.id);
                       const count = articleCountByCategory.get(c.id) ?? 0;
                       const isDeleting = deletingId?.kind === 'cat' && deletingId.id === c.id;
                       return (
@@ -406,7 +453,7 @@ export default function TaxonomyAdminPage() {
                               <div className="flex items-center gap-2">
                                 <div
                                   className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-                                    (c as any).parentId ? 'bg-blue-100 text-blue-700' : 'bg-teal-100 text-teal-700'
+                                    (c.parentId ? 'bg-blue-100 text-blue-700' : 'bg-teal-100 text-teal-700')
                                   }`}
                                 >
                                   <Folder className="h-4 w-4" />
@@ -421,16 +468,16 @@ export default function TaxonomyAdminPage() {
                             </div>
                           </td>
                           <td className="px-4 py-3">
-                            {getParentName((c as any).parentId) ? (
+                            {getParentName(c.parentId) ? (
                               <span className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] text-slate-700">
-                                {getParentName((c as any).parentId)}
+                                {getParentName(c.parentId)}
                               </span>
                             ) : (
                               <span className="text-[11px] text-slate-400">—</span>
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            {(c as any).showInMenu ? (
+                            {c.showInMenu ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                                 <CheckCircle2 className="h-3 w-3" />
                                 بله
@@ -460,7 +507,7 @@ export default function TaxonomyAdminPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteCat(c)}
+                                onClick={() => requestDelete('cat', c.id, c.name)}
                                 disabled={isDeleting}
                                 className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 inline-flex items-center gap-1 transition hover:bg-rose-100 disabled:opacity-50"
                               >
@@ -595,7 +642,7 @@ export default function TaxonomyAdminPage() {
                             </div>
                           </td>
                           <td className="px-4 py-3">
-                            {(t as any).isActive ? (
+                            {t.isActive ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                                 <CheckCircle2 className="h-3 w-3" /> بله
                               </span>
@@ -623,7 +670,7 @@ export default function TaxonomyAdminPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteTag(t)}
+                                onClick={() => requestDelete('tag', t.id, t.name)}
                                 disabled={isDeleting}
                                 className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 inline-flex items-center gap-1 transition hover:bg-rose-100 disabled:opacity-50"
                               >
@@ -655,13 +702,14 @@ export default function TaxonomyAdminPage() {
           <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-gradient-to-l from-teal-50/60 to-slate-50">
               <h3 className="text-lg font-bold text-slate-900 inline-flex items-center gap-2">
-                <Plus className="h-5 w-5 text-teal-600" /> دسته‌بندی جدید
+                {editingCatId ? <Pencil className="h-5 w-5 text-teal-600" /> : <Plus className="h-5 w-5 text-teal-600" />}
+                {editingCatId ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید'}
               </h3>
-              <button type="button" onClick={() => setCatModalOpen(false)} disabled={submitting === 'cat'} className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-50">
+              <button type="button" onClick={() => { setCatModalOpen(false); setEditingCatId(null); }} disabled={submitting === 'cat'} className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-50">
                 <X className="h-5 w-5 text-slate-500" />
               </button>
             </div>
-            <form onSubmit={submitCreateCat} className="p-5 space-y-4">
+            <form onSubmit={submitCat} className="p-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">نام دسته *</label>
@@ -692,7 +740,7 @@ export default function TaxonomyAdminPage() {
                     onChange={(e) => setCatForm(p => ({ ...p, parentId: Number(e.target.value) }))}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100 bg-white">
                     <option value="0">دسته اصلی</option>
-                    {categories.filter(c => !(c as any).parentId).map(c => (
+                    {categories.filter(c => !c.parentId && c.id !== editingCatId).map(c => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                   </select>
@@ -733,14 +781,14 @@ export default function TaxonomyAdminPage() {
                 </label>
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 -mx-5 -mb-5 px-5 py-4 bg-slate-50/60">
-                <button type="button" onClick={() => setCatModalOpen(false)} disabled={submitting === 'cat'}
+                <button type="button" onClick={() => { setCatModalOpen(false); setEditingCatId(null); }} disabled={submitting === 'cat'}
                   className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
                   انصراف
                 </button>
                 <button type="submit" disabled={submitting === 'cat'}
                   className="rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-teal-600/20 transition hover:from-teal-700 hover:to-emerald-700 inline-flex items-center gap-2 disabled:opacity-60">
                   {submitting === 'cat' ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  ذخیره دسته‌بندی
+                  {editingCatId ? 'به‌روزرسانی دسته‌بندی' : 'ذخیره دسته‌بندی'}
                 </button>
               </div>
             </form>
@@ -754,13 +802,14 @@ export default function TaxonomyAdminPage() {
           <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-gradient-to-l from-violet-50/60 to-slate-50">
               <h3 className="text-lg font-bold text-slate-900 inline-flex items-center gap-2">
-                <Plus className="h-5 w-5 text-violet-600" /> برچسب جدید
+                {editingTagId ? <Pencil className="h-5 w-5 text-violet-600" /> : <Plus className="h-5 w-5 text-violet-600" />}
+                {editingTagId ? 'ویرایش برچسب' : 'برچسب جدید'}
               </h3>
-              <button type="button" onClick={() => setTagModalOpen(false)} disabled={submitting === 'tag'} className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-50">
+              <button type="button" onClick={() => { setTagModalOpen(false); setEditingTagId(null); }} disabled={submitting === 'tag'} className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-50">
                 <X className="h-5 w-5 text-slate-500" />
               </button>
             </div>
-            <form onSubmit={submitCreateTag} className="p-5 space-y-4">
+            <form onSubmit={submitTag} className="p-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">نام برچسب *</label>
@@ -808,20 +857,27 @@ export default function TaxonomyAdminPage() {
                 </label>
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 -mx-5 -mb-5 px-5 py-4 bg-slate-50/60">
-                <button type="button" onClick={() => setTagModalOpen(false)} disabled={submitting === 'tag'}
+                <button type="button" onClick={() => { setTagModalOpen(false); setEditingTagId(null); }} disabled={submitting === 'tag'}
                   className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
                   انصراف
                 </button>
                 <button type="submit" disabled={submitting === 'tag'}
                   className="rounded-xl bg-gradient-to-l from-violet-600 to-purple-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-violet-600/20 transition hover:from-violet-700 hover:to-purple-700 inline-flex items-center gap-2 disabled:opacity-60">
                   {submitting === 'tag' ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  ذخیره برچسب
+                  {editingTagId ? 'به‌روزرسانی برچسب' : 'ذخیره برچسب'}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        state={confirmState}
+        busy={!!deletingId}
+        onCancel={() => { if (deletingId) return; setConfirmState(null); setPendingDelete(null); }}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

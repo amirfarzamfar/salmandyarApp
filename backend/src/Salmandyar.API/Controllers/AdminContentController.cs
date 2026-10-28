@@ -242,6 +242,208 @@ public class AdminContentController : ControllerBase
 
     #endregion
 
+    #region Author
+
+    /// <summary>
+    /// نرمال‌سازی نامک عضو تیم. حروف فارسی مطابق قرارداد پروژه (دسته‌بندی‌ها و بیماری‌ها) حفظ می‌شوند.
+    /// </summary>
+    private static string SlugifyAuthor(string value)
+    {
+        var slug = (value ?? string.Empty).Trim().ToLowerInvariant();
+        slug = Regex.Replace(slug, @"[\s\u200c]+", "-");
+        slug = Regex.Replace(slug, @"[^a-z0-9\-آ-ی]", string.Empty);
+        slug = Regex.Replace(slug, "-+", "-").Trim('-');
+        if (slug.Length > 100) slug = slug[..100].Trim('-');
+        return slug;
+    }
+
+    /// <summary>ساخت نامک یکتا برای عضو تیم با پسوند عددی در صورت تکرار.</summary>
+    private async Task<string> ResolveUniqueAuthorSlugAsync(string? requested, string firstName, string lastName, int? excludeId)
+    {
+        var baseSlug = SlugifyAuthor(string.IsNullOrWhiteSpace(requested) ? $"{firstName} {lastName}" : requested);
+        if (string.IsNullOrWhiteSpace(baseSlug)) baseSlug = "author";
+
+        var slug = baseSlug;
+        var counter = 2;
+        while (await _db.Authors.AnyAsync(a => a.Slug == slug && (excludeId == null || a.Id != excludeId)))
+        {
+            var suffix = "-" + counter;
+            var head = baseSlug.Length + suffix.Length > 100 ? baseSlug[..(100 - suffix.Length)].Trim('-') : baseSlug;
+            slug = head + suffix;
+            counter++;
+        }
+        return slug;
+    }
+
+    private static string? CleanText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    [HttpGet("authors")]
+    public async Task<ActionResult<List<object>>> GetAuthors()
+    {
+        var authors = await _db.Authors
+            .AsNoTracking()
+            .OrderByDescending(a => a.IsActive)
+            .ThenByDescending(a => a.YearsOfExperience)
+            .ThenBy(a => a.Id)
+            .Select(a => new
+            {
+                a.Id,
+                a.FirstName,
+                a.LastName,
+                FullName = a.FirstName + " " + a.LastName,
+                a.Title,
+                a.Specialization,
+                a.Biography,
+                a.ExperienceSummary,
+                a.YearsOfExperience,
+                a.ProfileImageUrl,
+                a.MedicalLicenseNumber,
+                a.Email,
+                a.Slug,
+                a.MetaTitle,
+                a.MetaDescription,
+                a.IsMedicalReviewer,
+                a.IsActive,
+                a.CreatedAt,
+                a.UpdatedAt,
+                ArticleCount = _db.Articles.Count(art => art.AuthorId == a.Id),
+                ReviewedCount = _db.ArticleMedicalReviews.Count(r => r.MedicalReviewerId == a.Id)
+            })
+            .ToListAsync();
+        return Ok(authors);
+    }
+
+    [HttpGet("authors/{id:int}")]
+    public async Task<ActionResult<object>> GetAuthor(int id)
+    {
+        var author = await _db.Authors.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+        if (author == null) return NotFound(new { message = "عضو تیم یافت نشد" });
+
+        return Ok(new
+        {
+            author.Id,
+            author.FirstName,
+            author.LastName,
+            FullName = author.FirstName + " " + author.LastName,
+            author.Title,
+            author.Specialization,
+            author.Biography,
+            author.ExperienceSummary,
+            author.YearsOfExperience,
+            author.ProfileImageUrl,
+            author.MedicalLicenseNumber,
+            author.Email,
+            author.Slug,
+            author.MetaTitle,
+            author.MetaDescription,
+            author.IsMedicalReviewer,
+            author.IsActive,
+            author.CreatedAt,
+            author.UpdatedAt,
+            ArticleCount = await _db.Articles.CountAsync(art => art.AuthorId == author.Id),
+            ReviewedCount = await _db.ArticleMedicalReviews.CountAsync(r => r.MedicalReviewerId == author.Id)
+        });
+    }
+
+    [HttpPost("authors")]
+    public async Task<IActionResult> CreateAuthor([FromBody] CreateAuthorDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.FirstName) || string.IsNullOrWhiteSpace(dto.LastName))
+            return BadRequest(new { message = "نام و نام خانوادگی الزامی است" });
+
+        var firstName = dto.FirstName.Trim();
+        var lastName = dto.LastName.Trim();
+        var slug = await ResolveUniqueAuthorSlugAsync(dto.Slug, firstName, lastName, null);
+
+        var author = new Author
+        {
+            FirstName = firstName,
+            LastName = lastName,
+            Title = CleanText(dto.Title),
+            Specialization = CleanText(dto.Specialization),
+            Biography = CleanText(dto.Biography),
+            ExperienceSummary = CleanText(dto.ExperienceSummary),
+            YearsOfExperience = dto.YearsOfExperience,
+            ProfileImageUrl = CleanText(dto.ProfileImageUrl),
+            MedicalLicenseNumber = CleanText(dto.MedicalLicenseNumber),
+            Email = CleanText(dto.Email),
+            Slug = slug,
+            MetaTitle = CleanText(dto.MetaTitle),
+            MetaDescription = CleanText(dto.MetaDescription),
+            IsMedicalReviewer = dto.IsMedicalReviewer,
+            IsActive = dto.IsActive,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _db.Authors.Add(author);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "عضو تیم با موفقیت ایجاد شد", id = author.Id, slug = author.Slug });
+    }
+
+    [HttpPut("authors/{id:int}")]
+    public async Task<IActionResult> UpdateAuthor(int id, [FromBody] UpdateAuthorDto dto)
+    {
+        var author = await _db.Authors.FirstOrDefaultAsync(a => a.Id == id);
+        if (author == null) return NotFound(new { message = "عضو تیم یافت نشد" });
+
+        if (!string.IsNullOrWhiteSpace(dto.FirstName)) author.FirstName = dto.FirstName.Trim();
+        if (!string.IsNullOrWhiteSpace(dto.LastName)) author.LastName = dto.LastName.Trim();
+
+        if (dto.Slug != null)
+            author.Slug = await ResolveUniqueAuthorSlugAsync(dto.Slug, author.FirstName, author.LastName, id);
+        else if (string.IsNullOrWhiteSpace(author.Slug))
+            author.Slug = await ResolveUniqueAuthorSlugAsync(null, author.FirstName, author.LastName, id);
+
+        if (dto.Title != null) author.Title = CleanText(dto.Title);
+        if (dto.Specialization != null) author.Specialization = CleanText(dto.Specialization);
+        if (dto.Biography != null) author.Biography = CleanText(dto.Biography);
+        if (dto.ExperienceSummary != null) author.ExperienceSummary = CleanText(dto.ExperienceSummary);
+        if (dto.YearsOfExperience.HasValue) author.YearsOfExperience = dto.YearsOfExperience;
+        if (dto.ProfileImageUrl != null) author.ProfileImageUrl = CleanText(dto.ProfileImageUrl);
+        if (dto.MedicalLicenseNumber != null) author.MedicalLicenseNumber = CleanText(dto.MedicalLicenseNumber);
+        if (dto.Email != null) author.Email = CleanText(dto.Email);
+        if (dto.MetaTitle != null) author.MetaTitle = CleanText(dto.MetaTitle);
+        if (dto.MetaDescription != null) author.MetaDescription = CleanText(dto.MetaDescription);
+        if (dto.IsMedicalReviewer.HasValue) author.IsMedicalReviewer = dto.IsMedicalReviewer.Value;
+        if (dto.IsActive.HasValue) author.IsActive = dto.IsActive.Value;
+        author.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "عضو تیم با موفقیت به‌روزرسانی شد", id = author.Id, slug = author.Slug });
+    }
+
+    [HttpDelete("authors/{id:int}")]
+    public async Task<IActionResult> DeleteAuthor(int id)
+    {
+        var author = await _db.Authors
+            .Include(a => a.AuthoredArticles)
+            .Include(a => a.MedicalReviews)
+            .FirstOrDefaultAsync(a => a.Id == id);
+        if (author == null) return NotFound(new { message = "عضو تیم یافت نشد" });
+        if (author.AuthoredArticles.Count > 0)
+            return BadRequest(new { message = "این عضو تیم دارای مقاله است و قابل حذف نیست؛ ابتدا مقالات را به نویسنده دیگری منتقل کنید" });
+        if (author.MedicalReviews.Count > 0)
+            return BadRequest(new { message = "این عضو تیم به‌عنوان بررسی‌کننده پزشکی روی مقاله ثبت شده است و قابل حذف نیست" });
+
+        _db.Authors.Remove(author);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "عضو تیم با موفقیت حذف شد", id });
+    }
+
+    public record CreateAuthorDto(string FirstName, string LastName, string? Title = null,
+        string? Specialization = null, string? Biography = null, string? ExperienceSummary = null,
+        int? YearsOfExperience = null, string? ProfileImageUrl = null, string? MedicalLicenseNumber = null,
+        string? Email = null, string? Slug = null, string? MetaTitle = null, string? MetaDescription = null,
+        bool IsMedicalReviewer = false, bool IsActive = true);
+
+    public record UpdateAuthorDto(string? FirstName = null, string? LastName = null, string? Title = null,
+        string? Specialization = null, string? Biography = null, string? ExperienceSummary = null,
+        int? YearsOfExperience = null, string? ProfileImageUrl = null, string? MedicalLicenseNumber = null,
+        string? Email = null, string? Slug = null, string? MetaTitle = null, string? MetaDescription = null,
+        bool? IsMedicalReviewer = null, bool? IsActive = null);
+
+    #endregion
+
     #region ImageUpload
 
     [HttpPost("upload-image")]
