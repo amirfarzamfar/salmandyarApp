@@ -5089,6 +5089,9 @@ namespace Salmandyar.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("RecipientName")
+                        .HasColumnType("text");
+
                     b.Property<string>("RecipientUserId")
                         .HasColumnType("text");
 
@@ -6576,6 +6579,65 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.HasIndex("StartDate", "IsActive");
 
                     b.ToTable("ServiceSchedules", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.SmsNotificationRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("EventKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ManualRecipientsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("MaxRecipients")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecipientRolesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientUserIdsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SmsTemplate")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TriggerRolesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventKey")
+                        .IsUnique();
+
+                    b.ToTable("SmsNotificationRules");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.User", b =>

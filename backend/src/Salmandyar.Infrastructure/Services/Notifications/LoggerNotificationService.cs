@@ -53,6 +53,8 @@ public class LoggerNotificationService : INotificationService
             return;
         }
 
+        var pendingLog = await CreatePendingLogAsync(sendContext, provider, phoneNumber, message);
+
         try
         {
             var normalizedProvider = provider.Trim().ToLowerInvariant();
@@ -88,12 +90,12 @@ public class LoggerNotificationService : INotificationService
                     throw new InvalidOperationException($"SMS provider '{settings.SmsProvider}' is not supported.");
             }
 
-            await LogAsync(sendContext, NotificationDeliveryChannel.Sms, NotificationDeliveryStatus.Succeeded, provider, phoneNumber, null, message, null);
+            await FinalizeLogAsync(pendingLog, NotificationDeliveryStatus.Succeeded, null);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "SMS delivery failed for {PhoneNumber}", phoneNumber);
-            await LogAsync(sendContext, NotificationDeliveryChannel.Sms, NotificationDeliveryStatus.Failed, provider, phoneNumber, null, message, ex.Message);
+            await FinalizeLogAsync(pendingLog, NotificationDeliveryStatus.Failed, ex.Message);
             throw;
         }
     }
@@ -389,7 +391,7 @@ public class LoggerNotificationService : INotificationService
             return null;
         }
 
-        return await _settingsService.GetEventConfigurationAsync(eventKey);
+        return await _settingsService.TryGetEventConfigurationAsync(eventKey);
     }
 
     private static NotificationSendContext BuildContext(NotificationSendContext? context, Salmandyar.Application.DTOs.Settings.NotificationEventConfigurationDto? eventConfig)
@@ -427,6 +429,7 @@ public class LoggerNotificationService : INotificationService
             Status = status,
             Provider = provider,
             Recipient = recipient,
+            RecipientName = context.RecipientName,
             RecipientUserId = context.RecipientUserId,
             Subject = subject,
             Message = message,
@@ -437,6 +440,44 @@ public class LoggerNotificationService : INotificationService
             Link = context.Link
         });
 
+        await _context.SaveChangesAsync();
+    }
+
+    /// <summary>ثبت رکورد «در انتظار ارسال» پیش از تلاش برای ارسال پیامک.</summary>
+    private async Task<NotificationDeliveryLog> CreatePendingLogAsync(
+        NotificationSendContext context,
+        string provider,
+        string recipient,
+        string message)
+    {
+        var log = new NotificationDeliveryLog
+        {
+            CreatedAtUtc = DateTime.UtcNow,
+            EventKey = string.IsNullOrWhiteSpace(context.EventKey) ? NotificationEventKeys.Generic : context.EventKey,
+            EventDisplayName = string.IsNullOrWhiteSpace(context.EventDisplayName) ? "رویداد اعلان" : context.EventDisplayName,
+            Channel = NotificationDeliveryChannel.Sms,
+            Status = NotificationDeliveryStatus.Pending,
+            Provider = provider,
+            Recipient = recipient,
+            RecipientName = context.RecipientName,
+            RecipientUserId = context.RecipientUserId,
+            Message = message,
+            PatientId = context.PatientId,
+            ReferenceId = context.ReferenceId,
+            Severity = context.Severity,
+            Link = context.Link
+        };
+
+        _context.NotificationDeliveryLogs.Add(log);
+        await _context.SaveChangesAsync();
+        return log;
+    }
+
+    /// <summary>به‌روزرسانی وضعیت رکورد پیامک پس از پایان تلاش ارسال.</summary>
+    private async Task FinalizeLogAsync(NotificationDeliveryLog log, NotificationDeliveryStatus status, string? errorMessage)
+    {
+        log.Status = status;
+        log.ErrorMessage = errorMessage;
         await _context.SaveChangesAsync();
     }
 }

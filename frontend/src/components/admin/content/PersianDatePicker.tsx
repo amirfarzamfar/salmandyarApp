@@ -160,11 +160,6 @@ export default function PersianDatePicker({
   className,
   id,
 }: Props) {
-  if (typeof window !== 'undefined') {
-    // @ts-ignore
-    window.__PDP_V3_LOADED__ = true;
-  }
-  console.log('[PDP-V3] Mounting PersianDatePicker v3 (combobox-arch) value=', value);
   const [isOpen, setIsOpen] = useState(false);
   const datePickerRef = useRef<any>(null);
 
@@ -185,8 +180,12 @@ export default function PersianDatePicker({
     }
     try {
       let year: number, month: number, day: number;
-      const formatted =
-        typeof dateObj.format === 'function' ? dateObj.format(includeTime ? 'YYYY/MM/DD HH:mm' : 'YYYY/MM/DD') : '';
+      // نکته: لوکال persian_fa ارقام را فارسی (۱۴۰۴) برمی‌گرداند؛ پیش از parseInt باید به لاتین تبدیل شوند.
+      const formatted = normalizeDigits(
+        typeof dateObj.format === 'function'
+          ? dateObj.format(includeTime ? 'YYYY/MM/DD HH:mm' : 'YYYY/MM/DD')
+          : '',
+      );
       const parts = formatted.split(' ');
       const datePart = parts[0] || '';
       const timePart = parts[1] || '';

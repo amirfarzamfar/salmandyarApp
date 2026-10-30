@@ -109,6 +109,13 @@ public static class Permissions
         public const string SendTest = "notifications.send_test";
     }
 
+    public static class SmsNotifications
+    {
+        public const string View = "sms_notifications.view";
+        public const string Manage = "sms_notifications.manage";
+        public const string ViewLogs = "sms_notifications.view_logs";
+    }
+
     public static class OtpSettings
     {
         public const string View = "otp_settings.view";
@@ -222,6 +229,10 @@ public static class Permissions
         new(Notifications.ViewSettings, "notifications", "اعلان‌ها", "مشاهده تنظیمات اعلان", "اجازه مشاهده تنظیمات اعلان‌ها را می‌دهد."),
         new(Notifications.ManageSettings, "notifications", "اعلان‌ها", "مدیریت تنظیمات اعلان", "اجازه تغییر تنظیمات اعلان‌ها را می‌دهد."),
         new(Notifications.SendTest, "notifications", "اعلان‌ها", "ارسال اعلان تست", "اجازه ارسال ایمیل یا پیامک تست را می‌دهد."),
+
+        new(SmsNotifications.View, "sms_notifications", "اعلان‌های پیامکی", "مشاهده اعلان‌های پیامکی", "اجازه مشاهده تنظیمات و گزارش اعلان‌های پیامکی را می‌دهد."),
+        new(SmsNotifications.Manage, "sms_notifications", "اعلان‌های پیامکی", "مدیریت اعلان‌های پیامکی", "اجازه فعال/غیرفعال کردن و ویرایش تنظیمات اعلان‌های پیامکی را می‌دهد."),
+        new(SmsNotifications.ViewLogs, "sms_notifications", "اعلان‌های پیامکی", "مشاهده گزارش ارسال پیامک", "اجازه مشاهده تاریخچه ارسال پیامک‌های خودکار را می‌دهد."),
 
         new(OtpSettings.View, "otp_settings", "تنظیمات OTP", "مشاهده تنظیمات OTP", "اجازه مشاهده تنظیمات ورود با رمز یکبار مصرف را می‌دهد."),
         new(OtpSettings.Manage, "otp_settings", "تنظیمات OTP", "مدیریت تنظیمات OTP", "اجازه ویرایش تنظیمات ورود با رمز یکبار مصرف را می‌دهد."),

@@ -67,6 +67,7 @@ public class AuthenticationService : IAuthenticationService
     private readonly IPasswordResetSettingsService _passwordResetSettingsService;
     private readonly INotificationSettingsService _notificationSettingsService;
     private readonly INotificationService _notificationService;
+    private readonly ISmsNotificationDispatcher _smsNotificationDispatcher;
 
     public AuthenticationService(
         IIdentityService identityService,
@@ -77,7 +78,8 @@ public class AuthenticationService : IAuthenticationService
         IPasswordResetChallengeStore passwordResetChallengeStore,
         IPasswordResetSettingsService passwordResetSettingsService,
         INotificationSettingsService notificationSettingsService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        ISmsNotificationDispatcher smsNotificationDispatcher)
     {
         _identityService = identityService;
         _jwtTokenGenerator = jwtTokenGenerator;
@@ -88,6 +90,7 @@ public class AuthenticationService : IAuthenticationService
         _passwordResetSettingsService = passwordResetSettingsService;
         _notificationSettingsService = notificationSettingsService;
         _notificationService = notificationService;
+        _smsNotificationDispatcher = smsNotificationDispatcher;
     }
 
     public async Task<AuthenticationResponse> RegisterAsync(RegisterRequest request)
@@ -128,6 +131,8 @@ public class AuthenticationService : IAuthenticationService
         {
             await _patientService.CreatePatientForUserAsync(user.Id, request.FirstName, request.LastName);
         }
+
+        await SafeDispatchRegistrationSmsAsync(user, normalizedRole);
 
         var token = await _jwtTokenGenerator.GenerateTokenAsync(user, new[] { normalizedRole });
 
@@ -590,5 +595,35 @@ public class AuthenticationService : IAuthenticationService
                 EventKey = NotificationEventKeys.PasswordReset,
                 EventDisplayName = "بازیابی رمز عبور"
             });
+    }
+
+    /// <summary>
+    /// ارسال اعلان پیامکی «ثبت‌نام کاربر جدید» از طریق ماژول مدیریت اعلان‌های پیامکی.
+    /// خطای ارسال پیامک هرگز باعث شکست فرآیند ثبت‌نام نمی‌شود.
+    /// </summary>
+    private async Task SafeDispatchRegistrationSmsAsync(User user, string role)
+    {
+        try
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["FullName"] = $"{user.FirstName} {user.LastName}".Trim(),
+                ["PhoneNumber"] = user.PhoneNumber ?? string.Empty,
+                ["Role"] = ServiceNotificationFormatting.GetRoleLabel(role),
+                ["RegisterDate"] = ServiceNotificationFormatting.FormatJalaliDateTime(DateTime.UtcNow)
+            };
+
+            await _smsNotificationDispatcher.DispatchAsync(new SmsDispatchContext
+            {
+                EventKey = NotificationEventKeys.UserRegistered,
+                ReferenceId = user.Id,
+                TriggerRole = role,
+                TemplateValues = values
+            });
+        }
+        catch
+        {
+            // ارسال پیامک یک ماژول جانبی است و نباید ثبت‌نام را متوقف کند.
+        }
     }
 }

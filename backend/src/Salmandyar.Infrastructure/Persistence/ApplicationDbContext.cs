@@ -43,6 +43,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<ServiceReminder> ServiceReminders { get; set; }
     public DbSet<NotificationSettings> NotificationSettings { get; set; }
     public DbSet<NotificationDeliveryLog> NotificationDeliveryLogs { get; set; }
+    public DbSet<SmsNotificationRule> SmsNotificationRules { get; set; }
     public DbSet<OtpLoginSettings> OtpLoginSettings { get; set; }
     public DbSet<OtpLoginChallenge> OtpLoginChallenges { get; set; }
     public DbSet<PasswordResetSettings> PasswordResetSettings { get; set; }
@@ -828,6 +829,18 @@ public class ApplicationDbContext : IdentityDbContext<User>
 
         builder.Entity<NotificationDeliveryLog>()
             .HasIndex(x => new { x.Channel, x.Status, x.CreatedAtUtc });
+
+        // ماژول مدیریت اعلان‌های پیامکی: تنظیمات هر رویداد.
+        builder.Entity<SmsNotificationRule>()
+            .HasIndex(x => x.EventKey)
+            .IsUnique();
+
+        builder.Entity<SmsNotificationRule>()
+            .Property(x => x.EventKey).HasMaxLength(100);
+        builder.Entity<SmsNotificationRule>()
+            .Property(x => x.DisplayName).HasMaxLength(200);
+        builder.Entity<SmsNotificationRule>()
+            .Property(x => x.UpdatedByUserId).HasMaxLength(450);
 
         builder.Entity<AssessmentAssignment>()
             .HasOne(a => a.User)

@@ -11,6 +11,8 @@ public static class NotificationEventKeys
     public const string AssessmentAssigned = "assessment_assigned";
     public const string EvaluationAssigned = "evaluation_assigned";
     public const string GuestServiceRequestCreated = "guest_service_request_created";
+    public const string GuestServiceRequestAdminAlert = "guest_service_request_admin_alert";
+    public const string UserRegistered = "user_registered";
     public const string OtpLogin = "otp_login";
     public const string PasswordReset = "password_reset";
     public const string Generic = "generic";

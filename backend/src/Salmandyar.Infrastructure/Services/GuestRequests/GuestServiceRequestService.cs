@@ -21,15 +21,18 @@ public class GuestServiceRequestService : IGuestServiceRequestService
     private readonly ApplicationDbContext _context;
     private readonly INotificationService _notificationService;
     private readonly IPatientService _patientService;
+    private readonly ISmsNotificationDispatcher _smsNotificationDispatcher;
 
     public GuestServiceRequestService(
         ApplicationDbContext context,
         INotificationService notificationService,
-        IPatientService patientService)
+        IPatientService patientService,
+        ISmsNotificationDispatcher smsNotificationDispatcher)
     {
         _context = context;
         _notificationService = notificationService;
         _patientService = patientService;
+        _smsNotificationDispatcher = smsNotificationDispatcher;
     }
 
     public async Task<GuestServiceRequestDetailsDto> SubmitRequestAsync(CreateGuestServiceRequestDto dto)
@@ -118,6 +121,8 @@ public class GuestServiceRequestService : IGuestServiceRequestService
         await _context.SaveChangesAsync();
 
         await SafeSendSmsAsync(request, $"درخواست شما با کد پیگیری {request.TrackingCode} ثبت شد. تیم پشتیبانی سالمندیار به‌زودی با شما تماس می‌گیرد.");
+
+        await SafeDispatchAdminSmsAsync(request, form, dto);
 
         return (await GetRequestByIdAsync(request.Id))!;
     }
@@ -1388,6 +1393,42 @@ public class GuestServiceRequestService : IGuestServiceRequestService
         catch
         {
             _context.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>
+    /// ارسال اعلان پیامکی «ثبت درخواست فوری» به گیرندگان تنظیم‌شده در ماژول مدیریت اعلان‌های پیامکی.
+    /// خطای ارسال پیامک هرگز باعث شکست ثبت درخواست نمی‌شود.
+    /// </summary>
+    private async Task SafeDispatchAdminSmsAsync(GuestServiceRequest request, AssessmentForm form, CreateGuestServiceRequestDto dto)
+    {
+        try
+        {
+            var address = ResolveTaggedAnswerValue(form, dto.Answers, "address")
+                ?? ResolveTaggedAnswerValue(form, dto.Answers, "region")
+                ?? string.Empty;
+
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["FullName"] = request.ContactName ?? string.Empty,
+                ["PhoneNumber"] = request.ContactMobile ?? string.Empty,
+                ["ServiceTitle"] = request.ServiceType ?? string.Empty,
+                ["City"] = request.City ?? string.Empty,
+                ["Address"] = address,
+                ["RequestDate"] = ServiceNotificationFormatting.FormatJalaliDateTime(request.CreatedAt),
+                ["RequestId"] = request.TrackingCode ?? string.Empty
+            };
+
+            await _smsNotificationDispatcher.DispatchAsync(new SmsDispatchContext
+            {
+                EventKey = NotificationEventKeys.GuestServiceRequestAdminAlert,
+                ReferenceId = request.Id.ToString(),
+                TemplateValues = values
+            });
+        }
+        catch
+        {
+            // ماژول اعلان پیامکی جانبی است و نباید ثبت درخواست را متوقف کند.
         }
     }
 

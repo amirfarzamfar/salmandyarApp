@@ -93,6 +93,18 @@ public class NotificationSettingsService : INotificationSettingsService
             .First(x => x.EventKey.Equals(eventKey, StringComparison.OrdinalIgnoreCase));
     }
 
+    public async Task<NotificationEventConfigurationDto?> TryGetEventConfigurationAsync(string eventKey)
+    {
+        if (string.IsNullOrWhiteSpace(eventKey))
+        {
+            return null;
+        }
+
+        var settings = await GetSettingsEntityAsync();
+        return GetEventConfigurations(settings)
+            .FirstOrDefault(x => x.EventKey.Equals(eventKey, StringComparison.OrdinalIgnoreCase));
+    }
+
     public async Task<List<NotificationResolvedRecipientDto>> GetRoleRecipientsAsync(string eventKey)
     {
         var config = await GetEventConfigurationAsync(eventKey);

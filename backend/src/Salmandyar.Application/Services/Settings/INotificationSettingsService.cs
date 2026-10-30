@@ -7,6 +7,7 @@ public interface INotificationSettingsService
     Task<NotificationSettingsDto> GetSettingsAsync();
     Task<NotificationSettingsDto> UpdateSettingsAsync(UpdateNotificationSettingsDto dto, string? updatedByUserId = null);
     Task<NotificationEventConfigurationDto> GetEventConfigurationAsync(string eventKey);
+    Task<NotificationEventConfigurationDto?> TryGetEventConfigurationAsync(string eventKey);
     Task<List<NotificationResolvedRecipientDto>> GetRoleRecipientsAsync(string eventKey);
     Task<List<NotificationDeliveryLogDto>> GetDeliveryLogsAsync(int take = 200);
     Task SendTestEmailAsync(NotificationTestMessageDto dto);

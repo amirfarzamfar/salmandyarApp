@@ -12,6 +12,7 @@ public class NotificationDeliveryLog
     public NotificationDeliveryStatus Status { get; set; }
     public string Provider { get; set; } = string.Empty;
     public string Recipient { get; set; } = string.Empty;
+    public string? RecipientName { get; set; }
     public string? RecipientUserId { get; set; }
     public string? Subject { get; set; }
     public string Message { get; set; } = string.Empty;
