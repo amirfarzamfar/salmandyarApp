@@ -521,7 +521,7 @@ public class AdminContentController : ControllerBase
                 Author = a.Author == null ? null : new { a.Author.Id, a.Author.FirstName, a.Author.LastName, a.Author.Title },
                 Category = a.Category == null ? null : new { a.Category.Id, a.Category.Name, a.Category.Slug },
                 a.AuthorId, a.CategoryId,
-                a.DiseaseId, a.ServiceDefinitionId,
+                a.DiseaseId, a.ServiceDefinitionId, a.ServiceLandingSlug,
             })
             .ToListAsync();
 
@@ -556,7 +556,7 @@ public class AdminContentController : ControllerBase
             a.OgImageUrl, a.TwitterImageUrl,
             a.MetaTitle, a.MetaDescription, a.PrimaryKeyword, a.SecondaryKeywordsJson, a.CanonicalUrl,
             a.Status, a.Version, a.PublishedAt, a.LastUpdatedAt,
-            a.AuthorId, a.CategoryId, a.ServiceDefinitionId, a.DiseaseId,
+            a.AuthorId, a.CategoryId, a.ServiceDefinitionId, a.ServiceLandingSlug, a.DiseaseId,
             a.ViewCount, a.AllowComments, a.IsFeatured, a.IsMedicalContent, a.IsFactChecked,
             a.CreatedAt, a.UpdatedAt,
             Author = a.Author == null ? null : new
@@ -701,6 +701,13 @@ public class AdminContentController : ControllerBase
             _logger.LogWarning("AdminArticles.Create failed: service {ServiceDefinitionId} not found.", dto.ServiceDefinitionId);
             return BadRequest(new { message = "خدمت انتخاب‌شده یافت نشد" });
         }
+        var serviceLandingSlug = string.IsNullOrWhiteSpace(dto.ServiceLandingSlug) ? null : dto.ServiceLandingSlug.Trim();
+        // بخشی از لندینگ‌های خدمات (فهرست پایه‌ی سایت) در جدول ServiceSeoProfiles ذخیره نمی‌شوند؛
+        // بنابراین نبودن نامک در این جدول خطا نیست و مقاله می‌تواند به آن صفحه لینک بخورد.
+        if (serviceLandingSlug != null && !await _db.ServiceSeoProfiles.AnyAsync(sp => sp.Slug == serviceLandingSlug))
+        {
+            _logger.LogDebug("AdminArticles.Create: service landing {Slug} is a base site landing (not in DB).", serviceLandingSlug);
+        }
 
         var status = ArticleStatus.Draft;
         if (!string.IsNullOrWhiteSpace(dto.Status))
@@ -753,6 +760,7 @@ public class AdminContentController : ControllerBase
             AuthorId = dto.AuthorId,
             CategoryId = dto.CategoryId,
             ServiceDefinitionId = dto.ServiceDefinitionId > 0 ? dto.ServiceDefinitionId : null,
+            ServiceLandingSlug = serviceLandingSlug,
             DiseaseId = dto.DiseaseId > 0 ? dto.DiseaseId : null,
             IsFeatured = dto.IsFeatured,
             IsMedicalContent = dto.IsMedicalContent,
@@ -811,6 +819,11 @@ public class AdminContentController : ControllerBase
         {
             _logger.LogWarning("AdminArticles.Update failed: service {ServiceDefinitionId} not found. id={Id}", dto.ServiceDefinitionId, id);
             return BadRequest(new { message = "خدمت انتخاب‌شده یافت نشد" });
+        }
+        var serviceLandingSlug = string.IsNullOrWhiteSpace(dto.ServiceLandingSlug) ? null : dto.ServiceLandingSlug.Trim();
+        if (serviceLandingSlug != null && !await _db.ServiceSeoProfiles.AnyAsync(sp => sp.Slug == serviceLandingSlug))
+        {
+            _logger.LogDebug("AdminArticles.Update: service landing {Slug} is a base site landing (not in DB). id={Id}", serviceLandingSlug, id);
         }
 
         if (!string.IsNullOrWhiteSpace(dto.Slug) && dto.Slug.Trim().ToLowerInvariant() != article.Slug)
@@ -873,6 +886,7 @@ public class AdminContentController : ControllerBase
         if (dto.AuthorId.HasValue && dto.AuthorId > 0) article.AuthorId = dto.AuthorId.Value;
         if (dto.CategoryId.HasValue && dto.CategoryId > 0) article.CategoryId = dto.CategoryId.Value;
         if (dto.ServiceDefinitionId.HasValue) article.ServiceDefinitionId = dto.ServiceDefinitionId > 0 ? dto.ServiceDefinitionId : null;
+        if (dto.ServiceLandingSlug != null) article.ServiceLandingSlug = serviceLandingSlug;
         if (dto.DiseaseId.HasValue) article.DiseaseId = dto.DiseaseId > 0 ? dto.DiseaseId : null;
         if (dto.IsFeatured.HasValue) article.IsFeatured = dto.IsFeatured.Value;
         if (dto.IsMedicalContent.HasValue) article.IsMedicalContent = dto.IsMedicalContent.Value;
@@ -939,6 +953,7 @@ public class AdminContentController : ControllerBase
         string? CanonicalUrl = null, string Status = "Draft",
         DateTime? PublishedAt = null,
         int ServiceDefinitionId = 0, int DiseaseId = 0,
+        string? ServiceLandingSlug = null,
         bool IsFeatured = false, bool IsMedicalContent = true, bool IsFactChecked = false,
         bool AllowComments = true, List<int>? TagIds = null);
 
@@ -952,6 +967,7 @@ public class AdminContentController : ControllerBase
         string? CanonicalUrl = null, string? Status = null,
         DateTime? PublishedAt = null,
         int? ServiceDefinitionId = null, int? DiseaseId = null,
+        string? ServiceLandingSlug = null,
         bool? IsFeatured = null, bool? IsMedicalContent = null, bool? IsFactChecked = null,
         bool? AllowComments = null, List<int>? TagIds = null);
 

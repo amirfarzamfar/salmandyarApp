@@ -108,6 +108,8 @@ export interface ArticleItem {
   categoryId: number;
   diseaseId: number | null;
   serviceDefinitionId: number | null;
+  /** نامک لندینگ خدمات مرتبط؛ برای لینک‌دهی داخلی و نمایش مقاله در صفحه لندینگ. */
+  serviceLandingSlug?: string | null;
 }
 
 export interface ArticlePagedResult { total: number; page: number; pageSize: number; items: ArticleItem[]; }
@@ -136,6 +138,8 @@ export interface CreateArticlePayload {
   canonicalUrl?: string | null; status?: 'Draft' | 'PendingReview' | 'Published' | 'Archived';
   publishedAt?: string | null;
   serviceDefinitionId?: number; diseaseId?: number;
+  /** نامک لندینگ خدمات مرتبط (دسته‌بندی خدمات)؛ برای لینک‌دهی داخلی و سئو. */
+  serviceLandingSlug?: string | null;
   isFeatured?: boolean; isMedicalContent?: boolean; isFactChecked?: boolean;
   allowComments?: boolean; tagIds?: number[];
 }

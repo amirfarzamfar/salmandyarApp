@@ -79,6 +79,13 @@ public class Article
 
     public virtual ServiceDefinition? RelatedService { get; set; }
 
+    /// <summary>
+    /// نامک لندینگ خدمات مرتبط (مثلاً home-nursing-elderly-care) برای لینک‌دهی داخلی و بهبود سئو.
+    /// این فیلد مستقل از ServiceDefinition است تا مقاله بتواند دقیقاً به یک صفحه لندینگ خاص متصل شود.
+    /// </summary>
+    [MaxLength(120)]
+    public string? ServiceLandingSlug { get; set; }
+
     public int? DiseaseId { get; set; }
 
     public virtual Disease? RelatedDisease { get; set; }

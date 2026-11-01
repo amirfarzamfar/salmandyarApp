@@ -160,7 +160,8 @@ public class PublicContentController : ControllerBase
         {
             string? slug = item.TargetSlug;
             string? contentTitle = null;
-            var valid = item.LinkType is MenuLinkType.Custom or MenuLinkType.StaticPage;
+            var valid = item.LinkType is MenuLinkType.Custom or MenuLinkType.StaticPage
+                || (item.LinkType == MenuLinkType.ServiceLanding && !string.IsNullOrWhiteSpace(item.TargetSlug));
 
             if (!valid && item.TargetId.HasValue &&
                 contentMap.TryGetValue(MenuContentResolver.KeyOf(item.LinkType, item.TargetId.Value), out var resolved))
@@ -199,7 +200,7 @@ public class PublicContentController : ControllerBase
 
     [HttpGet("articles")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ListArticles([FromQuery] int page = 1, [FromQuery] int pageSize = 9, [FromQuery] int? categoryId = null, [FromQuery] int? diseaseId = null, [FromQuery] string? search = null)
+    public async Task<IActionResult> ListArticles([FromQuery] int page = 1, [FromQuery] int pageSize = 9, [FromQuery] int? categoryId = null, [FromQuery] int? diseaseId = null, [FromQuery] string? serviceLanding = null, [FromQuery] string? search = null)
     {
         var query = _db.Articles
             .AsNoTracking()
@@ -210,6 +211,7 @@ public class PublicContentController : ControllerBase
 
         if (categoryId.HasValue) query = query.Where(a => a.CategoryId == categoryId.Value);
         if (diseaseId.HasValue) query = query.Where(a => a.DiseaseId == diseaseId.Value);
+        if (!string.IsNullOrWhiteSpace(serviceLanding)) query = query.Where(a => a.ServiceLandingSlug == serviceLanding);
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(a => a.Title.Contains(search) || (a.Excerpt != null && a.Excerpt.Contains(search)) || a.Content.Contains(search));
 
         var total = await query.CountAsync();
@@ -222,6 +224,7 @@ public class PublicContentController : ControllerBase
                 a.Id, a.Title, a.Slug, Excerpt = a.Excerpt,
                 a.FeaturedImageUrl, ReadingTime = a.EstimatedReadingTimeMinutes, a.PublishedAt, a.LastUpdatedAt,
                 a.ViewCount, a.IsFeatured, a.IsMedicalContent, a.IsFactChecked,
+                a.ServiceDefinitionId, a.ServiceLandingSlug,
                 Category = new { a.Category.Id, a.Category.Name, a.Category.Slug },
                 Author = new { a.Author.Id, a.Author.FirstName, a.Author.LastName, a.Author.Title, a.Author.ProfileImageUrl, a.Author.Slug }
             })
@@ -762,8 +765,11 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             .ToListAsync();
 
         var relatedArticles = await _db.Articles.AsNoTracking()
-            .Where(a => a.Status == ArticleStatus.Published && a.ServiceDefinitionId == sp.ServiceDefinitionId)
-            .OrderByDescending(a => a.PublishedAt)
+            .Where(a => a.Status == ArticleStatus.Published &&
+                (a.ServiceLandingSlug == sp.Slug ||
+                 (a.ServiceLandingSlug == null && a.ServiceDefinitionId == sp.ServiceDefinitionId)))
+            .OrderByDescending(a => a.ServiceLandingSlug == sp.Slug)
+            .ThenByDescending(a => a.PublishedAt)
             .Take(4)
             .Select(a => new { a.Id, a.Title, a.Slug, a.FeaturedImageUrl, ReadingTime = a.EstimatedReadingTimeMinutes, a.PublishedAt })
             .ToListAsync();

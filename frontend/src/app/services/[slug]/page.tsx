@@ -57,9 +57,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ServiceLandingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [serviceResult, articlesResult, citiesResult, allServicesResult] = await Promise.all([
+  const [serviceResult, landingArticlesResult, citiesResult, allServicesResult] = await Promise.all([
     getServiceLandingBySlug(slug),
-    listArticles({ pageSize: 20 }),
+    listArticles({ serviceLanding: slug, pageSize: 3 }),
     listCities(),
     listServicesWithSeo(),
   ]);
@@ -72,9 +72,9 @@ export default async function ServiceLandingPage({ params }: { params: Promise<{
   const faqsFromApi = service?.id ? await getFaqs('Service', service.id) : [];
   const faqs = faqsFromApi && faqsFromApi.length > 0 ? faqsFromApi : faqsFromService;
 
-  const articles = articlesResult?.items || [];
   const coverageCities = citiesResult || [];
-  const relatedArticles = articles.filter(a => a.status === 'Published' && a.serviceDefinitionId === service.serviceDefinitionId).slice(0, 3);
+  // مقالاتی که در مدیریت محتوا به این لندینگ خدمات اختصاص داده شده‌اند (لینک‌دهی داخلی و سئو)
+  const relatedArticles = (landingArticlesResult?.items || []).slice(0, 3);
   const has24Hour = (service.coverageAreas || []).some(c => c.has24HourService);
   const citiesList = coverageCities.filter(c => (service.coverageAreas || []).some(cc => cc.cityId === c.id || cc.areaName?.includes(c.name))).slice(0, 6);
 

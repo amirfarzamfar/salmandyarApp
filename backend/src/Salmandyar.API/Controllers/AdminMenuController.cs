@@ -203,7 +203,7 @@ public class AdminMenuController : ControllerBase
         if (!string.IsNullOrWhiteSpace(dto.LinkType) && !TryParseLinkType(dto.LinkType, out linkType))
             return BadRequest(new { message = "نوع منبع محتوا نامعتبر است" });
 
-        var link = await ResolveLinkAsync(linkType, dto.TargetId, dto.LinkUrl);
+        var link = await ResolveLinkAsync(linkType, dto.TargetId, dto.TargetSlug, dto.LinkUrl);
         if (!link.Ok) return BadRequest(new { message = link.Error });
 
         var maxOrder = await _db.WebMenuItems
@@ -259,9 +259,9 @@ public class AdminMenuController : ControllerBase
         if (!string.IsNullOrWhiteSpace(dto.LinkType) && !TryParseLinkType(dto.LinkType, out linkType))
             return BadRequest(new { message = "نوع منبع محتوا نامعتبر است" });
 
-        if (linkType != item.LinkType || dto.TargetId != item.TargetId || dto.LinkUrl != item.LinkUrl)
+        if (linkType != item.LinkType || dto.TargetId != item.TargetId || dto.TargetSlug != item.TargetSlug || dto.LinkUrl != item.LinkUrl)
         {
-            var link = await ResolveLinkAsync(linkType, dto.TargetId, dto.LinkUrl);
+            var link = await ResolveLinkAsync(linkType, dto.TargetId, dto.TargetSlug, dto.LinkUrl);
             if (!link.Ok) return BadRequest(new { message = link.Error });
             item.LinkType = linkType;
             item.LinkUrl = link.CustomUrl;
@@ -479,7 +479,8 @@ public class AdminMenuController : ControllerBase
         foreach (var item in items.Where(i => i.ParentId == parentId)
                      .OrderBy(i => i.DisplayOrder).ThenBy(i => i.Id))
         {
-            var contentValid = item.LinkType is MenuLinkType.Custom or MenuLinkType.StaticPage;
+            var contentValid = item.LinkType is MenuLinkType.Custom or MenuLinkType.StaticPage
+                || (item.LinkType == MenuLinkType.ServiceLanding && !string.IsNullOrWhiteSpace(item.TargetSlug));
             string? slug = item.TargetSlug;
             string? resolvedTitle = null;
 
@@ -576,13 +577,28 @@ public class AdminMenuController : ControllerBase
     }
 
     private async Task<(bool Ok, string? Error, string? TargetSlug, int? TargetId, string? CustomUrl)> ResolveLinkAsync(
-        MenuLinkType linkType, int? targetId, string? customUrl)
+        MenuLinkType linkType, int? targetId, string? targetSlug, string? customUrl)
     {
         if (linkType is MenuLinkType.Custom or MenuLinkType.StaticPage)
         {
             var url = MenuLinkResolver.SanitizeUrl(customUrl);
             if (url == null) return (false, "لینک وارد‌شده نامعتبر است", null, null, null);
             return (true, null, null, null, url);
+        }
+
+        // لندینگ‌های خدمات علاوه بر رکوردهای دیتابیس، شامل فهرست پایه سایت هم هستند؛
+        // بنابراین اعتبارسنجی این نوع بر اساس «نامک» انجام می‌شود نه شناسه.
+        if (linkType == MenuLinkType.ServiceLanding)
+        {
+            if (MenuLinkResolver.BuildContentPath(MenuLinkType.ServiceLanding, targetSlug) == null)
+                return (false, "انتخاب لندینگ خدمات الزامی است", null, null, null);
+
+            var slug = targetSlug!.Trim();
+            var landingId = await _db.ServiceSeoProfiles.AsNoTracking()
+                .Where(s => s.Slug == slug)
+                .Select(s => (int?)s.Id)
+                .FirstOrDefaultAsync();
+            return (true, null, slug, landingId, null);
         }
 
         if (!targetId.HasValue || targetId.Value <= 0)

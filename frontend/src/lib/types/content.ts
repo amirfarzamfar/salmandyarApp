@@ -105,6 +105,8 @@ export interface Article {
   categoryId: number;
   category?: ContentCategory;
   serviceDefinitionId?: number;
+  /** نامک لندینگ خدمات مرتبط؛ برای لینک‌دهی داخلی و نمایش مقاله در صفحه لندینگ. */
+  serviceLandingSlug?: string | null;
   diseaseId?: number;
   viewCount?: number;
   isFeatured: boolean;

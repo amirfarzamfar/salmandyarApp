@@ -267,14 +267,16 @@ export async function listArticles(params?: {
   pageSize?: number;
   categoryId?: number;
   diseaseId?: number;
+  serviceLanding?: string;
   search?: string;
 }): Promise<PagedResponse<Article>> {
-  const { page = 1, pageSize = 9, categoryId, diseaseId, search } = params || {};
+  const { page = 1, pageSize = 9, categoryId, diseaseId, serviceLanding, search } = params || {};
   const qs = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
     ...(categoryId != null ? { categoryId: String(categoryId) } : {}),
     ...(diseaseId != null ? { diseaseId: String(diseaseId) } : {}),
+    ...(serviceLanding ? { serviceLanding } : {}),
     ...(search ? { search } : {}),
   });
 
@@ -284,6 +286,7 @@ export async function listArticles(params?: {
   const filtered = allPublished.filter((a: any) => {
     if (categoryId != null && a.categoryId !== categoryId) return false;
     if (diseaseId != null && a.diseaseId !== diseaseId) return false;
+    if (serviceLanding && a.serviceLandingSlug !== serviceLanding) return false;
     if (search && !a.title.includes(search) && !(a.excerpt || '').includes(search)) return false;
     return true;
   });
@@ -311,6 +314,7 @@ export async function listArticles(params?: {
   const mergedFiltered = mergedItems.filter((a: any) => {
     if (categoryId != null && a.categoryId !== categoryId) return false;
     if (diseaseId != null && a.diseaseId !== diseaseId) return false;
+    if (serviceLanding && a.serviceLandingSlug !== serviceLanding) return false;
     if (search && !a.title.includes(search) && !(a.excerpt || '').includes(search)) return false;
     return true;
   });

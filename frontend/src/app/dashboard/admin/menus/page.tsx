@@ -25,6 +25,8 @@ import adminContentApi, {
   type UpsertMenuPayload,
 } from '@/lib/content-admin-api';
 import { MENU_ICON_NAMES, resolveMenuIcon } from '@/lib/menu-icons';
+import { serviceSeoProfiles } from '@/lib/data/content-data';
+import type { ServiceSeoProfile } from '@/lib/types/content';
 
 /** حداکثر عمق زیرمنو (هم‌راستا با MenuLinkResolver.MaxDepth در بک‌اند). */
 const MAX_DEPTH = 2;
@@ -1192,6 +1194,26 @@ function ItemDrawer({ mode, initial, onClose, onSubmit }: ItemDrawerProps) {
 
   const isContent = (CONTENT_TYPES as string[]).includes(form.linkType);
 
+  /**
+   * منبع «لندینگ خدمات» همان فهرست مدیریت محتوا (مقالات لندینگ خدمات و SEO) است؛
+   * نه خدمات ثبت‌شده در مدیریت خدمات. بنابراین گزینه‌ها از همان فهرست ساخته می‌شوند.
+   */
+  const landingOptions: ContentSourceItem[] = form.linkType === 'ServiceLanding'
+    ? (() => {
+        const term = query.trim().toLowerCase();
+        return (serviceSeoProfiles as ServiceSeoProfile[])
+          .filter((p) => !!p?.slug)
+          .map((p) => ({
+            id: 0,
+            title: p.serviceDefinition?.title || p.metaTitle || p.slug,
+            slug: p.slug,
+            url: `/services/${p.slug}`,
+            subtitle: 'لندینگ خدمات',
+          }))
+          .filter((x) => !term || x.title.toLowerCase().includes(term) || x.slug.toLowerCase().includes(term));
+      })()
+    : results;
+
   useEffect(() => {
     if (form.linkType === 'StaticPage' && staticPages.length === 0) {
       adminContentApi
@@ -1202,8 +1224,10 @@ function ItemDrawer({ mode, initial, onClose, onSubmit }: ItemDrawerProps) {
   }, [form.linkType, staticPages.length]);
 
   useEffect(() => {
-    if (!isContent) {
+    // منبع «لندینگ خدمات» از مدیریت محتوا خوانده می‌شود و نیازی به درخواست API خدمات ندارد.
+    if (!isContent || form.linkType === 'ServiceLanding') {
       setResults([]);
+      setSearching(false);
       return;
     }
     let cancelled = false;
@@ -1230,7 +1254,14 @@ function ItemDrawer({ mode, initial, onClose, onSubmit }: ItemDrawerProps) {
   const filteredStatic = staticPages.filter((p) => p.title.includes(query.trim()));
 
   const submit = () => {
-    if (isContent && (!form.targetId || form.targetId <= 0)) {
+    // لندینگ‌های خدمات با «نامک» شناسایی می‌شوند؛ بخشی از آن‌ها رکورد دیتابیس ندارند
+    // و شناسه‌شان صفر است، بنابراین اعتبارسنجی این نوع بر اساس نامک انجام می‌شود.
+    if (form.linkType === 'ServiceLanding') {
+      if (!form.targetSlug) {
+        toast.error('انتخاب لندینگ خدمات الزامی است');
+        return;
+      }
+    } else if (isContent && (!form.targetId || form.targetId <= 0)) {
       toast.error('انتخاب محتوا الزامی است');
       return;
     }
@@ -1308,18 +1339,20 @@ function ItemDrawer({ mode, initial, onClose, onSubmit }: ItemDrawerProps) {
                   <div className="p-3 text-xs text-gray-400 flex items-center gap-2">
                     <Loader2 size={14} className="animate-spin" /> در حال جست‌وجو…
                   </div>
-                ) : results.length === 0 ? (
+                ) : landingOptions.length === 0 ? (
                   <div className="p-3 text-xs text-gray-400">موردی یافت نشد.</div>
                 ) : (
-                  results.map((item) => {
-                    const selected = form.targetId === item.id;
+                  landingOptions.map((item) => {
+                    const selected = form.linkType === 'ServiceLanding'
+                      ? form.targetSlug === item.slug
+                      : form.targetId === item.id;
                     return (
                       <button
                         key={`${item.id}-${item.url}`}
                         onClick={() =>
                           setForm({
                             ...form,
-                            targetId: item.id,
+                            targetId: item.id > 0 ? item.id : null,
                             targetSlug: item.slug,
                             linkUrl: '',
                             resolvedTitle: item.title,
@@ -1340,9 +1373,9 @@ function ItemDrawer({ mode, initial, onClose, onSubmit }: ItemDrawerProps) {
                   })
                 )}
               </div>
-              {form.targetId ? (
+              {form.targetSlug || form.targetId ? (
                 <p className="text-[11px] text-teal-600">
-                  انتخاب‌شده: {form.resolvedTitle} (<span dir="ltr">{form.targetSlug}</span>)
+                  انتخاب‌شده: {form.resolvedTitle || form.title} (<span dir="ltr">{form.targetSlug}</span>)
                 </p>
               ) : null}
             </div>

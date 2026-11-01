@@ -27,6 +27,7 @@ import {
   SaveAll,
   ExternalLink,
   History,
+  Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Progress } from '@/components/ui/progress';
@@ -35,6 +36,7 @@ import {
   contentTags as mockTags,
   cities,
   authors as mockAuthors,
+  serviceSeoProfiles,
 } from '@/lib/data/content-data';
 import { listDiseases } from '@/lib/content-api';
 import adminContentApi, {
@@ -45,7 +47,7 @@ import RichTextEditor from '@/components/admin/content/RichTextEditor';
 import PersianDatePicker from '@/components/admin/content/PersianDatePicker';
 import FeaturedImageUploader from '@/components/admin/content/FeaturedImageUploader';
 import { safeNumber, formatJalaliDateTime } from '@/lib/utils';
-import type { ArticleStatus } from '@/lib/types/content';
+import type { ArticleStatus, ServiceSeoProfile } from '@/lib/types/content';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -198,6 +200,7 @@ function mapApiArticleToFormState(a: RawApiArticle) {
     isMedicallyValidated: Boolean(a.IsFactChecked ?? a.isFactChecked ?? false),
     medicalReviewerId: String(safeNumber(a.MedicalReviewerId ?? a.medicalReviewerId ?? 0, 0) || ''),
     serviceDefinitionId: safeNumber(a.ServiceDefinitionId ?? a.serviceDefinitionId ?? 0, 0),
+    serviceLandingSlug: resolveString('ServiceLandingSlug', 'serviceLandingSlug'),
     selectedTags: tagIds,
     selectedServices: resolveServices(),
     lastUpdatedAt: (a.UpdatedAt ?? a.updatedAt ?? a.LastUpdatedAt ?? a.lastUpdatedAt ?? null) as string | null,
@@ -248,6 +251,8 @@ export default function CreateArticlePage() {
   const [imageAlt, setImageAlt] = useState<string>('');
   const [diseaseId, setDiseaseId] = useState<string>('');
   const [selectedServices, setSelectedServices] = useState<number[]>([]);
+  const [serviceLandingSlug, setServiceLandingSlug] = useState<string>('');
+  const [serviceLandingOptions, setServiceLandingOptions] = useState<Array<{ slug: string; title: string }>>([]);
   const [cityId, setCityId] = useState<string>('');
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
 
@@ -264,6 +269,14 @@ export default function CreateArticlePage() {
 
   useEffect(() => {
     let alive = true;
+    // «دسته‌بندی خدمات (لندینگ)» فقط از مدیریت محتوا (فهرست مقالات لندینگ خدمات و SEO) خوانده می‌شود
+    // و به خدمات ثبت‌شده در مدیریت خدمات وابسته نیست.
+    setServiceLandingOptions(
+      (serviceSeoProfiles as ServiceSeoProfile[])
+        .filter((p) => !!p?.slug)
+        .map((p) => ({ slug: p.slug, title: p.serviceDefinition?.title || p.metaTitle || p.slug }))
+        .sort((a, b) => a.title.localeCompare(b.title, 'fa'))
+    );
     adminContentApi.listCategories()
       .then(data => { if (alive) setCategories(data); })
       .catch(() => { if (alive) setCategories(mockCategories as unknown as CategoryItem[]); })
@@ -319,11 +332,13 @@ export default function CreateArticlePage() {
       focusKeyword, keywords, status, categoryId, selectedTags,
       publishedAtIso, authorId, medicalReviewerId, isMedicallyValidated,
       featuredImageUrl, imageAlt, diseaseId, selectedServices, cityId,
+      serviceLandingSlug,
     });
   }, [title, slug, excerpt, content, metaTitle, metaDescription,
       focusKeyword, keywords, status, categoryId, selectedTags,
       publishedAtIso, authorId, medicalReviewerId, isMedicallyValidated,
-      featuredImageUrl, imageAlt, diseaseId, selectedServices, cityId]);
+      featuredImageUrl, imageAlt, diseaseId, selectedServices, cityId,
+      serviceLandingSlug]);
 
   useEffect(() => {
     if (editId) return;
@@ -389,6 +404,7 @@ export default function CreateArticlePage() {
       setMedicalReviewerId(form.medicalReviewerId);
       if (form.selectedTags.length > 0) setSelectedTags(form.selectedTags);
       if (form.selectedServices.length > 0) setSelectedServices(form.selectedServices);
+      setServiceLandingSlug(form.serviceLandingSlug ?? '');
       setLastUpdatedAt(form.lastUpdatedAt);
       if (!silent) toast.success('اطلاعات مقاله برای ویرایش بارگذاری شد');
       success = true;
@@ -403,6 +419,7 @@ export default function CreateArticlePage() {
           medicalReviewerId: form.medicalReviewerId, isMedicallyValidated: form.isMedicallyValidated,
           featuredImageUrl: form.featuredImageUrl, imageAlt: form.imageAlt,
           diseaseId: form.diseaseId, selectedServices: form.selectedServices, cityId: form.cityId,
+          serviceLandingSlug: form.serviceLandingSlug,
         });
         initialSnapshotRef.current = snap;
         setHasUnsavedChanges(false);
@@ -647,6 +664,7 @@ export default function CreateArticlePage() {
       allowComments: true,
       tagIds: selectedTags,
       serviceDefinitionId: safeNumber(selectedServices[0] ?? 0, 0),
+      serviceLandingSlug: serviceLandingSlug || null,
       medicalReviewerId: safeNumber(medicalReviewerId, 0),
     };
   };
@@ -1259,6 +1277,28 @@ export default function CreateArticlePage() {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-600 block inline-flex items-center gap-1">
+                  <Layers className="h-3.5 w-3.5 text-teal-500" />
+                  دسته‌بندی خدمات (لندینگ خدمات و سئو)
+                </label>
+                <select
+                  value={serviceLandingSlug}
+                  onChange={(e) => setServiceLandingSlug(e.target.value)}
+                  className="w-full rounded-2xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
+                >
+                  <option value="">بدون ارتباط با لندینگ خدمات</option>
+                  {serviceLandingOptions.map((l) => (
+                    <option key={l.slug} value={l.slug}>
+                      {l.title}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] font-bold text-slate-400 leading-relaxed">
+                  مقاله در صفحه‌ی لندینگ انتخاب‌شده به‌صورت لینک داخلی نمایش داده می‌شود و به بهبود سئو کمک می‌کند.
+                </p>
               </div>
 
               <div className="space-y-2">

@@ -1384,6 +1384,10 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<int?>("ServiceDefinitionId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ServiceLandingSlug")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("ShortAnswer")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");

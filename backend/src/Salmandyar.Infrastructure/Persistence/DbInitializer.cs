@@ -1805,7 +1805,10 @@ public static class DbInitializer
         var now = DateTime.UtcNow;
 
         // ---------- ۱) خدمات + لندینگ‌های خدمات ----------
+        // لندینگ‌های جایگزین/غیرواقعی (مثل service-landing-8) در مدیریت محتوا صفحه‌ای ندارند
+        // و نباید به‌عنوان آیتم منو ساخته شوند؛ چون به مقصد ناموجود لینک می‌دهند.
         var services = await context.ServiceSeoProfiles.AsNoTracking()
+            .Where(s => !s.Slug.StartsWith("service-landing-"))
             .OrderBy(s => s.DisplayOrder).ThenBy(s => s.Id)
             .Take(8)
             .Select(s => new { s.Id, s.Slug, Title = s.ServiceDefinition.Title })
