@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals */
 /* global self, Response, Request, caches, fetch */
 
-const CACHE_VERSION = 'salmandyar-v4';
+const CACHE_VERSION = 'salmandyar-v5';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGES_CACHE = `${CACHE_VERSION}-images`;
@@ -19,8 +19,6 @@ const CORE_STATIC_ASSETS = [
   '/icons/icon-192x192-maskable.svg',
   '/icons/icon-512x512-maskable.svg',
   '/icons/apple-touch-icon.svg',
-  '/opengraph-image.svg',
-  '/twitter-image.svg',
 ];
 
 const PROTECTED_PREFIXES = [
@@ -58,10 +56,26 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => cache.addAll(CORE_STATIC_ASSETS))
+      // هر asset جداگانه و مستقل افزوده می‌شود؛ نبود یک فایل (۴۰۴) یا خطای شبکه
+      // نباید کل فرآیند نصب را با شکست مواجه کند (cache.addAll اتمیک است و با یک خطا
+      // همه چیز را رد می‌کند که باعث خطای کنسول و نصب ناقص می‌شد).
+      .then((cache) =>
+        Promise.all(
+          CORE_STATIC_ASSETS.map((asset) =>
+            fetch(asset, { credentials: 'same-origin' })
+              .then((res) => {
+                if (res && res.status === 200) {
+                  return cache.put(asset, res.clone());
+                }
+                return undefined;
+              })
+              .catch(() => undefined)
+          )
+        )
+      )
       .then(() => self.skipWaiting())
       .catch((err) => {
-        console.error('[SW] Install cache addAll failed:', err);
+        console.error('[SW] Install caching failed:', err);
         return self.skipWaiting();
       })
   );
@@ -122,20 +136,27 @@ function apiUnavailableResponse() {
   );
 }
 
-async function cacheFirst(request, cacheName, options = {}) {
+async function cacheFirst(request, cacheName) {
   const cached = await caches.match(request);
   if (cached) return cached;
 
-  const response = await fetch(request, { credentials: 'same-origin' });
-  if (response && response.status === 200) {
-    const cache = await caches.open(cacheName);
-    try {
-      cache.put(request, response.clone());
-    } catch {
-      /* ignore */
+  // اگر شبکه در دسترس نباشد یا درخواست لغو شود، نباید promise رد شود؛ در غیر این صورت
+  // مرورگر خطای «Uncaught (in promise) TypeError: Failed to fetch» را در کنسول ثبت می‌کند
+  // و chunk/js مربوطه بارگذاری نمی‌شود (ChunkLoadError).
+  try {
+    const response = await fetch(request, { credentials: 'same-origin' });
+    if (response && response.status === 200) {
+      const cache = await caches.open(cacheName);
+      try {
+        cache.put(request, response.clone());
+      } catch {
+        /* ignore */
+      }
     }
+    return response;
+  } catch {
+    return Response.error();
   }
-  return response;
 }
 
 async function staleWhileRevalidate(request, cacheName) {
@@ -152,7 +173,7 @@ async function staleWhileRevalidate(request, cacheName) {
       }
       return response;
     })
-    .catch(() => cached);
+    .catch(() => cached || Response.error());
 
   return cached || networkFetch;
 }
