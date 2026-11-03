@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode, useCallback } from 'react';
 import { AuthResponse } from '@/types/auth';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/services/auth.service';
@@ -27,6 +27,13 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+
+  // آخرین کاربر شناخته‌شده برای جلوگیری از خروج ناخواسته در پی خطای موقت شبکه.
+  const lastKnownUserRef = useRef<AuthResponse | null>(null);
+
+  useEffect(() => {
+    lastKnownUserRef.current = user;
+  }, [user]);
 
   const loadUser = useCallback(async () => {
     syncAuthSessionFromBrowserState();
@@ -71,7 +78,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         setUser(null);
         return null;
       }
-      const fallbackUser = getStoredUser();
+      // خطای موقت شبکه نباید نشست فعال کاربر را از بین ببرد؛ اگر Storage هم در
+      // دسترس نبود، آخرین وضعیت شناخته‌شده حفظ می‌شود تا کاربر از پنل خارج نشود.
+      const fallbackUser = getStoredUser() ?? lastKnownUserRef.current;
       setUser(fallbackUser);
       return fallbackUser;
     } finally {
@@ -81,23 +90,42 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let isMounted = true;
+    let isRefreshing = false;
 
-    const refresh = async () => {
-      if (!isMounted) {
+    // فقط بارگذاری اولیه وضعیت «در حال بارگذاری» سراسری را فعال می‌کند. بازبینی‌های
+    // بعدی (مثل بازگشت به تب مرورگر) نباید loading را روشن کنند؛ در غیر این صورت
+    // ProtectedRoute کل درخت پنل را unmount و سپس remount می‌کند و صفحه عملاً
+    // بارگذاری مجدد می‌شود.
+    const refresh = async (withLoading = false) => {
+      if (!isMounted || isRefreshing) {
         return;
       }
 
-      setLoading(true);
-      await loadUser();
+      isRefreshing = true;
+      if (withLoading) {
+        setLoading(true);
+      }
+
+      try {
+        await loadUser();
+      } finally {
+        isRefreshing = false;
+      }
     };
 
-    void refresh();
+    void refresh(true);
 
     const unsubscribe = subscribeToAuthChanges(() => {
       void refresh();
     });
 
+    // رویداد visibilitychange هم هنگام پنهان‌شدن و هم هنگام نمایان‌شدن تب رخ می‌دهد؛
+    // بازبینی فقط در حالت نمایان انجام می‌شود تا جابه‌جایی تب درخواست تکراری ایجاد نکند.
     const handlePageRestore = () => {
+      if (document.visibilityState === 'hidden') {
+        return;
+      }
+
       void refresh();
     };
 

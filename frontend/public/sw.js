@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals */
 /* global self, Response, Request, caches, fetch */
 
-const CACHE_VERSION = 'salmandyar-v3';
+const CACHE_VERSION = 'salmandyar-v4';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const IMAGES_CACHE = `${CACHE_VERSION}-images`;
@@ -181,22 +181,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (isApiRequest(url)) {
-    // درخواست‌های API از کش سرو نمی‌شوند؛ در صورت قطع شبکه یک پاسخ JSON 503 برگردانده می‌شود.
-    event.respondWith(networkOnly(request).catch(() => apiUnavailableResponse()));
+  // مسیرهای احراز هویت‌شده (پنل مدیریت، پرتال پرستار/بیمار و صفحات ورود) نباید توسط
+  // سرویس‌ورکر کش یا رهگیری شوند. رهگیری این درخواست‌ها دو مشکل ایجاد می‌کرد:
+  //   ۱) پاسخ‌های حاوی دادهٔ خصوصی در Cache Storage ذخیره می‌شدند.
+  //   ۲) وقتی تب مرورگر در پس‌زمینه بود و مرورگر درخواست را معلق/لغو می‌کرد،
+  //      تایم‌اوت داخلی سرویس‌ورکر آن را «خطای شبکه» تلقی می‌کرد و نتیجهٔ نامعتبر
+  //      برمی‌گرداند؛ در نتیجه جدول‌ها خالی و کاربر از پنل خارج می‌شد.
+  if (isProtectedPath(url.pathname)) {
     return;
   }
 
-  if (isProtectedPath(url.pathname)) {
-    if (request.mode === 'navigate') {
-      event.respondWith(
-        networkFirst(request, RUNTIME_CACHE, 10000, false).catch(() =>
-          offlineFallbackDocument(request)
-        )
-      );
-    } else {
-      event.respondWith(networkFirst(request, RUNTIME_CACHE, 10000));
-    }
+  // درخواست‌های دادهٔ Next.js (RSC) هرگز رهگیری نمی‌شوند. این درخواست‌ها با پارامتر
+  // `_rsc` یا هدر `RSC` مشخص می‌شوند؛ در صورت شکست، promise رد می‌شود و روتر
+  // App Router برای بازیابی، صفحه را به‌صورت کامل (hard navigation) بارگذاری مجدد
+  // می‌کند که همان «ریلود شدن صفحه/پنل هنگام جابه‌جایی تب» است.
+  if (url.searchParams.has('_rsc') || request.headers.get('RSC') === '1') {
+    return;
+  }
+
+  if (isApiRequest(url)) {
+    // درخواست‌های API از کش سرو نمی‌شوند؛ در صورت قطع شبکه یک پاسخ JSON 503 برگردانده می‌شود.
+    event.respondWith(networkOnly(request).catch(() => apiUnavailableResponse()));
     return;
   }
 
