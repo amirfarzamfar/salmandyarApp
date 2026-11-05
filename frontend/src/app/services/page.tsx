@@ -61,6 +61,7 @@ export default async function ServicesListPage() {
 
           {/* Services Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
+            <TehranInjectionAreasCard />
             {all.map(svc => (
               <ServiceCard key={svc.id} svc={svc} />
             ))}
@@ -114,6 +115,70 @@ export default async function ServicesListPage() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+function TehranInjectionAreasCard() {
+  const highlights = ['شمال تهران', 'جنوب تهران', 'شرق تهران', 'غرب تهران'];
+  return (
+    <Link
+      href="/services/tehran-injection-areas"
+      className="group relative flex flex-col bg-white rounded-3xl overflow-hidden border border-teal-100 hover:border-teal-300 hover:shadow-2xl hover:shadow-teal-100/40 transition-all duration-500"
+    >
+      <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-teal-50 via-gray-50 to-blue-50">
+        <img
+          src="/images/content/content-professional-nurse-preparing-injection-home-setting.jpg"
+          alt="تزریقات در منزل مناطق تهران"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-transparent" />
+
+        <div className="absolute top-4 right-4 flex gap-2">
+          <span className="px-3 py-1 rounded-full bg-gradient-to-l from-teal-500 to-emerald-500 text-white text-xs font-bold shadow-lg shadow-teal-500/30">
+            ✨ ویژه
+          </span>
+          <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur text-teal-700 text-xs font-bold shadow">
+            ۴ محدوده تهران
+          </span>
+        </div>
+
+        <div className="absolute bottom-4 right-4 left-4 flex items-center gap-2">
+          <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur text-xs text-gray-700 font-bold">
+            <MapPin size={12} className="text-teal-500" />
+            پوشش شمال، جنوب، شرق و غرب
+          </span>
+        </div>
+      </div>
+
+      <div className="p-6 flex flex-col flex-1">
+        <h3 className="font-black text-xl text-gray-900 mb-2 group-hover:text-teal-700 transition">
+          تزریقات در منزل مناطق تهران
+        </h3>
+        <p className="text-sm text-gray-600 mb-4 line-clamp-2 leading-relaxed">
+          خدمات تزریقات و سرم‌تراپی در منزل با هماهنگی اعزام پرستار در چهار محدوده اصلی تهران.
+        </p>
+
+        <ul className="space-y-1.5 mb-5">
+          {highlights.map((h) => (
+            <li key={h} className="flex items-start gap-2 text-sm text-gray-700">
+              <CheckCircle2 size={16} className="text-green-500 mt-0.5 flex-shrink-0" />
+              <span>{h}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-auto pt-5 border-t border-gray-100 flex items-end justify-between">
+          <div>
+            <p className="text-[11px] text-gray-500 mb-0.5">ثبت درخواست آنلاین</p>
+            <p className="font-black text-base text-teal-600">بدون نیاز به ثبت‌نام</p>
+          </div>
+          <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-teal-50 group-hover:bg-teal-100 text-teal-700 text-sm font-bold border border-teal-100 group-hover:border-teal-200 transition">
+            انتخاب منطقه
+            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition" />
+          </span>
+        </div>
+      </div>
+    </Link>
   );
 }
 

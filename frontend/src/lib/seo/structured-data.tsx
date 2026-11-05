@@ -191,6 +191,53 @@ export function ServiceSchema({ service, faqs }: { service: ServiceSeoProfile; f
   );
 }
 
+/**
+ * Structured Data اختصاصی لندینگ «تزریقات در مناطق چهارگانه تهران».
+ * از Review و AggregateRating جعلی استفاده نمی‌شود.
+ */
+export function TehranInjectionAreasServiceSchema({
+  faqs,
+  pagePath,
+}: {
+  faqs?: FAQItem[];
+  pagePath: string;
+}) {
+  const data: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'تزریقات در منزل در مناطق تهران',
+    serviceType: 'تزریقات در منزل',
+    description:
+      'ثبت درخواست خدمات تزریقات در منزل در شمال، جنوب، شرق و غرب تهران؛ هماهنگی اعزام پرستار توسط سالمندیار.',
+    provider: {
+      '@type': 'LocalBusiness',
+      name: 'سالمندیار',
+      image: `${SITE_URL}/opengraph-image.svg`,
+      url: SITE_URL,
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'IR',
+        addressLocality: 'تهران',
+      },
+      telephone: '+98-912-8718237',
+    },
+    areaServed: {
+      '@type': 'City',
+      name: 'تهران',
+    },
+    url: `${SITE_URL}${pagePath}`,
+  };
+
+  return (
+    <>
+      <Script id="schema-tehran-injection-service" type="application/ld+json" strategy="afterInteractive">
+        {toJsonLd(data)}
+      </Script>
+      {faqs && faqs.length > 0 && <FAQSchema faqs={faqs} pageUrl={pagePath} />}
+    </>
+  );
+}
+
 export function DiseaseSchema({ disease }: { disease: Disease }) {
   const symptoms = disease.symptoms ?? [];
   const causes = disease.causes ?? [];

@@ -485,6 +485,162 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
+        // فرم اختصاصی لندینگ «تزریقات مناطق چهارگانه تهران» (سئوی جغرافیایی).
+        // این فرم همان Workflow درخواست بدون ثبت‌نام را دارد تا در همان Inbox پنل مدیریت
+        // دیده شود، اما IsDefault نیست؛ بنابراین فرم عمومی درخواست فوری بدون تغییر باقی می‌ماند.
+        if (seedServiceDefinitions && !context.AssessmentForms.Any(f => f.Code == "tehran-injection-areas-v1"))
+        {
+            var tehranInjectionForm = new AssessmentForm
+            {
+                Code = "tehran-injection-areas-v1",
+                Title = "درخواست تزریقات در منزل – مناطق تهران",
+                Description = "ثبت درخواست تزریقات در منزل برای چهار محدوده شمال، جنوب، شرق و غرب تهران",
+                Type = AssessmentType.PatientFamily,
+                TargetTypesJson = "[17,18]",
+                Workflow = AssessmentFormWorkflow.GuestServiceRequest,
+                Version = 1,
+                IsActive = true,
+                IsDefault = false,
+                IntroTitle = "درخواست پرستار تزریقات در منزل",
+                IntroDescription = "منطقه و محله خود را انتخاب کنید و مشخصات تزریق را کوتاه بنویسید؛ کد پیگیری بلافاصله صادر می‌شود.",
+                EstimatedDurationMinutes = 2,
+                Questions = new List<AssessmentQuestion>
+                {
+                    new()
+                    {
+                        Order = 0,
+                        QuestionKey = "region",
+                        PageKey = "region",
+                        PageTitle = "منطقه تهران",
+                        Text = "در کدام محدوده تهران به پرستار تزریقات نیاز دارید؟",
+                        Type = QuestionType.MultipleChoice,
+                        IsRequired = true,
+                        Tags = new List<string> { "city" },
+                        Options = BuildOptions("شمال تهران", "جنوب تهران", "شرق تهران", "غرب تهران")
+                    },
+                    new()
+                    {
+                        Order = 1,
+                        QuestionKey = "neighborhood",
+                        PageKey = "neighborhood",
+                        PageTitle = "محله",
+                        Text = "محله شما کجاست؟",
+                        Type = QuestionType.ShortAnswer,
+                        IsRequired = true,
+                        Placeholder = "نام محله را انتخاب یا وارد کنید"
+                    },
+                    new()
+                    {
+                        Order = 2,
+                        QuestionKey = "injection_type",
+                        PageKey = "service",
+                        PageTitle = "نوع تزریق",
+                        Text = "چه نوع تزریقی نیاز دارید؟",
+                        Type = QuestionType.MultipleChoice,
+                        IsRequired = true,
+                        Tags = new List<string> { "service_type" },
+                        Options = BuildOptions(
+                            "تزریق آمپول عضلانی",
+                            "تزریق زیرجلدی",
+                            "تزریق انوکساپارین",
+                            "تزریق انسولین",
+                            "تزریق وریدی",
+                            "سرم‌تراپی در منزل",
+                            "سایر تزریقات تجویزشده")
+                    },
+                    new()
+                    {
+                        Order = 3,
+                        QuestionKey = "needed_time",
+                        PageKey = "details",
+                        PageTitle = "زمان موردنیاز",
+                        Text = "چه زمانی به این تزریق نیاز دارید؟",
+                        Type = QuestionType.MultipleChoice,
+                        IsRequired = true,
+                        Tags = new List<string> { "urgency" },
+                        Options = BuildOptions("همین امروز", "تا فردا", "در روزهای آینده", "زمان دلخواه (نیاز به مشاوره)")
+                    },
+                    new()
+                    {
+                        Order = 4,
+                        QuestionKey = "recipient",
+                        PageKey = "details",
+                        PageTitle = "دریافت‌کننده خدمت",
+                        Text = "دریافت‌کننده خدمت چه کسی است؟",
+                        Type = QuestionType.MultipleChoice,
+                        IsRequired = true,
+                        Options = BuildOptions("خودم", "پدر یا مادر", "همسر", "فرزند", "سایر")
+                    },
+                    new()
+                    {
+                        Order = 5,
+                        QuestionKey = "prescription_status",
+                        PageKey = "details",
+                        PageTitle = "وضعیت نسخه پزشک",
+                        Text = "وضعیت نسخه یا دستور پزشک چگونه است؟",
+                        Type = QuestionType.MultipleChoice,
+                        IsRequired = true,
+                        Options = BuildOptions(
+                            "نسخه دارم و قابل ارائه است",
+                            "نسخه دارم ولی فعلاً همراه ندارم",
+                            "دستور پزشک شفاهی است",
+                            "نسخه یا دستور پزشک ندارم",
+                            "نیاز به بررسی کارشناس دارم")
+                    },
+                    new()
+                    {
+                        Order = 6,
+                        QuestionKey = "contact_first_name",
+                        PageKey = "contact",
+                        PageTitle = "اطلاعات تماس",
+                        Text = "نام",
+                        Type = QuestionType.ShortAnswer,
+                        IsRequired = true,
+                        Tags = new List<string> { "contact_first_name" },
+                        Placeholder = "نام"
+                    },
+                    new()
+                    {
+                        Order = 7,
+                        QuestionKey = "contact_last_name",
+                        PageKey = "contact",
+                        PageTitle = "اطلاعات تماس",
+                        Text = "نام خانوادگی",
+                        Type = QuestionType.ShortAnswer,
+                        IsRequired = true,
+                        Tags = new List<string> { "contact_last_name" },
+                        Placeholder = "نام خانوادگی"
+                    },
+                    new()
+                    {
+                        Order = 8,
+                        QuestionKey = "contact_mobile",
+                        PageKey = "contact",
+                        PageTitle = "اطلاعات تماس",
+                        Text = "شماره موبایل",
+                        Type = QuestionType.ShortAnswer,
+                        IsRequired = true,
+                        Tags = new List<string> { "contact_mobile" },
+                        Placeholder = "مثال: 09120000000"
+                    },
+                    new()
+                    {
+                        Order = 9,
+                        QuestionKey = "notes",
+                        PageKey = "contact",
+                        PageTitle = "اطلاعات تماس",
+                        Text = "توضیحات تکمیلی (اختیاری)",
+                        Type = QuestionType.LongAnswer,
+                        IsRequired = false,
+                        Placeholder = "آدرس حدودی، نام دارو یا هر نکته دیگری که به هماهنگی کمک می‌کند..."
+                    }
+                }
+            };
+
+            context.AssessmentForms.Add(tehranInjectionForm);
+            await context.SaveChangesAsync();
+        }
+
         if (!seedSampleData)
         {
             // در محیط تولید، داده‌های پایهٔ پلتفرم محتوا (نویسندگان، دسته‌بندی‌ها، تگ‌ها)،

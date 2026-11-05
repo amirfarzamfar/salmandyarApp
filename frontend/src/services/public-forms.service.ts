@@ -183,9 +183,16 @@ const GUEST_SERVICE_REQUEST_FALLBACK: AssessmentForm = {
 };
 
 export const publicFormsService = {
-  getGuestServiceRequestForm: async (params?: { serviceDefinitionId?: number; code?: string }): Promise<AssessmentForm> => {
+  getGuestServiceRequestForm: async (params?: {
+    serviceDefinitionId?: number;
+    code?: string;
+    /** فرم جایگزین اختصاصی؛ در صورت نبود فرم مدیریت‌شده یا خطای API استفاده می‌شود. */
+    fallback?: AssessmentForm;
+  }): Promise<AssessmentForm> => {
+    // پارامترهای ارسالی به API نباید شامل فرم جایگزین باشند.
+    const { fallback, ...queryParams } = params ?? {};
     try {
-      const response = await api.get<AssessmentForm>('/public/forms/guest-service-request', { params });
+      const response = await api.get<AssessmentForm>('/public/forms/guest-service-request', { params: queryParams });
       if (response?.data) return response.data;
     } catch (err: any) {
       const status = err?.response?.status;
@@ -195,6 +202,7 @@ export const publicFormsService = {
         );
       }
     }
+    if (fallback) return fallback;
     const fallbackServiceDefinitionId = params?.serviceDefinitionId;
     return {
       ...GUEST_SERVICE_REQUEST_FALLBACK,

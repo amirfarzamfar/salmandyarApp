@@ -314,3 +314,18 @@ export interface BreadcrumbItem {
   label?: string;
   href: string;
 }
+
+/** گزینه سریع انتخاب نوع خدمت که از CMS/لندینگ تغذیه می‌شود و به فرم موجود متصل می‌گردد. */
+export interface ServiceQuickOption {
+  id: number;
+  title: string;
+  description?: string;
+  iconName?: string;
+  /** شناسه گزینه در فرم ثبت درخواست (برای پیش‌انتخاب) */
+  serviceOptionId?: number;
+  displayOrder: number;
+  conditionsText?: string;
+  ctaText?: string;
+  /** در صورت وجود، به‌جای اسکرول به فرم، کاربر به این مسیر هدایت می‌شود. */
+  linkHref?: string;
+}

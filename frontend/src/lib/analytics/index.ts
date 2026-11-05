@@ -102,10 +102,91 @@ export interface ServiceFunnelEventPayloadMap {
   request_failed: RequestFailedPayload;
 }
 
-export type SalmandyarAnalyticsEventName = MemoryGameEventName | ServiceFunnelEventName;
+/**
+ * رویدادهای اختصاصی لندینگ «تزریقات مناطق چهارگانه تهران».
+ * هیچ‌کدام از این رویدادها نباید داده شخصی یا اطلاعات پزشکی حساس را حمل کنند؛
+ * فقط نام منطقه/محله (نام عمومی مکان) و نوع خدمت از کاتالوگ ثابت ارسال می‌شود.
+ */
+export type TehranInjectionEventName =
+  | 'tehran_injection_landing_view'
+  | 'tehran_region_selected'
+  | 'tehran_neighborhood_selected'
+  | 'injection_type_selected'
+  | 'tehran_injection_form_started'
+  | 'tehran_injection_form_submitted'
+  | 'tehran_injection_form_success'
+  | 'tehran_injection_form_error'
+  | 'tehran_injection_call_clicked';
+
+export interface TehranInjectionLandingViewPayload {
+  regionKey?: string;
+}
+
+export interface TehranRegionSelectedPayload {
+  regionKey: string;
+  regionLabel: string;
+  /** نحوه انتخاب: از روی نقشه، کارت یا فرم */
+  via: 'map' | 'card' | 'form' | 'explorer';
+}
+
+export interface TehranNeighborhoodSelectedPayload {
+  regionKey: string;
+  neighborhood: string;
+}
+
+export interface InjectionTypeSelectedPayload {
+  typeKey: string;
+  typeLabel: string;
+  via: 'card' | 'form';
+}
+
+export interface TehranInjectionFormStartedPayload {
+  formId: number;
+  regionKey?: string;
+}
+
+export interface TehranInjectionFormSubmittedPayload {
+  formId: number;
+  regionKey?: string;
+  injectionTypeKey?: string;
+}
+
+export interface TehranInjectionFormSuccessPayload {
+  formId: number;
+  trackingCode: string;
+  regionKey?: string;
+}
+
+export interface TehranInjectionFormErrorPayload {
+  formId?: number;
+  errorMessage: string;
+  statusCode?: number;
+}
+
+export interface TehranInjectionCallClickedPayload {
+  source: 'hero' | 'sticky_bar' | 'pricing' | 'trust';
+}
+
+export interface TehranInjectionEventPayloadMap {
+  tehran_injection_landing_view: TehranInjectionLandingViewPayload;
+  tehran_region_selected: TehranRegionSelectedPayload;
+  tehran_neighborhood_selected: TehranNeighborhoodSelectedPayload;
+  injection_type_selected: InjectionTypeSelectedPayload;
+  tehran_injection_form_started: TehranInjectionFormStartedPayload;
+  tehran_injection_form_submitted: TehranInjectionFormSubmittedPayload;
+  tehran_injection_form_success: TehranInjectionFormSuccessPayload;
+  tehran_injection_form_error: TehranInjectionFormErrorPayload;
+  tehran_injection_call_clicked: TehranInjectionCallClickedPayload;
+}
+
+export type SalmandyarAnalyticsEventName =
+  | MemoryGameEventName
+  | ServiceFunnelEventName
+  | TehranInjectionEventName;
 
 export type SalmandyarEventPayloadMap = MemoryGameEventPayloadMap &
-  ServiceFunnelEventPayloadMap;
+  ServiceFunnelEventPayloadMap &
+  TehranInjectionEventPayloadMap;
 
 export type AnalyticsEvent<E extends SalmandyarAnalyticsEventName = SalmandyarAnalyticsEventName> = {
   name: E;

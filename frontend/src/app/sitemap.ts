@@ -36,6 +36,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.95,
   }));
 
+  // لندینگ اختصاصی تزریقات مناطق چهارگانه تهران (سئوی جغرافیایی)
+  routes.push({
+    url: `${baseUrl}/services/tehran-injection-areas`,
+    lastModified,
+    changeFrequency: 'weekly',
+    priority: 0.95,
+  });
+
   diseases.forEach(d => routes.push({
     url: `${baseUrl}/diseases/${d.slug}`,
     lastModified,
