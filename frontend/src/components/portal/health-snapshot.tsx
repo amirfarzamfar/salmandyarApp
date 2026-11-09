@@ -4,6 +4,7 @@ import { type ComponentType, useMemo, useState } from "react";
 import { PortalCard } from "./ui/portal-card";
 import { Activity, Heart, Thermometer, Droplet, RefreshCw, AlertTriangle, CheckCircle2, X } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer } from "recharts";
+import { motion } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { patientService } from "@/services/patient.service";
 import { formatDistanceToNow } from "date-fns";
@@ -13,18 +14,19 @@ import { evaluateVitalAlerts, getVitalDisplayStatus, getVitalStatusMeta } from "
 import { evaluateBloodSugar } from "@/utils/blood-sugar";
 import { VitalSign, VitalSignAlert } from "@/types/patient";
 import { getVitalAcknowledgementErrorMessage, normalizePatientAcknowledgementNote } from "@/utils/vital-acknowledgement";
+import { cn } from "@/lib/utils";
 
 // Helper to generate chart data from history
 type VitalChartKey = keyof Pick<VitalSign, "systolicBloodPressure" | "pulseRate" | "oxygenSaturation" | "bodyTemperature" | "bloodSugar">;
 
 const getChartData = (vitals: VitalSign[], key: VitalChartKey, limit = 10) => {
   if (!vitals || vitals.length === 0) return Array(10).fill({ value: 0 });
-  
+
   // Sort by date ascending
   const sorted = [...vitals].sort((a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime());
   // Take last N
   const slice = sorted.slice(-limit);
-  
+
   return slice.map(v => {
     const raw = v[key];
     return { value: typeof raw === "number" ? raw : null };
@@ -36,59 +38,74 @@ interface VitalCardProps {
   value: string | number;
   unit: string;
   icon: ComponentType<{ className?: string; strokeWidth?: number | string }>;
-  color: string;
-  trend: string;
+  accent: string;
+  iconClassName: string;
+  strokeColor: string;
+  statusLabel: string;
   data: Array<{ value: number | null }>;
   statusClassName: string;
   subtitle?: string;
 }
 
-const VitalCard = ({ title, value, unit, icon: Icon, color, trend, data, statusClassName, subtitle }: VitalCardProps) => {
-  const textColor = color.replace("bg-", "text-");
-
+const VitalCard = ({
+  title,
+  value,
+  unit,
+  icon: Icon,
+  accent,
+  iconClassName,
+  strokeColor,
+  statusLabel,
+  data,
+  statusClassName,
+  subtitle,
+}: VitalCardProps) => {
   return (
-    <PortalCard className="relative overflow-hidden group hover:shadow-soft-lg transition-all duration-500" noPadding>
-      <div className="p-4 md:p-6 relative z-10">
-        <div className="flex items-center justify-between mb-3 md:mb-4">
-          <div className={`p-2 md:p-3 rounded-2xl ${color} text-white shadow-md transition-transform group-hover:scale-105`}>
-            <Icon className="w-5 h-5 md:w-6 md:h-6 text-white" strokeWidth={1.5} />
-          </div>
-          <span className={`text-[10px] md:text-xs font-bold px-2 py-0.5 md:px-3 md:py-1 rounded-full border shadow-sm ${statusClassName}`}>
-            {trend}
-          </span>
+    <motion.div
+      whileHover={{ y: -3 }}
+      className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm transition-shadow duration-300 hover:shadow-md sm:p-4"
+    >
+      <div className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-90", accent)} />
+
+      <div className="mb-3 flex items-start justify-between">
+        <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl", iconClassName)}>
+          <Icon className="h-5 w-5" strokeWidth={1.8} />
         </div>
-        
-        <div className="space-y-0.5 md:space-y-1">
-          <span className="text-xs md:text-sm font-medium text-gray-500 block">{title}</span>
-          {subtitle ? <span className="text-[10px] md:text-xs text-gray-400 block">{subtitle}</span> : null}
-          <div className="flex items-baseline gap-1">
-            <span className="text-2xl md:text-3xl font-bold text-gray-800 tracking-tight">{value}</span>
-            <span className="text-xs md:text-sm text-gray-400 font-medium">{unit}</span>
-          </div>
-        </div>
+        <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold sm:text-[11px]", statusClassName)}>
+          {statusLabel}
+        </span>
       </div>
-      
-      <div className="absolute bottom-0 left-0 right-0 h-16 md:h-24 opacity-20 group-hover:opacity-30 transition-opacity duration-500">
+
+      <div className="space-y-1">
+        <span className="block text-[11px] font-bold tracking-wide text-slate-400 sm:text-xs">{title}</span>
+        <div className="flex items-end gap-1">
+          <span className="text-xl font-black leading-none text-slate-800 sm:text-2xl">{value}</span>
+          <span className="mb-0.5 text-[11px] font-bold text-slate-400 sm:text-xs">{unit}</span>
+        </div>
+        {subtitle ? <span className="block text-[10px] font-medium text-slate-400">{subtitle}</span> : null}
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 opacity-15">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data}>
             <defs>
               <linearGradient id={`gradient-${title}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="currentColor" stopOpacity={0.8}/>
-                <stop offset="95%" stopColor="currentColor" stopOpacity={0}/>
+                <stop offset="5%" stopColor={strokeColor} stopOpacity={0.8} />
+                <stop offset="95%" stopColor={strokeColor} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <Area 
-              type="monotone" 
-              dataKey="value" 
-              stroke="currentColor" 
-              fill={`url(#gradient-${title})`} 
-              className={textColor}
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke={strokeColor}
+              fill={`url(#gradient-${title})`}
               strokeWidth={3}
+              dot={false}
             />
           </AreaChart>
         </ResponsiveContainer>
       </div>
-    </PortalCard>
+    </motion.div>
   );
 };
 
@@ -203,14 +220,14 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-4 mb-8 relative z-1">
+      <div className="relative z-1 mb-8 space-y-4">
         <div className="flex items-center justify-between px-2">
-          <div className="h-6 w-32 bg-gray-200 rounded animate-pulse"></div>
-          <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+          <div className="h-6 w-32 animate-pulse rounded bg-gray-200"></div>
+          <div className="h-4 w-24 animate-pulse rounded bg-gray-200"></div>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-32 md:h-40 bg-gray-100 rounded-3xl animate-pulse"></div>
+            <div key={i} className="h-32 animate-pulse rounded-2xl bg-gray-100 md:h-40"></div>
           ))}
         </div>
       </div>
@@ -218,17 +235,25 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
   }
 
   return (
-    <div className="space-y-4 mb-8 relative z-1">
-      <div className="flex items-center justify-between px-2">
-        <h2 className="text-base md:text-lg font-bold text-gray-800">وضعیت سلامت شما</h2>
-        <div className="flex items-center gap-1 text-[10px] md:text-xs text-gray-400">
-          <RefreshCw className="w-3 h-3" />
+    <div className="relative z-1 mb-8 space-y-4">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="flex items-center gap-2 text-base font-black text-slate-800 md:text-lg">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+            <Activity size={18} />
+          </span>
+          وضعیت سلامت شما
+        </h2>
+        <div className="flex items-center gap-1 text-[10px] text-gray-400 md:text-xs">
+          <RefreshCw className="h-3 w-3" />
           <span>بروزرسانی: {lastUpdate}</span>
         </div>
       </div>
 
       {showInlineAlert && latestVital && latestAlerts.length > 0 && (
-        <PortalCard className={`relative border ${latestStatusMeta.cardClassName}`}>
+        <PortalCard className={`relative overflow-hidden border ${latestStatusMeta.cardClassName}`}>
+          <div className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r",
+            getVitalDisplayStatus(latestAlerts) === "critical" ? "from-rose-500 to-red-500" : "from-amber-400 to-orange-500")}
+          />
           <button
             type="button"
             onClick={handleDismissAlert}
@@ -239,9 +264,11 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           </button>
           <div className="space-y-4 p-4 sm:p-5">
             <div className="flex items-start gap-3 pl-10 sm:pl-12">
-              <AlertTriangle className={`mt-0.5 h-5 w-5 ${latestStatusMeta.accentClassName}`} />
+              <span className={cn("mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/70", latestStatusMeta.accentClassName)}>
+                <AlertTriangle className="h-5 w-5" />
+              </span>
               <div className="space-y-1">
-                <div className="font-bold text-gray-900">
+                <div className="font-black text-gray-900">
                   وضعیت آخرین ثبت علائم حیاتی: {latestStatusMeta.label}
                 </div>
                 <div className="text-sm text-gray-700">
@@ -292,57 +319,67 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           </div>
         </PortalCard>
       )}
-      
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
-        <VitalCard 
-          title="فشار خون" 
-          value={latestVital ? `${latestVital.systolicBloodPressure}/${latestVital.diastolicBloodPressure}` : "--/--"} 
-          unit="mmHg" 
-          icon={Activity} 
-          color="bg-blue-500" 
+
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
+        <VitalCard
+          title="فشار خون"
+          value={latestVital ? `${latestVital.systolicBloodPressure}/${latestVital.diastolicBloodPressure}` : "--/--"}
+          unit="mmHg"
+          icon={Activity}
+          accent="from-blue-500 to-blue-600"
+          iconClassName="bg-blue-50 text-blue-600"
+          strokeColor="#3b82f6"
           statusClassName={getVitalStatusMeta(getVitalDisplayStatus(bloodPressureAlerts)).badgeClassName}
-          trend={getTrendLabel(bloodPressureAlerts, "نرمال")}
+          statusLabel={getTrendLabel(bloodPressureAlerts, "نرمال")}
           data={getChartData(sortedVitals, "systolicBloodPressure")}
         />
-        <VitalCard 
-          title="ضربان قلب" 
-          value={latestVital ? latestVital.pulseRate : "--"} 
-          unit="bpm" 
-          icon={Heart} 
-          color="bg-rose-500" 
+        <VitalCard
+          title="ضربان قلب"
+          value={latestVital ? latestVital.pulseRate : "--"}
+          unit="bpm"
+          icon={Heart}
+          accent="from-rose-500 to-rose-600"
+          iconClassName="bg-rose-50 text-rose-600"
+          strokeColor="#f43f5e"
           statusClassName={getVitalStatusMeta(getVitalDisplayStatus(pulseAlerts)).badgeClassName}
-          trend={getTrendLabel(pulseAlerts, "نرمال")}
+          statusLabel={getTrendLabel(pulseAlerts, "نرمال")}
           data={getChartData(sortedVitals, "pulseRate")}
         />
-        <VitalCard 
-          title="اکسیژن خون" 
-          value={latestVital ? latestVital.oxygenSaturation : "--"} 
-          unit="%" 
-          icon={Droplet} 
-          color="bg-sky-500" 
+        <VitalCard
+          title="اکسیژن خون"
+          value={latestVital ? latestVital.oxygenSaturation : "--"}
+          unit="%"
+          icon={Droplet}
+          accent="from-sky-500 to-sky-600"
+          iconClassName="bg-sky-50 text-sky-600"
+          strokeColor="#0ea5e9"
           statusClassName={getVitalStatusMeta(getVitalDisplayStatus(oxygenAlerts)).badgeClassName}
-          trend={getTrendLabel(oxygenAlerts, "نرمال")}
+          statusLabel={getTrendLabel(oxygenAlerts, "نرمال")}
           data={getChartData(sortedVitals, "oxygenSaturation")}
         />
-        <VitalCard 
-          title="دما" 
-          value={latestVital ? latestVital.bodyTemperature : "--"} 
-          unit="°C" 
-          icon={Thermometer} 
-          color="bg-orange-500" 
+        <VitalCard
+          title="دما"
+          value={latestVital ? latestVital.bodyTemperature : "--"}
+          unit="°C"
+          icon={Thermometer}
+          accent="from-orange-500 to-orange-600"
+          iconClassName="bg-orange-50 text-orange-600"
+          strokeColor="#f97316"
           statusClassName={getVitalStatusMeta(getVitalDisplayStatus(temperatureAlerts)).badgeClassName}
-          trend={getTrendLabel(temperatureAlerts, "نرمال")}
+          statusLabel={getTrendLabel(temperatureAlerts, "نرمال")}
           data={getChartData(sortedVitals, "bodyTemperature")}
         />
-        <VitalCard 
-          title="قند خون" 
-          value={latestVital?.bloodSugar == null ? "ثبت نشده" : latestVital.bloodSugar} 
-          unit="mg/dL" 
-          icon={Droplet} 
-          color="bg-amber-500" 
+        <VitalCard
+          title="قند خون"
+          value={latestVital?.bloodSugar == null ? "ثبت نشده" : latestVital.bloodSugar}
+          unit="mg/dL"
+          icon={Droplet}
+          accent="from-amber-500 to-amber-600"
+          iconClassName="bg-amber-50 text-amber-600"
+          strokeColor="#f59e0b"
           subtitle={bloodSugarEvaluation?.measurementLabel}
           statusClassName={latestVital?.bloodSugar == null ? "bg-gray-100 text-gray-500 border-gray-200" : bloodSugarEvaluation?.statusMeta.badgeClassName ?? "bg-gray-100 text-gray-500 border-gray-200"}
-          trend={latestVital?.bloodSugar == null ? "ثبت نشده" : bloodSugarEvaluation?.statusMeta.label ?? "ثبت شده"}
+          statusLabel={latestVital?.bloodSugar == null ? "ثبت نشده" : bloodSugarEvaluation?.statusMeta.label ?? "ثبت شده"}
           data={getChartData(sortedVitals, "bloodSugar")}
         />
       </div>

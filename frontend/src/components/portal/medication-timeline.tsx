@@ -2,11 +2,19 @@
 
 import { PortalCard } from "./ui/portal-card";
 import { PortalButton } from "./ui/portal-button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -14,6 +22,7 @@ import {
   Clock,
   Filter,
   History,
+  MessageSquareText,
   Pill,
   Search,
   ShieldCheck,
@@ -40,6 +49,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { toast } from "react-hot-toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { StockStatusBadge } from "@/features/medications/components/shared/StockStatusBadge";
 import {
   getMedicationDoseStatusPresentation,
@@ -60,6 +70,9 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
   const { mutateAsync: confirmDose, isPending: isConfirming } = useConfirmDoseByPatient();
   const { mutateAsync: skipDose, isPending: isSkipping } = useSkipDoseByPatient();
   const [activeDoseId, setActiveDoseId] = useState<number | null>(null);
+  const [skipDoseId, setSkipDoseId] = useState<number | null>(null);
+  const [skipReason, setSkipReason] = useState("");
+  const [skipReasonError, setSkipReasonError] = useState(false);
   const [historyDoseId, setHistoryDoseId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<"today" | "history">("today");
   const [showOverdue, setShowOverdue] = useState(false);
@@ -164,19 +177,30 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
     }
   };
 
-  const handleSkipDose = async (doseId: number) => {
-    const reason = window.prompt("علت عدم مصرف را وارد کنید:");
-    if (!reason?.trim()) {
+  const handleSkipDose = (doseId: number) => {
+    setSkipDoseId(doseId);
+    setSkipReason("");
+    setSkipReasonError(false);
+  };
+
+  const submitSkipDose = async () => {
+    if (!skipDoseId) return;
+    const reason = skipReason.trim();
+    if (!reason) {
+      setSkipReasonError(true);
       return;
     }
 
     try {
-      setActiveDoseId(doseId);
+      setActiveDoseId(skipDoseId);
       await skipDose({
-        doseId,
+        doseId: skipDoseId,
         reason,
       });
       toast.success("عدم مصرف دارو ثبت شد");
+      setSkipDoseId(null);
+      setSkipReason("");
+      setSkipReasonError(false);
     } catch (error: any) {
       toast.error(error?.response?.data?.error || "ثبت مصرف دارو انجام نشد.");
     } finally {
@@ -192,15 +216,16 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
 
   return (
     <div className="mb-10 space-y-6">
-      <PortalCard className="overflow-visible bg-gradient-to-br from-white via-white to-medical-50/60">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <PortalCard className="relative overflow-hidden border border-slate-100" noPadding>
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-600" />
+        <div className="flex flex-col gap-5 p-5 md:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-medical-100 text-medical-700">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 text-white shadow-lg shadow-teal-500/20">
                 <Pill className="h-6 w-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900">داروهای امروز</h2>
+                <h2 className="text-xl font-black text-slate-900">داروهای امروز</h2>
                 <p className="mt-1 text-sm text-slate-500">
                   دوزهایی که زمانشان رسیده را سریع و بدون پیچیدگی تایید کنید.
                 </p>
@@ -216,18 +241,18 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
           </div>
 
           <div className="flex w-full flex-col gap-3 lg:max-w-sm">
-            <div className="rounded-[28px] border border-medical-100 bg-white/90 p-4 shadow-soft-sm">
+            <div className="rounded-[28px] border border-teal-100 bg-gradient-to-br from-teal-50/80 to-white p-4 shadow-soft-sm">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-medium text-slate-500">نزدیک‌ترین نوبت</div>
-                  <div className="mt-1 font-bold text-slate-900">
+                  <div className="text-xs font-bold text-teal-700/80">نزدیک‌ترین نوبت</div>
+                  <div className="mt-1 font-black text-slate-900">
                     {nextDose ? nextDose.medicationName : "برای امروز نوبتی ثبت نشده"}
                   </div>
                   <div className="mt-1 text-sm text-slate-500">
                     {nextDose ? formatDoseTime(nextDose.scheduledTime) : "روز آرامی پیش رو دارید"}
                   </div>
                 </div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-medical-50 text-medical-600">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-teal-600 shadow-sm">
                   <Sparkles className="h-5 w-5" />
                 </div>
               </div>
@@ -236,7 +261,7 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setActiveTab("history")}
-                className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-medical-200 hover:bg-medical-50"
+                className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
               >
                 <History className="h-4 w-4" />
                 تاریخچه مصرف
@@ -250,18 +275,28 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
         </div>
       </PortalCard>
 
-      <div className="flex w-full rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
+      <div className="flex w-full rounded-2xl bg-slate-100 p-1.5 shadow-inner">
         <button
           type="button"
           onClick={() => setActiveTab("today")}
-          className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${activeTab === "today" ? "bg-medical-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}
+          className={cn(
+            "flex-1 rounded-xl px-4 py-3 text-sm font-black transition-all duration-300",
+            activeTab === "today"
+              ? "bg-gradient-to-l from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-600/20"
+              : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
+          )}
         >
           امروز
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("history")}
-          className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${activeTab === "history" ? "bg-medical-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}
+          className={cn(
+            "flex-1 rounded-xl px-4 py-3 text-sm font-black transition-all duration-300",
+            activeTab === "history"
+              ? "bg-gradient-to-l from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-600/20"
+              : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
+          )}
         >
           تاریخچه مصرف
         </button>
@@ -398,6 +433,80 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
           </motion.div>
         )}
       </AnimatePresence>
+
+      <Dialog
+        open={skipDoseId !== null}
+        onOpenChange={(open) => {
+          if (!open && !isSkipping) {
+            setSkipDoseId(null);
+            setSkipReason("");
+            setSkipReasonError(false);
+          }
+        }}
+      >
+        <DialogContent className="max-w-md overflow-hidden rounded-[28px] border-none p-0 sm:rounded-[32px]">
+          <div className="bg-gradient-to-l from-amber-500 to-orange-500 px-6 py-5 text-white">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-lg font-black">ثبت عدم مصرف دارو</DialogTitle>
+                <DialogDescription className="mt-0.5 text-sm text-white/85">
+                  لطفاً دلیل مصرف نکردن این دارو را بنویسید تا به پرستار گزارش شود.
+                </DialogDescription>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4 px-6 py-5">
+            <div className="relative">
+              <MessageSquareText className="pointer-events-none absolute right-4 top-4 h-4 w-4 text-slate-400" />
+              <textarea
+                value={skipReason}
+                onChange={(event) => {
+                  setSkipReason(event.target.value);
+                  if (skipReasonError) setSkipReasonError(false);
+                }}
+                rows={3}
+                autoFocus
+                placeholder="مثال: دارو تمام شده، حالت تهوع داشتم، فراموش کردم..."
+                className={cn(
+                  "w-full resize-none rounded-2xl border bg-slate-50/70 py-3 pr-10 pl-4 text-sm text-slate-800 outline-none transition focus:bg-white",
+                  skipReasonError
+                    ? "border-rose-300 focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+                    : "border-slate-200 focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                )}
+              />
+            </div>
+            {skipReasonError && (
+              <div className="flex items-center gap-2 text-sm font-medium text-rose-600">
+                <AlertCircle className="h-4 w-4" />
+                وارد کردن دلیل عدم مصرف الزامی است.
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <PortalButton
+                variant="outline"
+                onClick={() => setSkipDoseId(null)}
+                disabled={isSkipping}
+                className="w-full shadow-none"
+              >
+                انصراف
+              </PortalButton>
+              <PortalButton
+                variant="primary"
+                onClick={() => void submitSkipDose()}
+                isLoading={isSkipping}
+                className="w-full shadow-none"
+              >
+                ثبت عدم مصرف
+              </PortalButton>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -458,18 +567,21 @@ function DoseSection({
   const toneClasses = {
     amber: {
       badge: "bg-amber-100 text-amber-800",
-      icon: "bg-amber-50 text-amber-600",
-      border: "border-amber-100"
+      icon: "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/20",
+      border: "border-amber-100",
+      bar: "from-amber-400 to-orange-500"
     },
     blue: {
-      badge: "bg-sky-100 text-sky-800",
-      icon: "bg-sky-50 text-sky-600",
-      border: "border-sky-100"
+      badge: "bg-teal-100 text-teal-800",
+      icon: "bg-gradient-to-br from-teal-400 to-emerald-600 text-white shadow-lg shadow-teal-500/20",
+      border: "border-teal-100",
+      bar: "from-teal-400 to-emerald-600"
     },
     green: {
       badge: "bg-emerald-100 text-emerald-800",
-      icon: "bg-emerald-50 text-emerald-600",
-      border: "border-emerald-100"
+      icon: "bg-gradient-to-br from-emerald-400 to-green-500 text-white shadow-lg shadow-emerald-500/20",
+      border: "border-emerald-100",
+      bar: "from-emerald-400 to-green-500"
     }
   }[tone];
 
@@ -514,9 +626,12 @@ function DoseSection({
               >
                 <PortalCard
                   variant={isCompleted ? "calm" : "default"}
-                  className="h-full border border-slate-100 bg-white/95"
+                  className="group relative h-full border border-slate-100 bg-white/95 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft-xl"
                   noPadding
                 >
+                  {!isCompleted && (
+                    <div className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", toneClasses.bar)} />
+                  )}
                   <div className="flex h-full flex-col gap-5 p-5 md:p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-start gap-3">
@@ -539,17 +654,17 @@ function DoseSection({
                       </div>
 
                       {isCompleted ? (
-                        <div className="rounded-full bg-emerald-500 p-1.5 text-white">
+                        <div className="rounded-full bg-emerald-500 p-1.5 text-white shadow-lg shadow-emerald-500/30">
                           <CheckCircle2 className="h-5 w-5" />
                         </div>
                       ) : (
-                        <div className="rounded-full bg-slate-100 p-1.5 text-slate-500">
+                        <div className="rounded-full bg-slate-100 p-1.5 text-slate-400 transition group-hover:bg-teal-50 group-hover:text-teal-500">
                           <ChevronLeft className="h-4 w-4" />
                         </div>
                       )}
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3">
                       <InfoTile
                         label="زمان مصرف"
                         value={formatDoseTime(dose.scheduledTime)}
@@ -563,9 +678,12 @@ function DoseSection({
                     </div>
 
                     {dose.recordedByName && (
-                      <div className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                        ثبت‌کننده: {dose.recordedByName}
-                        {dose.verifiedByName ? ` - تأیید: ${dose.verifiedByName}` : ''}
+                      <div className="flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        <ShieldCheck className="h-4 w-4 shrink-0" />
+                        <span>
+                          ثبت‌کننده: {dose.recordedByName}
+                          {dose.verifiedByName ? ` - تأیید: ${dose.verifiedByName}` : ''}
+                        </span>
                       </div>
                     )}
 
@@ -588,43 +706,47 @@ function DoseSection({
                       </div>
                     )}
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="mt-auto space-y-3">
                       <PortalButton
                         variant={isCompleted ? "calm" : "primary"}
+                        size="lg"
                         onClick={() => void onTakeMed(dose.id, dose.scheduledTime)}
                         disabled={isCompleted || isEarly || isExpired || isBusy}
                         isLoading={isBusy}
-                        className="w-full shadow-none"
+                        className="w-full text-base font-black"
                       >
-                        {isCompleted ? "برای امروز ثبت شده" : isEarly ? "هنوز زمانش نرسیده" : isExpired ? "مهلت ثبت گذشته" : "تایید مصرف"}
+                        {isCompleted ? "برای امروز ثبت شده" : isEarly ? "هنوز زمانش نرسیده" : isExpired ? "مهلت ثبت گذشته" : "✓ مصرف کردم"}
                       </PortalButton>
-                      <PortalButton
-                        variant="outline"
+                      <button
+                        type="button"
                         onClick={() => void onSkipDose(dose.id)}
                         disabled={isCompleted || isEarly || isExpired || isBusy}
-                        className="w-full shadow-none"
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                       >
+                        <AlertTriangle className="h-4 w-4" />
                         مصرف نکردم
-                      </PortalButton>
+                      </button>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => onOpenHistory(dose.id)}
-                      className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                      className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
                     >
                       <History className="h-4 w-4" />
                       مشاهده تاریخچه
                     </button>
 
                     {isEarly && doseWindow && (
-                      <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                      <div className="flex items-center gap-2 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                        <Clock className="h-4 w-4 shrink-0" />
                         ثبت مصرف این دارو از ساعت {formatDoseTime(doseWindow.earliest.toISOString())} امکان‌پذیر است.
                       </div>
                     )}
 
                     {isExpired && doseWindow && (
-                      <div className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                      <div className="flex items-center gap-2 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
                         مهلت ثبت مصرف این دارو تا ساعت {formatDoseTime(doseWindow.latest.toISOString())} بوده و به پایان رسیده است.
                       </div>
                     )}
@@ -651,23 +773,44 @@ function DoseSection({
 function CollapsibleDoseSection(props: DoseSectionProps & { isOpen: boolean; onToggle: () => void }) {
   const { title, description, doses, isOpen, onToggle, tone, ...rest } = props;
 
+  const accent = {
+    amber: {
+      bar: "from-amber-400 to-orange-500",
+      badge: "bg-amber-50 text-amber-700",
+      icon: "bg-amber-50 text-amber-600"
+    },
+    blue: {
+      bar: "from-teal-400 to-emerald-600",
+      badge: "bg-teal-50 text-teal-700",
+      icon: "bg-teal-50 text-teal-600"
+    },
+    green: {
+      bar: "from-emerald-400 to-green-500",
+      badge: "bg-emerald-50 text-emerald-700",
+      icon: "bg-emerald-50 text-emerald-600"
+    }
+  }[tone];
+
   return (
     <section className="space-y-3">
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between rounded-3xl border border-slate-200 bg-white px-5 py-4 text-right shadow-sm transition hover:bg-slate-50"
+        className="relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-3xl border border-slate-100 bg-white px-5 py-4 text-right shadow-soft-sm transition hover:shadow-soft-md"
       >
-        <div>
-          <div className="flex items-center gap-2">
+        <span className={cn("absolute inset-y-3 right-0 w-1 rounded-full bg-gradient-to-b", accent.bar)} />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", accent.icon)}>
+              {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </span>
             <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
+            <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", accent.badge)}>
               {doses.length} مورد
             </span>
           </div>
-          <p className="mt-1 text-sm text-slate-500">{description}</p>
+          <p className="mt-1.5 text-sm text-slate-500">{description}</p>
         </div>
-        {isOpen ? <ChevronUp className="h-5 w-5 text-slate-500" /> : <ChevronDown className="h-5 w-5 text-slate-500" />}
       </button>
 
       {isOpen ? <DoseSection title={title} description={description} tone={tone} doses={doses} hideHeader {...rest} /> : null}
@@ -700,11 +843,17 @@ function MedicationHistoryPanel({
 }) {
   return (
     <div className="space-y-5">
-      <PortalCard className="bg-white">
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Filter className="h-5 w-5 text-medical-600" />
-            <h3 className="text-lg font-bold text-slate-900">فیلتر تاریخچه مصرف</h3>
+      <PortalCard className="relative overflow-hidden border border-slate-100 bg-white" noPadding>
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-600" />
+        <div className="space-y-4 p-5 md:p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 text-white shadow-lg shadow-teal-500/20">
+              <Filter className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">فیلتر تاریخچه مصرف</h3>
+              <p className="text-sm text-slate-500">بازه زمانی و وضعیت دلخواه را انتخاب کنید.</p>
+            </div>
           </div>
 
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -720,7 +869,7 @@ function MedicationHistoryPanel({
               calendar={persian}
               locale={persian_fa}
               calendarPosition="bottom-right"
-              inputClass="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-medical-400"
+              inputClass="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-teal-400"
               containerStyle={{ width: "100%" }}
               placeholder="از تاریخ"
             />
@@ -736,7 +885,7 @@ function MedicationHistoryPanel({
               calendar={persian}
               locale={persian_fa}
               calendarPosition="bottom-right"
-              inputClass="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-medical-400"
+              inputClass="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-teal-400"
               containerStyle={{ width: "100%" }}
               placeholder="تا تاریخ"
             />
@@ -747,13 +896,13 @@ function MedicationHistoryPanel({
                 value={filters.search ?? ""}
                 onChange={(event) => onChangeSearch(event.target.value)}
                 placeholder="جستجو در نام دارو یا علت عدم مصرف"
-                className="w-full rounded-2xl border border-slate-200 py-3 pr-10 pl-4 outline-none focus:border-medical-400"
+                className="w-full rounded-2xl border border-slate-200 py-3 pr-10 pl-4 outline-none focus:border-teal-400"
               />
             </div>
             <select
               value={filters.administrationOutcome ?? ""}
               onChange={(event) => onChangeOutcome(event.target.value)}
-              className="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-medical-400"
+              className="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-teal-400"
             >
               <option value="">همه وضعیت‌های مصرف</option>
               <option value={MedicationAdministrationOutcome.Taken}>مصرف شده</option>
@@ -763,19 +912,19 @@ function MedicationHistoryPanel({
             <select
               value={filters.timingStatus ?? ""}
               onChange={(event) => onChangeTiming(event.target.value)}
-              className="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-medical-400"
+              className="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-teal-400"
             >
               <option value="">همه وضعیت‌های زمانی</option>
               <option value={MedicationTimingStatus.OnTime}>به‌موقع</option>
               <option value={MedicationTimingStatus.Late}>با تأخیر</option>
               <option value={MedicationTimingStatus.Missed}>Missed</option>
             </select>
-            <label className="flex items-center gap-3 rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700">
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-teal-200 hover:bg-teal-50/50">
               <input
                 type="checkbox"
                 checked={Boolean(filters.onlyIssues)}
                 onChange={(event) => onChangeOnlyIssues(event.target.checked)}
-                className="h-4 w-4 rounded border-slate-300"
+                className="h-4 w-4 rounded border-slate-300 accent-teal-600"
               />
               فقط موارد مسئله‌دار
             </label>
@@ -795,7 +944,7 @@ function MedicationHistoryPanel({
             const statusPresentation = getMedicationDoseStatusPresentation(dose);
 
             return (
-              <PortalCard key={dose.id} className="bg-white">
+              <PortalCard key={dose.id} className="border border-slate-100 bg-white transition hover:shadow-soft-md">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -804,7 +953,7 @@ function MedicationHistoryPanel({
                         {statusPresentation.label}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
                       <span>زمان برنامه‌ریزی: {new Date(dose.scheduledTime).toLocaleString("fa-IR")}</span>
                       {dose.actualAdministrationAt ? (
                         <span>زمان ثبت: {new Date(dose.actualAdministrationAt).toLocaleString("fa-IR")}</span>
@@ -824,7 +973,7 @@ function MedicationHistoryPanel({
                   <button
                     type="button"
                     onClick={() => onOpenHistory(dose.id)}
-                    className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
                   >
                     <History className="h-4 w-4" />
                     جزئیات و تاریخچه نوبت
@@ -849,16 +998,16 @@ function SummaryPill({
   tone: "slate" | "amber" | "blue" | "green";
 }) {
   const classes = {
-    slate: "bg-slate-100 text-slate-700",
-    amber: "bg-amber-50 text-amber-700",
-    blue: "bg-sky-50 text-sky-700",
-    green: "bg-emerald-50 text-emerald-700"
+    slate: "bg-slate-50 text-slate-700 border-slate-100",
+    amber: "bg-amber-50 text-amber-700 border-amber-100",
+    blue: "bg-teal-50 text-teal-700 border-teal-100",
+    green: "bg-emerald-50 text-emerald-700 border-emerald-100"
   }[tone];
 
   return (
-    <div className={`rounded-2xl px-4 py-3 ${classes}`}>
-      <div className="text-xs font-medium">{label}</div>
-      <div className="mt-1 text-lg font-bold">{value}</div>
+    <div className={`rounded-2xl border px-4 py-3 ${classes}`}>
+      <div className="text-xs font-bold opacity-80">{label}</div>
+      <div className="mt-1 text-xl font-black tabular-nums">{value}</div>
     </div>
   );
 }
@@ -873,12 +1022,12 @@ function InfoTile({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-      <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        {icon}
+    <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
+      <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+        <span className="text-slate-400">{icon}</span>
         {label}
       </div>
-      <div className="mt-2 text-base font-bold text-slate-900">{value}</div>
+      <div className="mt-1.5 text-sm font-black text-slate-900">{value}</div>
     </div>
   );
 }

@@ -140,8 +140,13 @@ export function MedicationAlertBanner({ patientId, initialDoseId }: MedicationAl
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.95 }}
           transition={{ type: "spring", stiffness: 300, damping: 25 }}
-          className={`sticky top-20 z-30 mb-6 rounded-3xl border p-5 shadow-xl backdrop-blur-xl ${accentClassName}`}
+          className={`sticky top-20 z-30 mb-6 overflow-hidden rounded-3xl border p-5 shadow-xl backdrop-blur-xl ${accentClassName}`}
         >
+          <div
+            className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${
+              alert.severity === "Critical" ? "from-red-500 to-rose-500" : "from-amber-400 to-orange-500"
+            }`}
+          />
           <div className="flex items-start gap-4">
             <motion.div 
               animate={alert.severity === "Critical" ? { scale: [1, 1.1, 1] } : {}}
@@ -185,7 +190,7 @@ export function MedicationAlertBanner({ patientId, initialDoseId }: MedicationAl
                   type="button"
                   onClick={() => void handleTaken()}
                   disabled={isPending}
-                  className="inline-flex flex-1 sm:flex-none justify-center items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex flex-1 sm:flex-none justify-center items-center gap-2 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-emerald-600/20 transition hover:from-emerald-700 hover:to-teal-700 disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   <CheckCircle2 className="h-5 w-5" />
                   مصرف شد

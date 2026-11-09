@@ -245,6 +245,7 @@ export default function PortalPageClient() {
         <SmartHeader 
             patientName={patient ? `${patient.firstName} ${patient.lastName}` : "کاربر گرامی"} 
             patientStatus={patient?.currentStatus}
+            age={patient?.age}
             onAvatarClick={() => setIsPatientModalOpen(true)}
         />
         
