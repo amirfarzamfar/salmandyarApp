@@ -1,4 +1,4 @@
-import type { BloodSugarMeasurementType, VitalAlertSeverity, VitalSignAlert } from '@/types/patient';
+import type { BloodSugarMeasurementType, VitalAlertSeverity, VitalSign, VitalSignAlert } from '@/types/patient';
 
 export type BloodSugarDisplayStatus = 'normal' | 'warning' | 'critical';
 
@@ -60,6 +60,16 @@ export function getBloodSugarMeasurementTypeLabel(type?: BloodSugarMeasurementTy
   if (type === 'fasting') return 'ناشتا';
   if (type === 'random') return 'تصادفی';
   return 'نامشخص';
+}
+
+export function findLastBloodSugarRecord(vitals: VitalSign[] | null | undefined): VitalSign | null {
+  if (!vitals || vitals.length === 0) return null;
+
+  return (
+    [...vitals]
+      .filter((v) => v.bloodSugar != null)
+      .sort((a, b) => new Date(b.measuredAt).getTime() - new Date(a.measuredAt).getTime())[0] ?? null
+  );
 }
 
 export function getBloodSugarStatusMeta(status: BloodSugarDisplayStatus) {

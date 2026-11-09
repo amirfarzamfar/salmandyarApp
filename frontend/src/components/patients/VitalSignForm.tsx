@@ -1,13 +1,14 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { vitalSignSchema, VitalSignFormData, getVitalWarnings } from './VitalSignFormSchema';
-import { AlertTriangle, Clock, Save, X } from 'lucide-react';
+import { AlertTriangle, Clock, History, Save, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { patientService } from '@/services/patient.service';
-import { evaluateBloodSugar, getBloodSugarMeasurementTypeLabel } from '@/utils/blood-sugar';
+import { evaluateBloodSugar, findLastBloodSugarRecord, getBloodSugarMeasurementTypeLabel } from '@/utils/blood-sugar';
+import type { VitalSign } from '@/types/patient';
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
@@ -45,6 +46,23 @@ export default function VitalSignForm({ patientId, expectedTime, onSuccess, onCa
     glasgowComaScale,
     measuredAt,
   } = watchedValues;
+
+  const [lastBloodSugar, setLastBloodSugar] = useState<VitalSign | null>(null);
+
+  useEffect(() => {
+    let isActive = true;
+    patientService
+      .getVitals(patientId)
+      .then((vitals) => {
+        if (isActive) setLastBloodSugar(findLastBloodSugarRecord(vitals));
+      })
+      .catch(() => {
+        // سابقه قند خون تنها جهت نمایش است؛ خطای دریافت نباید مانع ثبت شود
+      });
+    return () => {
+      isActive = false;
+    };
+  }, [patientId]);
 
   const warnings = useMemo(() => {
     const newWarnings = getVitalWarnings({
@@ -88,6 +106,9 @@ export default function VitalSignForm({ patientId, expectedTime, onSuccess, onCa
   const sbp = systolicBloodPressure || 0;
   const dbp = diastolicBloodPressure || 0;
   const map = sbp && dbp ? Math.round((sbp + 2 * dbp) / 3) : null;
+
+  // قند خون اختیاری است؛ ورودی خالی ممکن است NaN باشد
+  const hasBloodSugar = typeof bloodSugar === 'number' && !Number.isNaN(bloodSugar);
 
   const onSubmit = async (data: VitalSignFormData) => {
     if (warnings.length > 0) {
@@ -283,9 +304,25 @@ export default function VitalSignForm({ patientId, expectedTime, onSuccess, onCa
                </div>
              </div>
 
-             {bloodSugar != null && !bloodSugarMeasurementType && (
+             {hasBloodSugar && !bloodSugarMeasurementType && (
                <div className="mt-3 rounded-lg border border-amber-200 bg-white/70 px-3 py-2 text-sm text-amber-700">
                  برای نمایش وضعیت لحظه‌ای قند خون، نوع اندازه‌گیری را انتخاب کنید.
+               </div>
+             )}
+
+             {!hasBloodSugar && lastBloodSugar && (
+               <div className="mt-3 rounded-lg border border-slate-200 bg-white/80 px-3 py-3">
+                 <div className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                   <History className="h-4 w-4 text-slate-400" />
+                   آخرین قند خون ثبت‌شده:
+                   <span className="font-mono text-teal-700">{lastBloodSugar.bloodSugar} mg/dL</span>
+                   <span className="text-xs font-medium text-gray-500">
+                     ({getBloodSugarMeasurementTypeLabel(lastBloodSugar.bloodSugarMeasurementType)})
+                   </span>
+                 </div>
+                 <div className="mt-1 text-xs text-gray-500">
+                   آخرین زمان ثبت: {new Date(lastBloodSugar.measuredAt).toLocaleDateString('fa-IR')} - {new Date(lastBloodSugar.measuredAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
+                 </div>
                </div>
              )}
 

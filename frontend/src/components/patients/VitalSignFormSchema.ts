@@ -28,12 +28,26 @@ const optionalNumber = (min: number, minMessage: string, max: number, maxMessage
       .number({
         error: (issue) => {
           if (issue.code !== 'invalid_type') return undefined;
+          if (issue.input === undefined) return undefined;
           return 'مقدار واردشده باید عدد باشد';
         },
       })
       .min(min, minMessage)
-      .max(max, maxMessage),
-  ).optional();
+      .max(max, maxMessage)
+      .optional(),
+  );
+
+// مقدار خالی سلکت باید «ثبت نشده» تلقی شود، نه یک گزینه نامعتبر
+const bloodSugarMeasurementTypeBaseSchema = z
+  .enum(['fasting', 'random'], {
+    error: 'نوع اندازه‌گیری قند خون را از فهرست انتخاب کنید',
+  })
+  .optional();
+
+const bloodSugarMeasurementTypeSchema = z.preprocess(
+  (value) => (value === '' || value === null ? undefined : value),
+  bloodSugarMeasurementTypeBaseSchema,
+) as unknown as typeof bloodSugarMeasurementTypeBaseSchema;
 
 export const vitalSignSchema = z.object({
   measuredAt: z.string().refine((val) => !isNaN(Date.parse(val)), 'زمان نامعتبر است'),
@@ -44,7 +58,7 @@ export const vitalSignSchema = z.object({
   bodyTemperature: requiredNumber('دمای بدن الزامی است', 34, 'حداقل ۳۴', 43, 'حداکثر ۴۳'),
   oxygenSaturation: requiredNumber('اشباع اکسیژن الزامی است', 50, 'حداقل ۵۰', 100, 'حداکثر ۱۰۰'),
   bloodSugar: optionalNumber(0, 'حداقل ۰', 1000, 'حداکثر ۱۰۰۰'),
-  bloodSugarMeasurementType: z.enum(['fasting', 'random']).optional(),
+  bloodSugarMeasurementType: bloodSugarMeasurementTypeSchema,
   glasgowComaScale: optionalNumber(3, 'حداقل ۳', 15, 'حداکثر ۱۵'),
   note: z.string().max(200, 'حداکثر ۲۰۰ کاراکتر').optional(),
   delayReason: z.string().optional(),

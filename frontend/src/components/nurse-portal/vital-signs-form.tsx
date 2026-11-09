@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { vitalSignSchema, VitalSignFormData, getVitalWarnings } from "../patients/VitalSignFormSchema";
 import { PortalCard } from "@/components/portal/ui/portal-card";
 import { PortalButton } from "@/components/portal/ui/portal-button";
-import { Activity, Heart, Thermometer, Droplet, Save, X, Loader2, AlertTriangle, Clock } from "lucide-react";
+import { Activity, Heart, Thermometer, Droplet, History, Save, X, Loader2, AlertTriangle, Clock } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { nursePortalService } from "@/services/nurse-portal.service";
 import { toast } from "react-hot-toast";
@@ -16,7 +16,8 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import TimePicker from "react-multi-date-picker/plugins/time_picker";
 import { cn } from "@/lib/utils";
-import { evaluateBloodSugar, getBloodSugarMeasurementTypeLabel } from "@/utils/blood-sugar";
+import { evaluateBloodSugar, findLastBloodSugarRecord, getBloodSugarMeasurementTypeLabel } from "@/utils/blood-sugar";
+import type { VitalSign } from "@/types/patient";
 
 interface Props {
   patientId: number;
@@ -55,6 +56,23 @@ export function NurseVitalSignsForm({ patientId, expectedTime, onSuccess, onCanc
     glasgowComaScale
   } = watchedValues;
 
+  const [lastBloodSugar, setLastBloodSugar] = useState<VitalSign | null>(null);
+
+  useEffect(() => {
+    let isActive = true;
+    nursePortalService
+      .getPatientVitals(patientId)
+      .then((vitals) => {
+        if (isActive) setLastBloodSugar(findLastBloodSugarRecord(vitals));
+      })
+      .catch(() => {
+        // سابقه قند خون فقط جهت نمایش است؛ خطای دریافت نباید مانع ثبت شود
+      });
+    return () => {
+      isActive = false;
+    };
+  }, [patientId]);
+
   const warnings = useMemo(() => {
     const newWarnings = getVitalWarnings({
       systolicBloodPressure,
@@ -92,6 +110,9 @@ export function NurseVitalSignsForm({ patientId, expectedTime, onSuccess, onCanc
     () => evaluateBloodSugar(bloodSugar, bloodSugarMeasurementType),
     [bloodSugar, bloodSugarMeasurementType]
   );
+
+  // قند خون اختیاری است؛ ورودی خالی ممکن است NaN باشد
+  const hasBloodSugar = typeof bloodSugar === "number" && !Number.isNaN(bloodSugar);
 
   const onSubmit = async (data: VitalSignFormData) => {
     if (warnings.length > 0) {
@@ -276,9 +297,25 @@ export function NurseVitalSignsForm({ patientId, expectedTime, onSuccess, onCanc
             />
         </div>
 
-        {bloodSugar != null && !bloodSugarMeasurementType && (
+        {hasBloodSugar && !bloodSugarMeasurementType && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
             برای محاسبه وضعیت لحظه‌ای قند خون، نوع اندازه‌گیری را انتخاب کنید.
+          </div>
+        )}
+
+        {!hasBloodSugar && lastBloodSugar && (
+          <div className="rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-black text-gray-800 dark:text-gray-100">
+              <History className="w-4 h-4 text-gray-400" />
+              آخرین قند خون ثبت‌شده:
+              <span className="font-mono text-medical-600">{lastBloodSugar.bloodSugar} mg/dL</span>
+              <span className="text-[11px] font-bold text-gray-500">
+                ({getBloodSugarMeasurementTypeLabel(lastBloodSugar.bloodSugarMeasurementType)})
+              </span>
+            </div>
+            <div className="mt-1 text-[11px] font-medium text-gray-500">
+              آخرین زمان ثبت: {new Date(lastBloodSugar.measuredAt).toLocaleDateString('fa-IR')} - {new Date(lastBloodSugar.measuredAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
+            </div>
           </div>
         )}
 
