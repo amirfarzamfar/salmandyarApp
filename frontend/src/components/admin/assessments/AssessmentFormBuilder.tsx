@@ -161,9 +161,9 @@ export default function AssessmentFormBuilder({ initialData, onSubmit, loading, 
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
           <FileText className="text-teal-400" />
           {title}
         </h1>
@@ -334,7 +334,7 @@ export default function AssessmentFormBuilder({ initialData, onSubmit, loading, 
         {/* Questions Builder */}
         <div className="md:col-span-2 space-y-4">
           <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-             <div className="flex justify-between items-center mb-4">
+             <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                 <h2 className="text-lg font-semibold text-slate-200">سوالات آزمون</h2>
                 <button
                   type="button"
@@ -454,18 +454,18 @@ function QuestionItem({
     // Handle type change manually to ensure realtime update - Removed old handler
     
     return (
-        <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700 space-y-3">
-            <div className="flex justify-between items-start gap-4">
-                <div className="flex-1 space-y-3">
-                    <div className="flex gap-4">
-                        <div className="flex-1">
+        <div className="bg-slate-900/50 p-3 sm:p-4 rounded-lg border border-slate-700 space-y-3">
+            <div className="flex justify-between items-start gap-2 sm:gap-4">
+                <div className="flex-1 min-w-0 space-y-3">
+                    <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+                        <div className="flex-1 min-w-0">
                             <input
                                 {...register(`questions.${index}.question`, { required: true })}
                                 placeholder="متن سوال را وارد کنید..."
                                 className="w-full bg-transparent border-b border-slate-700 focus:border-teal-500 text-white px-2 py-1 outline-none"
                             />
                         </div>
-                        <div className="w-32">
+                        <div className="w-full sm:w-32 shrink-0">
                             <select
                                 {...register(`questions.${index}.type`)}
                                 onChange={(e) => {
@@ -523,7 +523,7 @@ function QuestionItem({
                         </div>
                     </div>
 
-                    <div className="flex gap-4 items-center">
+                    <div className="flex flex-wrap gap-3 sm:gap-4 items-center">
                         <div className="flex items-center gap-2">
                             <label className="text-xs text-slate-400">وزن:</label>
                             <input
@@ -536,7 +536,7 @@ function QuestionItem({
                         </div>
                         
                         {/* Tags Input */}
-                        <div className="flex-1 flex items-center gap-2 bg-slate-800 border border-slate-700 rounded px-2 py-1">
+                        <div className="flex-1 min-w-[160px] flex items-center gap-2 bg-slate-800 border border-slate-700 rounded px-2 py-1">
                             <span className="text-xs text-slate-400">تگ‌ها:</span>
                             <div className="flex flex-wrap gap-1">
                                 {watch(`questions.${index}.tags`)?.map((tag: string, i: number) => (
@@ -661,25 +661,25 @@ function QuestionItem({
                     {(Number(watch(`questions.${index}.type`)) === QuestionType.MultipleChoice || 
                       Number(watch(`questions.${index}.type`)) === QuestionType.MultiSelect ||
                       Number(watch(`questions.${index}.type`)) === QuestionType.TrueFalse) && (
-                        <div className="pl-4 border-r-2 border-slate-700 space-y-2 mt-2">
+                        <div className="pl-3 sm:pl-4 border-r-2 border-slate-700 space-y-2 mt-2">
                             <label className="text-xs text-slate-500 block mb-1">گزینه‌ها:</label>
                             {/* We use fields from useFieldArray but need to sync if options are reset externally */}
                             {(optionFields.length > 0 ? optionFields : watch(`questions.${index}.options`))?.map((opt: any, optIndex: number) => (
-                                <div key={opt.id || optIndex} className="flex gap-2 items-center">
+                                <div key={opt.id || optIndex} className="flex flex-wrap gap-2 items-center">
                                     <input
                                         {...register(`questions.${index}.options.${optIndex}.text`)}
                                         placeholder={`گزینه ${optIndex + 1}`}
-                                        className="flex-1 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white"
+                                        className="flex-1 min-w-[120px] bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white"
                                     />
                                     <input
                                         type="number"
                                         {...register(`questions.${index}.options.${optIndex}.scoreValue`, { valueAsNumber: true })}
                                         placeholder="امتیاز"
-                                        className="w-16 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white text-center"
+                                        className="w-16 shrink-0 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white text-center"
                                     />
                                     <select
                                         {...register(`questions.${index}.options.${optIndex}.nextQuestionKey`)}
-                                        className="w-32 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-slate-300 outline-none"
+                                        className="flex-1 sm:flex-none w-full sm:w-32 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-slate-300 outline-none"
                                     >
                                         <option value="">سوال بعدی (پیش‌فرض)</option>
                                         {allQuestions.map((q, qIndex) => {
