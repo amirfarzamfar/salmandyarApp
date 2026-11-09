@@ -37,6 +37,7 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
     const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [markingAll, setMarkingAll] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
 
@@ -198,6 +199,21 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
         }
     };
 
+    const markAllNotificationsAsSeen = async () => {
+        if (markingAll || unreadCount === 0) return;
+        setMarkingAll(true);
+        try {
+            await notificationService.markAllAsRead();
+            setNotifications([]);
+            setUnreadCount(0);
+            window.dispatchEvent(new Event('notifications:refresh'));
+        } catch (error) {
+            console.error('Failed to mark all as read', error);
+        } finally {
+            setMarkingAll(false);
+        }
+    };
+
     const handleNotificationClick = async (notification: UserNotification) => {
         if (!notification.isRead) {
             await markNotificationAsSeen(notification.id);
@@ -225,11 +241,11 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
 
     const dropdownClassName = appearance === 'portal'
         ? 'fixed inset-x-4 top-24 z-[95] max-h-[70vh] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-96 sm:max-h-96'
-        : 'absolute left-0 mt-2 w-[min(92vw,24rem)] sm:w-96 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-[95] overflow-hidden';
+        : 'fixed inset-x-4 top-20 z-[95] max-h-[70vh] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-96 sm:max-h-96';
 
     const headerClassName = appearance === 'portal'
-        ? 'p-3 border-b border-gray-100 bg-white flex justify-between items-center'
-        : 'p-3 border-b border-slate-800 bg-slate-800/50 flex justify-between items-center';
+        ? 'p-3 border-b border-gray-100 bg-white flex justify-between items-center gap-2'
+        : 'p-3 border-b border-slate-800 bg-slate-800/50 flex justify-between items-center gap-2';
 
     return (
         <div className={`relative ${appearance === 'portal' ? 'z-[95]' : ''}`} ref={dropdownRef}>
@@ -252,9 +268,21 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
                 <div className={dropdownClassName}>
                     <div className={headerClassName}>
                         <h3 className={`font-bold text-sm ${appearance === 'portal' ? 'text-gray-900' : 'text-white'}`}>اعلان‌ها</h3>
-                        {unreadCount > 0 && (
-                            <span className="text-xs text-teal-400">{unreadCount} خوانده نشده</span>
-                        )}
+                        <div className="flex items-center gap-2">
+                            {unreadCount > 0 && (
+                                <span className="text-xs text-teal-400 whitespace-nowrap">{unreadCount} خوانده نشده</span>
+                            )}
+                            {unreadCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => void markAllNotificationsAsSeen()}
+                                    disabled={markingAll}
+                                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-50 ${appearance === 'portal' ? 'border-gray-200 text-gray-600 hover:bg-gray-100' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
+                                >
+                                    {markingAll ? 'در حال انجام...' : 'خواندن همه'}
+                                </button>
+                            )}
+                        </div>
                     </div>
                     
                     <div className="max-h-96 overflow-y-auto">

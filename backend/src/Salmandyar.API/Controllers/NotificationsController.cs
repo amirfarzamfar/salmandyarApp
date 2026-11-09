@@ -47,4 +47,14 @@ public class NotificationsController : ControllerBase
         await _service.MarkAsReadAsync(id, userId);
         return Ok();
     }
+
+    [HttpPost("read-all")]
+    public async Task<IActionResult> MarkAllAsRead()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        await _service.MarkAllAsReadAsync(userId);
+        return Ok();
+    }
 }

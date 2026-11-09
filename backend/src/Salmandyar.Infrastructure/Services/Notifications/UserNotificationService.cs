@@ -140,6 +140,25 @@ public class UserNotificationService : IUserNotificationService
         }
     }
 
+    public async Task MarkAllAsReadAsync(string userId)
+    {
+        var unread = await _context.UserNotifications
+            .Where(n => n.UserId == userId && !n.IsRead)
+            .ToListAsync();
+
+        if (unread.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var item in unread)
+        {
+            item.IsRead = true;
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
     public async Task<int> GetUnreadCountAsync(string userId)
     {
         var notifications = await _context.UserNotifications

@@ -32,5 +32,9 @@ export const notificationService = {
 
     async markAsRead(id: number): Promise<void> {
         await api.post(`/notifications/${id}/read`);
+    },
+
+    async markAllAsRead(): Promise<void> {
+        await api.post('/notifications/read-all');
     }
 };
