@@ -10,6 +10,14 @@ import { toast } from "react-hot-toast";
 import { VitalsChart } from "./vitals-chart";
 import { NurseVitalSignsForm } from "./vital-signs-form";
 import { NurseVitalSignsList } from "./vital-signs-list";
+import { VitalRangeFilter, useVitalRange } from "@/components/vitals/vital-range-filter";
+import {
+  VITAL_RANGE_PRESET_OPTIONS,
+  filterVitalsByRange,
+  formatVitalAxisLabel,
+  formatVitalRange,
+  shouldShowVitalDate,
+} from "@/utils/vital-range";
 import { VitalSign, CareLevel } from "@/types/patient";
 import { evaluateVitalAlerts } from "@/utils/vital-alerts";
 import {
@@ -31,6 +39,7 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
   const [nextDue, setNextDue] = useState<Date | null>(null);
   const [now, setNow] = useState(new Date());
   const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(null);
+  const { preset, range, selectPreset, selectCustomRange } = useVitalRange("month");
   const alerts = useMemo(() => evaluateVitalAlerts(vitals), [vitals]);
   const alertKey = useMemo(() => alerts.map(a => `${a.code}:${a.severity}`).join('|'), [alerts]);
   const showAlertBanner = alerts.length > 0 && dismissedAlertKey !== alertKey;
@@ -122,9 +131,16 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
 
   }, [vitals, careLevel]);
 
-  // Chart Data Preparation
-  const chartData = [...vitals].slice(0, 10).reverse().map(v => ({
-    date: new Date(v.measuredAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+  // Chart Data Preparation (filtered by the selected Persian date range)
+  const rangedVitals = filterVitalsByRange(vitals, range, (v) => v.measuredAt);
+  const showDate = shouldShowVitalDate(range);
+  const rangeLabel =
+    preset === "custom"
+      ? formatVitalRange(range)
+      : VITAL_RANGE_PRESET_OPTIONS.find((option) => option.id === preset)?.label ?? "";
+
+  const chartData = [...rangedVitals].reverse().map(v => ({
+    date: formatVitalAxisLabel(v.measuredAt, showDate),
     systolic: v.systolicBloodPressure,
     diastolic: v.diastolicBloodPressure,
     pulse: v.pulseRate,
@@ -210,16 +226,32 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
 
       {/* Charts Section */}
       <AnimatePresence>
-        {showCharts && chartData.length > 0 && (
+        {showCharts && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             className="grid grid-cols-1 md:grid-cols-3 gap-4 overflow-hidden"
           >
-            <VitalsChart data={chartData} type="bp" />
-            <VitalsChart data={chartData} type="pulse" />
-            <VitalsChart data={chartData} type="bs" />
+            <div className="md:col-span-3">
+              <VitalRangeFilter
+                preset={preset}
+                range={range}
+                onSelectPreset={selectPreset}
+                onSelectCustomRange={selectCustomRange}
+              />
+            </div>
+            {chartData.length > 0 ? (
+              <>
+                <VitalsChart data={chartData} type="bp" rangeLabel={rangeLabel} />
+                <VitalsChart data={chartData} type="pulse" rangeLabel={rangeLabel} />
+                <VitalsChart data={chartData} type="bs" rangeLabel={rangeLabel} />
+              </>
+            ) : (
+              <div className="md:col-span-3 rounded-2xl border border-dashed border-gray-200 bg-gray-50/60 py-10 text-center text-sm text-gray-400 dark:border-gray-700 dark:bg-gray-800/40">
+                در بازه انتخاب‌شده داده‌ای ثبت نشده است
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

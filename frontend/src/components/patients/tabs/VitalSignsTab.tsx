@@ -7,6 +7,14 @@ import { Activity, Clock, AlertCircle, X } from 'lucide-react';
 import { evaluateVitalAlerts, getVitalAlertsForHistory, getVitalDisplayStatus, getVitalStatusMeta } from '@/utils/vital-alerts';
 import { VitalHistoryNote } from '@/components/vitals/vital-history-note';
 import { evaluateBloodSugar } from '@/utils/blood-sugar';
+import { VitalRangeFilter, useVitalRange } from '@/components/vitals/vital-range-filter';
+import {
+  VITAL_RANGE_PRESET_OPTIONS,
+  filterVitalsByRange,
+  formatVitalAxisLabel,
+  formatVitalRange,
+  shouldShowVitalDate,
+} from '@/utils/vital-range';
 import {
   createHubConnection,
   isRealtimeEnabled,
@@ -26,6 +34,7 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
   const [selectedCareLevel, setSelectedCareLevel] = useState<CareLevel>(careLevel);
   const [now, setNow] = useState(new Date());
   const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(null);
+  const { preset, range, selectPreset, selectCustomRange } = useVitalRange("month");
 
   const expectedTime = useMemo(() => nextDue || new Date(), [nextDue]);
   const vitalsDesc = useMemo(
@@ -137,9 +146,16 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
     setSelectedCareLevel(level);
   };
 
-  // Chart Data Preparation
-  const chartData = [...vitals].reverse().map(v => ({
-    time: new Date(v.measuredAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+  // Chart Data Preparation (filtered by the selected Persian date range)
+  const showDate = shouldShowVitalDate(range);
+  const rangedVitals = filterVitalsByRange(vitals, range, (v) => v.measuredAt);
+  const rangeLabel =
+    preset === "custom"
+      ? formatVitalRange(range)
+      : VITAL_RANGE_PRESET_OPTIONS.find((option) => option.id === preset)?.label ?? "";
+
+  const chartData = [...rangedVitals].reverse().map(v => ({
+    time: formatVitalAxisLabel(v.measuredAt, showDate),
     sbp: v.systolicBloodPressure,
     dbp: v.diastolicBloodPressure,
     hr: v.pulseRate,
@@ -276,26 +292,41 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
 
       {/* Charts */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-        <h3 className="text-lg font-bold text-gray-800 mb-4">روند تغییرات ۲۴ ساعت گذشته</h3>
-        <div className="h-[300px] w-full" dir="ltr">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-              <XAxis dataKey="time" stroke="#9ca3af" fontSize={12} />
-              <YAxis stroke="#9ca3af" fontSize={12} />
-              <Tooltip 
-                contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                labelStyle={{ fontFamily: 'var(--font-vazirmatn)' }}
-              />
-              <Legend wrapperStyle={{ paddingTop: '10px' }} />
-              <Line type="monotone" dataKey="sbp" name="فشار سیستول" stroke="#ef4444" strokeWidth={2} dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="dbp" name="فشار دیاستول" stroke="#f87171" strokeWidth={2} dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="hr" name="ضربان قلب" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="temp" name="دما" stroke="#f59e0b" strokeWidth={2} dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="bs" name="قند خون" stroke="#eab308" strokeWidth={2} dot={{ r: 4 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <h3 className="text-lg font-bold text-gray-800 mb-4">
+          روند تغییرات ({rangeLabel})
+        </h3>
+        <VitalRangeFilter
+          preset={preset}
+          range={range}
+          onSelectPreset={selectPreset}
+          onSelectCustomRange={selectCustomRange}
+          className="mb-4"
+        />
+        {chartData.length === 0 ? (
+          <div className="flex h-[300px] items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/60 text-sm text-gray-400">
+            در بازه انتخاب‌شده داده‌ای ثبت نشده است
+          </div>
+        ) : (
+          <div className="h-[300px] w-full" dir="ltr">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+              <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                <XAxis dataKey="time" stroke="#9ca3af" fontSize={12} />
+                <YAxis stroke="#9ca3af" fontSize={12} />
+                <Tooltip 
+                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  labelStyle={{ fontFamily: 'var(--font-vazirmatn)' }}
+                />
+                <Legend wrapperStyle={{ paddingTop: '10px' }} />
+                <Line type="monotone" dataKey="sbp" name="فشار سیستول" stroke="#ef4444" strokeWidth={2} dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="dbp" name="فشار دیاستول" stroke="#f87171" strokeWidth={2} dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="hr" name="ضربان قلب" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="temp" name="دما" stroke="#f59e0b" strokeWidth={2} dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="bs" name="قند خون" stroke="#eab308" strokeWidth={2} dot={{ r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
       {/* History Table */}

@@ -7,9 +7,11 @@ import { Activity, TrendingUp, Calendar } from 'lucide-react';
 interface VitalsChartProps {
   data: any[];
   type: 'bp' | 'pulse' | 'spo2' | 'temp' | 'bs';
+  /** برچسب بازه زمانی انتخاب‌شده؛ در صورت نبود، نمایش داده نمی‌شود */
+  rangeLabel?: string;
 }
 
-export function VitalsChart({ data, type }: VitalsChartProps) {
+export function VitalsChart({ data, type, rangeLabel }: VitalsChartProps) {
   const getConfig = () => {
     switch(type) {
       case 'bp': return { color: '#ef4444', gradient: ['#fee2e2', '#ffffff'], label: 'فشار خون' };
@@ -60,7 +62,9 @@ export function VitalsChart({ data, type }: VitalsChartProps) {
           <div className="p-1.5 rounded-lg" style={{ backgroundColor: `${config.color}1A`, color: config.color }}>
             <TrendingUp size={16} />
           </div>
-          <span className="text-xs font-black text-gray-700 dark:text-gray-200">{config.label} (۷ روز گذشته)</span>
+          <span className="text-xs font-black text-gray-700 dark:text-gray-200">
+            {config.label}{rangeLabel ? ` (${rangeLabel})` : ''}
+          </span>
         </div>
       </div>
 

@@ -16,9 +16,8 @@ import {
 } from "recharts";
 import { Activity, Heart, Thermometer, Droplet, Brain } from "lucide-react";
 import { cn } from "@/lib/utils";
-import DateObject from "react-date-object";
-import persian from "react-date-object/calendars/persian";
-import persian_fa from "react-date-object/locales/persian_fa";
+import { VitalRangeFilter, useVitalRange } from "@/components/vitals/vital-range-filter";
+import { filterVitalsByRange, formatVitalAxisLabel, shouldShowVitalDate } from "@/utils/vital-range";
 
 interface VitalSignsChartProps {
   patientId: number;
@@ -77,6 +76,7 @@ const metrics = [
 
 export function VitalSignsChart({ patientId }: VitalSignsChartProps) {
   const [activeMetric, setActiveMetric] = useState("bp");
+  const { preset, range, selectPreset, selectCustomRange } = useVitalRange("month");
 
   const { data: vitals, isLoading } = useQuery({
     queryKey: ["vitals", patientId],
@@ -99,14 +99,18 @@ export function VitalSignsChart({ patientId }: VitalSignsChartProps) {
     );
   }
 
-  // Process data for chart
+  // Process data for chart (filtered by the selected range)
   // Sort by date ascending
-  const sortedVitals = [...vitals].sort(
+  const rangedVitals = filterVitalsByRange(vitals, range, (v) => v.recordedAt);
+
+  const sortedVitals = [...rangedVitals].sort(
     (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime()
   );
 
+  const showDate = shouldShowVitalDate(range);
+
   const chartData = sortedVitals.map((v) => ({
-    date: new DateObject({ date: new Date(v.recordedAt), calendar: persian, locale: persian_fa }).format("YYYY/MM/DD HH:mm"),
+    date: formatVitalAxisLabel(v.recordedAt, showDate),
     systolic: v.systolicBloodPressure,
     diastolic: v.diastolicBloodPressure,
     hr: v.pulseRate,
@@ -283,12 +287,25 @@ export function VitalSignsChart({ patientId }: VitalSignsChartProps) {
             );
           })}
         </div>
+
+        <VitalRangeFilter
+          preset={preset}
+          range={range}
+          onSelectPreset={selectPreset}
+          onSelectCustomRange={selectCustomRange}
+        />
       </div>
 
       <div className="h-[250px] md:h-[300px] w-full -ml-2 md:ml-0">
-        <ResponsiveContainer width="100%" height="100%">
-          {renderChart() || <div />}
-        </ResponsiveContainer>
+        {rangedVitals.length === 0 ? (
+          <div className="flex h-full items-center justify-center text-sm text-gray-400">
+            در بازه انتخاب‌شده داده‌ای ثبت نشده است
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            {renderChart() || <div />}
+          </ResponsiveContainer>
+        )}
       </div>
     </PortalCard>
   );
