@@ -28,7 +28,7 @@ import {
   Syringe,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { Article } from '@/lib/types/content';
+import type { Article, FAQItem, ServiceSeoSection } from '@/lib/types/content';
 import {
   INJECTION_TYPES,
   TEHRAN_INJECTION_FAQS,
@@ -99,9 +99,17 @@ type RegionVia = 'map' | 'card' | 'explorer';
 
 export interface TehranInjectionLandingProps {
   articles?: Article[];
+  /** بخش‌های متنی که ادمین در پنل برای این لندینگ اضافه کرده است. */
+  seoSections?: ServiceSeoSection[];
+  /** پرسش‌های متداولی که ادمین در پنل برای این لندینگ اضافه کرده است. */
+  faqs?: FAQItem[];
 }
 
-export default function TehranInjectionLanding({ articles = [] }: TehranInjectionLandingProps) {
+export default function TehranInjectionLanding({
+  articles = [],
+  seoSections = [],
+  faqs = [],
+}: TehranInjectionLandingProps) {
   const [selectedRegion, setSelectedRegion] = useState<TehranRegionKey | null>(null);
   const [explorerRegion, setExplorerRegion] = useState<TehranRegionKey | null>(null);
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string | null>(null);
@@ -812,6 +820,33 @@ export default function TehranInjectionLanding({ articles = [] }: TehranInjectio
         </div>
       </section>
 
+      {/* --------------------------- ADMIN SEO SECTIONS (TEXT) --------------------------- */}
+      {seoSections.length > 0 && (
+        <section className="border-t border-slate-100 py-14 sm:py-20">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-3xl space-y-5">
+              {seoSections.map((section, idx) => (
+                <article
+                  key={section.id ?? idx}
+                  className="rounded-3xl border border-slate-100 bg-white p-6 sm:p-7"
+                >
+                  {section.heading && (
+                    <h2 className="text-lg font-black leading-relaxed text-slate-900 sm:text-xl">
+                      {section.heading}
+                    </h2>
+                  )}
+                  {section.content && (
+                    <p className="mt-3 whitespace-pre-line text-[13.5px] leading-8 text-slate-600">
+                      {section.content}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ---------------------------------- ARTICLES ---------------------------------- */}
       {articles.length > 0 && (
         <section id={TEHRAN_INJECTION_ANCHOR.articles} className="scroll-mt-24 py-14 sm:py-20">
@@ -881,7 +916,7 @@ export default function TehranInjectionLanding({ articles = [] }: TehranInjectio
             description="پاسخ‌ها شفاف و بدون وعده قطعی هستند."
           />
           <div className="mx-auto max-w-3xl">
-            <FaqAccordion />
+            <FaqAccordion extraFaqs={faqs} />
           </div>
         </div>
       </section>
@@ -977,18 +1012,26 @@ function SectionHeader({
   );
 }
 
-function FaqAccordion() {
-  const [openId, setOpenId] = useState<number | null>(TEHRAN_INJECTION_FAQS[0]?.id ?? null);
+function FaqAccordion({ extraFaqs = [] }: { extraFaqs?: FAQItem[] }) {
+  const items = [
+    ...TEHRAN_INJECTION_FAQS.map((faq) => ({ key: `base-${faq.id}`, question: faq.question, answer: faq.answer })),
+    ...extraFaqs.map((faq, idx) => ({
+      key: `admin-${faq.id ?? idx}`,
+      question: faq.question,
+      answer: faq.answer,
+    })),
+  ];
+  const [openKey, setOpenKey] = useState<string | null>(items[0]?.key ?? null);
 
   return (
     <div className="space-y-3">
-      {TEHRAN_INJECTION_FAQS.map((faq) => {
-        const isOpen = openId === faq.id;
-        const buttonId = `tehran-faq-btn-${faq.id}`;
-        const panelId = `tehran-faq-panel-${faq.id}`;
+      {items.map((faq) => {
+        const isOpen = openKey === faq.key;
+        const buttonId = `tehran-faq-btn-${faq.key}`;
+        const panelId = `tehran-faq-panel-${faq.key}`;
         return (
           <div
-            key={faq.id}
+            key={faq.key}
             className={cn(
               'overflow-hidden rounded-2xl border bg-white transition-all',
               isOpen ? 'border-teal-200 shadow-lg shadow-teal-50/50' : 'border-slate-100 hover:border-slate-200',
@@ -1000,7 +1043,7 @@ function FaqAccordion() {
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                onClick={() => setOpenId(isOpen ? null : faq.id)}
+                onClick={() => setOpenKey(isOpen ? null : faq.key)}
                 className="flex w-full items-center justify-between gap-4 p-5 text-right focus:outline-none focus:ring-2 focus:ring-inset focus:ring-teal-500"
               >
                 <span className="flex items-start gap-3 text-[14px] font-black leading-relaxed text-slate-900">

@@ -663,7 +663,7 @@ export default function Navbar() {
                 <Link href="/cooperation" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
                   همکاری با ما
                 </Link>
-                <Link href="/login" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
+                <Link href="/about" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
                   درباره ما
                 </Link>
               </div>

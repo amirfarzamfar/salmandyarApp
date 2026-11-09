@@ -25,7 +25,7 @@ import {
 import adminContentApi, {
   type ServiceLandingOverrideListItem,
 } from '@/lib/content-admin-api';
-import { serviceSeoProfiles } from '@/lib/data/content-data';
+import { serviceSeoProfiles, specialServiceLandingProfiles } from '@/lib/data/content-data';
 import { resolveApiUrl } from '@/lib/network';
 import type { ServiceSeoProfile } from '@/lib/types/content';
 
@@ -63,7 +63,7 @@ type LandingRow = {
 function buildRows(overrides: ServiceLandingOverrideListItem[]): LandingRow[] {
   const bySlug = new Map(overrides.map((o) => [o.slug, o]));
 
-  return (serviceSeoProfiles as ServiceSeoProfile[])
+  return ([...(serviceSeoProfiles as ServiceSeoProfile[]), ...specialServiceLandingProfiles])
     .map((base) => {
       const ov = bySlug.get(base.slug);
       const benefits = ov?.benefitsCount != null ? ov.benefitsCount : base.benefits?.length ?? 0;

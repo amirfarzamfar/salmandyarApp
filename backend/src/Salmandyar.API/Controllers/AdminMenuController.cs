@@ -453,6 +453,7 @@ public class AdminMenuController : ControllerBase
     [
         ("مجله سلامت", "/articles"),
         ("همه خدمات", "/services"),
+        ("درباره ما", "/about"),
         ("ابزارهای سلامت", "/tools"),
         ("تست‌های سلامت سالمند", "/health-tests"),
         ("بیماری‌ها", "/diseases"),

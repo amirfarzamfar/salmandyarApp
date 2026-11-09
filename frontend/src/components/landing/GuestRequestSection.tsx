@@ -41,12 +41,7 @@ export default function GuestRequestSection() {
           <div className="rounded-3xl border border-white/60 bg-white/70 p-5 shadow-xl shadow-slate-900/5 backdrop-blur sm:p-7 space-y-4">
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="text-lg font-black text-slate-900">شروع سریع</div>
-                  <div className="mt-1 text-sm text-slate-500">
-                    سؤال‌ها به‌صورت پویا از پنل ادمین بارگذاری می‌شوند.
-                  </div>
-                </div>
+                <div className="text-lg font-black text-slate-900">شروع سریع</div>
                 <div className="hidden items-center gap-2 text-xs font-bold text-slate-500 sm:flex">
                   <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                   Smart Wizard

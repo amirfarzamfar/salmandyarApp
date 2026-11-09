@@ -2,7 +2,7 @@
 
 import { motion, useInView } from 'framer-motion';
 import { useRef } from 'react';
-import { Activity, Sparkles, ArrowDown, PlayCircle, ShieldCheck, Zap, MonitorSmartphone, Lock } from 'lucide-react';
+import { Activity, Sparkles, ArrowDown, PlayCircle, ShieldCheck, MonitorSmartphone, Lock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
 import { DemoPatientPanel } from './demo/DemoPatientPanel';
@@ -90,13 +90,12 @@ export default function DemoSection() {
             initial={{ opacity: 0, y: 10 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.3 }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 max-w-3xl mx-auto mb-2"
+            className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 max-w-3xl mx-auto mb-2"
           >
             {[
               { icon: MonitorSmartphone, label: 'پنل واقعی بیمار', hint: 'تجربه تعاملی', color: 'teal' },
               { icon: Activity, label: 'پایش علائم حیاتی', hint: 'نمودار زنده', color: 'rose' },
               { icon: ShieldCheck, label: 'کاملاً امن', hint: 'داده‌های Mock', color: 'emerald' },
-              { icon: Zap, label: '۱۰۰٪ کلاینت‌ساید', hint: 'بدون Refresh', color: 'amber' },
             ].map((feat, i) => (
               <motion.div
                 key={i}

@@ -43,7 +43,7 @@ import adminContentApi, {
 import { resolveApiUrl } from '@/lib/network';
 import { listCities, listDiseases } from '@/lib/content-api';
 import { safeNumber, formatJalaliDateTime } from '@/lib/utils';
-import { serviceSeoProfiles } from '@/lib/data/content-data';
+import { serviceSeoProfiles, specialServiceLandingProfiles, sitePageProfiles } from '@/lib/data/content-data';
 import type { ServiceSeoProfile } from '@/lib/types/content';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -112,9 +112,20 @@ export default function ServiceLandingFormPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editSlug = (searchParams.get('edit') ?? '').trim();
+  const returnTo = (searchParams.get('from') ?? '').trim();
 
   const baseProfile = useMemo<ServiceSeoProfile | null>(
-    () => (serviceSeoProfiles as ServiceSeoProfile[]).find((s) => s.slug === editSlug) ?? null,
+    () =>
+      [
+        ...(serviceSeoProfiles as ServiceSeoProfile[]),
+        ...specialServiceLandingProfiles,
+        ...sitePageProfiles,
+      ].find((s) => s.slug === editSlug) ?? null,
+    [editSlug]
+  );
+
+  const isSitePage = useMemo(
+    () => sitePageProfiles.some((p) => p.slug === editSlug),
     [editSlug]
   );
 
@@ -555,7 +566,10 @@ export default function ServiceLandingFormPage() {
       setSaveStatus('saved');
       initialSnapshotRef.current = captureSnapshot();
       setHasUnsavedChanges(false);
-      window.setTimeout(() => router.push('/dashboard/admin/content/services'), 800);
+      const target = returnTo === 'landings' || isSitePage
+        ? '/dashboard/admin/content/landings'
+        : '/dashboard/admin/content/services';
+      window.setTimeout(() => router.push(target), 800);
     } catch (err: unknown) {
       const e = err as ApiErrorShape;
       const msg = e?.response?.data?.message ?? e?.message ?? 'خطا در ذخیره مقاله لندینگ';
@@ -583,7 +597,8 @@ export default function ServiceLandingFormPage() {
       toast('ابتدا نامک را تعیین کنید', { icon: '📝' });
       return;
     }
-    window.open(`/services/${target}`, '_blank', 'noopener,noreferrer');
+    const path = isSitePage ? `/${target}` : `/services/${target}`;
+    window.open(path, '_blank', 'noopener,noreferrer');
   };
 
   const renderSaveStatusBadge = () => {

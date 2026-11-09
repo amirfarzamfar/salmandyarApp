@@ -631,7 +631,23 @@ export async function listServicesWithSeo(): Promise<ServiceSeoProfile[]> {
 }
 
 export async function getServiceLandingBySlug(slug: string): Promise<ServiceSeoProfile | null> {
-  const base = (mock.serviceSeoProfiles.find((s: any) => s.slug === slug) as ServiceSeoProfile) || null;
+  const base =
+    (mock.serviceSeoProfiles.find((s: any) => s.slug === slug) as ServiceSeoProfile) ||
+    (mock.specialServiceLandingProfiles.find((s: any) => s.slug === slug) as ServiceSeoProfile) ||
+    null;
+  if (!base) return null;
+
+  const overrides = await fetchServiceLandingOverrides();
+  const ov = overrides.find((o) => o.slug === slug);
+  return ov ? mergeServiceLandingOverride(base, ov) : base;
+}
+
+/**
+ * دریافت محتوای صفحات ثابت سایت (مانند «درباره ما») با اعمال بازنویسیِ
+ * ذخیره‌شده از پنل ادمین. این صفحات در زیرمنوی «لندینگ» مدیریت می‌شوند.
+ */
+export async function getSitePageBySlug(slug: string): Promise<ServiceSeoProfile | null> {
+  const base = mock.sitePageProfiles.find((s) => s.slug === slug);
   if (!base) return null;
 
   const overrides = await fetchServiceLandingOverrides();

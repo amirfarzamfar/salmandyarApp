@@ -3,8 +3,8 @@ import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
 import { OrganizationSchema, TehranInjectionAreasServiceSchema } from '@/lib/seo/structured-data';
-import { getFeaturedArticles, listArticles } from '@/lib/content-api';
-import type { Article } from '@/lib/types/content';
+import { getFeaturedArticles, getServiceLandingBySlug, listArticles } from '@/lib/content-api';
+import type { Article, FAQItem, ServiceSeoSection } from '@/lib/types/content';
 import { TEHRAN_INJECTION_FAQS } from '@/lib/data/tehran-injection-areas';
 import TehranInjectionLanding from '@/components/services/tehran-injection/TehranInjectionLanding';
 
@@ -61,12 +61,21 @@ async function loadRelatedArticles(): Promise<Article[]> {
 }
 
 export default async function TehranInjectionAreasPage() {
-  const articles = await loadRelatedArticles();
+  const [articles, landing] = await Promise.all([
+    loadRelatedArticles(),
+    getServiceLandingBySlug('tehran-injection-areas'),
+  ]);
+
+  const extraSeoSections: ServiceSeoSection[] = (landing?.seoSections ?? []).filter(
+    (s) => s.heading?.trim() || s.content?.trim()
+  );
+  const extraFaqs: FAQItem[] = (landing?.faqs ?? []).filter((f) => f.question?.trim());
+  const schemaFaqs: FAQItem[] = [...TEHRAN_INJECTION_FAQS, ...extraFaqs];
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <OrganizationSchema />
-      <TehranInjectionAreasServiceSchema faqs={TEHRAN_INJECTION_FAQS} pagePath={PAGE_PATH} />
+      <TehranInjectionAreasServiceSchema faqs={schemaFaqs} pagePath={PAGE_PATH} />
       <Navbar />
 
       <main>
@@ -78,7 +87,7 @@ export default async function TehranInjectionAreasPage() {
             ]}
           />
         </div>
-        <TehranInjectionLanding articles={articles} />
+        <TehranInjectionLanding articles={articles} seoSections={extraSeoSections} faqs={extraFaqs} />
       </main>
 
       <Footer />
