@@ -34,6 +34,7 @@ import {
   Wallet,
   LayoutGrid,
   FileText,
+  FolderOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Progress } from '@/components/ui/progress';
@@ -41,6 +42,8 @@ import adminContentApi, {
   type UpsertServiceLandingOverridePayload,
 } from '@/lib/content-admin-api';
 import { resolveApiUrl } from '@/lib/network';
+import MediaPicker from '@/components/media/MediaPicker';
+import type { MediaFileItem } from '@/lib/media-api';
 import { listCities, listDiseases } from '@/lib/content-api';
 import { safeNumber, formatJalaliDateTime } from '@/lib/utils';
 import { serviceSeoProfiles, specialServiceLandingProfiles, sitePageProfiles } from '@/lib/data/content-data';
@@ -1564,6 +1567,18 @@ function ImageUploadField({
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const handleLibrarySelect = (items: MediaFileItem[]) => {
+    const item = items[0];
+    const url = item?.displayUrl ?? item?.publicUrl ?? null;
+    if (!item || !url) {
+      toast.error('آدرس تصویر یافت نشد');
+      return;
+    }
+    onChange(url);
+    toast.success('تصویر از کتابخانه انتخاب شد');
+  };
 
   const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1615,6 +1630,15 @@ function ImageUploadField({
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-wrap gap-2 justify-end">
             <button
               type="button"
+              onClick={() => setPickerOpen(true)}
+              disabled={uploading}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white text-slate-800 px-3 py-1.5 text-xs font-black shadow-sm hover:bg-slate-100 transition-colors disabled:opacity-50"
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              از کتابخانه
+            </button>
+            <button
+              type="button"
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
               className="inline-flex items-center gap-1.5 rounded-lg bg-white text-slate-800 px-3 py-1.5 text-xs font-black shadow-sm hover:bg-slate-100 transition-colors disabled:opacity-50"
@@ -1636,27 +1660,38 @@ function ImageUploadField({
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-          className="flex flex-col items-center justify-center w-full aspect-video rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-teal-400 hover:bg-teal-50/40 transition-all group"
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="h-9 w-9 text-teal-600 animate-spin" />
-              <span className="mt-2 text-xs font-black text-slate-700">در حال آپلود...</span>
-            </>
-          ) : (
-            <>
-              <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mb-2 shadow-sm group-hover:scale-105 transition-transform">
-                <Upload className="h-5 w-5 text-teal-500" />
-              </div>
-              <span className="text-xs font-black text-slate-700">آپلود تصویر</span>
-              <span className="mt-1 text-[11px] text-slate-400 text-center px-4">{hint}</span>
-            </>
-          )}
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            className="flex flex-col items-center justify-center w-full aspect-video rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-teal-400 hover:bg-teal-50/40 transition-all group"
+          >
+            {uploading ? (
+              <>
+                <Loader2 className="h-9 w-9 text-teal-600 animate-spin" />
+                <span className="mt-2 text-xs font-black text-slate-700">در حال آپلود...</span>
+              </>
+            ) : (
+              <>
+                <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mb-2 shadow-sm group-hover:scale-105 transition-transform">
+                  <Upload className="h-5 w-5 text-teal-500" />
+                </div>
+                <span className="text-xs font-black text-slate-700">آپلود تصویر</span>
+                <span className="mt-1 text-[11px] text-slate-400 text-center px-4">{hint}</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            disabled={uploading}
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-2 text-xs font-black text-teal-700 hover:bg-teal-100 transition-colors disabled:opacity-50"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            انتخاب از کتابخانه رسانه
+          </button>
+        </>
       )}
 
       <input
@@ -1666,6 +1701,14 @@ function ImageUploadField({
         accept="image/jpeg,image/png,image/webp,image/gif,image/bmp"
         onChange={handleSelect}
         disabled={uploading}
+      />
+
+      <MediaPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={handleLibrarySelect}
+        imagesOnly
+        title="انتخاب تصویر از کتابخانه رسانه"
       />
     </div>
   );
@@ -1680,6 +1723,18 @@ function TestimonialImageField({
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const handleLibrarySelect = (items: MediaFileItem[]) => {
+    const item = items[0];
+    const url = item?.displayUrl ?? item?.publicUrl ?? null;
+    if (!item || !url) {
+      toast.error('آدرس تصویر یافت نشد');
+      return;
+    }
+    onChange(url);
+    toast.success('تصویر از کتابخانه انتخاب شد');
+  };
 
   const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1727,6 +1782,15 @@ function TestimonialImageField({
           {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
           {value ? 'تغییر تصویر' : 'افزودن تصویر'}
         </button>
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          disabled={uploading}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-100 transition-colors disabled:opacity-50"
+        >
+          <FolderOpen className="h-3.5 w-3.5" />
+          انتخاب از کتابخانه
+        </button>
         {value && (
           <button
             type="button"
@@ -1747,6 +1811,14 @@ function TestimonialImageField({
         accept="image/jpeg,image/png,image/webp,image/gif,image/bmp"
         onChange={handleSelect}
         disabled={uploading}
+      />
+
+      <MediaPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={handleLibrarySelect}
+        imagesOnly
+        title="انتخاب تصویر از کتابخانه رسانه"
       />
     </div>
   );

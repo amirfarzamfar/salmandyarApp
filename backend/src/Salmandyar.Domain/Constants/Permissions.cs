@@ -165,6 +165,20 @@ public static class Permissions
         public const string ViewReports = "academy.view_reports";
     }
 
+    public static class Media
+    {
+        public const string View = "media.view";
+        public const string Upload = "media.upload";
+        public const string Edit = "media.edit";
+        public const string Delete = "media.delete";
+        public const string Approve = "media.approve";
+        public const string ManagePolicies = "media.manage_policies";
+        public const string ManageCategories = "media.manage_categories";
+        public const string ViewLogs = "media.view_logs";
+        public const string ViewStorage = "media.view_storage";
+        public const string ManageAccess = "media.manage_access";
+    }
+
     public static IReadOnlyList<PermissionDefinition> Definitions { get; } =
     [
         new(Dashboard.View, "dashboard", "داشبورد", "مشاهده داشبوردها", "اجازه مشاهده داشبوردهای اصلی سامانه را می‌دهد."),
@@ -263,7 +277,18 @@ public static class Permissions
 
         new(Academy.View, "academy", "آکادمی سالمندیار", "مشاهده آموزش‌ها", "اجازه مشاهده لیست و جزئیات آموزش‌های آکادمی سالمندیار در پنل ادمین را می‌دهد."),
         new(Academy.Manage, "academy", "آکادمی سالمندیار", "مدیریت آموزش‌ها", "اجازه ایجاد، ویرایش، انتشار و بایگانی آموزش‌ها را می‌دهد."),
-        new(Academy.ViewReports, "academy", "آکادمی سالمندیار", "مشاهده گزارش‌های آکادمی", "اجازه مشاهده گزارش‌های تکمیل، نمرات و وضعیت قبولی پرسنل را می‌دهد.")
+        new(Academy.ViewReports, "academy", "آکادمی سالمندیار", "مشاهده گزارش‌های آکادمی", "اجازه مشاهده گزارش‌های تکمیل، نمرات و وضعیت قبولی پرسنل را می‌دهد."),
+
+        new(Media.View, "media", "مدیریت رسانه‌ها", "مشاهده رسانه‌ها", "اجازه مشاهده کتابخانه رسانه و جزئیات فایل‌ها را می‌دهد."),
+        new(Media.Upload, "media", "مدیریت رسانه‌ها", "آپلود رسانه", "اجازه آپلود فایل رسانه جدید طبق قوانین آپلود را می‌دهد."),
+        new(Media.Edit, "media", "مدیریت رسانه‌ها", "ویرایش رسانه", "اجازه ویرایش متادیتا (عنوان، متن جایگزین، دسته و برچسب) فایل رسانه را می‌دهد."),
+        new(Media.Delete, "media", "مدیریت رسانه‌ها", "حذف رسانه", "اجازه حذف نرم یا آرشیو رسانه با رعایت بررسی وابستگی را می‌دهد."),
+        new(Media.Approve, "media", "مدیریت رسانه‌ها", "تأیید رسانه", "اجازه تأیید یا رد درخواست‌های آپلود رسانه را می‌دهد."),
+        new(Media.ManagePolicies, "media", "مدیریت رسانه‌ها", "مدیریت قوانین آپلود", "اجازه ایجاد و ویرایش قوانین آپلود رسانه را می‌دهد."),
+        new(Media.ManageCategories, "media", "مدیریت رسانه‌ها", "مدیریت دسته‌بندی رسانه", "اجازه مدیریت درخت دسته‌بندی رسانه‌ها را می‌دهد."),
+        new(Media.ViewLogs, "media", "مدیریت رسانه‌ها", "مشاهده لاگ رسانه", "اجازه مشاهده لاگ فعالیت‌های رسانه را می‌دهد."),
+        new(Media.ViewStorage, "media", "مدیریت رسانه‌ها", "مشاهده فضای ذخیره‌سازی", "اجازه مشاهده گزارش‌های مصرف و وضعیت فضای ذخیره‌سازی رسانه را می‌دهد."),
+        new(Media.ManageAccess, "media", "مدیریت رسانه‌ها", "مدیریت سطوح دسترسی رسانه", "اجازه تنظیم سیاست‌های دسترسی نقش‌محور رسانه را می‌دهد.")
     ];
 
     public static IReadOnlyList<string> All { get; } = Definitions

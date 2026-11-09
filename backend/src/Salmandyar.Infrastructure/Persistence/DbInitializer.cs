@@ -5,6 +5,7 @@ using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Entities.Content;
+using Salmandyar.Domain.Entities.Media;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Infrastructure.Persistence;
@@ -648,6 +649,7 @@ public static class DbInitializer
             // باید ایجاد شوند تا مگامنو و صفحات محتوایی سایت خالی نمانند؛
             // اما محتوای نمونه (بیماری‌ها، راهنماها، مقالات و تگ‌های مقاله) ساخته نمی‌شود.
             await SeedContentPlatformAsync(context, includeSampleContent: false);
+            await SeedMediaAsync(context);
             return;
         }
 
@@ -819,6 +821,7 @@ public static class DbInitializer
 
         await SeedHealthTestForms(context);
         await SeedContentPlatformAsync(context);
+        await SeedMediaAsync(context);
     }
 
     private static JsonSerializerOptions CreateContentJsonOptions() => new()
@@ -826,6 +829,88 @@ public static class DbInitializer
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
+
+    /// <summary>
+    /// داده‌های پایهٔ ماژول مدیریت رسانه: درخت دسته‌بندی و قوانین آپلود.
+    /// Idempotent است و در صورت وجود، دوباره ساخته نمی‌شود. سقف حجم همهٔ قوانین حداکثر ۸۰۰KB است.
+    /// </summary>
+    private static async Task SeedMediaAsync(ApplicationDbContext context)
+    {
+        // ---- دسته‌بندی‌های پایه (درختی، IsSystem=true) ----
+        if (!context.MediaCategories.Any())
+        {
+            var generalId = Guid.Parse("11111111-0000-0000-0000-000000000001");
+            var articlesId = Guid.Parse("11111111-0000-0000-0000-000000000002");
+            var landingId = Guid.Parse("11111111-0000-0000-0000-000000000003");
+            var profilesId = Guid.Parse("11111111-0000-0000-0000-000000000004");
+            var servicesId = Guid.Parse("11111111-0000-0000-0000-000000000005");
+            var documentsId = Guid.Parse("11111111-0000-0000-0000-000000000006");
+            var careId = Guid.Parse("11111111-0000-0000-0000-000000000007");
+
+            var categories = new List<MediaCategory>
+            {
+                new() { Id = generalId, Name = "عمومی", Slug = "general", SortOrder = 1, IsSystem = true, DefaultAccessLevel = MediaAccessLevel.Public, Icon = "folder", Description = "تصاویر و فایل‌های عمومی سایت." },
+                new() { Id = articlesId, Name = "مقالات و محتوا", Slug = "articles", SortOrder = 2, IsSystem = true, DefaultAccessLevel = MediaAccessLevel.Public, Icon = "file-text", Description = "تصاویر شاخص، محتوای درون‌متنی و گالری مقالات." },
+                new() { Id = landingId, Name = "لندینگ", Slug = "landing", SortOrder = 3, IsSystem = true, DefaultAccessLevel = MediaAccessLevel.Public, Icon = "layout", Description = "تصاویر Hero، بنر و بخش‌های صفحات لندینگ." },
+                new() { Id = profilesId, Name = "پروفایل‌ها", Slug = "profiles", SortOrder = 4, IsSystem = true, DefaultAccessLevel = MediaAccessLevel.Public, Icon = "user", Description = "تصاویر پروفایل کاربران و نویسندگان." },
+                new() { Id = servicesId, Name = "خدمات", Slug = "services", SortOrder = 5, IsSystem = true, DefaultAccessLevel = MediaAccessLevel.Public, Icon = "grid", Description = "تصاویر کارت و صفحات خدمات." },
+                new() { Id = documentsId, Name = "مدارک", Slug = "documents", SortOrder = 6, IsSystem = true, DefaultAccessLevel = MediaAccessLevel.Private, Icon = "shield", Description = "مدارک و اسناد خصوصی (نیازمند دسترسی)." },
+                new() { Id = careId, Name = "مراقبت و پرونده پزشکی", Slug = "care", SortOrder = 7, IsSystem = true, DefaultAccessLevel = MediaAccessLevel.Private, Icon = "clipboard", Description = "گزارش مراقبت، تصاویر زخم و پرونده پزشکی." }
+            };
+
+            context.MediaCategories.AddRange(categories);
+            await context.SaveChangesAsync();
+        }
+
+        // ---- قوانین آپلود پیش‌فرض (سقف سراسری ۸۰۰KB) ----
+        if (!context.MediaUploadPolicies.Any())
+        {
+            var cap = MediaUploadLimits.MaxSizeBytes;
+            var imageExtensions = "jpg,jpeg,png,webp";
+            var imageMimeTypes = "image/jpeg,image/png,image/webp";
+            var docExtensions = "pdf,jpg,jpeg,png";
+            var docMimeTypes = "application/pdf,image/jpeg,image/png";
+
+            var contentRoles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager}";
+            var careRoles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor},{Roles.Nurse},{Roles.AssistantNurse},{Roles.ElderlyCareAssistant},{Roles.Physiotherapist}";
+
+            var policies = new List<MediaUploadPolicy>
+            {
+                new() { Code = "profile", Name = "پروفایل کاربران", Scope = "profiles", AllowedRoles = contentRoles, AllowedExtensions = imageExtensions, AllowedMimeTypes = imageMimeTypes, MaxSizeBytes = cap, MaxFilesPerRequest = 1, AllowMultiple = false, RequireApproval = false, DefaultAccessLevel = MediaAccessLevel.Public, StorageTarget = "uploads/profiles", RetentionPolicy = MediaRetentionPolicy.Permanent, IsActive = true },
+                new() { Code = "article-image", Name = "تصاویر مقالات", Scope = "articles", AllowedRoles = contentRoles, AllowedExtensions = imageExtensions, AllowedMimeTypes = imageMimeTypes, MaxSizeBytes = cap, MaxFilesPerRequest = 1, AllowMultiple = true, RequireApproval = false, DefaultAccessLevel = MediaAccessLevel.Public, StorageTarget = "uploads/content/featured", RetentionPolicy = MediaRetentionPolicy.Permanent, IsActive = true },
+                new() { Code = "landing-hero", Name = "تصاویر لندینگ", Scope = "landing", AllowedRoles = contentRoles, AllowedExtensions = imageExtensions, AllowedMimeTypes = imageMimeTypes, MaxSizeBytes = cap, MaxFilesPerRequest = 1, AllowMultiple = false, RequireApproval = false, DefaultAccessLevel = MediaAccessLevel.Public, StorageTarget = "uploads/content/featured", RetentionPolicy = MediaRetentionPolicy.Permanent, IsActive = true },
+                new() { Code = "service-image", Name = "تصاویر خدمات", Scope = "services", AllowedRoles = careRoles, AllowedExtensions = imageExtensions, AllowedMimeTypes = imageMimeTypes, MaxSizeBytes = cap, MaxFilesPerRequest = 1, AllowMultiple = false, RequireApproval = false, DefaultAccessLevel = MediaAccessLevel.Public, StorageTarget = "uploads/services", RetentionPolicy = MediaRetentionPolicy.Permanent, IsActive = true },
+                new() { Code = "banner", Name = "بنر سایت", Scope = "banners", AllowedRoles = contentRoles, AllowedExtensions = imageExtensions, AllowedMimeTypes = imageMimeTypes, MaxSizeBytes = cap, MaxFilesPerRequest = 1, AllowMultiple = false, RequireApproval = false, DefaultAccessLevel = MediaAccessLevel.Public, StorageTarget = "uploads/media/banners", RetentionPolicy = MediaRetentionPolicy.Permanent, IsActive = true },
+                new() { Code = "nurse-document", Name = "مدارک پرستاران", Scope = "documents", AllowedRoles = careRoles, AllowedExtensions = docExtensions, AllowedMimeTypes = docMimeTypes, MaxSizeBytes = cap, MaxFilesPerRequest = 1, AllowMultiple = true, RequireApproval = true, DefaultAccessLevel = MediaAccessLevel.Private, StorageTarget = "App_Data/patient-documents/caregiver-profiles", RetentionPolicy = MediaRetentionPolicy.Permanent, IsActive = true },
+                new() { Code = "care-report", Name = "گزارش مراقبت", Scope = "care", AllowedRoles = careRoles, AllowedExtensions = imageExtensions, AllowedMimeTypes = imageMimeTypes, MaxSizeBytes = cap, MaxFilesPerRequest = 1, AllowMultiple = true, RequireApproval = true, DefaultAccessLevel = MediaAccessLevel.Private, StorageTarget = "App_Data/patient-documents/care-reports", RetentionPolicy = MediaRetentionPolicy.Permanent, IsActive = true }
+            };
+
+            context.MediaUploadPolicies.AddRange(policies);
+            await context.SaveChangesAsync();
+        }
+
+        // ---- سیاست‌های دسترسی پیش‌فرض نقش‌محور ----
+        if (!context.MediaAccessPolicies.Any())
+        {
+            var accessPolicies = new List<MediaAccessPolicy>
+            {
+                new() { RoleName = Roles.SuperAdmin, CanView = true, CanUpload = true, CanEdit = true, CanDelete = true, CanApprove = true, CanManagePolicies = true, CanManageCategories = true, CanViewLogs = true, CanViewStorage = true, Scope = MediaAccessScope.All, IsActive = true },
+                new() { RoleName = Roles.Admin, CanView = true, CanUpload = true, CanEdit = true, CanDelete = true, CanApprove = true, CanManagePolicies = true, CanManageCategories = true, CanViewLogs = true, CanViewStorage = true, Scope = MediaAccessScope.All, IsActive = true },
+                new() { RoleName = Roles.Manager, CanView = true, CanUpload = true, CanEdit = true, CanDelete = false, CanApprove = true, CanManagePolicies = false, CanManageCategories = true, CanViewLogs = true, CanViewStorage = true, Scope = MediaAccessScope.ContentOnly, IsActive = true },
+                new() { RoleName = Roles.Supervisor, CanView = true, CanUpload = true, CanEdit = true, CanDelete = false, CanApprove = true, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.AssignedCases, IsActive = true },
+                new() { RoleName = Roles.Nurse, CanView = true, CanUpload = true, CanEdit = false, CanDelete = false, CanApprove = false, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.AssignedCases, IsActive = true },
+                new() { RoleName = Roles.AssistantNurse, CanView = true, CanUpload = true, CanEdit = false, CanDelete = false, CanApprove = false, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.AssignedCases, IsActive = true },
+                new() { RoleName = Roles.ElderlyCareAssistant, CanView = true, CanUpload = true, CanEdit = false, CanDelete = false, CanApprove = false, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.AssignedCases, IsActive = true },
+                new() { RoleName = Roles.Physiotherapist, CanView = true, CanUpload = true, CanEdit = false, CanDelete = false, CanApprove = false, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.AssignedCases, IsActive = true },
+                new() { RoleName = Roles.Patient, CanView = true, CanUpload = true, CanEdit = false, CanDelete = false, CanApprove = false, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.Own, IsActive = true },
+                new() { RoleName = Roles.Elderly, CanView = true, CanUpload = true, CanEdit = false, CanDelete = false, CanApprove = false, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.Own, IsActive = true },
+                new() { RoleName = Roles.PatientFamily, CanView = true, CanUpload = true, CanEdit = false, CanDelete = false, CanApprove = false, CanManagePolicies = false, CanManageCategories = false, CanViewLogs = false, CanViewStorage = false, Scope = MediaAccessScope.Own, IsActive = true }
+            };
+
+            context.MediaAccessPolicies.AddRange(accessPolicies);
+            await context.SaveChangesAsync();
+        }
+    }
 
     private static async Task SeedContentReferenceDataAsync(ApplicationDbContext context)
     {

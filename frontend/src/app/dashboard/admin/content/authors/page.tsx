@@ -22,7 +22,8 @@ import {
   Loader2,
   CheckCircle2,
   Upload,
-  RefreshCw
+  RefreshCw,
+  FolderOpen
 } from 'lucide-react';
 import adminContentApi, {
   type AuthorAdminItem,
@@ -30,6 +31,8 @@ import adminContentApi, {
 } from '@/lib/content-admin-api';
 import { ConfirmDialog, type ConfirmDialogState } from '@/components/admin/content/ConfirmDialog';
 import { getApiOrigin } from '@/lib/network';
+import MediaPicker from '@/components/media/MediaPicker';
+import type { MediaFileItem } from '@/lib/media-api';
 
 type ApiErrorShape = { response?: { data?: { message?: string } }; message?: string };
 
@@ -107,6 +110,7 @@ export default function AuthorsAdminPage() {
   const [confirmState, setConfirmState] = useState<ConfirmDialogState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: number; name: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const loadAuthors = useCallback(async () => {
     setLoading(true);
@@ -246,6 +250,17 @@ export default function AuthorsAdminPage() {
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleLibrarySelect = (items: MediaFileItem[]) => {
+    const item = items[0];
+    const url = item?.displayUrl ?? item?.publicUrl ?? null;
+    if (!item || !url) {
+      toast.error('آدرس تصویر یافت نشد');
+      return;
+    }
+    setForm((p) => ({ ...p, profileImageUrl: url }));
+    toast.success('تصویر از کتابخانه انتخاب شد');
   };
 
   const submitForm = async (e: React.FormEvent) => {
@@ -741,6 +756,15 @@ export default function AuthorsAdminPage() {
                       {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                       {uploading ? 'در حال آپلود...' : 'آپلود تصویر'}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setPickerOpen(true)}
+                      disabled={uploading}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-100 disabled:opacity-50"
+                    >
+                      <FolderOpen className="h-3.5 w-3.5" />
+                      انتخاب از کتابخانه
+                    </button>
                     {form.profileImageUrl && (
                       <button
                         type="button"
@@ -948,6 +972,14 @@ export default function AuthorsAdminPage() {
           setPendingDelete(null);
         }}
         onConfirm={confirmDelete}
+      />
+
+      <MediaPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={handleLibrarySelect}
+        imagesOnly
+        title="انتخاب تصویر از کتابخانه رسانه"
       />
     </div>
   );

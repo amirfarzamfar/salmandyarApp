@@ -9,10 +9,13 @@ import {
   Trash2,
   CheckCircle2,
   RefreshCw,
+  FolderOpen,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import adminContentApi, { type UploadImageResult } from '@/lib/content-admin-api';
 import { getApiOrigin } from '@/lib/network';
+import MediaPicker from '@/components/media/MediaPicker';
+import type { MediaFileItem } from '@/lib/media-api';
 
 type Props = {
   imageUrl: string | null;
@@ -44,6 +47,7 @@ export default function FeaturedImageUploader({
   title = 'عکس شاخص مقاله',
 }: Props) {
   const [uploading, setUploading] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [, forceTick] = useState(0);
   const [lastUploadInfo, setLastUploadInfo] = useState<{ sizeKB: number } | null>(null);
   const hiddenInputRef = useRef<HTMLInputElement | null>(null);
@@ -125,6 +129,28 @@ export default function FeaturedImageUploader({
     triggerSelect();
   };
 
+  // انتخاب تصویر از کتابخانه رسانه (بدون آپلود دوباره)
+  const handleLibrarySelect = (items: MediaFileItem[]) => {
+    const item = items[0];
+    const url = item?.displayUrl ?? item?.publicUrl ?? null;
+    if (!item || !url) {
+      toast.error('آدرس تصویر یافت نشد');
+      return;
+    }
+    markPreviewError(false);
+    if (!imageAlt && (item.altText || item.title)) {
+      onAltChange(item.altText || item.title || '');
+    }
+    setLastUploadInfo(null);
+    onImageChange(url);
+    toast.success('تصویر از کتابخانه انتخاب شد');
+  };
+
+  const openLibrary = () => {
+    if (uploading) return;
+    setPickerOpen(true);
+  };
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -170,6 +196,15 @@ export default function FeaturedImageUploader({
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-wrap gap-2 justify-end">
               <button
                 type="button"
+                onClick={openLibrary}
+                disabled={uploading}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white text-slate-800 px-3 py-1.5 text-xs font-black shadow-sm hover:bg-slate-100 transition-colors disabled:opacity-50"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                از کتابخانه
+              </button>
+              <button
+                type="button"
                 onClick={handleReplace}
                 disabled={uploading}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-white text-slate-800 px-3 py-1.5 text-xs font-black shadow-sm hover:bg-slate-100 transition-colors disabled:opacity-50"
@@ -189,6 +224,7 @@ export default function FeaturedImageUploader({
             </div>
           </div>
         ) : (
+          <>
           <label className="flex flex-col items-center justify-center w-full aspect-video rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-teal-400 hover:bg-teal-50/40 cursor-pointer transition-all group relative overflow-hidden">
             <input
               ref={hiddenInputRef}
@@ -241,11 +277,24 @@ export default function FeaturedImageUploader({
                 </div>
                 <div className="mt-3 inline-flex items-center gap-1 rounded-xl bg-teal-600 text-white px-4 py-1.5 text-xs font-black shadow-sm group-hover:bg-teal-700 transition-colors">
                   <Upload className="h-3.5 w-3.5" />
-                  انتخاب تصویر
+                  آپلود تصویر
                 </div>
               </>
             )}
           </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openLibrary}
+              disabled={uploading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-black text-teal-700 hover:bg-teal-100 transition-colors disabled:opacity-50"
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              انتخاب از کتابخانه رسانه
+            </button>
+            <span className="text-[11px] font-bold text-slate-400">یا تصویر جدید را از همین‌جا آپلود کنید</span>
+          </div>
+          </>
         )}
       </div>
 
@@ -271,6 +320,14 @@ export default function FeaturedImageUploader({
           Alt Text به موتورهای جستجو کمک می‌کند محتوای تصویر را بفهمند و برای کاربران نابینا مهم است.
         </p>
       </div>
+
+      <MediaPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={handleLibrarySelect}
+        imagesOnly
+        title="انتخاب تصویر از کتابخانه رسانه"
+      />
     </div>
   );
 }

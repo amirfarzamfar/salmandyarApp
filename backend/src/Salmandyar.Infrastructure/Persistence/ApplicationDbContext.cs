@@ -10,6 +10,7 @@ using Salmandyar.Domain.Entities.PatientProfile;
 using Salmandyar.Domain.Entities.Content;
 using Salmandyar.Domain.Entities.Contracts;
 using Salmandyar.Domain.Entities.Academy;
+using Salmandyar.Domain.Entities.Media;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Infrastructure.Persistence;
@@ -139,6 +140,19 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<Training> Trainings { get; set; }
     public DbSet<TrainingProgress> TrainingProgresses { get; set; }
     public DbSet<TrainingExamAttempt> TrainingExamAttempts { get; set; }
+
+    // Media Management Module
+    public DbSet<MediaFile> MediaFiles { get; set; }
+    public DbSet<MediaCategory> MediaCategories { get; set; }
+    public DbSet<MediaTag> MediaTags { get; set; }
+    public DbSet<MediaFileTag> MediaFileTags { get; set; }
+    public DbSet<MediaUsage> MediaUsages { get; set; }
+    public DbSet<MediaUploadPolicy> MediaUploadPolicies { get; set; }
+    public DbSet<MediaAccessPolicy> MediaAccessPolicies { get; set; }
+    public DbSet<MediaUploadRequest> MediaUploadRequests { get; set; }
+    public DbSet<MediaActivityLog> MediaActivityLogs { get; set; }
+    public DbSet<MediaStorageConfiguration> MediaStorageConfigurations { get; set; }
+    public DbSet<MediaVariant> MediaVariants { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -2311,8 +2325,181 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .HasFilter("[AssessmentSubmissionId] IS NOT NULL")
             .IsUnique(false);
 
+        // ===== Media Management Module Configs =====
+        ConfigureMediaModule(builder);
+
         // Seed default contract template (elderly care cooperation contract)
         SeedDefaultContract(builder);
+    }
+
+    private static void ConfigureMediaModule(ModelBuilder builder)
+    {
+        builder.Entity<MediaCategory>().ToTable("MediaCategories");
+        builder.Entity<MediaTag>().ToTable("MediaTags");
+        builder.Entity<MediaFileTag>().ToTable("MediaFileTags");
+        builder.Entity<MediaFile>().ToTable("MediaFiles");
+        builder.Entity<MediaUsage>().ToTable("MediaUsages");
+        builder.Entity<MediaUploadPolicy>().ToTable("MediaUploadPolicies");
+        builder.Entity<MediaAccessPolicy>().ToTable("MediaAccessPolicies");
+        builder.Entity<MediaUploadRequest>().ToTable("MediaUploadRequests");
+        builder.Entity<MediaActivityLog>().ToTable("MediaActivityLogs");
+        builder.Entity<MediaStorageConfiguration>().ToTable("MediaStorageConfigurations");
+        builder.Entity<MediaVariant>().ToTable("MediaVariants");
+
+        // ---- Enum value conversions (smallint) ----
+        builder.Entity<MediaFile>().Property(x => x.AccessLevel).HasConversion<short>();
+        builder.Entity<MediaFile>().Property(x => x.ApprovalStatus).HasConversion<short>();
+        builder.Entity<MediaFile>().Property(x => x.Source).HasConversion<short>();
+        builder.Entity<MediaFile>().Property(x => x.RetentionPolicy).HasConversion<short>();
+        builder.Entity<MediaCategory>().Property(x => x.DefaultAccessLevel).HasConversion<short>();
+        builder.Entity<MediaUploadPolicy>().Property(x => x.DefaultAccessLevel).HasConversion<short>();
+        builder.Entity<MediaUploadPolicy>().Property(x => x.RetentionPolicy).HasConversion<short>();
+        builder.Entity<MediaAccessPolicy>().Property(x => x.Scope).HasConversion<short>();
+        builder.Entity<MediaUploadRequest>().Property(x => x.Status).HasConversion<short>();
+        builder.Entity<MediaActivityLog>().Property(x => x.Action).HasConversion<short>();
+        builder.Entity<MediaActivityLog>().Property(x => x.Result).HasConversion<short>();
+        builder.Entity<MediaVariant>().Property(x => x.VariantType).HasConversion<short>();
+
+        // ---- UTC normalization for timestamptz ----
+        builder.Entity<MediaFile>().Property(x => x.UploadedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MediaFile>().Property(x => x.UpdatedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<MediaFile>().Property(x => x.ReviewedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<MediaFile>().Property(x => x.RetentionUntil)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<MediaFile>().Property(x => x.DeletedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MediaCategory>().Property(x => x.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MediaCategory>().Property(x => x.UpdatedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MediaTag>().Property(x => x.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<MediaUsage>().Property(x => x.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<MediaUploadPolicy>().Property(x => x.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MediaUploadPolicy>().Property(x => x.UpdatedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MediaAccessPolicy>().Property(x => x.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MediaAccessPolicy>().Property(x => x.UpdatedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MediaUploadRequest>().Property(x => x.RequestedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MediaUploadRequest>().Property(x => x.ReviewedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<MediaActivityLog>().Property(x => x.OccurredAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<MediaStorageConfiguration>().Property(x => x.UpdatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<MediaVariant>().Property(x => x.CreatedAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        // ---- Unique indexes ----
+        builder.Entity<MediaCategory>().HasIndex(x => x.Slug).IsUnique();
+        builder.Entity<MediaTag>().HasIndex(x => x.Slug).IsUnique();
+        builder.Entity<MediaUploadPolicy>().HasIndex(x => x.Code).IsUnique();
+        builder.Entity<MediaAccessPolicy>().HasIndex(x => x.RoleName).IsUnique();
+
+        // ---- MediaFile indexes ----
+        builder.Entity<MediaFile>().HasIndex(x => x.Sha256Hash);
+        builder.Entity<MediaFile>().HasIndex(x => new { x.AccessLevel, x.ApprovalStatus });
+        builder.Entity<MediaFile>().HasIndex(x => x.CategoryId);
+        builder.Entity<MediaFile>().HasIndex(x => x.UploadedByUserId);
+        builder.Entity<MediaFile>().HasIndex(x => x.UploadedAt);
+        builder.Entity<MediaFile>().HasIndex(x => x.UsageCount);
+        builder.Entity<MediaFile>().HasIndex(x => x.IsDeleted);
+
+        // ---- MediaFile relationships ----
+        builder.Entity<MediaFile>()
+            .HasOne(x => x.Category)
+            .WithMany()
+            .HasForeignKey(x => x.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<MediaFile>()
+            .HasOne(x => x.IsDuplicateOf)
+            .WithMany()
+            .HasForeignKey(x => x.IsDuplicateOfMediaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<MediaFile>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(x => x.UploadedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // ---- MediaCategory self-reference ----
+        builder.Entity<MediaCategory>()
+            .HasOne(x => x.Parent)
+            .WithMany(x => x.Children)
+            .HasForeignKey(x => x.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ---- MediaFileTag (composite PK) ----
+        builder.Entity<MediaFileTag>().HasKey(x => new { x.MediaFileId, x.MediaTagId });
+        builder.Entity<MediaFileTag>()
+            .HasOne(x => x.MediaFile)
+            .WithMany(x => x.FileTags)
+            .HasForeignKey(x => x.MediaFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<MediaFileTag>()
+            .HasOne(x => x.MediaTag)
+            .WithMany()
+            .HasForeignKey(x => x.MediaTagId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ---- MediaUsage ----
+        builder.Entity<MediaUsage>()
+            .HasOne(x => x.MediaFile)
+            .WithMany(x => x.Usages)
+            .HasForeignKey(x => x.MediaFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<MediaUsage>()
+            .HasIndex(x => new { x.MediaFileId, x.EntityType, x.EntityId, x.FieldName })
+            .IsUnique();
+
+        // ---- MediaVariant ----
+        builder.Entity<MediaVariant>()
+            .HasOne(x => x.MediaFile)
+            .WithMany(x => x.Variants)
+            .HasForeignKey(x => x.MediaFileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ---- MediaUploadRequest ----
+        builder.Entity<MediaUploadRequest>()
+            .HasOne(x => x.MediaFile)
+            .WithMany()
+            .HasForeignKey(x => x.MediaFileId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
     private static void SeedDefaultContract(ModelBuilder builder)

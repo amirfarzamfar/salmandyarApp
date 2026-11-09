@@ -8,7 +8,7 @@ import {
   ChevronDown, ChevronLeft, Bell, Clock, List, Brain, UserCheck, BarChart2, X,
   ShieldCheck, MessageSquareMore, Sparkles, BookOpen, Stethoscope, MapPin,
   GraduationCap, Calculator, UserPen, Tag, Layers, Plus, HandHeart, FlaskConical,
-  HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate
+  HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate, Image as ImageIcon
 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
 
@@ -84,6 +84,7 @@ const navigation = [
       { name: 'لندینگ خدمات (SEO)', href: '/dashboard/admin/content/services', icon: Layers },
       { name: 'لندینگ', href: '/dashboard/admin/content/landings', icon: LayoutTemplate },
       { name: 'دسته‌بندی‌ها و تگ‌ها', href: '/dashboard/admin/content/taxonomy', icon: Tag },
+      { name: 'مدیریت رسانه‌ها', href: '/dashboard/admin/content/media', icon: ImageIcon },
     ]
   },
   { name: 'مدیریت اعلان‌های پیامکی', href: '/dashboard/admin/sms-notifications', icon: MessageSquareText },

@@ -23,6 +23,11 @@ builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Salmandyar.Application.Services.Notifications.IRealtimeNotificationDispatcher, SignalRRealtimeNotificationDispatcher>();
 builder.Services.AddSingleton<Salmandyar.Application.Services.Users.IUserPresenceTracker, UserPresenceTracker>();
+builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaStorageService>();
+builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaUsageService>();
+builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaService>();
+builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaMigrationService>();
+builder.Services.AddSingleton<Salmandyar.API.Services.Media.MediaTokenService>();
 builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
