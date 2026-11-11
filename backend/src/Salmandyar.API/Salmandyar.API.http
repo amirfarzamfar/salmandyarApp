@@ -1,4 +1,4 @@
-@Salmandyar.API_HostAddress = http://localhost:5016
+@Salmandyar.API_HostAddress = http://localhost:5100
 
 GET {{Salmandyar.API_HostAddress}}/weatherforecast/
 Accept: application/json

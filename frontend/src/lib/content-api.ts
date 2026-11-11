@@ -59,7 +59,7 @@ function resolveApiOrigins(): string[] {
     process.env.API_FALLBACK_ORIGIN, // مسیر جایگزین (قابل تنظیم)
     process.env.NEXT_PUBLIC_DEV_API_ORIGIN,
     'http://nginx', // پیش‌فرض داکر: مسیر API پشت nginx (هم‌شبکه با فرانت‌اند)
-    'http://localhost:5016', // پیش‌فرض اجرای محلی بدون داکر
+    'http://localhost:5100', // پیش‌فرض اجرای محلی بدون داکر
   ];
 
   const origins: string[] = [];

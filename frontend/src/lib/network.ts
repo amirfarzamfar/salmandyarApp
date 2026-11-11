@@ -10,7 +10,7 @@ import {
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, "");
 
 const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-const defaultDevelopmentApiBaseUrl = "http://localhost:5016/api";
+const defaultDevelopmentApiBaseUrl = "http://localhost:5100/api";
 const realtimeEnabled = process.env.NEXT_PUBLIC_ENABLE_REALTIME !== "false";
 const signalRTransportMode = (
   process.env.NEXT_PUBLIC_SIGNALR_TRANSPORT?.trim().toLowerCase() ?? ""

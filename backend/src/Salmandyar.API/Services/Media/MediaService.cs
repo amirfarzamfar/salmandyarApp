@@ -282,6 +282,44 @@ public sealed class MediaService
         if (usageCount > 0)
             return (false, "این رسانه در حال استفاده است و قابل حذف نیست.", usageCount);
 
+        await RemoveEntityAsync(entity, actor, "حذف کامل فایل.", ct);
+        return (true, null, 0);
+    }
+
+    /// <summary>
+    /// حذف کامل و بازگشت‌ناپذیر رسانه‌ای که قبلاً soft-delete شده است (ویژهٔ سوپرادمین).
+    /// </summary>
+    public async Task<(bool ok, string? error, int usageCount)> PurgeDeletedAsync(Guid id, MediaActor actor, CancellationToken ct = default)
+    {
+        var entity = await _db.MediaFiles
+            .Include(m => m.FileTags)
+            .Include(m => m.Variants)
+            .FirstOrDefaultAsync(m => m.Id == id && m.IsDeleted, ct);
+        if (entity == null) return (false, "رسانه حذف‌شده یافت نشد.", 0);
+
+        var usageCount = await _db.MediaUsages.CountAsync(u => u.MediaFileId == id, ct);
+        if (usageCount > 0)
+            return (false, "این رسانه هنوز در حال استفاده است و قابل حذف کامل نیست.", usageCount);
+
+        await RemoveEntityAsync(entity, actor, "حذف کامل از سبد بازیافت.", ct);
+        return (true, null, 0);
+    }
+
+    /// <summary>حذف فیزیکی و رکورد یک رسانه به‌همراه آزادسازی ارجاع‌های وابسته (بدون بررسی استفاده).</summary>
+    private async Task RemoveEntityAsync(MediaFile entity, MediaActor actor, string reason, CancellationToken ct)
+    {
+        var id = entity.Id;
+
+        // آزادسازی ارجاع «تکراری از» تا کلید خارجی (Restrict) مانع حذف نشود.
+        var referencing = await _db.MediaFiles
+            .Where(m => m.IsDuplicateOfMediaId == id)
+            .ToListAsync(ct);
+        foreach (var ref1 in referencing) ref1.IsDuplicateOfMediaId = null;
+
+        // پاک‌سازی درخواست‌های آپلود وابسته.
+        var requests = await _db.MediaUploadRequests.Where(r => r.MediaFileId == id).ToListAsync(ct);
+        if (requests.Count > 0) _db.MediaUploadRequests.RemoveRange(requests);
+
         _storage.TryDeletePhysical(entity, entity.StoragePath);
         foreach (var variant in entity.Variants)
         {
@@ -294,8 +332,7 @@ public sealed class MediaService
         _db.MediaFiles.Remove(entity);
         await _db.SaveChangesAsync(ct);
 
-        await LogAsync(MediaActivityAction.Delete, MediaActivityResult.Success, actor, null, reason: "حذف کامل فایل.", ct: ct);
-        return (true, null, 0);
+        await LogAsync(MediaActivityAction.Delete, MediaActivityResult.Success, actor, null, reason: reason, ct: ct);
     }
 
     // ============================ Variants / Tags ============================

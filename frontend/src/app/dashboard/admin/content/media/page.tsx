@@ -8,6 +8,7 @@ import {
   Trash2, FolderTree, Tag, ShieldCheck, ScrollText, Layers, FileWarning, Gauge,
 } from 'lucide-react';
 import mediaApi, { type MediaStatsResponse } from '@/lib/media-api';
+import { useUser } from '@/components/auth/UserContext';
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 const errMsg = (e: unknown, f: string) => (e as ApiError)?.response?.data?.message ?? (e as ApiError)?.message ?? f;
@@ -24,7 +25,14 @@ const quickLinks = [
   { name: 'تصاویر تکراری', href: '/dashboard/admin/content/media/duplicates', icon: Copy },
 ];
 
+// لینک‌های ویژهٔ سوپرادمین (سبد بازیافت).
+const superAdminLinks = [
+  { name: 'سبد بازیافت', href: '/dashboard/admin/content/media/trash', icon: Trash2 },
+];
+
 export default function MediaDashboardPage() {
+  const { user } = useUser();
+  const isSuperAdmin = user?.role === 'SuperAdmin';
   const [stats, setStats] = useState<MediaStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -108,7 +116,7 @@ export default function MediaDashboardPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="mb-4 font-bold text-slate-800">دسترسی سریع</h2>
           <div className="grid grid-cols-2 gap-3">
-            {quickLinks.map((l) => (
+            {[...quickLinks, ...(isSuperAdmin ? superAdminLinks : [])].map((l) => (
               <Link
                 key={l.href}
                 href={l.href}

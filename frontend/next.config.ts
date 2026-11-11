@@ -50,7 +50,7 @@ const nextConfig: NextConfig = {
       return [];
     }
 
-    const backendOrigin = process.env.NEXT_PUBLIC_DEV_API_ORIGIN?.trim() || "http://localhost:5016";
+    const backendOrigin = process.env.NEXT_PUBLIC_DEV_API_ORIGIN?.trim() || "http://localhost:5100";
 
     return [
       {

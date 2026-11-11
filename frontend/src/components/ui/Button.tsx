@@ -3,7 +3,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { cn } from "@/lib/utils"
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   asChild?: boolean;
 }
@@ -15,6 +15,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       secondary: 'bg-blue-600 text-white hover:bg-blue-700 shadow-md',
       outline: 'border-2 border-teal-600 text-teal-600 hover:bg-teal-50',
       ghost: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
+      danger: 'bg-rose-600 text-white hover:bg-rose-700 shadow-md',
     };
 
     const sizes = {

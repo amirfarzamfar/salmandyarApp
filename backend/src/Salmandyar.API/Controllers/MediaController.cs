@@ -285,8 +285,9 @@ public class MediaController : ControllerBase
         return Ok(new { message = "رسانه بازیابی شد." });
     }
 
+    // حذف کامل و بازگشت‌ناپذیر فقط در اختیار سوپرادمین است.
     [HttpDelete("{id:guid}/permanent")]
-    [Authorize(Roles = AdminRoles)]
+    [Authorize(Roles = Roles.SuperAdmin)]
     public async Task<IActionResult> PermanentDelete(Guid id, CancellationToken ct)
     {
         var (ok, error, usage) = await _media.HardDeleteAsync(id, Actor, ct);

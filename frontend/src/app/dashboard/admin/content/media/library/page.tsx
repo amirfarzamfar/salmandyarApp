@@ -13,6 +13,7 @@ import mediaApi, {
 } from '@/lib/media-api';
 import MediaThumb from '@/components/media/MediaThumb';
 import { Button } from '@/components/ui/Button';
+import { useUser } from '@/components/auth/UserContext';
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 const errMsg = (e: unknown, fallback: string) =>
@@ -28,6 +29,8 @@ const sourceLabels: Record<string, string> = {
 };
 
 export default function MediaLibraryPage() {
+  const { user } = useUser();
+  const isSuperAdmin = user?.role === 'SuperAdmin';
   const [items, setItems] = useState<MediaFileItem[]>([]);
   const [categories, setCategories] = useState<MediaCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -458,7 +461,9 @@ export default function MediaLibraryPage() {
                       {item.isDeleted ? (
                         <>
                           <IconBtn title="بازیابی" onClick={() => handleRestore(item)}><RotateCcw className="h-3.5 w-3.5" /></IconBtn>
-                          <IconBtn title="حذف کامل" danger onClick={() => handlePermanentDelete(item)}><Trash2 className="h-3.5 w-3.5" /></IconBtn>
+                          {isSuperAdmin && (
+                            <IconBtn title="حذف کامل" danger onClick={() => handlePermanentDelete(item)}><Trash2 className="h-3.5 w-3.5" /></IconBtn>
+                          )}
                         </>
                       ) : (
                         <IconBtn title="حذف" danger onClick={() => handleDelete(item)}><Trash2 className="h-3.5 w-3.5" /></IconBtn>

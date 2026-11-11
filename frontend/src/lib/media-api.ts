@@ -180,6 +180,54 @@ export interface Paged<T> {
   totalPages: number;
 }
 
+export interface MediaTrashItem {
+  id: string;
+  originalFileName: string;
+  extension: string;
+  mimeType: string;
+  sizeBytes: number;
+  sizeKb: number;
+  accessLevel: string;
+  title: string | null;
+  uploadedByName: string | null;
+  uploadedAt: string;
+  deletedAt: string | null;
+  displayUrl: string | null;
+}
+
+export interface MediaTrashResponse extends Paged<MediaTrashItem> {
+  totalSizeBytes: number;
+  totalSizeKb: number;
+}
+
+export interface MediaDuplicateFile {
+  id: string;
+  originalFileName: string;
+  sizeBytes: number;
+  accessLevel: string;
+  uploadedAt: string;
+  usageCount: number;
+  displayUrl: string | null;
+}
+
+export interface MediaDuplicateGroup {
+  hash: string;
+  count: number;
+  totalSizeBytes: number;
+  suggestedKeepId: string;
+  files: MediaDuplicateFile[];
+}
+
+export interface MediaMergeResult {
+  message: string;
+  groupCount?: number;
+  keptId?: string;
+  removedCount: number;
+  freedBytes: number;
+  freedKb: number;
+  rewrittenReferences: number;
+}
+
 export interface MediaMigrationGroup {
   label: string;
   accessLevel: string;
@@ -334,12 +382,23 @@ export const mediaApi = {
     api.get('/media/admin/tags').then((r) => r.data),
   deleteTag: (id: string) => api.delete(`/media/admin/tags/${id}`).then((r) => r.data),
 
-  duplicates: (): Promise<{
-    hash: string;
-    count: number;
-    totalSizeBytes: number;
-    files: { id: string; originalFileName: string; sizeBytes: number; accessLevel: string; uploadedAt: string; displayUrl: string | null }[];
-  }[]> => api.get('/media/admin/duplicates').then((r) => r.data),
+  duplicates: (): Promise<MediaDuplicateGroup[]> => api.get('/media/admin/duplicates').then((r) => r.data),
+
+  /** ادغام یک گروه تکراری (ویژهٔ سوپرادمین). */
+  mergeDuplicates: (payload: { hash: string; keepId?: string }): Promise<MediaMergeResult> =>
+    api.post('/media/admin/duplicates/merge', payload).then((r) => r.data),
+
+  /** ادغام همهٔ گروه‌های تکراری (ویژهٔ سوپرادمین). */
+  mergeAllDuplicates: (): Promise<MediaMergeResult> =>
+    api.post('/media/admin/duplicates/merge-all').then((r) => r.data),
+
+  /* ---- Trash (سوپرادمین) ---- */
+  trash: (params: { search?: string; page?: number; pageSize?: number } = {}): Promise<MediaTrashResponse> =>
+    api.get('/media/admin/trash', { params }).then((r) => r.data),
+
+  purge: (id: string) => api.delete(`/media/admin/trash/${id}`).then((r) => r.data),
+
+  restoreDeleted: (id: string) => api.post(`/media/admin/trash/${id}/restore`).then((r) => r.data),
 
   /* ---- Migration ---- */
   runMigration: (dryRun = false): Promise<MediaMigrationReport> =>

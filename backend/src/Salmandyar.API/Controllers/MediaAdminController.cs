@@ -20,12 +20,21 @@ public class MediaAdminController : ControllerBase
     private readonly ApplicationDbContext _db;
     private readonly MediaStorageService _storage;
     private readonly MediaMigrationService _migration;
+    private readonly MediaService _media;
+    private readonly MediaDeduplicationService _dedup;
 
-    public MediaAdminController(ApplicationDbContext db, MediaStorageService storage, MediaMigrationService migration)
+    public MediaAdminController(
+        ApplicationDbContext db,
+        MediaStorageService storage,
+        MediaMigrationService migration,
+        MediaService media,
+        MediaDeduplicationService dedup)
     {
         _db = db;
         _storage = storage;
         _migration = migration;
+        _media = media;
+        _dedup = dedup;
     }
 
     private MediaActor Actor => new(
@@ -307,28 +316,178 @@ public class MediaAdminController : ControllerBase
     [HttpGet("duplicates")]
     public async Task<IActionResult> Duplicates(CancellationToken ct)
     {
-        var groups = await _db.MediaFiles.AsNoTracking()
+        var dupHashes = await _db.MediaFiles.AsNoTracking()
             .Where(m => !m.IsDeleted && m.Sha256Hash != "")
             .GroupBy(m => m.Sha256Hash)
             .Where(g => g.Count() > 1)
-            .Select(g => new
+            .Select(g => g.Key)
+            .ToListAsync(ct);
+
+        var files = await _db.MediaFiles.AsNoTracking()
+            .Where(m => !m.IsDeleted && dupHashes.Contains(m.Sha256Hash))
+            .ToListAsync(ct);
+
+        var groups = files
+            .GroupBy(m => m.Sha256Hash)
+            .Select(g =>
             {
-                hash = g.Key,
-                count = g.Count(),
-                totalSizeBytes = g.Sum(m => (long?)m.SizeBytes) ?? 0,
-                files = g.Select(m => new
+                var ordered = g
+                    .OrderByDescending(m => m.UsageCount)
+                    .ThenBy(m => m.UploadedAt)
+                    .ThenBy(m => m.Id)
+                    .ToList();
+                return new
                 {
-                    m.Id,
-                    m.OriginalFileName,
-                    m.SizeBytes,
-                    accessLevel = m.AccessLevel.ToString(),
-                    m.UploadedAt,
-                    displayUrl = m.AccessLevel == MediaAccessLevel.Private ? $"/api/media/file/{m.Id}" : m.PublicUrl
-                }).ToList()
+                    hash = g.Key,
+                    count = ordered.Count,
+                    totalSizeBytes = ordered.Sum(m => m.SizeBytes),
+                    suggestedKeepId = ordered[0].Id,
+                    files = ordered.Select(m => new
+                    {
+                        m.Id,
+                        m.OriginalFileName,
+                        m.SizeBytes,
+                        accessLevel = m.AccessLevel.ToString(),
+                        m.UploadedAt,
+                        m.UsageCount,
+                        displayUrl = m.AccessLevel == MediaAccessLevel.Private ? $"/api/media/file/{m.Id}" : m.PublicUrl
+                    }).ToList()
+                };
+            })
+            .OrderByDescending(g => g.totalSizeBytes)
+            .ToList();
+
+        return Ok(groups);
+    }
+
+    /// <summary>ادغام یک گروه تکراری (حذف نسخه‌های اضافی و انتقال ارجاع‌ها) — ویژهٔ سوپرادمین.</summary>
+    [HttpPost("duplicates/merge")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> MergeDuplicate([FromBody] MediaMergeRequest request, CancellationToken ct)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.Hash))
+            return BadRequest(new { message = "هش گروه الزامی است." });
+
+        var (ok, error, result) = await _dedup.MergeGroupAsync(request.Hash, request.KeepId, Actor, ct);
+        if (!ok || result == null)
+            return BadRequest(new { message = error ?? "ادغام انجام نشد." });
+
+        return Ok(new
+        {
+            message = $"{result.RemovedCount} نسخهٔ تکراری حذف و {result.RewrittenReferences} ارجاع در محتوا به‌روزرسانی شد.",
+            keptId = result.KeptId,
+            removedCount = result.RemovedCount,
+            freedBytes = result.FreedBytes,
+            freedKb = Math.Round(result.FreedBytes / 1024.0, 1),
+            rewrittenReferences = result.RewrittenReferences
+        });
+    }
+
+    /// <summary>ادغام همهٔ گروه‌های تکراری — ویژهٔ سوپرادمین.</summary>
+    [HttpPost("duplicates/merge-all")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> MergeAllDuplicates(CancellationToken ct)
+    {
+        var result = await _dedup.MergeAllAsync(Actor, ct);
+        if (result.GroupCount == 0)
+            return Ok(new
+            {
+                message = "هیچ تصویر تکراری برای ادغام یافت نشد.",
+                groupCount = 0,
+                removedCount = 0,
+                freedBytes = 0L,
+                freedKb = 0.0,
+                rewrittenReferences = 0
+            });
+
+        return Ok(new
+        {
+            message = $"{result.GroupCount} گروه ادغام شد؛ {result.RemovedCount} نسخهٔ تکراری حذف و {result.RewrittenReferences} ارجاع به‌روزرسانی شد.",
+            groupCount = result.GroupCount,
+            removedCount = result.RemovedCount,
+            freedBytes = result.FreedBytes,
+            freedKb = Math.Round(result.FreedBytes / 1024.0, 1),
+            rewrittenReferences = result.RewrittenReferences
+        });
+    }
+
+    // ============================ Trash (سوپرادمین) ============================
+
+    /// <summary>فهرست رسانه‌های soft-delete شده («سبد بازیافت») — فقط سوپرادمین.</summary>
+    [HttpGet("trash")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> Trash(
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 24,
+        CancellationToken ct = default)
+    {
+        page = page < 1 ? 1 : page;
+        pageSize = pageSize is < 1 or > 100 ? 24 : pageSize;
+
+        var q = _db.MediaFiles.AsNoTracking().Where(m => m.IsDeleted);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var s = search.Trim();
+            q = q.Where(m => m.OriginalFileName.Contains(s)
+                || (m.Title != null && m.Title.Contains(s))
+                || (m.UploadedByName != null && m.UploadedByName.Contains(s)));
+        }
+
+        var total = await q.CountAsync(ct);
+        var totalSize = await q.SumAsync(m => (long?)m.SizeBytes, ct) ?? 0;
+
+        var items = await q
+            .OrderByDescending(m => m.DeletedAt ?? m.UploadedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(m => new
+            {
+                m.Id,
+                m.OriginalFileName,
+                m.Extension,
+                m.MimeType,
+                m.SizeBytes,
+                sizeKb = Math.Round(m.SizeBytes / 1024.0, 1),
+                accessLevel = m.AccessLevel.ToString(),
+                m.Title,
+                m.UploadedByName,
+                m.UploadedAt,
+                m.DeletedAt,
+                displayUrl = m.AccessLevel == MediaAccessLevel.Private ? $"/api/media/file/{m.Id}" : m.PublicUrl
             })
             .ToListAsync(ct);
 
-        return Ok(groups);
+        return Ok(new
+        {
+            items,
+            total,
+            page,
+            pageSize,
+            totalPages = (int)Math.Ceiling(total / (double)pageSize),
+            totalSizeBytes = totalSize,
+            totalSizeKb = Math.Round(totalSize / 1024.0, 1)
+        });
+    }
+
+    /// <summary>حذف کامل و بازگشت‌ناپذیر یک رسانهٔ حذف‌شده — فقط سوپرادمین.</summary>
+    [HttpDelete("trash/{id:guid}")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> Purge(Guid id, CancellationToken ct)
+    {
+        var (ok, error, usage) = await _media.PurgeDeletedAsync(id, Actor, ct);
+        if (!ok) return BadRequest(new { message = error, usageCount = usage });
+        return Ok(new { message = "رسانه به‌طور کامل حذف شد." });
+    }
+
+    /// <summary>بازیابی یک رسانهٔ حذف‌شده از سبد بازیافت — فقط سوپرادمین.</summary>
+    [HttpPost("trash/{id:guid}/restore")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> RestoreDeleted(Guid id, CancellationToken ct)
+    {
+        var restored = await _media.RestoreAsync(id, Actor, ct);
+        if (!restored) return NotFound(new { message = "رسانه حذف‌شده یافت نشد." });
+        return Ok(new { message = "رسانه بازیابی شد." });
     }
 
     // ============================ Migration ============================
@@ -370,3 +529,6 @@ public class MediaAdminController : ControllerBase
 }
 
 public sealed record MediaReviewRequest(string? Note, string? Reason);
+
+/// <summary>درخواست ادغام یک گروه رسانهٔ تکراری. در صورت نبود <c>KeepId</c> نسخهٔ پیشنهادی نگه داشته می‌شود.</summary>
+public sealed record MediaMergeRequest(string Hash, Guid? KeepId);

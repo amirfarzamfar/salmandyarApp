@@ -26,6 +26,7 @@ builder.Services.AddSingleton<Salmandyar.Application.Services.Users.IUserPresenc
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaStorageService>();
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaUsageService>();
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaService>();
+builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaDeduplicationService>();
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaMigrationService>();
 builder.Services.AddSingleton<Salmandyar.API.Services.Media.MediaTokenService>();
 builder.Services.AddHealthChecks();
