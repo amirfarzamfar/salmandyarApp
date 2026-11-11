@@ -54,13 +54,28 @@ export default function MediaStoragePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <div className="flex items-center gap-2">
-          <Link href="/dashboard/admin/content/media" className="text-sm text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
-          <span className="text-slate-300">/</span>
-          <h1 className="text-xl font-black text-gray-900">فضای ذخیره‌سازی</h1>
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-l from-indigo-50 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+              <HardDrive className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/admin/content/media" className="text-xs font-medium text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
+                <span className="text-slate-300">/</span>
+                <h1 className="text-lg font-black text-gray-900 sm:text-xl">فضای ذخیره‌سازی</h1>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">پایش مصرف فضا و بزرگ‌ترین فایل‌ها</p>
+            </div>
+          </div>
+          {!loading && (
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-bold text-indigo-700">
+              <Gauge className="h-3.5 w-3.5" />
+              {data?.usedMb ?? 0} MB مصرف‌شده
+            </span>
+          )}
         </div>
-        <p className="mt-1 text-xs text-gray-500">پایش مصرف فضا و بزرگ‌ترین فایل‌ها</p>
       </div>
 
       {loading ? (
@@ -158,8 +173,8 @@ export default function MediaStoragePage() {
                 </div>
 
                 {report.groups.some((g) => g.found > 0) && (
-                  <div className="overflow-hidden rounded-xl border border-slate-100">
-                    <table className="w-full text-right text-xs">
+                  <div className="overflow-x-auto rounded-xl border border-slate-100">
+                    <table className="w-full min-w-[560px] text-right text-xs">
                       <thead className="bg-slate-50 text-slate-500">
                         <tr>
                           <th className="px-3 py-2 font-bold">گروه</th>

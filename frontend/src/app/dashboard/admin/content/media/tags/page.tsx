@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { Tag, Trash2, Loader2, Search } from 'lucide-react';
 import mediaApi from '@/lib/media-api';
+import { useMediaConfirm } from '@/components/media/MediaConfirm';
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 const errMsg = (e: unknown, f: string) => (e as ApiError)?.response?.data?.message ?? (e as ApiError)?.message ?? f;
@@ -12,6 +13,7 @@ const errMsg = (e: unknown, f: string) => (e as ApiError)?.response?.data?.messa
 interface TagRow { id: string; name: string; slug: string; color: string | null; usageCount: number }
 
 export default function MediaTagsPage() {
+  const confirm = useMediaConfirm();
   const [tags, setTags] = useState<TagRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -33,7 +35,13 @@ export default function MediaTagsPage() {
   }, [tags, search]);
 
   const remove = async (t: TagRow) => {
-    if (!confirm(`برچسب «${t.name}» حذف شود؟`)) return;
+    const ok = await confirm({
+      title: 'حذف برچسب؟',
+      description: `برچسب «${t.name}» حذف می‌شود.`,
+      confirmText: 'حذف',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await mediaApi.deleteTag(t.id);
       toast.success('حذف شد');
@@ -45,19 +53,26 @@ export default function MediaTagsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard/admin/content/media" className="text-sm text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
-            <span className="text-slate-300">/</span>
-            <h1 className="text-xl font-black text-gray-900">برچسب‌ها</h1>
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-l from-teal-50 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-md shadow-teal-600/20">
+              <Tag className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/admin/content/media" className="text-xs font-medium text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
+                <span className="text-slate-300">/</span>
+                <h1 className="text-lg font-black text-slate-900 sm:text-xl">برچسب‌ها</h1>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">{tags.length.toLocaleString('fa-IR')} برچسب</p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500">{tags.length} برچسب</p>
-        </div>
-        <div className="relative">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="جستجوی برچسب..."
-            className="w-full rounded-xl border border-gray-200 py-2.5 pr-9 pl-3 text-sm outline-none focus:border-teal-500 sm:w-64" />
+          <div className="relative">
+            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="جستجوی برچسب..."
+              className="w-full rounded-xl border border-gray-200 py-2.5 pr-9 pl-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 sm:w-64" />
+          </div>
         </div>
       </div>
 

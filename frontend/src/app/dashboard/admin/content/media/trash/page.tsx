@@ -11,6 +11,7 @@ import mediaApi, { type MediaTrashItem } from '@/lib/media-api';
 import MediaThumb from '@/components/media/MediaThumb';
 import { Button } from '@/components/ui/Button';
 import { useUser } from '@/components/auth/UserContext';
+import { useMediaConfirm } from '@/components/media/MediaConfirm';
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 const errMsg = (e: unknown, f: string) => (e as ApiError)?.response?.data?.message ?? (e as ApiError)?.message ?? f;
@@ -20,6 +21,7 @@ const fmtDate = (v: string | null) => (v ? new Date(v).toLocaleString('fa-IR') :
 
 export default function MediaTrashPage() {
   const { user } = useUser();
+  const confirm = useMediaConfirm();
   const isSuperAdmin = user?.role === 'SuperAdmin';
 
   const [items, setItems] = useState<MediaTrashItem[]>([]);
@@ -60,10 +62,15 @@ export default function MediaTrashPage() {
 
   const purge = async (item: MediaTrashItem) => {
     if (!isSuperAdmin) return;
-    if (!confirm(
-      `حذف کامل و بازگشت‌ناپذیر «${item.originalFileName}»؟\n\n` +
-      'این عملیات فایل فیزیکی را نیز حذف می‌کند و قابل بازگشت نیست.'
-    )) return;
+    const ok = await confirm({
+      title: 'حذف کامل و بازگشت‌ناپذیر؟',
+      description: (
+        <>فایل «<span className="font-bold text-slate-700">{item.originalFileName}</span>» برای همیشه از سرور پاک می‌شود و قابل بازیابی نیست.</>
+      ),
+      confirmText: 'حذف کامل',
+      tone: 'danger',
+    });
+    if (!ok) return;
 
     setBusy(true);
     try {
@@ -79,7 +86,13 @@ export default function MediaTrashPage() {
 
   const restore = async (item: MediaTrashItem) => {
     if (!isSuperAdmin) return;
-    if (!confirm(`بازیابی «${item.originalFileName}» به کتابخانه رسانه؟`)) return;
+    const ok = await confirm({
+      title: 'بازیابی این رسانه؟',
+      description: `«${item.originalFileName}» به کتابخانه رسانه بازگردانده می‌شود.`,
+      confirmText: 'بازیابی',
+      tone: 'success',
+    });
+    if (!ok) return;
 
     setBusy(true);
     try {
@@ -112,17 +125,26 @@ export default function MediaTrashPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard/admin/content/media" className="text-sm text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
-            <span className="text-slate-300">/</span>
-            <h1 className="text-xl font-black text-gray-900">سبد بازیافت</h1>
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-l from-rose-50 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-md shadow-rose-600/20">
+              <Trash2 className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/admin/content/media" className="text-xs font-medium text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
+                <span className="text-slate-300">/</span>
+                <h1 className="text-lg font-black text-slate-900 sm:text-xl">سبد بازیافت</h1>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">رسانه‌های حذف‌شدهٔ نرم — فقط سوپرادمین</p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500">رسانه‌های حذف‌شدهٔ نرم — فقط سوپرادمین</p>
-        </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-500">
-          {total} فایل · {(totalSizeKb / 1024).toFixed(1)} MB
+          <div className="flex items-center gap-2 self-start rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 shadow-sm">
+            {total.toLocaleString('fa-IR')} فایل
+            <span className="text-slate-300">·</span>
+            {(totalSizeKb / 1024).toFixed(1)} MB
+          </div>
         </div>
       </div>
 

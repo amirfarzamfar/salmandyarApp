@@ -8,12 +8,14 @@ import mediaApi, { type MediaDuplicateGroup, type MediaMergeResult } from '@/lib
 import MediaThumb from '@/components/media/MediaThumb';
 import { Button } from '@/components/ui/Button';
 import { useUser } from '@/components/auth/UserContext';
+import { useMediaConfirm } from '@/components/media/MediaConfirm';
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 const errMsg = (e: unknown, f: string) => (e as ApiError)?.response?.data?.message ?? (e as ApiError)?.message ?? f;
 
 export default function MediaDuplicatesPage() {
   const { user } = useUser();
+  const confirm = useMediaConfirm();
   const isSuperAdmin = user?.role === 'SuperAdmin';
 
   const [groups, setGroups] = useState<MediaDuplicateGroup[]>([]);
@@ -67,10 +69,18 @@ export default function MediaDuplicatesPage() {
     if (!isSuperAdmin) return;
     const keepId = keepSelections[group.hash] ?? group.suggestedKeepId;
     const keep = group.files.find((f) => f.id === keepId);
-    if (!confirm(
-      `ادغام ${group.count} نسخهٔ تکراری؟\n\nنسخهٔ «${keep?.originalFileName ?? ''}» نگه داشته می‌شود و بقیه حذف می‌شوند.\n` +
-      'همهٔ محل‌های استفاده در سایت به همین تصویر منتقل می‌شود. این عملیات بازگشت‌ناپذیر است.'
-    )) return;
+    const ok = await confirm({
+      title: `ادغام ${group.count} نسخهٔ تکراری؟`,
+      description: (
+        <>
+          نسخهٔ «<span className="font-bold text-slate-700">{keep?.originalFileName ?? ''}</span>» نگه داشته می‌شود و بقیه حذف می‌شوند.
+          همهٔ محل‌های استفاده در سایت به همین تصویر منتقل می‌شود. این عملیات بازگشت‌ناپذیر است.
+        </>
+      ),
+      confirmText: 'ادغام گروه',
+      tone: 'danger',
+    });
+    if (!ok) return;
 
     setBusy(true);
     try {
@@ -86,11 +96,13 @@ export default function MediaDuplicatesPage() {
 
   const mergeAll = async () => {
     if (!isSuperAdmin) return;
-    if (!confirm(
-      `همهٔ ${stat.groupCount} گروه تکراری ادغام شوند؟\n\n` +
-      'برای هر گروه یک نسخه نگه داشته می‌شود، بقیه حذف و ارجاع‌های سایت به نسخهٔ واحد منتقل می‌شود.\n' +
-      'این عملیات بازگشتی‌ناپذیر است.'
-    )) return;
+    const ok = await confirm({
+      title: `ادغام همهٔ ${stat.groupCount} گروه تکراری؟`,
+      description: 'برای هر گروه یک نسخه نگه داشته می‌شود، بقیه حذف و ارجاع‌های سایت به نسخهٔ واحد منتقل می‌شود. این عملیات بازگشت‌ناپذیر است.',
+      confirmText: 'ادغام همه',
+      tone: 'danger',
+    });
+    if (!ok) return;
 
     setBusy(true);
     try {
@@ -106,21 +118,28 @@ export default function MediaDuplicatesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard/admin/content/media" className="text-sm text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
-            <span className="text-slate-300">/</span>
-            <h1 className="text-xl font-black text-gray-900">تصاویر تکراری</h1>
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-l from-purple-50 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-purple-600 text-white shadow-md shadow-purple-600/20">
+              <Copy className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/admin/content/media" className="text-xs font-medium text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
+                <span className="text-slate-300">/</span>
+                <h1 className="text-lg font-black text-slate-900 sm:text-xl">تصاویر تکراری</h1>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">شناسایی فایل‌های یکسان بر اساس هش SHA-256</p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500">شناسایی فایل‌های یکسان بر اساس هش SHA-256</p>
+          {isSuperAdmin && groups.length > 0 && (
+            <Button size="sm" variant="danger" onClick={mergeAll} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Combine className="h-4 w-4" />}
+              ادغام همهٔ تکراری‌ها
+            </Button>
+          )}
         </div>
-        {isSuperAdmin && groups.length > 0 && (
-          <Button size="sm" variant="danger" onClick={mergeAll} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Combine className="h-4 w-4" />}
-            ادغام همهٔ تکراری‌ها
-          </Button>
-        )}
       </div>
 
       {!isSuperAdmin && (
@@ -149,7 +168,7 @@ export default function MediaDuplicatesPage() {
           {groups.map((g) => {
             const keepId = keepSelections[g.hash] ?? g.suggestedKeepId;
             return (
-              <section key={g.hash} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <section key={g.hash} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm">
                     <Copy className="h-4 w-4 text-purple-500" />

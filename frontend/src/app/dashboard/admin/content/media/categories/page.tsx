@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import mediaApi, { type MediaCategoryItem } from '@/lib/media-api';
 import { Button } from '@/components/ui/Button';
+import { useMediaConfirm } from '@/components/media/MediaConfirm';
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 const errMsg = (e: unknown, f: string) => (e as ApiError)?.response?.data?.message ?? (e as ApiError)?.message ?? f;
@@ -23,6 +24,7 @@ const emptyForm: FormState = {
 };
 
 export default function MediaCategoriesPage() {
+  const confirm = useMediaConfirm();
   const [items, setItems] = useState<MediaCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -83,7 +85,13 @@ export default function MediaCategoriesPage() {
   };
 
   const remove = async (c: MediaCategoryItem) => {
-    if (!confirm(`دسته «${c.name}» حذف شود؟`)) return;
+    const ok = await confirm({
+      title: 'حذف دسته‌بندی؟',
+      description: `دستهٔ «${c.name}» حذف می‌شود. در صورت دارا بودن فایل یا زیردسته، حذف انجام نمی‌شود.`,
+      confirmText: 'حذف',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await mediaApi.deleteCategory(c.id);
       toast.success('حذف شد');
@@ -103,16 +111,23 @@ export default function MediaCategoriesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard/admin/content/media" className="text-sm text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
-            <span className="text-slate-300">/</span>
-            <h1 className="text-xl font-black text-gray-900">دسته‌بندی‌ها</h1>
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-l from-teal-50 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-md shadow-teal-600/20">
+              <FolderTree className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/admin/content/media" className="text-xs font-medium text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
+                <span className="text-slate-300">/</span>
+                <h1 className="text-lg font-black text-slate-900 sm:text-xl">دسته‌بندی‌ها</h1>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">{items.length.toLocaleString('fa-IR')} دسته‌بندی</p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500">{items.length} دسته‌بندی</p>
+          <Button size="sm" onClick={() => openCreate()}><Plus className="h-4 w-4" /> دسته جدید</Button>
         </div>
-        <Button size="sm" onClick={() => openCreate()}><Plus className="h-4 w-4" /> دسته جدید</Button>
       </div>
 
       {loading ? (
@@ -156,11 +171,16 @@ export default function MediaCategoriesPage() {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" dir="rtl">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="animate-in fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" dir="rtl">
+          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-bold text-slate-800">{editingId ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید'}</h3>
-              <button onClick={() => setModalOpen(false)} className="rounded-lg p-1 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-100 text-teal-600">
+                  <FolderTree className="h-5 w-5" />
+                </span>
+                <h3 className="font-black text-slate-800">{editingId ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید'}</h3>
+              </div>
+              <button onClick={() => setModalOpen(false)} className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"><X className="h-5 w-5" /></button>
             </div>
             <div className="space-y-3">
               <Field label="نام *">
@@ -261,7 +281,7 @@ function CategoryRow({ category, depth, hasChildren, expanded, onToggle, onEdit,
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-500';
+const inputCls = 'w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

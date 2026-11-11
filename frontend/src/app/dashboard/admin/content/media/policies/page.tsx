@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { ShieldCheck, Plus, Pencil, Trash2, Loader2, X, AlertTriangle } from 'lucide-react';
 import mediaApi, { type MediaUploadPolicyItem, type MediaCategoryItem } from '@/lib/media-api';
 import { Button } from '@/components/ui/Button';
+import { useMediaConfirm } from '@/components/media/MediaConfirm';
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 const errMsg = (e: unknown, f: string) => (e as ApiError)?.response?.data?.message ?? (e as ApiError)?.message ?? f;
@@ -36,6 +37,7 @@ const emptyForm: FormState = {
 };
 
 export default function MediaPoliciesPage() {
+  const confirm = useMediaConfirm();
   const [items, setItems] = useState<MediaUploadPolicyItem[]>([]);
   const [categories, setCategories] = useState<MediaCategoryItem[]>([]);
   const [hardCapKb, setHardCapKb] = useState(800);
@@ -112,7 +114,13 @@ export default function MediaPoliciesPage() {
   };
 
   const remove = async (p: MediaUploadPolicyItem) => {
-    if (!confirm(`قانون «${p.name}» حذف شود؟`)) return;
+    const ok = await confirm({
+      title: 'حذف قانون آپلود؟',
+      description: `قانون «${p.name}» حذف می‌شود.`,
+      confirmText: 'حذف',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await mediaApi.deletePolicy(p.id);
       toast.success('حذف شد');
@@ -124,16 +132,23 @@ export default function MediaPoliciesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard/admin/content/media" className="text-sm text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
-            <span className="text-slate-300">/</span>
-            <h1 className="text-xl font-black text-gray-900">قوانین آپلود</h1>
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-l from-teal-50 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-md shadow-teal-600/20">
+              <ShieldCheck className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/admin/content/media" className="text-xs font-medium text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
+                <span className="text-slate-300">/</span>
+                <h1 className="text-lg font-black text-slate-900 sm:text-xl">قوانین آپلود</h1>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">{items.length.toLocaleString('fa-IR')} قانون</p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500">{items.length} قانون</p>
+          <Button size="sm" onClick={openCreate}><Plus className="h-4 w-4" /> قانون جدید</Button>
         </div>
-        <Button size="sm" onClick={openCreate}><Plus className="h-4 w-4" /> قانون جدید</Button>
       </div>
 
       <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -201,11 +216,16 @@ export default function MediaPoliciesPage() {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm" dir="rtl">
-          <div className="my-8 w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="animate-in fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm" dir="rtl">
+          <div className="my-8 w-full max-w-2xl rounded-3xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-bold text-slate-800">{editingId ? 'ویرایش قانون آپلود' : 'قانون آپلود جدید'}</h3>
-              <button onClick={() => setModalOpen(false)} className="rounded-lg p-1 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-100 text-teal-600">
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <h3 className="font-black text-slate-800">{editingId ? 'ویرایش قانون آپلود' : 'قانون آپلود جدید'}</h3>
+              </div>
+              <button onClick={() => setModalOpen(false)} className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"><X className="h-5 w-5" /></button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="نام *"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} /></Field>
@@ -271,7 +291,7 @@ export default function MediaPoliciesPage() {
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-500';
+const inputCls = 'w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

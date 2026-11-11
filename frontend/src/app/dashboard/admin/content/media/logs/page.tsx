@@ -49,20 +49,27 @@ export default function MediaLogsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard/admin/content/media" className="text-sm text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
-            <span className="text-slate-300">/</span>
-            <h1 className="text-xl font-black text-gray-900">لاگ فعالیت</h1>
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-l from-slate-100 via-white to-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-700 text-white shadow-md shadow-slate-700/20">
+              <ScrollText className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/admin/content/media" className="text-xs font-medium text-teal-600 hover:underline">مدیریت رسانه‌ها</Link>
+                <span className="text-slate-300">/</span>
+                <h1 className="text-lg font-black text-gray-900 sm:text-xl">لاگ فعالیت</h1>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">ثبت تمام عملیات روی رسانه‌ها</p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-gray-500">ثبت تمام عملیات روی رسانه‌ها</p>
+          <select value={action} onChange={(e) => setAction(e.target.value)}
+            className="w-full rounded-xl border border-gray-200 py-2.5 px-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 sm:w-auto">
+            <option value="">همه عملیات</option>
+            {Object.entries(actionLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
         </div>
-        <select value={action} onChange={(e) => setAction(e.target.value)}
-          className="rounded-xl border border-gray-200 py-2.5 px-3 text-sm outline-none focus:border-teal-500">
-          <option value="">همه عملیات</option>
-          {Object.entries(actionLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
       </div>
 
       {loading ? (
@@ -72,8 +79,8 @@ export default function MediaLogsPage() {
           <ScrollText className="mb-2 h-10 w-10" /><p className="text-sm">لاگی ثبت نشده است</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-right text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full min-w-[640px] text-right text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500">
               <tr>
                 <th className="px-3 py-3">عملیات</th>
