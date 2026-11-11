@@ -1,7 +1,15 @@
-import { Heart, Mail, Phone, MapPin, Instagram, ArrowLeft } from 'lucide-react';
+import { Heart, Mail, Phone, MapPin, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import NewsletterSubscribeForm from './NewsletterSubscribeForm';
 import { FooterDynamicMenus } from '@/components/menu/SiteMenu';
+import {
+  InstagramIcon,
+  YoutubeIcon,
+  BaleIcon,
+  TelegramIcon,
+  WhatsappIcon,
+  AparatIcon,
+} from '@/components/icons/SocialBrandIcons';
 import {
   listServicesWithSeo,
   listCategories,
@@ -9,6 +17,7 @@ import {
   listCities,
   listTools,
   listAuthors,
+  getSocialLinks,
 } from '@/lib/content-api';
 
 export default async function Footer() {
@@ -19,6 +28,7 @@ export default async function Footer() {
     citiesResult,
     toolsResult,
     authorsResult,
+    socialLinks,
   ] = await Promise.all([
     listServicesWithSeo(),
     listCategories(),
@@ -26,6 +36,7 @@ export default async function Footer() {
     listCities(),
     listTools(),
     listAuthors(),
+    getSocialLinks(),
   ]);
 
   const topServices = (servicesSeoResult || [])
@@ -40,6 +51,16 @@ export default async function Footer() {
   const topAuthors = (authorsResult || [])
     .filter((a: any) => a.isMedicalReviewer)
     .slice(0, 3);
+
+  // شبکه‌های اجتماعی که ادمین لینک‌شان را تنظیم کرده است (لینک‌های خالی نمایش داده نمی‌شوند)
+  const socialItems = [
+    { key: 'instagram', label: 'اینستاگرام', url: socialLinks?.instagramUrl, Icon: InstagramIcon, hover: 'hover:text-pink-400 hover:bg-pink-500/10 hover:border-pink-500/20' },
+    { key: 'youtube', label: 'یوتیوب', url: socialLinks?.youtubeUrl, Icon: YoutubeIcon, hover: 'hover:text-red-400 hover:bg-red-500/10 hover:border-red-500/20' },
+    { key: 'bale', label: 'بله', url: socialLinks?.baleUrl, Icon: BaleIcon, hover: 'hover:text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/20' },
+    { key: 'telegram', label: 'تلگرام', url: socialLinks?.telegramUrl, Icon: TelegramIcon, hover: 'hover:text-sky-400 hover:bg-sky-500/10 hover:border-sky-500/20' },
+    { key: 'whatsapp', label: 'واتساپ', url: socialLinks?.whatsappUrl, Icon: WhatsappIcon, hover: 'hover:text-green-400 hover:bg-green-500/10 hover:border-green-500/20' },
+    { key: 'aparat', label: 'آپارات', url: socialLinks?.aparatUrl, Icon: AparatIcon, hover: 'hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/20' },
+  ].filter((item) => (item.url || '').trim().length > 0);
 
   return (
     <footer className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white pt-16 pb-8 border-t border-slate-800">
@@ -246,21 +267,24 @@ export default async function Footer() {
             <p>© ۱۴۰۴ سالمندیار. تمامی حقوق محفوظ است.</p>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Social */}
-            <a href="#" aria-label="Instagram" className="w-10 h-10 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-400 hover:text-pink-400 hover:bg-pink-500/10 hover:border-pink-500/20 transition flex items-center justify-center">
-              <Instagram size={18} />
-            </a>
-            <a href="#" aria-label="LinkedIn" className="w-10 h-10 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 hover:border-blue-500/20 transition flex items-center justify-center text-sm font-black">
-              in
-            </a>
-            <a href="#" aria-label="Twitter" className="w-10 h-10 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-400 hover:text-sky-400 hover:bg-sky-500/10 hover:border-sky-500/20 transition flex items-center justify-center text-sm font-black">
-              𝕏
-            </a>
-            <a href="#" aria-label="Telegram" className="w-10 h-10 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-400 hover:text-sky-500 hover:bg-sky-500/10 hover:border-sky-500/20 transition flex items-center justify-center text-lg">
-              ✈️
-            </a>
-          </div>
+          {socialItems.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Social */}
+              {socialItems.map((item) => (
+                <a
+                  key={item.key}
+                  href={item.url as string}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={item.label}
+                  title={item.label}
+                  className={`w-10 h-10 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-400 ${item.hover} transition flex items-center justify-center`}
+                >
+                  <item.Icon className="h-5 w-5" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Enamad / Saman Cert Placeholder */}

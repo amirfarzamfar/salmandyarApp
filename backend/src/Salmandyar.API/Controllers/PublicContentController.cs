@@ -148,6 +148,27 @@ public class PublicContentController : ControllerBase
         return Ok(new { menus = result });
     }
 
+    /// <summary>
+    /// لینک شبکه‌های اجتماعی سایت که از پنل ادمین مدیریت می‌شوند.
+    /// فقط شبکه‌هایی که لینک معتبر دارند مقدار غیرخالی برمی‌گردانند.
+    /// </summary>
+    [HttpGet("social-links")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSocialLinks()
+    {
+        var settings = await _db.SocialLinksSettings.AsNoTracking().FirstOrDefaultAsync();
+
+        return Ok(new
+        {
+            instagramUrl = settings?.InstagramUrl,
+            youtubeUrl = settings?.YoutubeUrl,
+            baleUrl = settings?.BaleUrl,
+            telegramUrl = settings?.TelegramUrl,
+            whatsappUrl = settings?.WhatsappUrl,
+            aparatUrl = settings?.AparatUrl
+        });
+    }
+
     private static List<object> BuildPublicBranch(
         List<WebMenuItem> items,
         int menuId,

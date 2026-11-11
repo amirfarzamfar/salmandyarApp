@@ -136,7 +136,7 @@ function getDashboardNav(pathname: string): PanelNav {
       return { title: "تطبیق هوشمند", breadcrumbs: [...base, { label: "تطبیق هوشمند" }], backHref: "/dashboard", show: true };
     }
 
-    if (startsWithAny(pathname, ["/dashboard/admin/settings/notifications", "/dashboard/admin/settings/auth-otp", "/dashboard/admin/settings/password-reset", "/dashboard/admin/settings/medication-alerts"])) {
+    if (startsWithAny(pathname, ["/dashboard/admin/settings/notifications", "/dashboard/admin/settings/auth-otp", "/dashboard/admin/settings/password-reset", "/dashboard/admin/settings/medication-alerts", "/dashboard/admin/settings/social-links"])) {
       const settingsBase = [...base, { label: "تنظیمات", href: "/dashboard/admin/settings/notifications" }];
       if (pathname.startsWith("/dashboard/admin/settings/notifications")) {
         return { title: "تنظیمات پیام", breadcrumbs: [...settingsBase, { label: "تنظیمات پیام" }], backHref: "/dashboard", show: true };
@@ -146,6 +146,9 @@ function getDashboardNav(pathname: string): PanelNav {
       }
       if (pathname.startsWith("/dashboard/admin/settings/password-reset")) {
         return { title: "بازیابی رمز عبور", breadcrumbs: [...settingsBase, { label: "بازیابی رمز عبور" }], backHref: "/dashboard", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/settings/social-links")) {
+        return { title: "شبکه‌های اجتماعی", breadcrumbs: [...settingsBase, { label: "شبکه‌های اجتماعی" }], backHref: "/dashboard", show: true };
       }
       return { title: "تنظیم پیام هشدار دارو", breadcrumbs: [...settingsBase, { label: "تنظیم پیام هشدار دارو" }], backHref: "/dashboard", show: true };
     }

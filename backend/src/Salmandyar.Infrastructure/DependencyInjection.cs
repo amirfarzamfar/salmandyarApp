@@ -118,6 +118,7 @@ public static class DependencyInjection
         services.AddScoped<IOtpLoginSettingsService, OtpLoginSettingsService>();
         services.AddScoped<IPasswordResetSettingsService, PasswordResetSettingsService>();
         services.AddScoped<IMedicationAlertSettingsService, MedicationAlertSettingsService>();
+        services.AddScoped<ISocialLinksSettingsService, SocialLinksSettingsService>();
 
         // Assignments
         services.AddScoped<ICareAssignmentService, CareAssignmentService>();

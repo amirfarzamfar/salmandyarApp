@@ -219,6 +219,25 @@ export async function getSiteMenus(): Promise<SiteMenusResponse> {
   return safeFetch<SiteMenusResponse>('/menus', { menus: [] });
 }
 
+/* ============ لینک‌های شبکه‌های اجتماعی (مدیریت‌شده از پنل ادمین) ============ */
+
+export interface SocialLinks {
+  instagramUrl?: string | null;
+  youtubeUrl?: string | null;
+  baleUrl?: string | null;
+  telegramUrl?: string | null;
+  whatsappUrl?: string | null;
+  aparatUrl?: string | null;
+}
+
+/**
+ * دریافت لینک شبکه‌های اجتماعی برای نمایش در فوتر.
+ * در صورت در دسترس نبودن API پاسخ خالی برگردانده می‌شود تا سایت با خطا مواجه نشود.
+ */
+export async function getSocialLinks(): Promise<SocialLinks> {
+  return safeFetch<SocialLinks>('/social-links', {});
+}
+
 export async function getHomePageData(): Promise<HomeResponse> {
   const fallback: HomeResponse = {
     featuredArticles: mock.articles

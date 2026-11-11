@@ -50,6 +50,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<PasswordResetSettings> PasswordResetSettings { get; set; }
     public DbSet<PasswordResetChallenge> PasswordResetChallenges { get; set; }
     public DbSet<MedicationAlertSettings> MedicationAlertSettings { get; set; }
+    public DbSet<SocialLinksSettings> SocialLinksSettings { get; set; }
     public DbSet<CareAssignment> CareAssignments { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }
     public DbSet<PatientSelfServiceAccessPolicy> PatientSelfServiceAccessPolicies { get; set; }
@@ -262,6 +263,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<PasswordResetSettings>().ToTable("PasswordResetSettings");
         builder.Entity<PasswordResetChallenge>().ToTable("PasswordResetChallenges");
         builder.Entity<MedicationAlertSettings>().ToTable("MedicationAlertSettings");
+        builder.Entity<SocialLinksSettings>().ToTable("SocialLinksSettings");
 
         builder.Entity<OtpLoginChallenge>()
             .HasIndex(challenge => new { challenge.UserId, challenge.DeliveryChannel, challenge.CreatedAtUtc });

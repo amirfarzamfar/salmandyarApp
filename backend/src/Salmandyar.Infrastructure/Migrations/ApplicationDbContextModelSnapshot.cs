@@ -7305,6 +7305,37 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("SmsNotificationRules");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.SocialLinksSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AparatUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BaleUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InstagramUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TelegramUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WhatsappUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("YoutubeUrl")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SocialLinksSettings", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.User", b =>
                 {
                     b.Property<string>("Id")
