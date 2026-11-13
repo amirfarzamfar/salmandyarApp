@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
 import { Bell, Clock, AlertTriangle, FileText } from 'lucide-react';
 import { notificationService, UserNotification, NotificationType } from '@/services/notification.service';
 import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 
 interface NotificationCenterProps {
     appearance?: 'dashboard' | 'portal';
@@ -16,7 +17,32 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
     const [loading, setLoading] = useState(false);
     const [markingAll, setMarkingAll] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
     const router = useRouter();
+
+    const updateDropdownPosition = useCallback(() => {
+        const trigger = triggerRef.current;
+        if (!trigger) return;
+
+        const rect = trigger.getBoundingClientRect();
+        const viewportWidth = document.documentElement.clientWidth;
+        const viewportHeight = window.innerHeight;
+        const isMobile = viewportWidth < 640;
+        const width = Math.min(isMobile ? viewportWidth - 24 : 384, viewportWidth - 24);
+        const left = isMobile
+            ? 12
+            : Math.max(12, Math.min(rect.left, viewportWidth - width - 12));
+        const top = Math.min(rect.bottom + 8, Math.max(12, viewportHeight - 220));
+
+        setDropdownPosition({
+            top,
+            left,
+            width,
+            maxHeight: Math.max(160, viewportHeight - top - 12),
+        });
+    }, []);
 
     const fetchUnreadCount = useCallback(async () => {
         try {
@@ -57,9 +83,32 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
         return () => window.removeEventListener('notifications:refresh', handleRefresh);
     }, [fetchNotifications, fetchUnreadCount, isOpen]);
 
+    useLayoutEffect(() => {
+        if (!isOpen) return;
+
+        updateDropdownPosition();
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsOpen(false);
+        };
+        window.addEventListener('resize', updateDropdownPosition);
+        window.addEventListener('scroll', updateDropdownPosition, true);
+        document.addEventListener('keydown', handleEscape);
+
+        return () => {
+            window.removeEventListener('resize', updateDropdownPosition);
+            window.removeEventListener('scroll', updateDropdownPosition, true);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [isOpen, updateDropdownPosition]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+            const target = event.target as Node;
+            if (
+                dropdownRef.current &&
+                !dropdownRef.current.contains(target) &&
+                !panelRef.current?.contains(target)
+            ) {
                 setIsOpen(false);
             }
         };
@@ -72,10 +121,13 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
     }, []);
 
     const toggleDropdown = () => {
-        if (!isOpen) {
-            fetchNotifications();
+        if (isOpen) {
+            setIsOpen(false);
+            return;
         }
-        setIsOpen(!isOpen);
+
+        void fetchNotifications();
+        setIsOpen(true);
     };
 
     const isPortalVitalAlert = (notification: UserNotification) =>
@@ -150,48 +202,59 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
     };
 
     const triggerClassName = appearance === 'portal'
-        ? 'relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-gray-400 shadow-soft-sm transition-all duration-300 hover:bg-medical-50 hover:text-medical-600 hover:shadow-soft-md'
+        ? 'relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-gray-400 shadow-soft-sm transition-all duration-300 hover:bg-medical-50 hover:text-medical-600 hover:shadow-soft-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2'
         : 'relative p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors';
 
-    const dropdownClassName = appearance === 'portal'
-        ? 'fixed inset-x-4 top-24 z-[95] max-h-[70vh] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-96 sm:max-h-96'
-        : 'fixed inset-x-4 top-20 z-[95] max-h-[70vh] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-96 sm:max-h-96';
-
     const headerClassName = appearance === 'portal'
-        ? 'p-3 border-b border-gray-100 bg-white flex justify-between items-center gap-2'
-        : 'p-3 border-b border-slate-800 bg-slate-800/50 flex justify-between items-center gap-2';
+        ? 'flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-white p-3'
+        : 'flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-800/50 p-3';
 
     return (
         <div className={`relative ${appearance === 'portal' ? 'z-[95]' : ''}`} ref={dropdownRef}>
             <button
                 onClick={toggleDropdown}
+                ref={triggerRef}
                 className={triggerClassName}
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
+                aria-label={`اعلان‌ها${unreadCount > 0 ? `، ${unreadCount} خوانده‌نشده` : ''}`}
             >
-                <Bell className="w-6 h-6" />
+                <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-red-500 rounded-full">
-                        {unreadCount > 99 ? '99+' : unreadCount}
+                    <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                        {unreadCount > 99 ? '۹۹+' : unreadCount.toLocaleString('fa-IR')}
                     </span>
                 )}
             </button>
 
-            {isOpen && (
-                <div className={dropdownClassName}>
+            {isOpen && dropdownPosition && typeof document !== 'undefined' && createPortal(
+                <div
+                    ref={panelRef}
+                    role="dialog"
+                    aria-label="اعلان‌ها"
+                    className={`fixed z-[120] flex flex-col overflow-hidden shadow-2xl ${appearance === 'portal' ? 'rounded-2xl border border-gray-200 bg-white' : 'rounded-xl border border-slate-700 bg-slate-900'}`}
+                    style={{
+                        top: dropdownPosition.top,
+                        left: dropdownPosition.left,
+                        width: dropdownPosition.width,
+                        maxHeight: dropdownPosition.maxHeight,
+                    }}
+                >
                     <div className={headerClassName}>
                         <h3 className={`font-bold text-sm ${appearance === 'portal' ? 'text-gray-900' : 'text-white'}`}>اعلان‌ها</h3>
                         <div className="flex items-center gap-2">
                             {unreadCount > 0 && (
-                                <span className="text-xs text-teal-400 whitespace-nowrap">{unreadCount} خوانده نشده</span>
+                                <span className={`whitespace-nowrap text-xs ${appearance === 'portal' ? 'text-teal-700' : 'text-teal-400'}`}>
+                                    {unreadCount.toLocaleString('fa-IR')} خوانده‌نشده
+                                </span>
                             )}
                             {unreadCount > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => void markAllNotificationsAsSeen()}
                                     disabled={markingAll}
-                                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-50 ${appearance === 'portal' ? 'border-gray-200 text-gray-600 hover:bg-gray-100' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
+                                    className={`min-h-10 rounded-full border px-3 py-1 text-[11px] font-medium transition disabled:opacity-50 ${appearance === 'portal' ? 'border-gray-200 text-gray-600 hover:bg-gray-100' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
                                 >
                                     {markingAll ? 'در حال انجام...' : 'خواندن همه'}
                                 </button>
@@ -199,7 +262,7 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
                         </div>
                     </div>
                     
-                    <div className="max-h-96 overflow-y-auto">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                         {loading ? (
                             <div className={`p-4 text-center text-sm ${appearance === 'portal' ? 'text-gray-500' : 'text-slate-500'}`}>در حال بارگذاری...</div>
                         ) : notifications.length === 0 ? (
@@ -213,24 +276,24 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
                                     <div 
                                         key={notification.id}
                                         onClick={() => void handleNotificationClick(notification)}
-                                        className={`p-4 transition-colors flex gap-3 ${getNotificationLink(notification) ? 'cursor-pointer' : 'cursor-default'} ${appearance === 'portal' ? 'hover:bg-gray-50' : 'hover:bg-slate-800/50'} ${!notification.isRead ? (appearance === 'portal' ? 'bg-red-50/30' : 'bg-slate-800/20') : ''}`}
+                                        className={`flex min-w-0 gap-2.5 p-3 transition-colors sm:gap-3 sm:p-4 ${getNotificationLink(notification) ? 'cursor-pointer' : 'cursor-default'} ${appearance === 'portal' ? 'hover:bg-gray-50' : 'hover:bg-slate-800/50'} ${!notification.isRead ? (appearance === 'portal' ? 'bg-red-50/30' : 'bg-slate-800/20') : ''}`}
                                     >
                                         <div className="mt-1 flex-shrink-0">
                                             {getIcon(notification.type)}
                                         </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex justify-between items-start mb-1">
-                                                <p className={`text-sm font-medium truncate ${appearance === 'portal' ? (!notification.isRead ? 'text-gray-900' : 'text-gray-700') : (!notification.isRead ? 'text-white' : 'text-slate-300')}`}>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="mb-1 flex min-w-0 items-start justify-between gap-2">
+                                                <p className={`min-w-0 flex-1 whitespace-normal break-words text-sm font-medium leading-6 ${appearance === 'portal' ? (!notification.isRead ? 'text-gray-900' : 'text-gray-700') : (!notification.isRead ? 'text-white' : 'text-slate-300')}`}>
                                                     {notification.title}
                                                 </p>
                                                 {!notification.isRead && (
                                                     <span className="w-2 h-2 bg-teal-500 rounded-full flex-shrink-0 mt-1.5"></span>
                                                 )}
                                             </div>
-                                            <p className={`text-xs line-clamp-2 mb-1 ${appearance === 'portal' ? 'text-gray-500' : 'text-slate-400'}`}>
+                                            <p className={`mb-1 whitespace-pre-wrap break-words text-xs leading-6 ${appearance === 'portal' ? 'text-gray-600' : 'text-slate-300'}`}>
                                                 {notification.message}
                                             </p>
-                                            <p className={`text-[10px] ${appearance === 'portal' ? 'text-gray-400' : 'text-slate-500'}`}>
+                                            <p className={`break-words text-[10px] leading-5 ${appearance === 'portal' ? 'text-gray-500' : 'text-slate-400'}`}>
                                                 {new Date(notification.createdAt).toLocaleString('fa-IR')}
                                             </p>
                                             <div className="mt-3 flex justify-end">
@@ -240,7 +303,7 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
                                                         event.stopPropagation();
                                                         void markNotificationAsSeen(notification.id);
                                                     }}
-                                                    className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${appearance === 'portal' ? 'border-gray-200 text-gray-600 hover:bg-gray-100' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
+                                                    className={`min-h-10 rounded-full border px-3 py-1 text-[11px] font-medium transition ${appearance === 'portal' ? 'border-gray-200 text-gray-600 hover:bg-gray-100' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
                                                 >
                                                     رويت شد
                                                 </button>
@@ -252,7 +315,7 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
                         )}
                     </div>
                 </div>
-            )}
+            , document.body)}
         </div>
     );
 }

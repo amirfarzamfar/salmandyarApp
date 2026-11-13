@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Salmandyar.API.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+36926f751c9dc354332f6dfcb5c08aa07809fe7f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e6a45f3cad6a3e714f7b29d7320b4e0954b3b0c3")]
 [assembly: System.Reflection.AssemblyProductAttribute("Salmandyar.API.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Salmandyar.API.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

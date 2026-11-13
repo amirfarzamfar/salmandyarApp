@@ -97,17 +97,19 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
             <Phone className="w-5 h-5" />
             <span>تماس فوری با پرستار</span>
           </PortalButton>
-          <PortalButton
-            variant="secondary"
-            size="md"
-            className="px-3 text-slate-600"
-            onClick={handleLogout}
-            isLoading={isLoggingOut}
-            aria-label="خروج از پنل"
-          >
-            <LogOut className="w-5 h-5" />
-            <span>خروج</span>
-          </PortalButton>
+          <div className="hidden sm:block">
+            <PortalButton
+              variant="secondary"
+              size="md"
+              className="px-3 text-slate-600"
+              onClick={handleLogout}
+              isLoading={isLoggingOut}
+              aria-label="خروج از پنل"
+            >
+              <LogOut className="w-5 h-5" />
+              <span>خروج</span>
+            </PortalButton>
+          </div>
         </div>
       </div>
     </section>

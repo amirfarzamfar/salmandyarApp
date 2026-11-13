@@ -88,6 +88,77 @@ public class PatientProfileController : ControllerBase
         return await UploadDocumentForUserAsync(userId, documentType, file);
     }
 
+    [HttpPost("me/profile-image")]
+    [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxProfileDocumentImageBytes + PatientProfileDocumentStorage.UploadOverheadBytes)]
+    [RequestSizeLimit(PatientProfileDocumentStorage.MaxProfileDocumentImageBytes + PatientProfileDocumentStorage.UploadOverheadBytes)]
+    public async Task<ActionResult<PatientProfileDto>> UploadMyProfileImage([FromForm] IFormFile? file)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Unauthorized();
+
+        if (file == null || file.Length == 0)
+            return BadRequest(new { error = "فایلی برای بارگذاری انتخاب نشده است." });
+
+        if (file.Length > PatientProfileDocumentStorage.MaxProfileDocumentImageBytes)
+            return BadRequest(new { error = "حجم فایل انتخاب‌شده بیشتر از ۹۰۰ کیلوبایت است. لطفاً تصویر کم‌حجم‌تری انتخاب کنید." });
+
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension) || !PatientProfileDocumentStorage.AllowedProfileDocumentExtensions.Contains(extension))
+            return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
+
+        if (!string.IsNullOrWhiteSpace(file.ContentType) && !PatientProfileDocumentStorage.AllowedProfileDocumentMimeTypes.Contains(file.ContentType))
+            return BadRequest(new { error = "فرمت فایل مجاز نیست. لطفاً تصویر را با فرمت JPG، PNG یا WEBP انتخاب کنید." });
+
+        // عکس پروفایل در پوشه عمومی wwwroot ذخیره می‌شود تا بتوان آن را مستقیماً نمایش داد.
+        var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "patient-profile-images");
+        Directory.CreateDirectory(uploadsFolder);
+
+        var safeUserId = PatientProfileDocumentStorage.SanitizeSegment(userId);
+        var storedFileName = $"{safeUserId}_{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        var storedFilePath = Path.Combine(uploadsFolder, storedFileName);
+
+        try
+        {
+            await using (var outputStream = new FileStream(storedFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            await using (var inputStream = file.OpenReadStream())
+            {
+                await inputStream.CopyToAsync(outputStream, HttpContext.RequestAborted);
+            }
+        }
+        catch
+        {
+            if (System.IO.File.Exists(storedFilePath))
+            {
+                System.IO.File.Delete(storedFilePath);
+            }
+            throw;
+        }
+
+        var fileUrl = $"/uploads/patient-profile-images/{storedFileName}";
+
+        // حذف عکس پروفایل قبلی (در صورت وجود) برای جلوگیری از تجمع فایل‌های بی‌استفاده
+        var existingProfile = await _profileService.GetProfileByUserIdAsync(userId);
+        if (!string.IsNullOrWhiteSpace(existingProfile?.ProfileImageUrl))
+        {
+            var oldFileName = Path.GetFileName(existingProfile.ProfileImageUrl);
+            if (!string.IsNullOrWhiteSpace(oldFileName))
+            {
+                var oldFilePath = Path.Combine(uploadsFolder, oldFileName);
+                if (System.IO.File.Exists(oldFilePath))
+                {
+                    try { System.IO.File.Delete(oldFilePath); } catch { /* ignore */ }
+                }
+            }
+        }
+
+        var updatedProfile = await _profileService.UpdateProfileAsync(userId, new UpdatePatientProfileDto
+        {
+            ProfileImageUrl = fileUrl
+        }, userId, $"{User.FindFirstValue(JwtRegisteredClaimNames.GivenName)} {User.FindFirstValue(JwtRegisteredClaimNames.FamilyName)}".Trim());
+
+        return Ok(updatedProfile);
+    }
+
     [HttpPost("me/complete")]
     public async Task<ActionResult<PatientProfileDto>> CompleteMyProfile()
     {

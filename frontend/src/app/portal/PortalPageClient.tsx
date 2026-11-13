@@ -195,11 +195,14 @@ export default function PortalPageClient() {
         onClose={() => setIsPatientModalOpen(false)} 
         patient={patient} 
         profile={patientProfile}
+        onProfileImageChange={(url) =>
+          setPatientProfile((prev) => ({ ...(prev ?? {}), profileImageUrl: url }))
+        }
       />
 
       <div className="mx-auto max-w-5xl px-4 md:px-8">
-        <SmartHeader 
-            patientName={patient ? `${patient.firstName} ${patient.lastName}` : "کاربر گرامی"} 
+        <SmartHeader
+            patientName={patient ? `${patient.firstName} ${patient.lastName}` : "کاربر گرامی"}
             patientStatus={patient?.currentStatus}
             age={patient?.age}
             profileImageUrl={patientProfile?.profileImageUrl}

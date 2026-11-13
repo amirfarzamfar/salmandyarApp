@@ -265,8 +265,8 @@ export function VitalSignsChart({ patientId }: VitalSignsChartProps) {
       <div className="flex flex-col gap-4 mb-4">
         <h3 className="text-base md:text-lg font-bold text-gray-800">نمودار تغییرات علائم حیاتی</h3>
         
-        {/* Mobile-first scrollable tabs */}
-        <div className="flex overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:pb-0 gap-2 no-scrollbar snap-x">
+        {/* تب‌های ریسپانسیو متریک‌ها */}
+        <div className="flex flex-wrap gap-2">
           {metrics.map((metric) => {
             const Icon = metric.icon;
             const isActive = activeMetric === metric.id;
@@ -275,13 +275,13 @@ export function VitalSignsChart({ patientId }: VitalSignsChartProps) {
                 key={metric.id}
                 onClick={() => setActiveMetric(metric.id)}
                 className={cn(
-                  "flex items-center gap-2 px-3 py-2 rounded-xl text-xs md:text-sm font-medium transition-all whitespace-nowrap snap-start border",
+                  "flex items-center gap-2 px-3 py-2 rounded-xl text-xs md:text-sm font-medium transition-all whitespace-nowrap border",
                   isActive
-                    ? "bg-gray-800 text-white border-gray-800 shadow-md transform scale-105"
+                    ? "bg-gray-800 text-white border-gray-800 shadow-md"
                     : "bg-white text-gray-500 border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                 )}
               >
-                <Icon size={16} className={isActive ? "text-white" : `text-[${metric.color}]`} />
+                <Icon size={16} className={isActive ? "text-white" : ""} style={{ color: isActive ? undefined : metric.color }} />
                 {metric.label}
               </button>
             );
