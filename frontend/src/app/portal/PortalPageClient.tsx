@@ -6,8 +6,6 @@ import { DashboardHealthOverview, CareScheduleTimeline } from "@/components/port
 import { HealthSnapshot } from "@/components/portal/health-snapshot";
 import { DashboardAlertsReport } from "@/components/portal/dashboard-alerts-report";
 import { QuickConnect } from "@/components/portal/quick-connect";
-import { VitalSignsChart } from "@/components/portal/vital-signs-chart";
-import { VitalSignsHistory } from "@/components/portal/vital-signs-history";
 import { MedicationTimeline } from "@/components/portal/medication-timeline";
 import { CarePlanCards } from "@/components/portal/care-plan-cards";
 import { NursingReportFeed } from "@/components/portal/nursing-report-feed";
@@ -88,8 +86,6 @@ export default function PortalPageClient() {
   }, [user, userLoading]);
 
   const patientId = patient?.id;
-  const highlightedVitalIdParam = searchParams.get("vitalId");
-  const highlightedVitalId = highlightedVitalIdParam ? Number(highlightedVitalIdParam) : null;
   const highlightedDoseIdParam = searchParams.get("doseId");
   const highlightedDoseId = highlightedDoseIdParam ? Number(highlightedDoseIdParam) : null;
   const medicationAccess = accessSummary?.features.find((feature) => feature.featureKey === "MedicationKardex") ?? null;
@@ -250,17 +246,6 @@ export default function PortalPageClient() {
                 accessSummary={accessSummary}
                 onRefreshAccess={refreshAccessSummary}
               />
-            )}
-
-            {!isElderMode && (
-              <div className="space-y-6">
-                <div id="portal-vital-chart-section">
-                  <VitalSignsChart patientId={patientId} />
-                </div>
-                <div id="portal-vital-history-section" className="rounded-3xl">
-                  <VitalSignsHistory patientId={patientId} highlightedVitalId={Number.isFinite(highlightedVitalId) ? highlightedVitalId : null} />
-                </div>
-              </div>
             )}
           </motion.section>
 
