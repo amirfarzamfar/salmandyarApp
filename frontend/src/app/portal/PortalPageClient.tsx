@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { SmartHeader } from "@/components/portal/smart-header";
+import { DashboardHealthOverview } from "@/components/portal/dashboard-health-overview";
 import { HealthSnapshot } from "@/components/portal/health-snapshot";
 import { VitalSignsChart } from "@/components/portal/vital-signs-chart";
 import { VitalSignsHistory } from "@/components/portal/vital-signs-history";
@@ -12,8 +13,8 @@ import { DocumentCards } from "@/components/portal/document-cards";
 import { QuickConnect } from "@/components/portal/quick-connect";
 import { PrivacyBadge } from "@/components/portal/ui/privacy-badge";
 import { cn } from "@/lib/utils";
-import { Eye, Smartphone, ShieldCheck, ClipboardCheck, ArrowLeft, User, FlaskConical } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { ShieldCheck, ClipboardCheck, ArrowLeft, User, FlaskConical, HeartPulse, Activity, Pill, FolderOpen } from "lucide-react";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ import { useUser } from "@/components/auth/UserContext";
 import { PatientSelfServicePanel } from "@/components/portal/patient-self-service-panel";
 import { MedicationAlertBanner } from "@/components/portal/medication-alert-banner";
 import { PatientProfileDto, PatientProfileService } from "@/services/patient-profile.service";
+import { useElderMode } from "@/components/portal/elder-mode-context";
 import {
   createHubConnection,
   isRealtimeEnabled,
@@ -34,8 +36,7 @@ import {
 
 export default function PortalPageClient() {
   const queryClient = useQueryClient();
-  const [isElderMode, setIsElderMode] = useState(false);
-  const [isFamilyMode, setIsFamilyMode] = useState(false);
+  const { isElderMode } = useElderMode();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [patientProfile, setPatientProfile] = useState<PatientProfileDto | null>(null);
   const [accessSummary, setAccessSummary] = useState<PatientSelfServiceAccessSummary | null>(null);
@@ -127,20 +128,6 @@ export default function PortalPageClient() {
 
         await connection.invoke("JoinPatientGroup", patientId.toString());
         connection.on("ReceiveVitalUpdate", () => {
-          // #region debug-point D:portal-vitals-receive
-          fetch("http://127.0.0.1:7777/event", {
-            method: "POST",
-            body: JSON.stringify({
-              sessionId: "vitals-realtime-sync",
-              runId: "post-fix",
-              hypothesisId: "D",
-              location: "PortalPageClient:ReceiveVitalUpdate",
-              msg: "[DEBUG] Portal received ReceiveVitalUpdate and invalidated vitals query",
-              data: { patientId },
-              ts: Date.now()
-            })
-          }).catch(() => {});
-          // #endregion
           void queryClient.invalidateQueries({ queryKey: ["vitals", patientId] });
         });
       } catch (err) {
@@ -213,58 +200,34 @@ export default function PortalPageClient() {
         profile={patientProfile}
       />
 
-      {/* Premium UI Control Toggles - Refined Look
-      <div className="fixed top-24 right-4 z-30 flex flex-col gap-3 md:top-10 md:right-10">
-        <motion.button 
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={() => setIsElderMode(!isElderMode)}
-          className={cn(
-            "p-3 rounded-2xl shadow-soft-lg transition-all duration-300 ring-1 ring-black/5",
-            isElderMode ? "bg-medical-600 text-white" : "bg-white text-gray-400 hover:text-medical-600"
-          )}
-          title={isElderMode ? "خروج از حالت سالمند" : "فعال‌سازی حالت سالمند"}
-        >
-          <Smartphone className="w-5 h-5" />
-        </motion.button>
-        <motion.button 
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={() => setIsFamilyMode(!isFamilyMode)}
-          className={cn(
-            "p-3 rounded-2xl shadow-soft-lg transition-all duration-300 ring-1 ring-black/5",
-            isFamilyMode ? "bg-indigo-600 text-white" : "bg-white text-gray-400 hover:text-indigo-600"
-          )}
-          title={isFamilyMode ? "مشاهده پورتال کامل" : "حالت همراه بیمار"}
-        >
-          <Eye className="w-5 h-5" />
-        </motion.button>
-      </div> */}
-
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
+      <div className="mx-auto max-w-5xl px-4 md:px-8">
         <SmartHeader 
             patientName={patient ? `${patient.firstName} ${patient.lastName}` : "کاربر گرامی"} 
             patientStatus={patient?.currentStatus}
             age={patient?.age}
+            profileImageUrl={patientProfile?.profileImageUrl}
             onAvatarClick={() => setIsPatientModalOpen(true)}
         />
-        
+
         <motion.main 
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="space-y-10 pb-32 pt-2"
+          className="space-y-6 pb-36 pt-2 sm:space-y-8"
         >
+          {/* Health status card + today's timeline */}
           <motion.section variants={itemVariants}>
+            <DashboardHealthOverview patient={patient} />
+          </motion.section>
+
+          {/* Vital signs */}
+          <motion.section variants={itemVariants} className="space-y-6">
+            <HealthSnapshot patientId={patientId} />
+
             <MedicationAlertBanner
               patientId={patientId}
               initialDoseId={Number.isFinite(highlightedDoseId) ? highlightedDoseId : null}
             />
-          </motion.section>
-
-          {/* Section: Health Status */}
-          <motion.section variants={itemVariants} className="space-y-6">
-            <HealthSnapshot patientId={patientId} />
 
             {accessSummary && (
               <PatientSelfServicePanel
@@ -276,18 +239,18 @@ export default function PortalPageClient() {
             
             {!isElderMode && (
               <div className="space-y-6">
-                <div>
+                <div id="portal-vital-chart-section">
                   <VitalSignsChart patientId={patientId} />
                 </div>
-                <div id="portal-vital-history-section" className="max-h-[500px] overflow-y-auto rounded-3xl no-scrollbar">
+                <div id="portal-vital-history-section" className="rounded-3xl">
                   <VitalSignsHistory patientId={patientId} highlightedVitalId={Number.isFinite(highlightedVitalId) ? highlightedVitalId : null} />
                 </div>
               </div>
             )}
           </motion.section>
 
-          {/* Section: Medication - High Priority */}
-          <motion.section variants={itemVariants}>
+          {/* Medication timeline */}
+          <motion.section variants={itemVariants} id="portal-medications-section">
             <MedicationTimeline
               patientId={patientId}
               medicationAccess={medicationAccess}
@@ -295,80 +258,49 @@ export default function PortalPageClient() {
             />
           </motion.section>
 
-          {/* Section: Assessments */}
-          <motion.section variants={itemVariants} className="space-y-4">
-             <Link href="/portal/profile">
-                <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-all group cursor-pointer">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                            <User size={24} />
-                        </div>
-                        <div>
-                            <h3 className="font-bold text-gray-900">پرونده پزشکی من</h3>
-                            <p className="text-xs text-gray-500 mt-1 font-medium">مشاهده اطلاعات درمانی، داروها و مدارک</p>
-                        </div>
-                    </div>
-                    <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-blue-50 transition-colors">
-                        <ArrowLeft className="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors" />
-                    </div>
-                </div>
-             </Link>
-             
-             <Link href="/portal/assessments">
-                <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-all group cursor-pointer">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-teal-50 rounded-2xl flex items-center justify-center text-teal-600 group-hover:scale-110 transition-transform">
-                            <ClipboardCheck size={24} />
-                        </div>
-                        <div>
-                            <h3 className="font-bold text-gray-800 text-lg group-hover:text-teal-600 transition-colors">ارزیابی‌های سلامت</h3>
-                            <p className="text-gray-500 text-sm">پرسشنامه‌های دوره ای و چک‌لیست‌های سلامتی</p>
-                        </div>
-                    </div>
-                    <div className="w-10 h-10 rounded-full border border-gray-100 flex items-center justify-center group-hover:bg-teal-50 group-hover:border-teal-100 transition-colors">
-                        <ArrowLeft size={20} className="text-gray-400 group-hover:text-teal-600" />
-                    </div>
-                </div>
-             </Link>
-
-             <Link href="/portal/labs">
-                <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-all group cursor-pointer">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-medical-50 rounded-2xl flex items-center justify-center text-medical-600 group-hover:scale-110 transition-transform">
-                            <FlaskConical size={24} />
-                        </div>
-                        <div>
-                            <h3 className="font-bold text-gray-800 text-lg group-hover:text-medical-700 transition-colors">آزمایش‌های من</h3>
-                            <p className="text-gray-500 text-sm">گزارش‌های آزمایشگاهی، روند نتایج و فایل‌ها</p>
-                        </div>
-                    </div>
-                    <div className="w-10 h-10 rounded-full border border-gray-100 flex items-center justify-center group-hover:bg-medical-50 group-hover:border-medical-100 transition-colors">
-                        <ArrowLeft size={20} className="text-gray-400 group-hover:text-medical-600" />
-                    </div>
-                </div>
-             </Link>
+          {/* Quick access */}
+          <motion.section variants={itemVariants} aria-labelledby="quick-access-title">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 id="quick-access-title" className="text-lg font-black text-slate-900">دسترسی سریع</h2>
+              <span className="text-xs font-bold text-teal-700">خدمات شما</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {[
+                { title: "علائم حیاتی", description: "نمودار و تاریخچه سلامت", href: "/portal/vitals", icon: HeartPulse, tone: "bg-rose-50 text-rose-700" },
+                { title: "برنامه مراقبتی", description: "داروها و خدمات روزانه", href: "/portal/care-plan", icon: Activity, tone: "bg-teal-50 text-teal-700" },
+                { title: "داروهای من", description: "نوبت‌های مصرف و سوابق", href: "/portal/medications", icon: Pill, tone: "bg-blue-50 text-blue-700" },
+                { title: "آزمایش‌ها", description: "نتایج و روند آزمایش", href: "/portal/labs", icon: FlaskConical, tone: "bg-violet-50 text-violet-700" },
+                { title: "گزارش‌های مراقبت", description: "گزارش‌های ثبت‌شده", href: "/portal/reports", icon: ClipboardCheck, tone: "bg-blue-50 text-blue-700" },
+                { title: "پرونده پزشکی", description: "اطلاعات سلامت شما", href: "/portal/profile", icon: User, tone: "bg-amber-50 text-amber-700" },
+                { title: "مدارک پزشکی", description: "مدارک ثبت‌شده در پرونده", href: "/portal/documents", icon: FolderOpen, tone: "bg-cyan-50 text-cyan-700" },
+                { title: "ارزیابی سلامت", description: "پرسشنامه‌های شما", href: "/portal/assessments", icon: ClipboardCheck, tone: "bg-emerald-50 text-emerald-700" },
+                { title: "درخواست خدمات", description: "پیگیری خدمات منزل", href: "/portal/home-care", icon: ArrowLeft, tone: "bg-cyan-50 text-cyan-700" },
+              ].map(({ title, description, href, icon: Icon, tone }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="group flex min-h-28 flex-col justify-between rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-100 hover:shadow-md"
+                >
+                  <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl", tone)}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="mt-3 block">
+                    <span className="block text-sm font-black text-slate-800">{title}</span>
+                    <span className="mt-1 block text-[11px] leading-5 text-slate-500">{description}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
           </motion.section>
 
-          <div className="grid lg:grid-cols-2 gap-10">
-            {/* Section: Care Schedule */}
+          <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
             <motion.section variants={itemVariants}>
               <CarePlanCards patientId={patientId} />
             </motion.section>
 
-            {/* Section: Professional Updates */}
-            <motion.section variants={itemVariants} className="space-y-10">
+            <motion.section variants={itemVariants} className="space-y-6">
               <NursingReportFeed patientId={patientId} />
-              <AnimatePresence>
-                {!isElderMode && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                  >
-                    <DocumentCards />
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {!isElderMode && <DocumentCards documents={patientProfile?.documents ?? []} />}
             </motion.section>
           </div>
 

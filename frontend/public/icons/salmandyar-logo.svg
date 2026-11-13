@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 280" width="520" height="280">
+  <defs>
+    <style>
+      .title { font-family: 'Vazirmatn', 'Tahoma', sans-serif; font-weight: 900; fill: #0f766e; }
+      .en { font-family: 'Arial', sans-serif; font-weight: 700; fill: #0f766e; letter-spacing: 2px; }
+      .line { stroke: #0f766e; stroke-width: 4; stroke-linecap: round; }
+      .home-fill { fill: #0f766e; }
+      .home-stroke { fill: none; stroke: #0f766e; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- House roof icon above the text -->
+  <g transform="translate(220, 28)">
+    <path class="home-stroke" d="M0 28 L40 0 L80 28" />
+    <rect class="home-fill" x="28" y="22" width="10" height="10" rx="2"/>
+    <rect class="home-fill" x="44" y="22" width="10" height="10" rx="2"/>
+    <circle class="home-fill" cx="40" cy="44" r="6"/>
+  </g>
+
+  <!-- Leaf on top-right -->
+  <g transform="translate(430, 50)">
+    <path d="M0 0 C -10 -20, 10 -40, 40 -40 C 40 -10, 20 10, 0 0 Z" fill="#0f766e"/>
+    <path d="M2 -2 C 10 -10, 25 -20, 38 -30" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- Persian wordmark: سالمندیار -->
+  <text class="title" x="260" y="170" text-anchor="middle" font-size="92">سالمندیار</text>
+
+  <!-- Decorative dots (the two dots below س) -->
+  <circle class="home-fill" cx="120" cy="195" r="7"/>
+  <circle class="home-fill" cx="148" cy="195" r="7"/>
+
+  <!-- English text with lines -->
+  <g transform="translate(260, 230)">
+    <line class="line" x1="-180" y1="0" x2="-90" y2="0"/>
+    <line class="line" x1="90" y1="0" x2="180" y2="0"/>
+    <text class="en" x="0" y="8" text-anchor="middle" font-size="32">Salmandyar</text>
+  </g>
+</svg>

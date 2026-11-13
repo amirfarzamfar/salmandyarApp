@@ -12,23 +12,6 @@ import ProfileWizardProgress from '@/components/profile-wizard/ProfileWizardProg
 import { PageHeader } from '@/components/navigation/PageHeader';
 import type { BreadcrumbItem } from '@/components/navigation/panel-navigation';
 
-// #region debug-point A:wizard-state
-const reportProfileWizardDebug = (hypothesisId: string, msg: string, data?: unknown) =>
-  fetch('http://127.0.0.1:7778/event', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      sessionId: 'profile-edit-403',
-      runId: 'pre-fix',
-      hypothesisId,
-      location: 'ProfileWizardPageContent.tsx',
-      msg: `[DEBUG] ${msg}`,
-      data,
-      ts: Date.now(),
-    }),
-  }).catch(() => {});
-// #endregion
-
 type ProfileWizardPageContentProps = {
   adminBackHref?: string;
   adminBackLabel?: string;
@@ -133,27 +116,12 @@ function ProfileWizardPageInner({
     [draftFormData, profileData]
   );
 
-  useEffect(() => {
-    if (!profileData) return;
-
-    void reportProfileWizardDebug('A', 'profile data loaded into wizard', {
-      adminUserId,
-      profileUserId: profileData.userId ?? null,
-      currentStep: profileData.currentStep ?? null,
-      isCompleted: profileData.isCompleted ?? null,
-    });
-  }, [adminUserId, profileData]);
-
   const updateMutation = useMutation({
     mutationFn: (data: Partial<PatientProfileDto>) =>
       adminUserId
         ? PatientProfileService.updateUserProfile(adminUserId, data)
         : PatientProfileService.updateMyProfile(data),
     onSuccess: async () => {
-      void reportProfileWizardDebug('C', 'explicit profile update succeeded', {
-        adminUserId,
-        currentStep,
-      });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['myProfile', adminUserId] }),
         queryClient.invalidateQueries({ queryKey: ['profileStatus', adminUserId] }),
@@ -161,12 +129,7 @@ function ProfileWizardPageInner({
       ]);
       toast.success('اطلاعات با موفقیت ذخیره شد');
     },
-    onError: (error) => {
-      void reportProfileWizardDebug('C', 'explicit profile update failed', {
-        adminUserId,
-        currentStep,
-        error: error instanceof Error ? error.message : String(error),
-      });
+    onError: () => {
       toast.error('خطا در ذخیره اطلاعات');
     }
   });
@@ -200,15 +163,6 @@ function ProfileWizardPageInner({
         ? PatientProfileService.updateUserProfile(adminUserId, data)
         : PatientProfileService.updateMyProfile(data),
   });
-
-  useEffect(() => {
-    void reportProfileWizardDebug('A', 'wizard render state snapshot', {
-      adminUserId,
-      currentStep,
-      formUserId: formData.userId ?? null,
-      hasDateOfBirth: Boolean(formData.dateOfBirth),
-    });
-  }, [adminUserId, currentStep, formData.userId, formData.dateOfBirth]);
 
   useEffect(() => {
     if (currentStep !== 6) {
@@ -325,12 +279,6 @@ function ProfileWizardPageInner({
               adminUserId={adminUserId}
               patientDocumentFileRefs={patientDocumentFileRefs}
               onDraftChange={(draft) => {
-                void reportProfileWizardDebug('A', 'onDraftChange invoked from ProfileWizardSteps', {
-                  adminUserId,
-                  currentStep,
-                  draftUserId: draft.userId ?? null,
-                  hasDateOfBirth: Boolean(draft.dateOfBirth),
-                });
                 setDraftFormData(draft);
               }}
             />

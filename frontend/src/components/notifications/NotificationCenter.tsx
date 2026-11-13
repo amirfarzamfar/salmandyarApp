@@ -1,35 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Bell, Clock, AlertTriangle, FileText } from 'lucide-react';
 import { notificationService, UserNotification, NotificationType } from '@/services/notification.service';
 import { useRouter } from 'next/navigation';
-import { getStoredToken } from '@/lib/auth-session';
 
 interface NotificationCenterProps {
     appearance?: 'dashboard' | 'portal';
-}
-
-function getErrorDebugDetails(error: unknown) {
-    if (!error || typeof error !== 'object') {
-        return {
-            status: undefined,
-            url: undefined,
-            message: String(error),
-        };
-    }
-
-    const candidate = error as {
-        response?: { status?: number };
-        config?: { url?: string };
-        message?: string;
-    };
-
-    return {
-        status: candidate.response?.status,
-        url: candidate.config?.url,
-        message: candidate.message ?? String(error),
-    };
 }
 
 export function NotificationCenter({ appearance = 'dashboard' }: NotificationCenterProps) {
@@ -41,49 +18,44 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
     const dropdownRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
 
-    // #region debug-point A:client-reporter
-    const dbg = (hypothesisId: string, msg: string, data?: Record<string, unknown>) => {
-        fetch('http://127.0.0.1:7777/event', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                sessionId: 'medication-alert-missing',
-                runId: 'pre-fix',
-                hypothesisId,
-                location: `NotificationCenter:${appearance}`,
-                msg: `[DEBUG] ${msg}`,
-                data,
-                ts: Date.now(),
-            }),
-        }).catch(() => undefined);
-    };
-    // #endregion
+    const fetchUnreadCount = useCallback(async () => {
+        try {
+            const count = await notificationService.getUnreadCount();
+            setUnreadCount(count);
+        } catch {
+            console.error('Failed to fetch notification count');
+        }
+    }, []);
 
-    useEffect(() => {
-        // #region debug-point A:mount
-        dbg('A', 'mount', {
-            path: window.location.pathname,
-            apiBaseUrl: (process.env.NEXT_PUBLIC_API_BASE_URL ?? null),
-            realtimeEnabled: (process.env.NEXT_PUBLIC_ENABLE_REALTIME ?? null),
-            hasToken: Boolean(getStoredToken()),
-        });
-        // #endregion
-        fetchUnreadCount();
-        const interval = setInterval(fetchUnreadCount, 60000); // Poll every minute
-        return () => clearInterval(interval);
+    const fetchNotifications = useCallback(async () => {
+        setLoading(true);
+        try {
+            const data = await notificationService.getMyNotifications(true);
+            setNotifications(dedupeNotifications(data));
+        } catch {
+            console.error('Failed to fetch notifications');
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
     useEffect(() => {
+        const timeout = window.setTimeout(() => void fetchUnreadCount(), 0);
+        const interval = setInterval(fetchUnreadCount, 60000); // Poll every minute
+        return () => {
+            window.clearTimeout(timeout);
+            clearInterval(interval);
+        };
+    }, [fetchUnreadCount]);
+
+    useEffect(() => {
         const handleRefresh = () => {
-            // #region debug-point B:refresh-event
-            dbg('B', 'notifications:refresh', { isOpen, path: window.location.pathname });
-            // #endregion
             fetchUnreadCount();
             if (isOpen) fetchNotifications();
         };
         window.addEventListener('notifications:refresh', handleRefresh);
         return () => window.removeEventListener('notifications:refresh', handleRefresh);
-    }, [isOpen]);
+    }, [fetchNotifications, fetchUnreadCount, isOpen]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent | TouchEvent) => {
@@ -99,65 +71,7 @@ export function NotificationCenter({ appearance = 'dashboard' }: NotificationCen
         };
     }, []);
 
-    const fetchUnreadCount = async () => {
-        try {
-            // #region debug-point B:unread-start
-            dbg('B', 'fetchUnreadCount:start', {
-                hasToken: Boolean(getStoredToken()),
-            });
-            // #endregion
-            const count = await notificationService.getUnreadCount();
-            setUnreadCount(count);
-            // #region debug-point B:unread-success
-            dbg('B', 'fetchUnreadCount:success', { count });
-            // #endregion
-        } catch (error) {
-            // #region debug-point B:unread-fail
-            const details = getErrorDebugDetails(error);
-            dbg('B', 'fetchUnreadCount:fail', { status: details.status, url: details.url, error: details.message });
-            // #endregion
-            console.error('Failed to fetch notification count', error);
-        }
-    };
-
-    const fetchNotifications = async () => {
-        setLoading(true);
-        try {
-            // #region debug-point C:list-start
-            dbg('C', 'fetchNotifications:start', {
-                unreadOnly: true,
-                hasToken: Boolean(getStoredToken()),
-            });
-            // #endregion
-            const data = await notificationService.getMyNotifications(true);
-            setNotifications(dedupeNotifications(data));
-            // #region debug-point C:list-success
-            dbg('C', 'fetchNotifications:success', {
-                count: data.length,
-                items: data.slice(0, 10).map((x) => ({
-                    id: x.id,
-                    title: x.title,
-                    type: x.type,
-                    referenceId: x.referenceId ?? null,
-                    link: x.link ?? null,
-                }))
-            });
-            // #endregion
-        } catch (error) {
-            // #region debug-point C:list-fail
-            const details = getErrorDebugDetails(error);
-            dbg('C', 'fetchNotifications:fail', { status: details.status, url: details.url, error: details.message });
-            // #endregion
-            console.error('Failed to fetch notifications', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const toggleDropdown = () => {
-        // #region debug-point A:toggle
-        dbg('A', 'toggleDropdown', { nextIsOpen: !isOpen, unreadCount });
-        // #endregion
         if (!isOpen) {
             fetchNotifications();
         }

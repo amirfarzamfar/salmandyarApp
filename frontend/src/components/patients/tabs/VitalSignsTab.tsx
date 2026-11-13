@@ -29,13 +29,20 @@ interface Props {
 
 export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 }: Props) {
   const [vitals, setVitals] = useState<VitalSign[]>([]);
+  const [vitalsError, setVitalsError] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [nextDue, setNextDue] = useState<Date | null>(null);
   const [selectedCareLevel, setSelectedCareLevel] = useState<CareLevel>(careLevel);
   const [now, setNow] = useState(new Date());
   const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(null);
   const { preset, range, selectPreset, selectCustomRange } = useVitalRange("month");
 
+  const nextDue = useMemo(() => {
+    if (vitals.length === 0) return null;
+    const latestVital = [...vitals].sort(
+      (left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime()
+    )[0];
+    return new Date(new Date(latestVital.measuredAt).getTime() + selectedCareLevel * 60 * 60 * 1000);
+  }, [vitals, selectedCareLevel]);
   const expectedTime = useMemo(() => nextDue || new Date(), [nextDue]);
   const vitalsDesc = useMemo(
     () => [...vitals].sort((a, b) => new Date(b.measuredAt).getTime() - new Date(a.measuredAt).getTime()),
@@ -44,10 +51,6 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
   const alerts = useMemo(() => evaluateVitalAlerts(vitalsDesc), [vitalsDesc]);
   const alertKey = useMemo(() => alerts.map(a => `${a.code}:${a.severity}`).join('|'), [alerts]);
   const showAlertBanner = alerts.length > 0 && dismissedAlertKey !== alertKey;
-
-  useEffect(() => {
-    setSelectedCareLevel(careLevel);
-  }, [careLevel]);
 
   // Live timer to update 'now' every minute
   useEffect(() => {
@@ -59,33 +62,18 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
     try {
       const data = await patientService.getVitals(patientId);
       setVitals(data);
+      setVitalsError(false);
     } catch {
-      // Mock for preview if API fails
-      console.warn("Failed to fetch vitals, using mock data");
-      setVitals([
-        { id: 1, recordedAt: new Date().toISOString(), measuredAt: new Date().toISOString(), isLateEntry: false, recorderName: 'Nurse 1', systolicBloodPressure: 120, diastolicBloodPressure: 80, meanArterialPressure: 93, pulseRate: 72, respiratoryRate: 18, bodyTemperature: 36.5, oxygenSaturation: 98 }
-      ]);
+      setVitals([]);
+      setVitalsError(true);
     }
   }, [patientId]);
 
-  // Calculate Next Due based on Last Measured Time + Care Level Interval
   useEffect(() => {
-    if (vitals.length > 0) {
-      // Sort by measuredAt descending (newest first)
-      const sortedVitals = [...vitals].sort((a, b) => new Date(b.measuredAt).getTime() - new Date(a.measuredAt).getTime());
-      const lastMeasured = new Date(sortedVitals[0].measuredAt);
-      
-      const intervalMs = selectedCareLevel * 60 * 60 * 1000;
-      const nextSlot = lastMeasured.getTime() + intervalMs;
-      
-      setNextDue(new Date(nextSlot));
-    } else {
-      setNextDue(null);
-    }
-  }, [vitals, selectedCareLevel]);
-
-  useEffect(() => {
-    fetchVitals();
+    const timeoutId = window.setTimeout(() => {
+      void fetchVitals();
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
   }, [fetchVitals]);
 
   useEffect(() => {
@@ -108,20 +96,6 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
 
         await connection.invoke("JoinPatientGroup", patientId.toString());
         connection.on("ReceiveVitalUpdate", () => {
-          // #region debug-point B:admin-vitals-receive
-          fetch("http://127.0.0.1:7777/event", {
-            method: "POST",
-            body: JSON.stringify({
-              sessionId: "vitals-realtime-sync",
-              runId: "pre-fix",
-              hypothesisId: "B",
-              location: "VitalSignsTab:ReceiveVitalUpdate",
-              msg: "[DEBUG] Admin/patient profile listener received ReceiveVitalUpdate",
-              data: { patientId },
-              ts: Date.now()
-            })
-          }).catch(() => {});
-          // #endregion
           fetchVitals();
         });
       } catch (err) {
@@ -210,6 +184,11 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
 
   return (
     <div className="space-y-6">
+      {vitalsError && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          دریافت سوابق علائم حیاتی ممکن نشد. لطفاً دوباره تلاش کنید.
+        </div>
+      )}
       {showAlertBanner && (
         <div className={`relative rounded-xl border p-4 ${alerts.some(a => a.severity === 'Critical') ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}`}>
           <button

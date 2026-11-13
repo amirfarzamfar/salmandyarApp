@@ -3,12 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, FlaskConical, HeartHandshake, Home, Menu, User, X } from "lucide-react";
+import { Activity, Bell, ClipboardCheck, FileText, FlaskConical, HeartHandshake, Home, Menu, MoreHorizontal, Pill, Smartphone, User, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useElderMode } from "@/components/portal/elder-mode-context";
 
 export const portalNavItems = [
   { label: "خانه", href: "/portal", icon: Home },
+  { label: "علائم حیاتی", href: "/portal/vitals", icon: Activity },
+  { label: "برنامه مراقبتی", href: "/portal/care-plan", icon: HeartHandshake },
+  { label: "داروهای من", href: "/portal/medications", icon: Pill },
+  { label: "اعلان‌ها", href: "/portal/notifications", icon: Bell },
+  { label: "گزارش‌های مراقبت", href: "/portal/reports", icon: FileText },
+  { label: "مدارک پزشکی", href: "/portal/documents", icon: FileText },
   { label: "پروفایل", href: "/portal/profile", icon: User },
   { label: "آزمایش‌ها", href: "/portal/labs", icon: FlaskConical },
   { label: "آزمون‌ها", href: "/portal/assessments", icon: ClipboardCheck },
@@ -42,10 +49,6 @@ export function PortalNavMenu({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +99,7 @@ export function PortalNavMenu({
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "absolute top-full z-[90] mt-2 w-56 overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-2xl",
+              "absolute top-full z-[90] mt-2 max-h-[70vh] w-56 overflow-y-auto rounded-2xl border border-slate-100 bg-white p-2 shadow-2xl",
               anchor === "right"
                 ? "right-0 origin-top-right"
                 : "left-0 origin-top-left"
@@ -138,7 +141,7 @@ export function PortalSectionNav() {
   return (
     <>
       <nav className="mb-4 hidden md:block sm:mb-6" aria-label="ناوبری پورتال">
-        <div className="flex min-w-max items-center gap-1.5 rounded-2xl bg-white/80 p-1.5 shadow-soft-sm ring-1 ring-slate-100 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-white/80 p-1.5 shadow-soft-sm ring-1 ring-slate-100 backdrop-blur">
           {portalNavItems.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
@@ -164,9 +167,109 @@ export function PortalSectionNav() {
 
       {!isPortalHome && (
         <div className="mb-4 flex px-4 md:hidden">
-          <PortalNavMenu anchor="right" />
+          <PortalNavMenu key={pathname} anchor="right" />
         </div>
       )}
     </>
+  );
+}
+
+const bottomNavItems = [
+  { label: "خانه", href: "/portal", icon: Home },
+  { label: "گزارش‌ها", href: "/portal/reports", icon: FileText },
+  { label: "پروفایل", href: "/portal/profile", icon: User },
+];
+
+export function PortalBottomNav() {
+  const pathname = usePathname();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { isElderMode, toggleElderMode } = useElderMode();
+
+  return (
+    <nav
+      aria-label="ناوبری اصلی موبایل"
+      className="fixed inset-x-0 bottom-0 z-[60] border-t border-slate-100 bg-white/95 px-2 pt-2 shadow-[0_-10px_30px_-24px_rgba(15,23,42,0.28)] backdrop-blur-xl pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
+    >
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        {/* More button */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            aria-label="بیشتر"
+            className="flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-slate-500 transition hover:bg-slate-50"
+          >
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+            <span>بیشتر</span>
+          </button>
+          <AnimatePresence>
+            {moreOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                transition={{ duration: 0.16 }}
+                className="absolute bottom-full right-0 mb-2 w-56 rounded-2xl border border-slate-100 bg-white p-2 shadow-2xl"
+              >
+                {portalNavItems
+                  .filter((item) => !["خانه", "گزارش‌های مراقبت", "پروفایل"].includes(item.label))
+                  .map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-teal-50 hover:text-teal-700"
+                      >
+                        <Icon className="h-4 w-4" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                {/* Divider */}
+                <div className="my-1 h-px bg-slate-100" />
+                {/* Elder mode toggle */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleElderMode();
+                    setMoreOpen(false);
+                  }}
+                  aria-pressed={isElderMode}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
+                    isElderMode
+                      ? "bg-teal-50 text-teal-700"
+                      : "text-slate-600 hover:bg-teal-50 hover:text-teal-700"
+                  )}
+                >
+                  <Smartphone className="h-4 w-4" />
+                  {isElderMode ? "حالت نمایش درشت روشن است" : "فعال‌کردن نمایش درشت"}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {bottomNavItems.map(({ label, href, icon: Icon }) => {
+          const active = isPortalNavItemActive(pathname, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold transition",
+                active ? "bg-teal-50 text-teal-800" : "text-slate-500 hover:bg-slate-50"
+              )}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
