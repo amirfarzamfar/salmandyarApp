@@ -156,15 +156,12 @@ export function PortalNavMenu({
 export function PortalSectionNav() {
   const pathname = usePathname();
   const isPortalHome = pathname === "/portal";
-  const primaryItems = portalNavItems.filter(({ label }) =>
-    ["خانه", "علائم حیاتی", "برنامه مراقبتی", "داروهای من", "گزارش‌های مراقبت", "آزمایش‌ها"].includes(label)
-  );
 
   return (
     <>
       <nav className="mb-4 hidden md:block sm:mb-6" aria-label="ناوبری پورتال">
-        <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-slate-100 bg-white p-1.5 shadow-soft-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {primaryItems.map((item) => {
+        <div className="flex flex-nowrap items-center justify-center gap-1 overflow-x-visible rounded-2xl border border-slate-100 bg-white p-1.5 shadow-soft-sm">
+          {portalNavItems.map((item) => {
             const active = isPortalNavItemActive(pathname, item.href);
             const Icon = item.icon;
 
@@ -173,7 +170,7 @@ export function PortalSectionNav() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[11px] font-extrabold transition-colors lg:gap-2 lg:px-3 lg:text-xs",
+                  "flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-extrabold transition-colors lg:text-sm",
                   active
                     ? "bg-teal-700 text-white shadow-sm shadow-teal-900/15"
                     : "text-slate-600 hover:bg-teal-50 hover:text-teal-700"
@@ -185,7 +182,6 @@ export function PortalSectionNav() {
               </Link>
             );
           })}
-          <PortalNavMenu className="shrink-0" anchor="left" label="بیشتر" />
         </div>
       </nav>
 

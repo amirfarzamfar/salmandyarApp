@@ -87,9 +87,9 @@ export function SmartHeader({ onAvatarClick }: SmartHeaderProps) {
               <div className="flex items-center justify-center rounded-2xl bg-white/90 px-3 py-2 shadow-md ring-1 ring-white/50 backdrop-blur-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/icons/salmandyar-logo.svg"
+                  src="/images/content/salmandyar-logo-v3.jpg"
                   alt="سالمندیار"
-                  className="h-9 w-auto sm:h-11"
+                  className="h-12 w-auto sm:h-16"
                 />
               </div>
             </div>
