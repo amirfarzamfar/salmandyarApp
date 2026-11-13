@@ -19,6 +19,7 @@ public class UserListDto
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginDate { get; set; }
     public DateTimeOffset? LockoutEnd { get; set; }
+    public bool IsRemovedFromPatientsList { get; set; }
 }
 
 public class UserDetailDto : UserListDto

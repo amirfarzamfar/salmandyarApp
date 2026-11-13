@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import type { AxiosError } from 'axios';
+import Swal from 'sweetalert2';
+import { toast } from 'react-hot-toast';
 import { patientService } from '@/services/patient.service';
 import { CareLevel, PatientList } from '@/types/patient';
-import { Search, Filter, Pencil } from 'lucide-react';
+import { Search, Filter, Pencil, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { formatPatientAge } from '@/utils/patient-display';
 
@@ -17,9 +20,21 @@ export default function PatientsPage() {
   const [editCareLevel, setEditCareLevel] = useState<number>(CareLevel.Level3);
   const [editSpecialNeeds, setEditSpecialNeeds] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [removingId, setRemovingId] = useState<number | null>(null);
 
   useEffect(() => {
     fetchPatients();
+  }, []);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user');
+    if (!storedUser) return;
+    try {
+      setIsSuperAdmin(JSON.parse(storedUser).role === 'SuperAdmin');
+    } catch {
+      setIsSuperAdmin(false);
+    }
   }, []);
 
   const fetchPatients = async () => {
@@ -91,6 +106,34 @@ export default function PatientsPage() {
     } catch (error) {
       console.error('Error updating patient admin info:', error);
       setIsSaving(false);
+    }
+  };
+
+  const handleRemoveFromList = async (patient: PatientList) => {
+    const result = await Swal.fire({
+      title: 'حذف از لیست بیماران',
+      html:
+        `«${patient.firstName || 'نامشخص'} ${patient.lastName || ''}» از لیست بیماران حذف شود؟<br/>` +
+        'حساب کاربری ایشان در سیستم باقی می‌ماند و می‌توانید از بخش مدیریت کاربران دوباره به مدیریت بیماران اضافه کنید.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'حذف از لیست',
+      cancelButtonText: 'انصراف',
+      confirmButtonColor: '#dc2626'
+    });
+
+    if (!result.isConfirmed) return;
+
+    setRemovingId(patient.id);
+    try {
+      await patientService.removeFromList(patient.id);
+      setPatients((prev) => prev.filter((p) => p.id !== patient.id));
+      toast.success('بیمار از لیست حذف شد.');
+    } catch (error) {
+      const axiosError = error as AxiosError<{ error?: string }>;
+      toast.error(axiosError.response?.data?.error || 'حذف بیمار انجام نشد.');
+    } finally {
+      setRemovingId(null);
     }
   };
 
@@ -209,6 +252,18 @@ export default function PatientsPage() {
                           <Pencil className="h-4 w-4" />
                           ویرایش
                         </button>
+                        {isSuperAdmin && patient.userId && (
+                          <button
+                            type="button"
+                            onClick={() => void handleRemoveFromList(patient)}
+                            disabled={removingId === patient.id}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                            title="حذف از لیست بیماران (کاربر در سیستم و مدیریت کاربران باقی می‌ماند)"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            {removingId === patient.id ? 'در حال حذف...' : 'حذف'}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -161,6 +161,7 @@ public class UserManagementService : IUserManagementService
         var rolesByUserId = await GetRolesByUserIdsAsync(userIds);
         var permissionsByRole = await GetPermissionsByRoleAsync(rolesByUserId.Values.SelectMany(x => x).Distinct(StringComparer.OrdinalIgnoreCase));
         var directPermissionsByUserId = await GetDirectPermissionsByUserIdsAsync(userIds);
+        var removedPatientUserIds = await GetRemovedPatientUserIdsAsync(userIds);
 
         return new PaginatedResult<UserListDto>
         {
@@ -168,11 +169,29 @@ public class UserManagementService : IUserManagementService
                 user,
                 rolesByUserId.TryGetValue(user.Id, out var roles) ? roles : new List<string>(),
                 permissionsByRole,
-                directPermissionsByUserId.TryGetValue(user.Id, out var directPermissions) ? directPermissions : new List<string>())).ToList(),
+                directPermissionsByUserId.TryGetValue(user.Id, out var directPermissions) ? directPermissions : new List<string>(),
+                removedPatientUserIds.Contains(user.Id))).ToList(),
             TotalCount = totalCount,
             PageNumber = pageNumber,
             PageSize = pageSize
         };
+    }
+
+    private async Task<HashSet<string>> GetRemovedPatientUserIdsAsync(IReadOnlyCollection<string> userIds)
+    {
+        if (userIds.Count == 0)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        var removedIds = await _context.CareRecipients
+            .AsNoTracking()
+            .Where(cr => cr.IsRemovedFromPatientsList && cr.UserId != null && userIds.Contains(cr.UserId))
+            .Select(cr => cr.UserId!)
+            .Distinct()
+            .ToListAsync();
+
+        return new HashSet<string>(removedIds, StringComparer.Ordinal);
     }
 
     public async Task<UserDetailDto?> GetUserByIdAsync(string userId)
@@ -188,8 +207,11 @@ public class UserManagementService : IUserManagementService
         var directPermissions = await GetDirectPermissionsAsync(user);
         var auditLogs = await _auditLogService.GetLogsForUserAsync(userId);
         var assignedPatients = await GetAssignedPatientsAsync(userId);
+        var isRemovedFromPatientsList = await _context.CareRecipients
+            .AsNoTracking()
+            .AnyAsync(cr => cr.UserId == userId && cr.IsRemovedFromPatientsList);
 
-        return MapDetailDto(user, roles, permissionsByRole, directPermissions, auditLogs, assignedPatients);
+        return MapDetailDto(user, roles, permissionsByRole, directPermissions, auditLogs, assignedPatients, isRemovedFromPatientsList);
     }
 
     public async Task<UserDetailDto> CreateUserAsync(CreateAdminUserDto dto, string adminId)
@@ -362,6 +384,23 @@ public class UserManagementService : IUserManagementService
             userId,
             $"حذف کامل کاربر '{user.FirstName} {user.LastName}' همراه با پرونده بیمار و تخصیص‌های مراقبتی مرتبط.",
             null);
+    }
+
+    public async Task<bool> AddUserToPatientsListAsync(string userId, string adminId)
+    {
+        var user = await _userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+
+        await _patientService.AddUserToPatientsListAsync(user.Id, user.FirstName, user.LastName);
+
+        await _auditLogService.LogAsync(
+            adminId,
+            "AddUserToPatientsList",
+            "User",
+            userId,
+            $"افزودن کاربر '{user.FirstName} {user.LastName}' به مدیریت بیماران.",
+            null);
+
+        return true;
     }
 
     public async Task<bool> ChangeUserStatusAsync(string userId, ChangeUserStatusDto dto, string adminId)
@@ -713,7 +752,8 @@ public class UserManagementService : IUserManagementService
         User user,
         List<string> roles,
         Dictionary<string, List<string>> permissionsByRole,
-        List<string> directPermissions)
+        List<string> directPermissions,
+        bool isRemovedFromPatientsList = false)
     {
         var effectivePermissions = roles
             .SelectMany(role => permissionsByRole.TryGetValue(role, out var permissions) ? permissions : [])
@@ -742,7 +782,8 @@ public class UserManagementService : IUserManagementService
             IsOnline = _presenceTracker.IsOnline(user.Id),
             CreatedAt = user.CreatedAt,
             LastLoginDate = user.LastLoginDate,
-            LockoutEnd = user.LockoutEnd
+            LockoutEnd = user.LockoutEnd,
+            IsRemovedFromPatientsList = isRemovedFromPatientsList
         };
     }
 
@@ -752,9 +793,10 @@ public class UserManagementService : IUserManagementService
         Dictionary<string, List<string>> permissionsByRole,
         List<string> directPermissions,
         List<AuditLogDto> auditLogs,
-        List<UserPatientAssignmentDto> assignedPatients)
+        List<UserPatientAssignmentDto> assignedPatients,
+        bool isRemovedFromPatientsList = false)
     {
-        var baseDto = MapListDto(user, roles, permissionsByRole, directPermissions);
+        var baseDto = MapListDto(user, roles, permissionsByRole, directPermissions, isRemovedFromPatientsList);
         return new UserDetailDto
         {
             Id = baseDto.Id,
@@ -774,6 +816,7 @@ public class UserManagementService : IUserManagementService
             CreatedAt = baseDto.CreatedAt,
             LastLoginDate = baseDto.LastLoginDate,
             LockoutEnd = baseDto.LockoutEnd,
+            IsRemovedFromPatientsList = baseDto.IsRemovedFromPatientsList,
             AdminNotes = user.AdminNotes,
             BanReason = user.BanReason,
             LastLoginIp = user.LastLoginIp,

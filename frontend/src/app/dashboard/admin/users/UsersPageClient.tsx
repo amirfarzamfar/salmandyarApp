@@ -166,6 +166,9 @@ const formatAssignmentStatus = (value: number) => {
 const canManageSelfService = (user: Pick<UserListDto, 'roles'>) =>
   user.roles.includes('Patient') || user.roles.includes('Elderly');
 
+const isCareRecipientRole = (user: Pick<UserListDto, 'roles'>) =>
+  user.roles.includes('Patient') || user.roles.includes('Elderly') || user.roles.includes('PatientFamily');
+
 const canReceiveAssignments = (user: Pick<UserListDto, 'roles'>) =>
   user.roles.some((role) => caregiverRoles.includes(role));
 
@@ -592,6 +595,31 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
     }
   };
 
+  const handleAddToPatientsList = async (user: UserListDto) => {
+    const result = await fireContextualAlert({
+      title: 'افزودن به مدیریت بیماران',
+      text: `کاربر ${user.firstName} ${user.lastName} دوباره به لیست بیماران اضافه شود؟`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'افزودن',
+      cancelButtonText: 'انصراف'
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      await userService.addToPatientsList(user.id);
+      toast.success('کاربر به مدیریت بیماران اضافه شد.');
+      setPatientsLoaded(false);
+      await fetchUsers();
+      if (selectedUser?.id === user.id) {
+        await fetchUserDetail(user.id, false);
+      }
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'افزودن کاربر به مدیریت بیماران انجام نشد.'));
+    }
+  };
+
   const handleUpdateVerification = async (userId: string, payload: UpdateUserContactVerificationDto) => {
     try {
       await userService.updateContactVerification(userId, payload);
@@ -771,6 +799,19 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
           <span className="inline-flex items-center gap-1">
             <Clock3 className="h-3.5 w-3.5" />
             دسترسی ثبت اطلاعات
+          </span>
+        </button>
+      )}
+      {!isPersonnelMode && isSuperAdmin && isCareRecipientRole(user) && user.isRemovedFromPatientsList && (
+        <button
+          type="button"
+          onClick={() => void handleAddToPatientsList(user)}
+          className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-medium text-sky-700 transition hover:bg-sky-100"
+          title="این کاربر از لیست بیماران حذف شده است"
+        >
+          <span className="inline-flex items-center gap-1">
+            <UserPlus className="h-3.5 w-3.5" />
+            افزودن به مدیریت بیماران
           </span>
         </button>
       )}
@@ -1507,6 +1548,9 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
                     <ActionButton onClick={() => void handleForceLogout(selectedUser)} icon={<Shield className="h-4 w-4" />} label="خروج اجباری" />
                     {canManageSelfService(selectedUser) && (
                       <ActionButton onClick={() => setSelectedUserForAccess(selectedUser)} icon={<Clock3 className="h-4 w-4" />} label="دسترسی ثبت اطلاعات" />
+                    )}
+                    {isSuperAdmin && isCareRecipientRole(selectedUser) && selectedUser.isRemovedFromPatientsList && (
+                      <ActionButton onClick={() => void handleAddToPatientsList(selectedUser)} icon={<UserPlus className="h-4 w-4" />} label="افزودن به مدیریت بیماران" />
                     )}
                     <ActionButton
                       onClick={() => void handleDeleteUser(selectedUser)}

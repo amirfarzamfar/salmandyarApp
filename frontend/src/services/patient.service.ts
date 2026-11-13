@@ -62,5 +62,8 @@ export const patientService = {
   updateAdminInfo: async (id: number, data: { primaryDiagnosis: string; careLevel: number; specialNeeds?: string | null }) => {
     const response = await api.put<Patient>(`/patients/${id}/admin-info`, data);
     return response.data;
+  },
+  removeFromList: async (id: number) => {
+    await api.delete(`/patients/${id}/from-list`);
   }
 };

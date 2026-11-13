@@ -28,6 +28,9 @@ public class CareRecipient
     public string? ResponsibleNurseId { get; set; }
     public virtual User? ResponsibleNurse { get; set; }
 
+    // حذف نرم از لیست بیماران پنل ادمین (کاربر در سیستم باقی می‌ماند)
+    public bool IsRemovedFromPatientsList { get; set; }
+
     // Collections
     public virtual ICollection<VitalSign> VitalSigns { get; set; } = new List<VitalSign>();
     public virtual ICollection<CareService> CareServices { get; set; } = new List<CareService>();

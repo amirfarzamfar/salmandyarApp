@@ -23,6 +23,7 @@ export interface UserListDto {
   createdAt: string;
   lastLoginDate?: string;
   lockoutEnd?: string;
+  isRemovedFromPatientsList: boolean;
 }
 
 export interface UserDetailDto extends UserListDto {
@@ -183,6 +184,10 @@ export const userService = {
 
   forceDeleteUser: async (id: string) => {
     await api.delete(`/admin/users/${id}/force`);
+  },
+
+  addToPatientsList: async (id: string) => {
+    await api.post(`/admin/users/${id}/add-to-patients`);
   },
 
   changeStatus: async (id: string, isActive: boolean, banReason?: string) => {

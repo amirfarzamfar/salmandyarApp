@@ -125,6 +125,8 @@ export default function Navbar() {
   const { user, loading } = useUser();
 
   const panelHref = resolveRoleHomePath(user?.role);
+  const isPortalRole = !!user && ['Patient', 'Elderly', 'PatientFamily'].includes(user.role);
+  const panelLabel = isPortalRole ? 'پنل کاربری من' : 'پنل مدیریت';
 
   // منوهای داینامیک تعریف‌شده در پنل ادمین (در صورت وجود) جایگزین منوی پیش‌فرض می‌شوند.
   // اگر API در دسترس نباشد یا منویی تنظیم نشده باشد، همان منوی hardcode فعلی نمایش داده می‌شود.
@@ -195,7 +197,10 @@ export default function Navbar() {
     if (user) {
       return (
         <Link href={panelHref}>
-          <Button size="sm">ورود به پنل کاربری</Button>
+          <Button size="sm" className="gap-2">
+            <UserRound size={16} />
+            {panelLabel}
+          </Button>
         </Link>
       );
     }
@@ -769,7 +774,10 @@ export default function Navbar() {
               </Link>
               {user ? (
                 <Link href={panelHref} className="block w-full">
-                  <Button variant="ghost" className="w-full justify-center">ورود به پنل کاربری</Button>
+                  <Button variant="ghost" className="w-full justify-center gap-2">
+                    <UserRound size={16} />
+                    {panelLabel}
+                  </Button>
                 </Link>
               ) : (
                 <div className="grid grid-cols-2 gap-2 pt-2">

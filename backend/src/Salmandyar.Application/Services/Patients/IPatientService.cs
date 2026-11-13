@@ -10,6 +10,8 @@ public interface IPatientService
     Task<PatientDto> CreatePatientAsync(CreatePatientDto dto);
     Task CreatePatientForUserAsync(string userId, string firstName, string lastName);
     Task<PatientDto> UpdatePatientAdminInfoAsync(int id, UpdatePatientAdminInfoDto dto);
+    Task RemovePatientFromListAsync(int patientId);
+    Task AddUserToPatientsListAsync(string userId, string firstName, string lastName);
     
     // Vitals
     Task<List<VitalSignDto>> GetVitalSignsAsync(int patientId);

@@ -133,6 +133,25 @@ public class PatientsController : ControllerBase
         }
     }
 
+    [HttpDelete("{id}/from-list")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> RemoveFromList(int id)
+    {
+        try
+        {
+            await _patientService.RemovePatientFromListAsync(id);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
     // Vital Signs
     [HttpGet("{id}/vitals")]
     public async Task<ActionResult<List<VitalSignDto>>> GetVitals(int id)

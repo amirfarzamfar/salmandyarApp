@@ -125,6 +125,22 @@ public class UsersController : ControllerBase
         }
     }
 
+    [HttpPost("{id}/add-to-patients")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> AddToPatients(string id)
+    {
+        try
+        {
+            var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            await _userService.AddUserToPatientsListAsync(id, adminId);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+    }
+
     [HttpGet("{id}/self-service-access")]
     [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
     public async Task<IActionResult> GetSelfServiceAccess(string id)

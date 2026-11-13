@@ -212,8 +212,9 @@ public class PatientService : IPatientService
         var query = _context.CareRecipients
             .Include(p => p.ResponsibleNurse)
             .Where(cr =>
-                (cr.UserId != null && validUserIds.Contains(cr.UserId)) ||
-                (cr.FamilyMemberId != null && validUserIds.Contains(cr.FamilyMemberId)))
+                !cr.IsRemovedFromPatientsList &&
+                ((cr.UserId != null && validUserIds.Contains(cr.UserId)) ||
+                 (cr.FamilyMemberId != null && validUserIds.Contains(cr.FamilyMemberId))))
             .AsQueryable();
 
         if (!string.IsNullOrEmpty(caregiverId))
@@ -369,6 +370,48 @@ public class PatientService : IPatientService
             _context.CareRecipients.Add(entity);
             await _context.SaveChangesAsync();
         }
+    }
+
+    public async Task RemovePatientFromListAsync(int patientId)
+    {
+        var entity = await _context.CareRecipients.FirstOrDefaultAsync(c => c.Id == patientId);
+        if (entity == null)
+        {
+            throw new KeyNotFoundException("بیمار یافت نشد.");
+        }
+
+        if (string.IsNullOrEmpty(entity.UserId))
+        {
+            throw new InvalidOperationException("این بیمار به هیچ کاربری متصل نیست و از لیست حذف نمی‌شود.");
+        }
+
+        if (!entity.IsRemovedFromPatientsList)
+        {
+            entity.IsRemovedFromPatientsList = true;
+            await _context.SaveChangesAsync();
+        }
+    }
+
+    public async Task AddUserToPatientsListAsync(string userId, string firstName, string lastName)
+    {
+        // در صورت نبودن پرونده، ساخته می‌شود؛ سپس پرچم حذف از لیست برداشته می‌شود.
+        await CreatePatientForUserAsync(userId, firstName, lastName);
+
+        var rows = await _context.CareRecipients
+            .Where(c => c.UserId == userId && c.IsRemovedFromPatientsList)
+            .ToListAsync();
+
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var row in rows)
+        {
+            row.IsRemovedFromPatientsList = false;
+        }
+
+        await _context.SaveChangesAsync();
     }
 
     public async Task<CurrentShiftNurseContactDto?> GetCurrentShiftNurseContactAsync(int patientId, string? caregiverId = null)
