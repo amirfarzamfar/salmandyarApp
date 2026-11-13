@@ -3,13 +3,11 @@
 import { type ComponentType, useMemo, useState } from "react";
 import Link from "next/link";
 import { PortalCard } from "./ui/portal-card";
-import { Activity, Heart, Thermometer, Droplet, RefreshCw, AlertTriangle, CheckCircle2, X, ChevronLeft } from "lucide-react";
+import { Activity, Heart, Thermometer, Droplet, AlertTriangle, CheckCircle2, X, ChevronLeft } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer } from "recharts";
 import { motion } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { patientService } from "@/services/patient.service";
-import { formatDistanceToNow } from "date-fns";
-import { faIR } from "date-fns/locale";
 import { toast } from "react-hot-toast";
 import { evaluateVitalAlerts, getVitalDisplayStatus, getVitalStatusMeta } from "@/utils/vital-alerts";
 import { evaluateBloodSugar } from "@/utils/blood-sugar";
@@ -39,15 +37,12 @@ interface VitalCardProps {
   value: string | number;
   unit: string;
   icon: ComponentType<{ className?: string; strokeWidth?: number | string }>;
-  accent: string;
   iconClassName: string;
   cardClassName: string;
   strokeColor: string;
   statusLabel: string;
   data: Array<{ value: number | null }>;
   statusClassName: string;
-  subtitle?: string;
-  recordedAt?: string;
   hideBottomChart?: boolean;
 }
 
@@ -56,15 +51,12 @@ const VitalCard = ({
   value,
   unit,
   icon: Icon,
-  accent,
   iconClassName,
   cardClassName,
   strokeColor,
   statusLabel,
   data,
   statusClassName,
-  subtitle,
-  recordedAt,
   hideBottomChart,
 }: VitalCardProps) => {
   return (
@@ -76,35 +68,31 @@ const VitalCard = ({
           cardClassName
         )}
       >
-        <div className="mb-3 flex items-start justify-between gap-1">
-          <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl", iconClassName)}>
+        <div className="flex flex-col items-center text-center">
+          <div className={cn("flex h-11 w-11 items-center justify-center rounded-full", iconClassName)}>
             <Icon className="h-5 w-5" strokeWidth={1.8} />
           </div>
-          <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold sm:text-[11px]", statusClassName)}>
+
+          <span className="mt-2.5 block text-[12px] font-bold text-slate-600 sm:text-[13px]">{title}</span>
+
+          <div className="mt-1.5 flex items-baseline gap-1">
+            <span className="text-2xl font-black leading-none text-slate-800 sm:text-[26px]">{value}</span>
+            <span className="text-[11px] font-bold text-slate-400">{unit}</span>
+          </div>
+
+          <span
+            className={cn(
+              "mt-2.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold",
+              statusClassName
+            )}
+          >
+            <CheckCircle2 className="h-3 w-3" />
             {statusLabel}
           </span>
         </div>
 
-        <div className="space-y-1">
-          <span className="block text-[11px] font-bold tracking-wide text-slate-500 sm:text-xs">{title}</span>
-          <div className="flex items-end gap-1">
-            <span className="text-xl font-black leading-none text-slate-800 sm:text-2xl">{value}</span>
-            <span className="mb-0.5 text-[11px] font-bold text-slate-500 sm:text-xs">{unit}</span>
-          </div>
-          {subtitle ? <span className="block text-[10px] font-medium text-slate-500">{subtitle}</span> : null}
-          <span className="block text-[10px] font-medium text-slate-400">
-            {recordedAt
-              ? new Date(recordedAt).toLocaleString("fa-IR", {
-                  timeZone: "Asia/Tehran",
-                  dateStyle: "short",
-                  timeStyle: "short",
-                })
-              : "زمان ثبت نامشخص"}
-          </span>
-        </div>
-
         {!hideBottomChart && data.length > 0 && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 opacity-15">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 opacity-10">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data}>
                 <defs>
@@ -192,9 +180,6 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
   const oxygenAlerts = filterAlerts((alert) => alert.code.startsWith("SPO2"));
   const temperatureAlerts = filterAlerts((alert) => alert.code.startsWith("TEMP"));
   const bloodSugarEvaluation = evaluateBloodSugar(latestVital?.bloodSugar, latestVital?.bloodSugarMeasurementType);
-  const lastUpdate = latestVital
-    ? formatDistanceToNow(new Date(latestVital.recordedAt), { addSuffix: true, locale: faIR })
-    : "نامشخص";
   const showInlineAlert = Boolean(latestAlertKey) && dismissedAlertKey !== latestAlertKey;
 
   const handleDismissAlert = () => {
@@ -322,14 +307,12 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           value={latestVital ? latestVital.bodyTemperature : "--"}
           unit="°C"
           icon={Thermometer}
-          accent="from-sky-500 to-sky-600"
           iconClassName="bg-sky-100 text-sky-700"
           cardClassName="border-sky-100 bg-gradient-to-br from-sky-50 to-white"
           strokeColor="#0ea5e9"
           statusClassName={latestVital ? getVitalStatusMeta(getVitalDisplayStatus(temperatureAlerts)).badgeClassName : "border-slate-200 bg-slate-50 text-slate-600"}
           statusLabel={latestVital ? getTrendLabel(temperatureAlerts, "طبیعی") : "ثبت نشده"}
           data={getChartData(sortedVitals, "bodyTemperature")}
-          recordedAt={latestVital?.measuredAt}
           hideBottomChart
         />
         <VitalCard
@@ -337,14 +320,12 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           value={latestVital ? latestVital.oxygenSaturation : "--"}
           unit="%"
           icon={Droplet}
-          accent="from-violet-500 to-violet-600"
           iconClassName="bg-violet-100 text-violet-700"
           cardClassName="border-violet-100 bg-gradient-to-br from-violet-50 to-white"
           strokeColor="#8b5cf6"
           statusClassName={latestVital ? getVitalStatusMeta(getVitalDisplayStatus(oxygenAlerts)).badgeClassName : "border-slate-200 bg-slate-50 text-slate-600"}
           statusLabel={latestVital ? getTrendLabel(oxygenAlerts, "طبیعی") : "ثبت نشده"}
           data={getChartData(sortedVitals, "oxygenSaturation")}
-          recordedAt={latestVital?.measuredAt}
           hideBottomChart
         />
         <VitalCard
@@ -352,14 +333,12 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           value={latestVital ? latestVital.pulseRate : "--"}
           unit="BPM"
           icon={Heart}
-          accent="from-rose-500 to-rose-600"
           iconClassName="bg-rose-100 text-rose-700"
           cardClassName="border-rose-100 bg-gradient-to-br from-rose-50 to-white"
           strokeColor="#f43f5e"
           statusClassName={latestVital ? getVitalStatusMeta(getVitalDisplayStatus(pulseAlerts)).badgeClassName : "border-slate-200 bg-slate-50 text-slate-600"}
           statusLabel={latestVital ? getTrendLabel(pulseAlerts, "طبیعی") : "ثبت نشده"}
           data={getChartData(sortedVitals, "pulseRate")}
-          recordedAt={latestVital?.measuredAt}
           hideBottomChart
         />
         <VitalCard
@@ -367,14 +346,12 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           value={latestVital ? `${latestVital.systolicBloodPressure}/${latestVital.diastolicBloodPressure}` : "--/--"}
           unit="mmHg"
           icon={Activity}
-          accent="from-teal-500 to-emerald-600"
           iconClassName="bg-teal-100 text-teal-700"
           cardClassName="border-teal-100 bg-gradient-to-br from-teal-50 to-white"
           strokeColor="#14b8a6"
           statusClassName={latestVital ? getVitalStatusMeta(getVitalDisplayStatus(bloodPressureAlerts)).badgeClassName : "border-slate-200 bg-slate-50 text-slate-600"}
           statusLabel={latestVital ? getTrendLabel(bloodPressureAlerts, "طبیعی") : "ثبت نشده"}
           data={getChartData(sortedVitals, "systolicBloodPressure")}
-          recordedAt={latestVital?.measuredAt}
           hideBottomChart
         />
       </div>
@@ -387,15 +364,12 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
             value={latestVital.bloodSugar}
             unit="mg/dL"
             icon={Droplet}
-            accent="from-amber-500 to-amber-600"
             iconClassName="bg-amber-100 text-amber-700"
             cardClassName="border-amber-100 bg-gradient-to-br from-amber-50 to-white"
             strokeColor="#f59e0b"
-            subtitle={bloodSugarEvaluation?.measurementLabel}
             statusClassName={bloodSugarEvaluation?.statusMeta.badgeClassName ?? "bg-gray-100 text-gray-500 border-gray-200"}
             statusLabel={bloodSugarEvaluation?.statusMeta.label ?? "طبیعی"}
             data={getChartData(sortedVitals, "bloodSugar")}
-            recordedAt={latestVital.measuredAt}
             hideBottomChart
           />
         </div>

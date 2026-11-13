@@ -7,14 +7,13 @@ import {
   AlertTriangle,
   Check,
   ChevronLeft,
-  Clock3,
   HeartPulse,
   Pill,
   HeartHandshake,
   CheckCircle2,
-  Heart,
   Utensils,
   Footprints,
+  CalendarDays,
 } from "lucide-react";
 import { CareServiceStatus } from "@/types/service";
 import { DoseStatus, MedicationAdministrationOutcome, MedicationDose } from "@/types/medication";
@@ -159,11 +158,6 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
   const progress = taskCount > 0 ? Math.round((completedCount / taskCount) * 100) : null;
   const isProgressLoading = servicesQuery.isLoading || dosesQuery.isLoading;
   const hasProgressError = servicesQuery.isError || dosesQuery.isError;
-  const timeline = makeTimeline(
-    servicesQuery.data ?? [],
-    (dosesQuery.data ?? []) as MedicationDose[],
-    today
-  );
   const statusLabel = getStatusLabel(patient.currentStatus);
   const generalStatusLabel = getGeneralStatusLabel(patient.currentStatus);
 
@@ -174,13 +168,12 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
         <div className="relative px-5 py-5 sm:px-7 sm:py-6">
           <div className="flex items-center gap-3">
             {/* Checkmark circle */}
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-400/30 ring-4 ring-white/10">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-400/40 ring-4 ring-white/15">
               <CheckCircle2 className="h-8 w-8 text-white" strokeWidth={2.5} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-teal-50/80">وضعیت ثبت‌شده پرونده</p>
-              <h2 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl">وضعیت {statusLabel}</h2>
-              <p className="mt-0.5 text-xs text-teal-50/70">همه چیز طبق برنامه پیش می‌رود</p>
+              <h2 className="text-2xl font-black tracking-tight sm:text-3xl">وضعیت {statusLabel}</h2>
+              <p className="mt-0.5 text-xs text-teal-50/80">همه چیز طبق برنامه پیش می‌رود</p>
             </div>
             {/* Heart with ECG icon */}
             <div className="relative shrink-0">
@@ -202,7 +195,7 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
                 {vitalsQuery.isLoading || vitalsQuery.isError ? "—" : alertCount}
               </p>
             </div>
-            <div className="px-1 text-center">
+            <div className="border-r border-slate-100 px-1 text-center">
               <Pill className="mx-auto h-5 w-5 text-teal-600" aria-hidden="true" />
               <p className="mt-1.5 text-[10px] text-slate-500 sm:text-xs">داروهای مصرف‌شده</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">
@@ -216,7 +209,7 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
                 )}
               </p>
             </div>
-            <div className="px-1 text-center">
+            <div className="border-r border-slate-100 px-1 text-center">
               <Check className="mx-auto h-5 w-5 text-emerald-600" aria-hidden="true" />
               <p className="mt-1.5 text-[10px] text-slate-500 sm:text-xs">مراقبتهای امروز</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">
@@ -230,7 +223,7 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
                 )}
               </p>
             </div>
-            <div className="px-1 text-center">
+            <div className="border-r border-slate-100 px-1 text-center">
               <HeartHandshake className="mx-auto h-5 w-5 text-rose-500" aria-hidden="true" />
               <p className="mt-1.5 text-[10px] text-slate-500 sm:text-xs">وضعیت عمومی</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">{generalStatusLabel}</p>
@@ -269,76 +262,97 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
         </div>
       </div>
 
-      {/* Today's horizontal timeline */}
-      <div className="rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-black text-slate-900">
-              <Clock3 className="h-5 w-5 text-teal-700" aria-hidden="true" />
-              برنامه مراقبتی امروز
-            </h2>
-          </div>
-          <Link
-            href="/portal/care-plan"
-            className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-100"
-          >
-            مشاهده جزئیات
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {isProgressLoading ? (
-          <div className="space-y-3" aria-label="در حال دریافت برنامه امروز">
-            <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
-            <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
-          </div>
-        ) : hasProgressError ? (
-          <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900" role="status">
-            دریافت برنامه امروز با مشکل روبه‌رو شد. کمی بعد دوباره تلاش کنید.
-          </div>
-        ) : timeline.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">
-            برای امروز دارو یا خدمت برنامه‌ریزی‌شده‌ای ثبت نشده است.
-          </div>
-        ) : (
-          <div className="relative">
-            {/* connecting line */}
-            <div className="absolute top-5 right-5 left-5 h-0.5 bg-slate-100" aria-hidden="true" />
-            <ol className="relative grid grid-cols-4 gap-1">
-              {timeline.map((item, idx) => (
-                <li key={item.id} className="flex flex-col items-center text-center">
-                  <span
-                    className={cn(
-                      "relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-4 ring-white",
-                      item.status === "done"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : item.status === "issue"
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-teal-100 text-teal-700"
-                    )}
-                  >
-                    {item.kind === "medication" ? (
-                      <Pill className="h-4 w-4" />
-                    ) : item.title.includes("غذا") || item.title.includes("صبحانه") || item.title.includes("وعده") ? (
-                      <Utensils className="h-4 w-4" />
-                    ) : item.title.includes("حرکت") || item.title.includes("پیاده") ? (
-                      <Footprints className="h-4 w-4" />
-                    ) : (
-                      <Activity className="h-4 w-4" />
-                    )}
-                  </span>
-                  <span className="mt-2 block max-w-full truncate text-[11px] font-bold text-slate-700 sm:text-xs">
-                    {item.title}
-                  </span>
-                  <time className="mt-0.5 text-[10px] font-semibold text-slate-400" dir="ltr">
-                    {formatTime(item.time)}
-                  </time>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </div>
     </section>
+  );
+}
+
+interface CareScheduleTimelineProps {
+  patientId: number;
+}
+
+export function CareScheduleTimeline({ patientId }: CareScheduleTimelineProps) {
+  const today = formatTehranDateValue(new Date());
+  const servicesQuery = useQuery({
+    queryKey: ["patient-services", patientId],
+    queryFn: () => nursePortalService.getPatientServices(patientId),
+  });
+  const dosesQuery = useKardex(patientId, today);
+
+  const isProgressLoading = servicesQuery.isLoading || dosesQuery.isLoading;
+  const hasProgressError = servicesQuery.isError || dosesQuery.isError;
+  const timeline = makeTimeline(
+    servicesQuery.data ?? [],
+    (dosesQuery.data ?? []) as MedicationDose[],
+    today
+  );
+
+  return (
+    <div className="rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-black text-slate-900">
+            برنامه مراقبتی امروز
+            <CalendarDays className="h-5 w-5 text-teal-700" aria-hidden="true" />
+          </h2>
+        </div>
+        <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700">
+          در انتظار
+        </span>
+      </div>
+
+      {isProgressLoading ? (
+        <div className="space-y-3" aria-label="در حال دریافت برنامه امروز">
+          <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
+        </div>
+      ) : hasProgressError ? (
+        <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900" role="status">
+          دریافت برنامه امروز با مشکل روبه‌رو شد. کمی بعد دوباره تلاش کنید.
+        </div>
+      ) : timeline.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">
+          برای امروز دارو یا خدمت برنامه‌ریزی‌شده‌ای ثبت نشده است.
+        </div>
+      ) : (
+        <div className="relative">
+          {/* connecting line */}
+          <div className="absolute top-5 right-5 left-5 h-0.5 bg-slate-100" aria-hidden="true" />
+          <ol className="relative grid grid-cols-4 gap-1">
+            {timeline.map((item) => (
+              <li key={item.id} className="flex flex-col items-center text-center">
+                <span
+                  className={cn(
+                    "relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-4 ring-white",
+                    item.status === "done"
+                      ? "bg-emerald-100 text-emerald-700"
+                      : item.status === "issue"
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-teal-100 text-teal-700"
+                  )}
+                >
+                  {item.kind === "medication" ? (
+                    <Pill className="h-4 w-4" />
+                  ) : item.title.includes("غذا") || item.title.includes("صبحانه") || item.title.includes("وعده") ? (
+                    <Utensils className="h-4 w-4" />
+                  ) : item.title.includes("حرکت") || item.title.includes("پیاده") || item.title.includes("تمرین") ? (
+                    <Footprints className="h-4 w-4" />
+                  ) : item.title.includes("فشار") ? (
+                    <Activity className="h-4 w-4" />
+                  ) : (
+                    <Activity className="h-4 w-4" />
+                  )}
+                </span>
+                <span className="mt-2 block max-w-full truncate text-[11px] font-bold text-slate-700 sm:text-xs">
+                  {item.title}
+                </span>
+                <time className="mt-0.5 text-[10px] font-semibold text-slate-400" dir="ltr">
+                  {formatTime(item.time)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
   );
 }

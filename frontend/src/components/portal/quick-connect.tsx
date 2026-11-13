@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { LogOut, Phone } from "lucide-react";
+import { LogOut, Phone, PhoneCall } from "lucide-react";
 import { PortalButton } from "./ui/portal-button";
 import { patientService } from "@/services/patient.service";
 import { CurrentShiftNurseContact } from "@/types/patient";
@@ -68,14 +68,28 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
       : "برای شیفت جاری پرستاری تعیین نشده است.";
 
   return (
-    <div className="pointer-events-none fixed bottom-[5.5rem] left-0 right-0 z-40 px-4 md:bottom-6 md:px-0">
-      <div className="max-w-md mx-auto md:max-w-7xl md:flex md:justify-end pointer-events-auto">
-        <div className="min-w-[320px] bg-white/90 backdrop-blur-xl p-2 rounded-[24px] shadow-soft-lg border border-white/40 ring-1 ring-black/5">
-          <div className="flex gap-3">
+    <section
+      aria-label="ارتباط و خروج از پنل"
+      className="mb-5 rounded-3xl border border-emerald-100 bg-gradient-to-l from-white via-white to-emerald-50/70 p-3 shadow-sm sm:p-4"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <PhoneCall className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-black text-slate-800">ارتباط با پرستار مسئول</h2>
+            <p className="mt-0.5 truncate text-xs text-slate-500" role="status">
+              {contactHint}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:w-auto sm:shrink-0">
           <PortalButton
             variant="primary"
             size="md"
-            className="flex-1 shadow-medical-500/20"
+            className="min-w-0 whitespace-nowrap px-3 text-sm shadow-emerald-600/15 sm:px-5"
             onClick={handleCall}
             isLoading={isLoadingContact}
             disabled={!contact?.phoneNumber}
@@ -84,21 +98,18 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
             <span>تماس فوری با پرستار</span>
           </PortalButton>
           <PortalButton
-            variant="danger"
+            variant="secondary"
             size="md"
-            className="px-4"
+            className="px-3 text-slate-600"
             onClick={handleLogout}
             isLoading={isLoggingOut}
+            aria-label="خروج از پنل"
           >
             <LogOut className="w-5 h-5" />
-            <span className="hidden sm:inline">خروج</span>
+            <span>خروج</span>
           </PortalButton>
-          </div>
-          <div className="px-2 pt-2 text-xs font-medium text-slate-500">
-            {contactHint}
-          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

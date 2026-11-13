@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Bell, ClipboardCheck, FileText, FlaskConical, HeartHandshake, Home, Menu, MoreHorizontal, Pill, Smartphone, User, X } from "lucide-react";
+import { Activity, Bell, BarChart3, ClipboardCheck, FileText, FlaskConical, HeartHandshake, Home, LogOut, Menu, MoreHorizontal, Pill, Smartphone, User, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useElderMode } from "@/components/portal/elder-mode-context";
+import { useUser } from "@/components/auth/UserContext";
 
 export const portalNavItems = [
   { label: "خانه", href: "/portal", icon: Home },
@@ -42,13 +43,16 @@ export function isPortalNavItemActive(pathname: string, href: string) {
 export function PortalNavMenu({
   className,
   anchor = "left",
+  label,
 }: {
   className?: string;
   anchor?: "left" | "right";
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const { logout } = useUser();
 
   useEffect(() => {
     if (!open) return;
@@ -77,17 +81,19 @@ export function PortalNavMenu({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label="منوی ناوبری"
+        aria-label={label ?? "منوی ناوبری"}
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
-          "relative inline-flex h-12 w-12 items-center justify-center rounded-2xl border transition-all duration-300",
+          "relative inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border transition-all duration-200",
+          label ? "min-w-11 px-2.5 text-xs font-extrabold" : "w-11",
           open
-            ? "border-teal-200 bg-teal-50 text-teal-600"
-            : "border-transparent bg-white text-slate-500 shadow-soft-sm hover:bg-teal-50 hover:text-teal-600 hover:shadow-soft-md"
+            ? "border-teal-200 bg-teal-50 text-teal-700"
+            : "border-slate-100 bg-slate-50 text-slate-600 hover:border-teal-100 hover:bg-teal-50 hover:text-teal-700"
         )}
       >
-        {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        {open ? <X className="h-5 w-5" /> : label ? <MoreHorizontal className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {label && <span>{label}</span>}
       </button>
 
       <AnimatePresence>
@@ -111,7 +117,7 @@ export function PortalNavMenu({
 
               return (
                 <Link
-                  key={item.href}
+                key={item.href}
                   href={item.href}
                   role="menuitem"
                   onClick={() => setOpen(false)}
@@ -127,6 +133,19 @@ export function PortalNavMenu({
                 </Link>
               );
             })}
+            <div className="my-1.5 h-px bg-slate-100" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                void logout();
+              }}
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-50"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              خروج از پنل
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -137,13 +156,16 @@ export function PortalNavMenu({
 export function PortalSectionNav() {
   const pathname = usePathname();
   const isPortalHome = pathname === "/portal";
+  const primaryItems = portalNavItems.filter(({ label }) =>
+    ["خانه", "علائم حیاتی", "برنامه مراقبتی", "داروهای من", "گزارش‌های مراقبت", "آزمایش‌ها"].includes(label)
+  );
 
   return (
     <>
       <nav className="mb-4 hidden md:block sm:mb-6" aria-label="ناوبری پورتال">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-white/80 p-1.5 shadow-soft-sm ring-1 ring-slate-100 backdrop-blur">
-          {portalNavItems.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-slate-100 bg-white p-1.5 shadow-soft-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {primaryItems.map((item) => {
+            const active = isPortalNavItemActive(pathname, item.href);
             const Icon = item.icon;
 
             return (
@@ -151,17 +173,19 @@ export function PortalSectionNav() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-black transition-all duration-300",
+                  "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[11px] font-extrabold transition-colors lg:gap-2 lg:px-3 lg:text-xs",
                   active
-                    ? "bg-gradient-to-l from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-600/20"
-                    : "text-slate-500 hover:bg-teal-50 hover:text-teal-700"
+                    ? "bg-teal-700 text-white shadow-sm shadow-teal-900/15"
+                    : "text-slate-600 hover:bg-teal-50 hover:text-teal-700"
                 )}
+                aria-current={active ? "page" : undefined}
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
             );
           })}
+          <PortalNavMenu className="shrink-0" anchor="left" label="بیشتر" />
         </div>
       </nav>
 
@@ -175,22 +199,53 @@ export function PortalSectionNav() {
 }
 
 const bottomNavItems = [
-  { label: "خانه", href: "/portal", icon: Home },
-  { label: "گزارش‌ها", href: "/portal/reports", icon: FileText },
   { label: "پروفایل", href: "/portal/profile", icon: User },
+  { label: "خانه", href: "/portal", icon: Home },
+  { label: "گزارش‌ها", href: "/portal/reports", icon: BarChart3 },
 ];
 
 export function PortalBottomNav() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const { isElderMode, toggleElderMode } = useElderMode();
+  const { logout } = useUser();
 
   return (
     <nav
       aria-label="ناوبری اصلی موبایل"
-      className="fixed inset-x-0 bottom-0 z-[60] border-t border-slate-100 bg-white/95 px-2 pt-2 shadow-[0_-10px_30px_-24px_rgba(15,23,42,0.28)] backdrop-blur-xl pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-[60] border-t border-slate-100 bg-white/95 px-3 pt-2 shadow-[0_-10px_30px_-24px_rgba(15,23,42,0.28)] backdrop-blur-xl pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        {bottomNavItems.map(({ label, href, icon: Icon }) => {
+          const active = isPortalNavItemActive(pathname, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold transition",
+                active ? "text-teal-700" : "text-slate-500 hover:bg-slate-50"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-9 w-9 items-center justify-center rounded-full transition",
+                  active
+                    ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-teal-500/30"
+                    : ""
+                )}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span>{label}</span>
+              {active && (
+                <span className="absolute -bottom-0.5 h-1 w-8 rounded-full bg-gradient-to-l from-emerald-500 to-teal-600" />
+              )}
+            </Link>
+          );
+        })}
+
         {/* More button */}
         <div className="relative">
           <button
@@ -209,7 +264,7 @@ export function PortalBottomNav() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.96 }}
                 transition={{ duration: 0.16 }}
-                className="absolute bottom-full right-0 mb-2 w-56 rounded-2xl border border-slate-100 bg-white p-2 shadow-2xl"
+                className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl border border-slate-100 bg-white p-2 shadow-2xl"
               >
                 {portalNavItems
                   .filter((item) => !["خانه", "گزارش‌های مراقبت", "پروفایل"].includes(item.label))
@@ -247,28 +302,21 @@ export function PortalBottomNav() {
                   <Smartphone className="h-4 w-4" />
                   {isElderMode ? "حالت نمایش درشت روشن است" : "فعال‌کردن نمایش درشت"}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    void logout();
+                  }}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-50"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  خروج از پنل
+                </button>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
-
-        {bottomNavItems.map(({ label, href, icon: Icon }) => {
-          const active = isPortalNavItemActive(pathname, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold transition",
-                active ? "bg-teal-50 text-teal-800" : "text-slate-500 hover:bg-slate-50"
-              )}
-            >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              <span>{label}</span>
-            </Link>
-          );
-        })}
       </div>
     </nav>
   );
