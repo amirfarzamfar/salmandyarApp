@@ -209,7 +209,7 @@ export default function AdsPageClient() {
   return (
     <div dir="rtl">
       {/* ============================== HERO ============================== */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white">
+      <section className="relative mt-16 overflow-hidden bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white">
         <div className="pointer-events-none absolute inset-0 opacity-[0.15]" aria-hidden>
           <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white blur-3xl" />
           <div className="absolute -bottom-32 left-10 h-80 w-80 rounded-full bg-emerald-300 blur-3xl" />
@@ -224,7 +224,7 @@ export default function AdsPageClient() {
           }}
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-28 sm:pb-28 sm:pt-32">
+        <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-10 sm:pb-16 sm:pt-14">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-teal-50 backdrop-blur">
             <Sparkles size={14} />
             پلتفرم آگهی‌های مراقبت و سلامت سالمندان
@@ -303,7 +303,7 @@ export default function AdsPageClient() {
       </section>
 
       {/* ============================== CATEGORY GRID ============================== */}
-      <section className="relative mx-auto -mt-16 max-w-6xl px-4">
+      <section className="relative mx-auto mt-8 max-w-6xl px-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {categories_.map((category) => {
             const theme = themeOf(category.adType);

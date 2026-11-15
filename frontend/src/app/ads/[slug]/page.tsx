@@ -264,9 +264,9 @@ export default function AdDetailPage({ params }: { params: Promise<{ slug: strin
     <div dir="rtl" className="pb-28 lg:pb-12">
       <Navbar />
       {/* ============================== HERO ============================== */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white">
+      <section className="relative mt-16 overflow-hidden bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white">
         <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" aria-hidden />
-        <div className="relative mx-auto max-w-6xl px-4 pb-32 pt-28 sm:pt-32">
+        <div className="relative mx-auto max-w-6xl px-4 pb-32 pt-8 sm:pt-10">
           <nav className="flex flex-wrap items-center gap-1.5 text-xs text-teal-100/80">
             <Link href="/" className="transition hover:text-white">
               خانه

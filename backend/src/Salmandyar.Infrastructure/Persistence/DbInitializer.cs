@@ -8,6 +8,7 @@ using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Entities.Content;
 using Salmandyar.Domain.Entities.Media;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.Services.Ads;
 
 namespace Salmandyar.Infrastructure.Persistence;
 
@@ -651,6 +652,8 @@ public static class DbInitializer
             // اما محتوای نمونه (بیماری‌ها، راهنماها، مقالات و تگ‌های مقاله) ساخته نمی‌شود.
             await SeedContentPlatformAsync(context, includeSampleContent: false);
             await SeedMediaAsync(context);
+            await SeedAdCategoriesAsync(context);
+            await SeedAdsAsync(context);
             return;
         }
 
@@ -824,6 +827,7 @@ public static class DbInitializer
         await SeedContentPlatformAsync(context);
         await SeedMediaAsync(context);
         await SeedAdCategoriesAsync(context);
+        await SeedAdsAsync(context);
     }
 
     private static JsonSerializerOptions CreateContentJsonOptions() => new()
@@ -1077,6 +1081,177 @@ public static class DbInitializer
             });
 
         context.AdCategories.AddRange(created);
+        await context.SaveChangesAsync();
+    }
+
+    private const string DefaultPublicSiteBaseUrl = "https://salmandyarapp.ir";
+
+    /// <summary>کد آگهی نمونهٔ مراقبتی که همراه قالب بله سید می‌شود.</summary>
+    private const string SampleAdCode = "996362";
+
+    /// <summary>
+    /// قالب پیش‌فرض پیام انتشار در بله. تمام بخش‌ها از اطلاعات فرم آگهی پر می‌شوند و
+    /// خطوطی که مقدارشان خالی است به‌صورت خودکار حذف می‌شوند.
+    /// </summary>
+    private const string DefaultBaleTemplateBody =
+@"🔴 **{{title}}**
+
+📂 **دسته‌بندی:** {{category}}
+🏷 **نوع آگهی:** {{subCategoryOrType}}
+
+{{salaryLine}}
+
+{{careBlock}}
+
+📍 **محدوده خدمت:** {{location}}
+
+{{cooperationBlock}}
+
+{{dutiesBlock}}
+
+━━━━━━━━━━━━━━
+
+📞 **راه ارتباطی و اعلام آمادگی**
+
+{{phoneLine}}
+{{baleIdLine}}
+
+🧾 **کد آگهی: {{code}}**
+🌱 **سالمندیار | همراه مراقبت از عزیزان شما**
+
+{{siteLine}}";
+
+    /// <summary>
+    /// داده‌های پایهٔ ماژول نیازمندی‌ها: تنظیمات بله، قالب پیش‌فرض پیام بله و یک آگهی نمونهٔ کامل.
+    /// Idempotent است؛ در صورت وجود داده، هیچ تغییری اعمال نمی‌شود. بنابراین محیط سرور نیز
+    /// دقیقاً همان قالب و آگهی نمونهٔ محیط توسعه را خواهد داشت.
+    /// </summary>
+    private static async Task SeedAdsAsync(ApplicationDbContext context)
+    {
+        var now = DateTime.UtcNow;
+
+        // ۱) تنظیمات بله (بدون توکن) تا آدرس پایه سایت برای ساخت لینک و خط دامنه در پیام موجود باشد.
+        if (!context.AdBaleSettings.Any())
+        {
+            context.AdBaleSettings.Add(new AdBaleSettings
+            {
+                Id = 1,
+                ChannelEnabled = false,
+                GroupEnabled = false,
+                Signature = null,
+                ShowPhoneNumber = true,
+                ShowAdCode = true,
+                ShowDetailsLink = true,
+                SendFeaturedImage = false,
+                PublicSiteBaseUrl = DefaultPublicSiteBaseUrl,
+                DryRun = false,
+                CreatedAt = now
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var careCategory = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "care");
+        var caregiverRequestCategory = await context.AdCategories
+            .FirstOrDefaultAsync(c => c.Slug == "elderly-caregiver-request");
+
+        // ۲) قالب پیش‌فرض پیام بله
+        if (!context.AdBaleTemplates.Any())
+        {
+            context.AdBaleTemplates.Add(new AdBaleTemplate
+            {
+                Title = "قالب استاندارد درخواست مراقبت (سالمند / بیمار)",
+                CategoryId = careCategory?.Id,
+                AdType = AdType.Care,
+                Body = DefaultBaleTemplateBody,
+                IsDefault = true,
+                IsActive = true,
+                CreatedAt = now
+            });
+            await context.SaveChangesAsync();
+        }
+
+        // ۳) آگهی نمونهٔ کامل (درخواست مراقب سالمند)
+        if (careCategory == null || await context.AdListings.AnyAsync(a => a.Code == SampleAdCode))
+        {
+            return;
+        }
+
+        var city = await context.Cities.FirstOrDefaultAsync(c => c.Name == "تهران");
+        const string title = "درخواست مراقب سالمند خانم در تهران";
+
+        var listing = new AdListing
+        {
+            Code = SampleAdCode,
+            Slug = AdHelpers.BuildSlug(title, SampleAdCode),
+            Title = title,
+            CategoryId = careCategory.Id,
+            SubCategoryId = caregiverRequestCategory?.Id,
+            Type = AdType.Care,
+            Summary = "نیاز به مراقب خانم شیفت ۱۲ ساعته روزانه برای سالمند ۷۸ ساله مبتلا به آلزایمر در شهرک غرب تهران.",
+            Description =
+                "خانواده محترم ساکن شهرک غرب تهران به دنبال مراقب خانم، مسئولیت‌پذیر و خوش‌برخورد برای " +
+                "مراقبت روزانه از مادر ۷۸ ساله خود هستند. سالمند هوشیار است اما به دلیل ابتلا به آلزایمر/دمانس " +
+                "در حرکت و امور شخصی به کمک نیاز دارد. شیفت کاری ۱۲ ساعته روزانه است و رسیدگی به داروها، " +
+                "بهداشت فردی، تحرک، تغذیه و امور منزل بخشی از وظایف مراقب خواهد بود.",
+            Status = AdStatus.Published,
+            IsFeatured = false,
+            IsContactPhonePublic = true,
+            Province = "تهران",
+            CityId = city?.Id,
+            Region = "منطقه ۵، شهرک غرب",
+            Neighborhood = "شهرک غرب",
+            AdvertiserName = "خانواده محترم",
+            PublicPhone = "09128718237",
+            BaleUsername = "salmandyar_support",
+            ValidFrom = now,
+            ExpiresAt = now.AddDays(90),
+            ApprovedAt = now,
+            PublishedAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+            CareRecipientDetail = new AdCareRecipientDetail
+            {
+                RecipientType = AdCareRecipientType.Elderly,
+                Gender = AdGenderRequirement.Female,
+                ApproximateAge = 78,
+                ConsciousnessLevel = AdConsciousnessLevel.Alert,
+                MobilityStatus = AdMobilityStatus.NeedsAssistance,
+                CanWalk = true,
+                NeedsWheelchair = false,
+                NeedsBedCare = false,
+                NeedsDiaper = false,
+                HasAlzheimerOrDementia = true,
+                NeedsNightCare = false,
+                NeedsSpecializedCare = false,
+                RecipientCount = 1,
+                ExtraNotes = "همراهی و مراقبت عمومی سالمند"
+            },
+            EmploymentDetail = new AdEmploymentDetail
+            {
+                JobTitle = "مراقب سالمند",
+                RequiredCount = 1,
+                GenderRequirement = AdGenderRequirement.Female,
+                CooperationType = AdCooperationType.Shift12Hours,
+                Skills = "مسئولیت‌پذیر و خوش‌برخورد",
+                SalaryType = AdSalaryType.Negotiable,
+                SalaryUnit = AdSalaryUnit.Monthly,
+                ExtraNotes = "ترجیحاً ساکن مناطق غرب تهران"
+            },
+            Duties = new List<AdDuty>
+            {
+                new() { DutyType = AdDutyType.MedicationManagement },
+                new() { DutyType = AdDutyType.BathingAssistance },
+                new() { DutyType = AdDutyType.MobilityAssistance },
+                new() { DutyType = AdDutyType.FeedingAssistance },
+                new() { DutyType = AdDutyType.Cooking },
+                new() { DutyType = AdDutyType.Housekeeping },
+                new() { DutyType = AdDutyType.DailyStatusReport },
+                new() { DutyType = AdDutyType.ElderlyCompanionship },
+                new() { DutyType = AdDutyType.GeneralCare }
+            }
+        };
+
+        context.AdListings.Add(listing);
         await context.SaveChangesAsync();
     }
 
