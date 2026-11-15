@@ -167,9 +167,23 @@ public static class DependencyInjection
         services.AddScoped<IAcademyProgressService, AcademyProgressService>();
         services.AddScoped<IAcademyReportService, AcademyReportService>();
 
+        // Ads / Requirements Module (مدیریت نیازمندی‌ها)
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdCategoryService, Salmandyar.Infrastructure.Services.Ads.AdCategoryService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdListingService, Salmandyar.Infrastructure.Services.Ads.AdListingService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdPublicService, Salmandyar.Infrastructure.Services.Ads.AdPublicService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdContactRequestService, Salmandyar.Infrastructure.Services.Ads.AdContactRequestService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdPublicationService, Salmandyar.Infrastructure.Services.Ads.AdPublicationService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdBaleSettingsService, Salmandyar.Infrastructure.Services.Ads.AdBaleSettingsService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdBaleTemplateService, Salmandyar.Infrastructure.Services.Ads.AdBaleTemplateService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdDashboardService, Salmandyar.Infrastructure.Services.Ads.AdDashboardService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdBaleClient, Salmandyar.Infrastructure.Services.Ads.AdBaleClient>();
+        services.AddSingleton<Salmandyar.Application.Services.Ads.IAdBaleMessageComposer, Salmandyar.Infrastructure.Services.Ads.AdBaleMessageComposer>();
+
         // Background Services
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.ReminderBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.MedicationBackgroundService>();
+        services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.AdBalePublishBackgroundService>();
+        services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.AdExpiryBackgroundService>();
 
         services.AddAuthentication(options =>
         {

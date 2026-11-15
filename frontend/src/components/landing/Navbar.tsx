@@ -665,6 +665,9 @@ export default function Navbar() {
                   )}
                 </div>
 
+                <Link href="/ads" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
+                  آگهی‌ها
+                </Link>
                 <Link href="/cooperation" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
                   همکاری با ما
                 </Link>
@@ -764,6 +767,9 @@ export default function Navbar() {
             )}
 
             <div className="pt-4 space-y-2">
+              <Link href="/ads" className="block w-full" onClick={() => setIsOpen(false)}>
+                <Button variant="outline" className="w-full justify-center">آگهی‌های سالمندیار</Button>
+              </Link>
               <Link href="/articles" className="block w-full">
                 <Button variant="outline" className="w-full justify-center">مقالات سلامت</Button>
               </Link>

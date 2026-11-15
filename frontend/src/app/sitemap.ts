@@ -1,8 +1,52 @@
 import type { MetadataRoute } from 'next';
 import { articles, authors, contentCategories, cities, diseases, guides, healthTools } from '@/lib/data/content-data';
 import { serviceSeoProfiles } from '@/lib/data/content-data';
+import { getApiBaseUrl } from '@/lib/network';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+interface AdSitemapItem {
+  slug: string;
+  lastModified?: string | null;
+  type: number;
+  isFeatured: boolean;
+}
+
+interface AdCategoryNode {
+  id: number;
+  title: string;
+  slug: string;
+  children?: AdCategoryNode[];
+}
+
+/**
+ * واکشی آگهی‌های منتشرشده برای نقشه سایت.
+ * این تابع در زمان Build اجرا می‌شود؛ در صورت در دسترس نبودن API (مثلاً در CI)
+ * به‌صورت بی‌صدا فهرست خالی برمی‌گرداند تا فرآیند Build شکست نخورد.
+ */
+async function fetchAdsSitemap(): Promise<{ listings: AdSitemapItem[]; categories: AdCategoryNode[] }> {
+  const base = getApiBaseUrl();
+  if (!/^https?:\/\//i.test(base)) {
+    return { listings: [], categories: [] };
+  }
+  try {
+    const [listingsRes, categoriesRes] = await Promise.all([
+      fetch(`${base}/public/ads/sitemap?maxItems=5000`, {
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(4000),
+      }),
+      fetch(`${base}/public/ads/categories`, {
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(4000),
+      }),
+    ]);
+    const listings = listingsRes.ok ? ((await listingsRes.json()) as AdSitemapItem[]) : [];
+    const categories = categoriesRes.ok ? ((await categoriesRes.json()) as AdCategoryNode[]) : [];
+    return { listings, categories };
+  } catch {
+    return { listings: [], categories: [] };
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
   const now = new Date();
   const lastModified = now;
@@ -17,6 +61,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: baseUrl + '/games/memory', lastModified, changeFrequency: 'weekly', priority: 0.9 },
     { url: baseUrl + '/cities', lastModified, changeFrequency: 'weekly', priority: 0.9 },
     { url: baseUrl + '/articles', lastModified, changeFrequency: 'daily', priority: 0.9 },
+    { url: baseUrl + '/ads', lastModified, changeFrequency: 'daily', priority: 0.9 },
     { url: baseUrl + '/authors', lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: baseUrl + '/login', lastModified, changeFrequency: 'yearly', priority: 0.3 },
     { url: baseUrl + '/register', lastModified, changeFrequency: 'yearly', priority: 0.3 }
@@ -84,6 +129,35 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified,
     changeFrequency: 'weekly',
     priority: 0.7,
+  }));
+
+  // آگهی‌های نیازمندی‌ها و دسته‌بندی‌های آن‌ها (از دیتابیس واقعی)
+  const { listings: adListings, categories: adCategories } = await fetchAdsSitemap();
+
+  const flattenAdCategories = (nodes: AdCategoryNode[]): AdCategoryNode[] => {
+    const out: AdCategoryNode[] = [];
+    const walk = (list: AdCategoryNode[]) => {
+      list.forEach(n => {
+        out.push(n);
+        if (n.children?.length) walk(n.children);
+      });
+    };
+    walk(nodes);
+    return out;
+  };
+
+  flattenAdCategories(adCategories).forEach(c => routes.push({
+    url: `${baseUrl}/ads/category/${c.slug}`,
+    lastModified,
+    changeFrequency: 'weekly',
+    priority: 0.6,
+  }));
+
+  adListings.forEach(a => routes.push({
+    url: `${baseUrl}/ads/${a.slug}`,
+    lastModified: a.lastModified || lastModified,
+    changeFrequency: a.isFeatured ? 'daily' : 'weekly',
+    priority: a.isFeatured ? 0.8 : 0.65,
   }));
 
   return routes;

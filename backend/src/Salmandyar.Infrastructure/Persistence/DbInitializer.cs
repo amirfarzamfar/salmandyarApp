@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
+using Salmandyar.Domain.Entities.Ads;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Entities.Content;
 using Salmandyar.Domain.Entities.Media;
@@ -822,6 +823,7 @@ public static class DbInitializer
         await SeedHealthTestForms(context);
         await SeedContentPlatformAsync(context);
         await SeedMediaAsync(context);
+        await SeedAdCategoriesAsync(context);
     }
 
     private static JsonSerializerOptions CreateContentJsonOptions() => new()
@@ -910,6 +912,172 @@ public static class DbInitializer
             context.MediaAccessPolicies.AddRange(accessPolicies);
             await context.SaveChangesAsync();
         }
+    }
+
+    /// <summary>
+    /// داده پایهٔ دسته‌بندی ماژول نیازمندی‌ها: پنج دسته اصلی و زیردسته‌های تخصصی هرکدام.
+    /// Idempotent است و در صورت وجود داده، دوباره ساخته نمی‌شود.
+    /// </summary>
+    private static async Task SeedAdCategoriesAsync(ApplicationDbContext context)
+    {
+        if (context.AdCategories.Any())
+        {
+            return;
+        }
+
+        var created = new List<AdCategory>();
+        var primaryOrder = 0;
+
+        void AddPrimary(
+            string title,
+            string slug,
+            AdType type,
+            string iconName,
+            string description,
+            IReadOnlyList<(string Title, string Slug)> children)
+        {
+            var parent = new AdCategory
+            {
+                Title = title,
+                Slug = slug,
+                AdType = type,
+                IconName = iconName,
+                Description = description,
+                IsPrimary = true,
+                IsActive = true,
+                DisplayOrder = primaryOrder++,
+                CreatedAt = DateTime.UtcNow
+            };
+            created.Add(parent);
+
+            var childOrder = 0;
+            foreach (var (childTitle, childSlug) in children)
+            {
+                created.Add(new AdCategory
+                {
+                    Title = childTitle,
+                    Slug = childSlug,
+                    AdType = type,
+                    Parent = parent,
+                    IsPrimary = false,
+                    IsActive = true,
+                    DisplayOrder = childOrder++,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        AddPrimary(
+            "استخدام و فرصت‌های شغلی",
+            "employment",
+            AdType.Employment,
+            "briefcase-medical",
+            "فرصت‌های شغلی حوزه سلامت، پرستاری و مراقبت از سالمند.",
+            new (string, string)[]
+            {
+                ("استخدام پرستار", "nurse-recruitment"),
+                ("استخدام پرستار سالمند", "elderly-nurse-recruitment"),
+                ("استخدام مراقب سالمند", "elderly-caregiver-recruitment"),
+                ("استخدام کمک‌پرستار", "assistant-nurse-recruitment"),
+                ("استخدام بهیار", "nurse-aide-recruitment"),
+                ("استخدام پرستار ICU و CCU", "icu-ccu-nurse-recruitment"),
+                ("استخدام پرستار کودک", "pediatric-nurse-recruitment"),
+                ("استخدام همراه بیمار", "patient-companion-recruitment"),
+                ("استخدام پزشک", "physician-recruitment"),
+                ("استخدام ماما", "midwife-recruitment"),
+                ("استخدام فیزیوتراپیست", "physiotherapist-recruitment"),
+                ("استخدام کارشناس آزمایشگاه", "lab-specialist-recruitment"),
+                ("استخدام تکنسین اتاق عمل", "operating-room-technician-recruitment"),
+                ("استخدام نیروی درمانی بیمارستان و کلینیک", "hospital-clinic-staff-recruitment"),
+                ("استخدام مسئول فنی مراکز درمانی", "medical-center-technical-officer-recruitment")
+            });
+
+        AddPrimary(
+            "مراقبت و درخواست نیروی درمانی",
+            "care",
+            AdType.Care,
+            "hand-holding-heart",
+            "درخواست پرستار، مراقب و همراه برای سالمندان و بیماران.",
+            new (string, string)[]
+            {
+                ("درخواست پرستار در منزل", "home-nurse-request"),
+                ("درخواست مراقب سالمند", "elderly-caregiver-request"),
+                ("درخواست مراقب بیمار", "patient-caregiver-request"),
+                ("درخواست همدم سالمند", "elderly-companion-request"),
+                ("درخواست پرستار شبانه", "night-nurse-request"),
+                ("درخواست پرستار شبانه‌روزی", "round-the-clock-nurse-request"),
+                ("درخواست پرستار شیفتی", "shift-nurse-request"),
+                ("درخواست مراقبت بعد از ترخیص", "post-discharge-care-request"),
+                ("درخواست همراه بیمار", "patient-companion-request"),
+                ("درخواست فیزیوتراپی در منزل", "home-physiotherapy-request"),
+                ("درخواست خدمات مراقبتی تخصصی", "specialized-care-request")
+            });
+
+        AddPrimary(
+            "خدمات پزشکی و پرستاری",
+            "medical",
+            AdType.MedicalService,
+            "stethoscope",
+            "خدمات درمانی، پرستاری و توانبخشی در منزل و مراکز درمانی.",
+            new (string, string)[]
+            {
+                ("تزریقات در منزل", "home-injection"),
+                ("سرم‌تراپی", "iv-therapy"),
+                ("پانسمان و مراقبت زخم", "wound-care"),
+                ("سونداژ", "catheterization"),
+                ("خدمات آزمایشگاهی", "lab-services"),
+                ("فیزیوتراپی", "physiotherapy"),
+                ("ویزیت پزشک", "doctor-visit"),
+                ("مراقبت بیماران خاص", "special-patients-care"),
+                ("خدمات توانبخشی", "rehabilitation"),
+                ("مراقبت تسکینی", "palliative-care"),
+                ("خدمات پزشکی در منزل", "home-medical-services")
+            });
+
+        AddPrimary(
+            "تجهیزات و ملزومات پزشکی",
+            "equipment",
+            AdType.Equipment,
+            "wheelchair",
+            "فروش، خرید و اجاره تجهیزات و ملزومات پزشکی و مراقبتی.",
+            new (string, string)[]
+            {
+                ("فروش تجهیزات پزشکی", "medical-equipment-sale"),
+                ("خرید تجهیزات پزشکی", "medical-equipment-purchase"),
+                ("اجاره تخت بیمارستانی", "hospital-bed-rental"),
+                ("اجاره اکسیژن‌ساز", "oxygen-concentrator-rental"),
+                ("اجاره ویلچر", "wheelchair-rental"),
+                ("اجاره تشک مواج", "anti-bedsore-mattress-rental"),
+                ("تجهیزات توانبخشی", "rehabilitation-equipment"),
+                ("تجهیزات مراقبت در منزل", "home-care-equipment"),
+                ("ملزومات مصرفی پزشکی", "medical-consumables")
+            });
+
+        AddPrimary(
+            "همکاری و مشارکت",
+            "cooperation",
+            AdType.Cooperation,
+            "handshake",
+            "فرصت‌های همکاری، نمایندگی و معرفی مراکز و کسب‌وکارهای حوزه سلامت.",
+            new (string, string)[]
+            {
+                ("همکاری با مراکز پرستاری", "nursing-center-cooperation"),
+                ("همکاری با کلینیک‌ها", "clinic-cooperation"),
+                ("همکاری با بیمارستان‌ها", "hospital-cooperation"),
+                ("همکاری با پزشکان", "physician-cooperation"),
+                ("همکاری با پرستاران", "nurse-cooperation"),
+                ("همکاری با شرکت‌های تجهیزات پزشکی", "medical-equipment-company-cooperation"),
+                ("درخواست نمایندگی", "agency-request"),
+                ("مشارکت تجاری در حوزه سلامت", "health-business-partnership"),
+                ("معرفی مرکز پرستاری", "nursing-center-introduction"),
+                ("معرفی مرکز مراقبت سالمندان", "elderly-care-center-introduction"),
+                ("معرفی کلینیک", "clinic-introduction"),
+                ("معرفی مرکز فیزیوتراپی", "physiotherapy-center-introduction"),
+                ("معرفی مرکز توانبخشی", "rehabilitation-center-introduction")
+            });
+
+        context.AdCategories.AddRange(created);
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedContentReferenceDataAsync(ApplicationDbContext context)

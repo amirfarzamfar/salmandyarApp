@@ -11,6 +11,7 @@ using Salmandyar.Domain.Entities.Content;
 using Salmandyar.Domain.Entities.Contracts;
 using Salmandyar.Domain.Entities.Academy;
 using Salmandyar.Domain.Entities.Media;
+using Salmandyar.Domain.Entities.Ads;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Infrastructure.Persistence;
@@ -154,6 +155,22 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<MediaActivityLog> MediaActivityLogs { get; set; }
     public DbSet<MediaStorageConfiguration> MediaStorageConfigurations { get; set; }
     public DbSet<MediaVariant> MediaVariants { get; set; }
+
+    // Ads / Requirements Module (سامانه نیازمندی‌ها)
+    public DbSet<AdCategory> AdCategories { get; set; }
+    public DbSet<AdListing> AdListings { get; set; }
+    public DbSet<AdEmploymentDetail> AdEmploymentDetails { get; set; }
+    public DbSet<AdCareRecipientDetail> AdCareRecipientDetails { get; set; }
+    public DbSet<AdServiceDetail> AdServiceDetails { get; set; }
+    public DbSet<AdEquipmentDetail> AdEquipmentDetails { get; set; }
+    public DbSet<AdCooperationDetail> AdCooperationDetails { get; set; }
+    public DbSet<AdDuty> AdDuties { get; set; }
+    public DbSet<AdImage> AdImages { get; set; }
+    public DbSet<AdStatusHistory> AdStatusHistories { get; set; }
+    public DbSet<AdContactRequest> AdContactRequests { get; set; }
+    public DbSet<AdPublication> AdPublications { get; set; }
+    public DbSet<AdBaleSettings> AdBaleSettings { get; set; }
+    public DbSet<AdBaleTemplate> AdBaleTemplates { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -2544,6 +2561,359 @@ public class ApplicationDbContext : IdentityDbContext<User>
         };
 
         builder.Entity<ContractField>().HasData(fields);
+
+        ConfigureAdsModule(builder);
+    }
+
+    private static void ConfigureAdsModule(ModelBuilder builder)
+    {
+        builder.Entity<AdCategory>().ToTable("AdCategories");
+        builder.Entity<AdListing>().ToTable("AdListings");
+        builder.Entity<AdEmploymentDetail>().ToTable("AdEmploymentDetails");
+        builder.Entity<AdCareRecipientDetail>().ToTable("AdCareRecipientDetails");
+        builder.Entity<AdServiceDetail>().ToTable("AdServiceDetails");
+        builder.Entity<AdEquipmentDetail>().ToTable("AdEquipmentDetails");
+        builder.Entity<AdCooperationDetail>().ToTable("AdCooperationDetails");
+        builder.Entity<AdDuty>().ToTable("AdDuties");
+        builder.Entity<AdImage>().ToTable("AdImages");
+        builder.Entity<AdStatusHistory>().ToTable("AdStatusHistories");
+        builder.Entity<AdContactRequest>().ToTable("AdContactRequests");
+        builder.Entity<AdPublication>().ToTable("AdPublications");
+        builder.Entity<AdBaleSettings>().ToTable("AdBaleSettings");
+        builder.Entity<AdBaleTemplate>().ToTable("AdBaleTemplates");
+
+        // ===== AdCategory =====
+        builder.Entity<AdCategory>()
+            .HasIndex(c => c.Slug)
+            .IsUnique();
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.Title)
+            .HasMaxLength(200);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.Slug)
+            .HasMaxLength(200);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.IconName)
+            .HasMaxLength(100);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.MetaTitle)
+            .HasMaxLength(200);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.MetaDescription)
+            .HasMaxLength(500);
+
+        builder.Entity<AdCategory>()
+            .HasOne(c => c.Parent)
+            .WithMany(c => c.Children)
+            .HasForeignKey(c => c.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<AdCategory>()
+            .HasIndex(c => new { c.ParentId, c.DisplayOrder });
+
+        builder.Entity<AdCategory>()
+            .HasIndex(c => c.IsPrimary);
+
+        // ===== AdListing =====
+        builder.Entity<AdListing>()
+            .HasIndex(l => l.Code)
+            .IsUnique();
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => l.Slug)
+            .IsUnique();
+
+        builder.Entity<AdListing>()
+            .Property(l => l.Code)
+            .HasMaxLength(20);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.Slug)
+            .HasMaxLength(250);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.Title)
+            .HasMaxLength(300);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.Summary)
+            .HasMaxLength(1000);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.Province)
+            .HasMaxLength(100);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.Region)
+            .HasMaxLength(150);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.Neighborhood)
+            .HasMaxLength(150);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.AdvertiserName)
+            .HasMaxLength(200);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.PublicPhone)
+            .HasMaxLength(20);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.BaleUsername)
+            .HasMaxLength(100);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.InternalContactName)
+            .HasMaxLength(200);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.InternalPhone)
+            .HasMaxLength(20);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.InternalFollowUpName)
+            .HasMaxLength(200);
+
+        builder.Entity<AdListing>()
+            .Property(l => l.InternalExtension)
+            .HasMaxLength(50);
+
+        builder.Entity<AdListing>()
+            .HasOne(l => l.Category)
+            .WithMany(c => c.Listings)
+            .HasForeignKey(l => l.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<AdListing>()
+            .HasOne(l => l.SubCategory)
+            .WithMany()
+            .HasForeignKey(l => l.SubCategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<AdListing>()
+            .HasOne(l => l.ServiceDefinition)
+            .WithMany()
+            .HasForeignKey(l => l.ServiceDefinitionId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdListing>()
+            .HasOne(l => l.City)
+            .WithMany()
+            .HasForeignKey(l => l.CityId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdListing>()
+            .HasOne(l => l.CreatedByUser)
+            .WithMany()
+            .HasForeignKey(l => l.CreatedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdListing>()
+            .HasOne(l => l.UpdatedByUser)
+            .WithMany()
+            .HasForeignKey(l => l.UpdatedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => new { l.Status, l.ExpiresAt });
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => new { l.Type, l.Status });
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => new { l.CategoryId, l.Status });
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => l.CityId);
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => l.IsDeleted);
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => l.PublishedAt);
+
+        builder.Entity<AdListing>()
+            .HasIndex(l => l.IsFeatured);
+
+        // ===== 1:1 Detail tables =====
+        builder.Entity<AdEmploymentDetail>()
+            .HasOne(d => d.AdListing)
+            .WithOne(l => l.EmploymentDetail)
+            .HasForeignKey<AdEmploymentDetail>(d => d.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdEmploymentDetail>()
+            .Property(d => d.MinSalary)
+            .HasPrecision(18, 2);
+
+        builder.Entity<AdEmploymentDetail>()
+            .Property(d => d.MaxSalary)
+            .HasPrecision(18, 2);
+
+        builder.Entity<AdCareRecipientDetail>()
+            .HasOne(d => d.AdListing)
+            .WithOne(l => l.CareRecipientDetail)
+            .HasForeignKey<AdCareRecipientDetail>(d => d.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdServiceDetail>()
+            .HasOne(d => d.AdListing)
+            .WithOne(l => l.ServiceDetail)
+            .HasForeignKey<AdServiceDetail>(d => d.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdEquipmentDetail>()
+            .HasOne(d => d.AdListing)
+            .WithOne(l => l.EquipmentDetail)
+            .HasForeignKey<AdEquipmentDetail>(d => d.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdEquipmentDetail>()
+            .Property(d => d.Price)
+            .HasPrecision(18, 2);
+
+        builder.Entity<AdCooperationDetail>()
+            .HasOne(d => d.AdListing)
+            .WithOne(l => l.CooperationDetail)
+            .HasForeignKey<AdCooperationDetail>(d => d.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ===== Child collections =====
+        builder.Entity<AdDuty>()
+            .HasOne(d => d.AdListing)
+            .WithMany(l => l.Duties)
+            .HasForeignKey(d => d.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdDuty>()
+            .HasIndex(d => new { d.AdListingId, d.DutyType });
+
+        builder.Entity<AdImage>()
+            .HasOne(i => i.AdListing)
+            .WithMany(l => l.Images)
+            .HasForeignKey(i => i.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdImage>()
+            .HasIndex(i => new { i.AdListingId, i.DisplayOrder });
+
+        builder.Entity<AdStatusHistory>()
+            .HasOne(h => h.AdListing)
+            .WithMany(l => l.StatusHistory)
+            .HasForeignKey(h => h.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdStatusHistory>()
+            .HasOne(h => h.ActorUser)
+            .WithMany()
+            .HasForeignKey(h => h.ActorUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdStatusHistory>()
+            .HasIndex(h => new { h.AdListingId, h.ChangedAt });
+
+        builder.Entity<AdContactRequest>()
+            .HasOne(r => r.AdListing)
+            .WithMany(l => l.ContactRequests)
+            .HasForeignKey(r => r.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdContactRequest>()
+            .HasOne(r => r.AssignedToUser)
+            .WithMany()
+            .HasForeignKey(r => r.AssignedToUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdContactRequest>()
+            .Property(r => r.FullName)
+            .HasMaxLength(200);
+
+        builder.Entity<AdContactRequest>()
+            .Property(r => r.PhoneNumber)
+            .HasMaxLength(20);
+
+        builder.Entity<AdContactRequest>()
+            .Property(r => r.Message)
+            .HasMaxLength(2000);
+
+        builder.Entity<AdContactRequest>()
+            .HasIndex(r => new { r.AdListingId, r.Status });
+
+        builder.Entity<AdContactRequest>()
+            .HasIndex(r => r.CreatedAt);
+
+        // ===== AdPublication (Outbox) =====
+        builder.Entity<AdPublication>()
+            .HasOne(p => p.AdListing)
+            .WithMany(l => l.Publications)
+            .HasForeignKey(p => p.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdPublication>()
+            .HasOne(p => p.CreatedByUser)
+            .WithMany()
+            .HasForeignKey(p => p.CreatedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdPublication>()
+            .HasIndex(p => p.IdempotencyKey)
+            .IsUnique();
+
+        builder.Entity<AdPublication>()
+            .Property(p => p.IdempotencyKey)
+            .HasMaxLength(200);
+
+        builder.Entity<AdPublication>()
+            .Property(p => p.TargetChatId)
+            .HasMaxLength(200);
+
+        builder.Entity<AdPublication>()
+            .Property(p => p.ExternalMessageId)
+            .HasMaxLength(200);
+
+        builder.Entity<AdPublication>()
+            .HasIndex(p => new { p.Status, p.ScheduledAtUtc });
+
+        // ===== AdBaleSettings =====
+        builder.Entity<AdBaleSettings>()
+            .Property(s => s.BotToken)
+            .HasMaxLength(500);
+
+        builder.Entity<AdBaleSettings>()
+            .Property(s => s.ChannelId)
+            .HasMaxLength(200);
+
+        builder.Entity<AdBaleSettings>()
+            .Property(s => s.GroupId)
+            .HasMaxLength(200);
+
+        builder.Entity<AdBaleSettings>()
+            .Property(s => s.Signature)
+            .HasMaxLength(500);
+
+        builder.Entity<AdBaleSettings>()
+            .Property(s => s.PublicSiteBaseUrl)
+            .HasMaxLength(500);
+
+        // ===== AdBaleTemplate =====
+        builder.Entity<AdBaleTemplate>()
+            .HasOne(t => t.Category)
+            .WithMany()
+            .HasForeignKey(t => t.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdBaleTemplate>()
+            .Property(t => t.Title)
+            .HasMaxLength(200);
+
+        builder.Entity<AdBaleTemplate>()
+            .HasIndex(t => new { t.AdType, t.IsDefault });
     }
 
     private const string DefaultContractText = @"

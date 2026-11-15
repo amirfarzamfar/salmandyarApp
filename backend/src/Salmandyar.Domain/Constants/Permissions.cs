@@ -179,6 +179,22 @@ public static class Permissions
         public const string ManageAccess = "media.manage_access";
     }
 
+    public static class Ads
+    {
+        public const string View = "ads.view";
+        public const string Create = "ads.create";
+        public const string Edit = "ads.edit";
+        public const string Delete = "ads.delete";
+        public const string Approve = "ads.approve";
+        public const string Publish = "ads.publish";
+        public const string ManageCategories = "ads.manage_categories";
+        public const string ContactRequestsView = "ads.contact_requests.view";
+        public const string ContactRequestsManage = "ads.contact_requests.manage";
+        public const string PublicationManage = "ads.publication.manage";
+        public const string SettingsManage = "ads.settings.manage";
+        public const string ViewReports = "ads.view_reports";
+    }
+
     public static IReadOnlyList<PermissionDefinition> Definitions { get; } =
     [
         new(Dashboard.View, "dashboard", "داشبورد", "مشاهده داشبوردها", "اجازه مشاهده داشبوردهای اصلی سامانه را می‌دهد."),
@@ -288,7 +304,20 @@ public static class Permissions
         new(Media.ManageCategories, "media", "مدیریت رسانه‌ها", "مدیریت دسته‌بندی رسانه", "اجازه مدیریت درخت دسته‌بندی رسانه‌ها را می‌دهد."),
         new(Media.ViewLogs, "media", "مدیریت رسانه‌ها", "مشاهده لاگ رسانه", "اجازه مشاهده لاگ فعالیت‌های رسانه را می‌دهد."),
         new(Media.ViewStorage, "media", "مدیریت رسانه‌ها", "مشاهده فضای ذخیره‌سازی", "اجازه مشاهده گزارش‌های مصرف و وضعیت فضای ذخیره‌سازی رسانه را می‌دهد."),
-        new(Media.ManageAccess, "media", "مدیریت رسانه‌ها", "مدیریت سطوح دسترسی رسانه", "اجازه تنظیم سیاست‌های دسترسی نقش‌محور رسانه را می‌دهد.")
+        new(Media.ManageAccess, "media", "مدیریت رسانه‌ها", "مدیریت سطوح دسترسی رسانه", "اجازه تنظیم سیاست‌های دسترسی نقش‌محور رسانه را می‌دهد."),
+
+        new(Ads.View, "ads", "مدیریت نیازمندی‌ها", "مشاهده آگهی‌ها", "اجازه مشاهده لیست و جزئیات آگهی‌های نیازمندی را می‌دهد."),
+        new(Ads.Create, "ads", "مدیریت نیازمندی‌ها", "ثبت آگهی جدید", "اجازه ایجاد پیش‌نویس آگهی جدید در پنل ادمین را می‌دهد."),
+        new(Ads.Edit, "ads", "مدیریت نیازمندی‌ها", "ویرایش آگهی", "اجازه ویرایش اطلاعات آگهی را می‌دهد."),
+        new(Ads.Delete, "ads", "مدیریت نیازمندی‌ها", "حذف آگهی", "اجازه حذف منطقی آگهی را می‌دهد."),
+        new(Ads.Approve, "ads", "مدیریت نیازمندی‌ها", "تأیید و رد آگهی", "اجازه تأیید یا رد آگهی و ثبت علت را می‌دهد."),
+        new(Ads.Publish, "ads", "مدیریت نیازمندی‌ها", "انتشار در سایت", "اجازه انتشار، لغو انتشار، تمدید و بایگانی آگهی در سایت را می‌دهد."),
+        new(Ads.ManageCategories, "ads", "مدیریت نیازمندی‌ها", "مدیریت دسته‌بندی‌ها", "اجازه ایجاد، ویرایش، جابه‌جایی و غیرفعال‌سازی دسته‌ها و زیردسته‌ها را می‌دهد."),
+        new(Ads.ContactRequestsView, "ads", "مدیریت نیازمندی‌ها", "مشاهده درخواست‌های ارتباط", "اجازه مشاهده درخواست‌های ارتباط ثبت‌شده روی آگهی‌ها را می‌دهد."),
+        new(Ads.ContactRequestsManage, "ads", "مدیریت نیازمندی‌ها", "مدیریت درخواست‌های ارتباط", "اجازه تغییر وضعیت و ثبت یادداشت روی درخواست‌های ارتباط را می‌دهد."),
+        new(Ads.PublicationManage, "ads", "مدیریت نیازمندی‌ها", "مدیریت انتشار بله", "اجازه زمان‌بندی، ویرایش، لغو و ارسال مجدد آگهی در پیام‌رسان بله را می‌دهد."),
+        new(Ads.SettingsManage, "ads", "مدیریت نیازمندی‌ها", "تنظیمات نیازمندی‌ها", "اجازه پیکربندی ربات بله، قالب پیام و تنظیمات ماژول نیازمندی‌ها را می‌دهد."),
+        new(Ads.ViewReports, "ads", "مدیریت نیازمندی‌ها", "مشاهده گزارش نیازمندی‌ها", "اجازه مشاهده داشبورد، آمار و گزارش‌های انتشار آگهی‌ها را می‌دهد.")
     ];
 
     public static IReadOnlyList<string> All { get; } = Definitions

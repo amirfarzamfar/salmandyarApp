@@ -394,6 +394,862 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("TrainingProgresses", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdBaleSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BotToken")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("ChannelEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ChannelId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("DryRun")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("GroupEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("GroupId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PublicSiteBaseUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("SendFeaturedImage")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowAdCode")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowDetailsLink")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowPhoneNumber")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Signature")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AdBaleSettings", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdBaleTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AdType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("AdType", "IsDefault");
+
+                    b.ToTable("AdBaleTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdCareRecipientDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ApproximateAge")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("CanWalk")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CognitiveStatus")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ConsciousnessLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExtraNotes")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Gender")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("HasAlzheimerOrDementia")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MobilityStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("NeedsBedCare")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NeedsDiaper")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NeedsNightCare")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NeedsSpecializedCare")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NeedsWheelchair")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("NutritionStatus")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("RecipientCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RecipientType")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId")
+                        .IsUnique();
+
+                    b.ToTable("AdCareRecipientDetails", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AdType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IconName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MetaDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("MetaTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsPrimary");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("ParentId", "DisplayOrder");
+
+                    b.ToTable("AdCategories", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdContactRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AssignedToUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FollowedUpAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("InternalNote")
+                        .HasColumnType("text");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserAgent")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedToUserId");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("AdListingId", "Status");
+
+                    b.ToTable("AdContactRequests", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdCooperationDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActivityScope")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CenterName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CenterType")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContactPhone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CooperationKind")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExtraNotes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LicenseNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ServicesOffered")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Website")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId")
+                        .IsUnique();
+
+                    b.ToTable("AdCooperationDetails", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdDuty", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CustomText")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DutyType")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId", "DutyType");
+
+                    b.ToTable("AdDuties", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdEmploymentDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AccommodationProvided")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Benefits")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("CooperationType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EducationLevel")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExtraNotes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FieldOfStudy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("GenderRequirement")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("InsuranceProvided")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("JobTitle")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("MaxAge")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MaxSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("MinAge")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MinSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ProfessionalCertificate")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("RequiredCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SalaryType")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SalaryUnit")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ShiftEndTime")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ShiftStartTime")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Skills")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WorkExperience")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WorkingDays")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId")
+                        .IsUnique();
+
+                    b.ToTable("AdEmploymentDetails", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdEquipmentDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Brand")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Condition")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DeliveryTerms")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExtraNotes")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsRentable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Model")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ProductName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RentDuration")
+                        .HasColumnType("text");
+
+                    b.Property<int>("TransactionType")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId")
+                        .IsUnique();
+
+                    b.ToTable("AdEquipmentDetails", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Alt")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId", "DisplayOrder");
+
+                    b.ToTable("AdImages", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdListing", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdvertiserName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ApproximateAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BaleUsername")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CityId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("ContactRequestCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FeaturedImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InternalContactName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("InternalExtension")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("InternalFollowUpName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("InternalNotes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InternalPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("IsContactPhonePublic")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastRenewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Neighborhood")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PublicPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RenewCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ServiceDefinitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SubCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ValidFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ViewCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CityId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("IsFeatured");
+
+                    b.HasIndex("PublishedAt");
+
+                    b.HasIndex("ServiceDefinitionId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("SubCategoryId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("CategoryId", "Status");
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.HasIndex("Type", "Status");
+
+                    b.ToTable("AdListings", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdPublication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Destination")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExternalMessageId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text");
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MessageText")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ScheduledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TargetChatId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "ScheduledAtUtc");
+
+                    b.ToTable("AdPublications", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdServiceDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ExtraNotes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PatientStatus")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("PaymentType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("RequiredDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequiredEquipment")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RequiredTime")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ServicePlace")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ServiceType")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SessionCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdListingId")
+                        .IsUnique();
+
+                    b.ToTable("AdServiceDetails", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorUserId")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("AdListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ChangedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FromStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ToStatus")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("AdListingId", "ChangedAt");
+
+                    b.ToTable("AdStatusHistories", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Assessments.AssessmentAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -7883,6 +8739,203 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdBaleTemplate", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdCareRecipientDetail", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithOne("CareRecipientDetail")
+                        .HasForeignKey("Salmandyar.Domain.Entities.Ads.AdCareRecipientDetail", "AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdListing");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdCategory", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdCategory", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdContactRequest", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithMany("ContactRequests")
+                        .HasForeignKey("AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "AssignedToUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedToUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AdListing");
+
+                    b.Navigation("AssignedToUser");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdCooperationDetail", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithOne("CooperationDetail")
+                        .HasForeignKey("Salmandyar.Domain.Entities.Ads.AdCooperationDetail", "AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdListing");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdDuty", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithMany("Duties")
+                        .HasForeignKey("AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdListing");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdEmploymentDetail", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithOne("EmploymentDetail")
+                        .HasForeignKey("Salmandyar.Domain.Entities.Ads.AdEmploymentDetail", "AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdListing");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdEquipmentDetail", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithOne("EquipmentDetail")
+                        .HasForeignKey("Salmandyar.Domain.Entities.Ads.AdEquipmentDetail", "AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdListing");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdImage", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithMany("Images")
+                        .HasForeignKey("AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdListing");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdListing", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdCategory", "Category")
+                        .WithMany("Listings")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.Content.City", "City")
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.ServiceDefinition", "ServiceDefinition")
+                        .WithMany()
+                        .HasForeignKey("ServiceDefinitionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdCategory", "SubCategory")
+                        .WithMany()
+                        .HasForeignKey("SubCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("City");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("ServiceDefinition");
+
+                    b.Navigation("SubCategory");
+
+                    b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdPublication", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithMany("Publications")
+                        .HasForeignKey("AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AdListing");
+
+                    b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdServiceDetail", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithOne("ServiceDetail")
+                        .HasForeignKey("Salmandyar.Domain.Entities.Ads.AdServiceDetail", "AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdListing");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdStatusHistory", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.User", "ActorUser")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.Ads.AdListing", "AdListing")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("AdListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ActorUser");
+
+                    b.Navigation("AdListing");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Assessments.AssessmentAssignment", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.Assessments.AssessmentForm", "Form")
@@ -9477,6 +10530,36 @@ namespace Salmandyar.Infrastructure.Migrations
             modelBuilder.Entity("Salmandyar.Domain.Entities.Academy.TrainingCategory", b =>
                 {
                     b.Navigation("Trainings");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdCategory", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Listings");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Ads.AdListing", b =>
+                {
+                    b.Navigation("CareRecipientDetail");
+
+                    b.Navigation("ContactRequests");
+
+                    b.Navigation("CooperationDetail");
+
+                    b.Navigation("Duties");
+
+                    b.Navigation("EmploymentDetail");
+
+                    b.Navigation("EquipmentDetail");
+
+                    b.Navigation("Images");
+
+                    b.Navigation("Publications");
+
+                    b.Navigation("ServiceDetail");
+
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.Assessments.AssessmentForm", b =>

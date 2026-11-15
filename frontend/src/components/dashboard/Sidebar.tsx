@@ -8,7 +8,8 @@ import {
   ChevronDown, ChevronLeft, Bell, Clock, List, Brain, UserCheck, BarChart2, X,
   ShieldCheck, MessageSquareMore, Sparkles, BookOpen, Stethoscope, MapPin,
   GraduationCap, Calculator, UserPen, Tag, Layers, Plus, HandHeart, FlaskConical,
-  HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate, Image as ImageIcon, Share2
+  HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate, Image as ImageIcon, Share2,
+  Megaphone, Send
 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
 
@@ -88,6 +89,20 @@ const navigation = [
     ]
   },
   { name: 'مدیریت اعلان‌های پیامکی', href: '/dashboard/admin/sms-notifications', icon: MessageSquareText },
+  {
+    name: 'نیازمندی‌ها',
+    href: '/dashboard/admin/ads',
+    icon: Megaphone,
+    subItems: [
+      { name: 'داشبورد و آمار', href: '/dashboard/admin/ads', icon: BarChart2 },
+      { name: 'لیست آگهی‌ها', href: '/dashboard/admin/ads/listings', icon: List },
+      { name: 'ثبت آگهی جدید', href: '/dashboard/admin/ads/listings/create', icon: Plus },
+      { name: 'دسته‌بندی‌ها', href: '/dashboard/admin/ads/categories', icon: Tag },
+      { name: 'درخواست‌های ارتباط', href: '/dashboard/admin/ads/contact-requests', icon: MessageSquareMore },
+      { name: 'انتشار بله', href: '/dashboard/admin/ads/publications', icon: Send },
+      { name: 'تنظیمات و قالب‌ها', href: '/dashboard/admin/ads/settings', icon: Settings },
+    ]
+  },
   { name: 'مدیریت منوها', href: '/dashboard/admin/menus', icon: Menu },
   // { name: 'گزارش‌ها', href: '/dashboard/reports', icon: FileText },
   {

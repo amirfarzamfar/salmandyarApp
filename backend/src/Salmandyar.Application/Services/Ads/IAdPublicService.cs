@@ -1,0 +1,26 @@
+using Salmandyar.Application.DTOs.Ads;
+using Salmandyar.Application.DTOs.Common;
+using Salmandyar.Domain.Enums;
+
+namespace Salmandyar.Application.Services.Ads;
+
+/// <summary>سرویس عمومی نمایش آگهی‌های منتشرشده برای همه کاربران.</summary>
+public interface IAdPublicService
+{
+    Task<PagedResponse<AdListingListItemDto>> GetPublishedPagedAsync(AdPublicQueryDto query);
+    Task<AdPublicListingDetailDto?> GetBySlugAsync(string slug);
+    Task<AdPublicListingDetailDto?> GetByIdAsync(Guid id);
+    Task<List<AdCategoryDto>> GetPublicCategoriesAsync();
+    Task RegisterViewAsync(Guid id);
+
+    /// <summary>لیست آگهی‌های منتشرشده برای Sitemap/SEO.</summary>
+    Task<List<AdSitemapItemDto>> GetSitemapItemsAsync(int maxItems = 5000);
+}
+
+public class AdSitemapItemDto
+{
+    public string Slug { get; set; } = string.Empty;
+    public DateTime? UpdatedAt { get; set; }
+    public DateTime? PublishedAt { get; set; }
+    public AdType Type { get; set; }
+}
