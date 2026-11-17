@@ -241,7 +241,7 @@ export default function ToolsAdminPage() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full text-right text-sm">
+          <table className="table-grid w-full text-right text-sm">
             <thead className="border-b border-slate-200 bg-gradient-to-l from-slate-50 to-teal-50/40 text-slate-600">
               <tr>
                 <th className="px-5 py-4 font-semibold">ردیف</th>

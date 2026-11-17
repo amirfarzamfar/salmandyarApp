@@ -107,7 +107,7 @@ export default function MediaAccessPage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[900px] text-right text-sm">
+          <table className="table-grid w-full min-w-[900px] text-right text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500">
               <tr>
                 <th className="px-3 py-3">نقش</th>

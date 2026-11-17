@@ -381,7 +381,7 @@ function AdsListingsInner() {
           <div className="py-24 text-center text-slate-500">آگهی‌ای یافت نشد.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] text-right text-sm">
+            <table className="table-grid w-full min-w-[1000px] text-right text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">کد</th>

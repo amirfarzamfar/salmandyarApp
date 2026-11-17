@@ -317,7 +317,7 @@ export default function AdminAcademyListPage() {
       {/* Table */}
       <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-sm text-right">
+          <table className="table-grid min-w-full text-sm text-right">
             <thead className="bg-slate-900/60 text-slate-400 text-xs uppercase tracking-wider">
               <tr>
                 <th className="px-4 py-3 text-right">آموزش</th>

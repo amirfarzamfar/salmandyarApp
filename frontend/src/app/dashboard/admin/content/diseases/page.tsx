@@ -253,7 +253,7 @@ export default function DiseasesAdminPage() {
               icon={<Stethoscope className="h-12 w-12 text-slate-300" />}
             />
           ) : (
-            <table className="w-full border-collapse text-sm">
+            <table className="table-grid w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-slate-500">
                   <th className="px-3 py-3 text-right font-bold">ردیف</th>

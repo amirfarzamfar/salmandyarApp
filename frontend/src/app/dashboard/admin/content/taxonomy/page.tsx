@@ -405,7 +405,7 @@ export default function TaxonomyAdminPage() {
                 <span className="text-sm">در حال بارگذاری دسته‌بندی‌ها...</span>
               </div>
             ) : (
-              <table className="w-full text-right text-sm">
+              <table className="table-grid w-full text-right text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50/60 text-slate-600 sticky top-0">
                   <tr>
                     <th className="px-4 py-3 font-semibold text-xs">شناسه</th>
@@ -608,7 +608,7 @@ export default function TaxonomyAdminPage() {
                 <span className="text-sm">در حال بارگذاری برچسب‌ها...</span>
               </div>
             ) : (
-              <table className="w-full text-right text-sm">
+              <table className="table-grid w-full text-right text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50/60 text-slate-600 sticky top-0">
                   <tr>
                     <th className="px-4 py-3 font-semibold text-xs">شناسه</th>

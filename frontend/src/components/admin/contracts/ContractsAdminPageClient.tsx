@@ -359,7 +359,7 @@ export default function ContractsAdminPageClient() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-grid w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300">
                 <tr>
                   <th className="text-right px-4 py-3 font-bold">شناسه</th>
@@ -541,7 +541,7 @@ export default function ContractsAdminPageClient() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-grid w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300">
                 <tr>
                   <th className="text-right px-4 py-3 font-bold">شناسه</th>

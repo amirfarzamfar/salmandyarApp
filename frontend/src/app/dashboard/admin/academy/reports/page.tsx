@@ -310,7 +310,7 @@ export default function AdminAcademyReportsPage() {
             </select>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="table-grid min-w-full text-sm">
               <thead className="bg-slate-900/60 text-slate-400 text-xs uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3 text-right">آموزش</th>
@@ -431,7 +431,7 @@ export default function AdminAcademyReportsPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="table-grid min-w-full text-sm">
               <thead className="bg-slate-900/60 text-slate-400 text-xs uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3 text-right">نام کاربر</th>

@@ -328,7 +328,7 @@ export function LabCatalogClient() {
           )}
           {!definitions.isPending && !definitions.isError && (definitions.data || []).length > 0 && (
             <div className="overflow-x-auto rounded-[28px] border border-slate-200 bg-white shadow-sm ring-1 ring-slate-100">
-              <table className="min-w-full border-collapse text-sm">
+              <table className="table-grid min-w-full border-collapse text-sm">
                 <thead>
                   <tr className="bg-slate-50 text-xs font-black text-slate-700">
                     <th className="px-4 py-3 text-right">کد</th>

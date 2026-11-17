@@ -72,7 +72,7 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm text-right">
+        <table className="table-grid w-full text-sm text-right">
           <thead className="text-xs text-gray-500 bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
             <tr>
               <th className="px-4 py-3">بازه زمانی</th>

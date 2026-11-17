@@ -506,7 +506,7 @@ export default function AdListingDetailPage({ params }: { params: Promise<{ id: 
           <p className="text-sm text-slate-400">انتشاری ثبت نشده است.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-right text-sm">
+            <table className="table-grid w-full min-w-[700px] text-right text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="px-3 py-2 font-medium">مقصد</th>
@@ -543,7 +543,7 @@ export default function AdListingDetailPage({ params }: { params: Promise<{ id: 
           <p className="text-sm text-slate-400">درخواستی ثبت نشده است.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-right text-sm">
+            <table className="table-grid w-full min-w-[700px] text-right text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="px-3 py-2 font-medium">نام</th>

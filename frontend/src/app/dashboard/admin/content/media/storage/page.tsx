@@ -174,7 +174,7 @@ export default function MediaStoragePage() {
 
                 {report.groups.some((g) => g.found > 0) && (
                   <div className="overflow-x-auto rounded-xl border border-slate-100">
-                    <table className="w-full min-w-[560px] text-right text-xs">
+                    <table className="table-grid w-full min-w-[560px] text-right text-xs">
                       <thead className="bg-slate-50 text-slate-500">
                         <tr>
                           <th className="px-3 py-2 font-bold">گروه</th>

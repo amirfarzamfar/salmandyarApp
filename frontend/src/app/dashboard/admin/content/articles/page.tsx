@@ -420,7 +420,7 @@ export default function ArticlesAdminPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-sm">
+              <table className="table-grid w-full text-right text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
                     <th className="px-4 py-3.5 font-bold text-slate-600 text-xs whitespace-nowrap">ردیف</th>

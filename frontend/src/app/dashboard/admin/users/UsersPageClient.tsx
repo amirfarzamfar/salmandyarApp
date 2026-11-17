@@ -1017,7 +1017,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full text-right">
+          <table className="table-grid w-full text-right">
             <thead className="border-b border-slate-200 bg-slate-50 text-sm text-slate-600">
               <tr>
                 <th className="px-6 py-4">کاربر</th>

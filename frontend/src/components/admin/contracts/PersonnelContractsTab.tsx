@@ -317,7 +317,7 @@ export default function PersonnelContractsTab({ userId, fullName }: Props) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-sm">
+            <table className="table-grid w-full text-right text-sm">
               <thead className="bg-gray-50 dark:bg-gray-800/50 text-xs text-gray-600 dark:text-gray-300">
                 <tr>
                   <th className="px-5 py-3">شناسه</th>

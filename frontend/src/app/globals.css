@@ -116,6 +116,17 @@ table {
   display: block;
 }
 
+/* Opt-in native table layout.
+   The blanket `table { display: block }` above turns <thead>/<tbody> into
+   shrink-wrapped anonymous tables, so headers no longer span the full width.
+   Tables that must keep real table layout opt back in with this class
+   (kept unlayered so it beats the rule above; `.table-grid` outranks `table`). */
+.table-grid {
+  display: table;
+  max-width: none;
+  overflow: visible;
+}
+
 .safe-top {
   padding-top: var(--sat);
 }

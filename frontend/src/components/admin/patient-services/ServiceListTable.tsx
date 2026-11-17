@@ -241,7 +241,7 @@ export function ServiceListTable({
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800/40">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-right text-sm">
+        <table className="table-grid w-full min-w-[1100px] text-right text-sm">
           <thead>
             <tr>
               <th className={cn(thCls, "w-12")}>
