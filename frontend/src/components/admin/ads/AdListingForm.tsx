@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { adAdminService } from '@/services/ad-admin.service';
 import { listCities } from '@/lib/content-api';
+import { MediaField } from '@/components/media/MediaPicker';
+import JalaliDateInput from '@/components/admin/ads/JalaliDateInput';
 import { serviceCatalogService } from '@/services/service-catalog.service';
 import type { City } from '@/lib/types/content';
 import type { ServiceDefinition } from '@/types/service';
@@ -226,11 +228,6 @@ function num(value: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-function toDateInput(value?: string | null): string {
-  if (!value) return '';
-  return value.length >= 16 ? value.slice(0, 16) : value;
-}
-
 function buildInitialState(initial?: AdListingDetailsDto | null): FormState {
   const e = initial?.employmentDetail;
   const c = initial?.careRecipientDetail;
@@ -248,8 +245,8 @@ function buildInitialState(initial?: AdListingDetailsDto | null): FormState {
     description: initial?.description ?? '',
     isFeatured: initial?.isFeatured ?? false,
     isContactPhonePublic: initial?.isContactPhonePublic ?? false,
-    validFrom: toDateInput(initial?.validFrom),
-    expiresAt: toDateInput(initial?.expiresAt),
+    validFrom: initial?.validFrom ?? '',
+    expiresAt: initial?.expiresAt ?? '',
     province: initial?.province ?? '',
     cityId: initial?.cityId != null ? String(initial.cityId) : '',
     region: initial?.region ?? '',
@@ -309,7 +306,7 @@ function buildInitialState(initial?: AdListingDetailsDto | null): FormState {
     service: {
       serviceType: s?.serviceType ?? '',
       servicePlace: s?.servicePlace ?? '',
-      requiredDate: s?.requiredDate ? toDateInput(s.requiredDate) : '',
+      requiredDate: s?.requiredDate ?? '',
       requiredTime: s?.requiredTime ?? '',
       sessionCount: s?.sessionCount != null ? String(s.sessionCount) : '',
       patientStatus: s?.patientStatus ?? '',
@@ -813,21 +810,19 @@ export default function AdListingForm({ initial, submitting = false, onSubmit, o
               />
             </Field>
             <Field label="تاریخ اعتبار از">
-              <input
-                type="datetime-local"
+              <JalaliDateInput
                 value={form.validFrom}
-                onChange={(e) => patch({ validFrom: e.target.value })}
-                className={inputCls}
-                dir="ltr"
+                onChange={(v) => patch({ validFrom: v })}
+                includeTime
+                placeholder="انتخاب تاریخ و ساعت"
               />
             </Field>
             <Field label="تاریخ انقضا">
-              <input
-                type="datetime-local"
+              <JalaliDateInput
                 value={form.expiresAt}
-                onChange={(e) => patch({ expiresAt: e.target.value })}
-                className={inputCls}
-                dir="ltr"
+                onChange={(v) => patch({ expiresAt: v })}
+                includeTime
+                placeholder="انتخاب تاریخ و ساعت"
               />
             </Field>
             <div className="flex items-center gap-6 sm:col-span-2">
@@ -1340,12 +1335,10 @@ export default function AdListingForm({ initial, submitting = false, onSubmit, o
                   </select>
                 </Field>
                 <Field label="تاریخ مورد نیاز">
-                  <input
-                    type="date"
+                  <JalaliDateInput
                     value={form.service.requiredDate}
-                    onChange={(e) => patch({ service: { ...form.service, requiredDate: e.target.value } })}
-                    className={inputCls}
-                    dir="ltr"
+                    onChange={(v) => patch({ service: { ...form.service, requiredDate: v } })}
+                    placeholder="انتخاب تاریخ"
                   />
                 </Field>
                 <Field label="ساعت مورد نیاز">
@@ -1602,15 +1595,13 @@ export default function AdListingForm({ initial, submitting = false, onSubmit, o
         {/* ======================= Step 4 ======================= */}
         {step === 4 ? (
           <div className="space-y-4">
-            <Field label="تصویر شاخص (URL)">
-              <input
-                value={form.featuredImageUrl}
-                onChange={(e) => patch({ featuredImageUrl: e.target.value })}
-                className={inputCls}
-                dir="ltr"
-                placeholder="https://..."
-              />
-            </Field>
+            <MediaField
+              label="تصویر شاخص"
+              value={form.featuredImageUrl || null}
+              onChange={(url) => patch({ featuredImageUrl: url ?? '' })}
+              imagesOnly
+              hint="از کتابخانه رسانه انتخاب کنید یا فایل جدید آپلود کنید؛ قواعد مدیریت رسانه اعمال می‌شود."
+            />
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">

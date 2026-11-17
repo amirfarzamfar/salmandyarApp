@@ -124,7 +124,7 @@ function buildSpecRows(detail: AdPublicListingDetailDto): SpecRow[] {
   if (svc) {
     push('نوع خدمت', svc.serviceType);
     push('محل ارائه', labelOf(AdServicePlaceLabels, svc.servicePlace));
-    push('تاریخ مورد نیاز', svc.requiredDate);
+    if (svc.requiredDate) push('تاریخ مورد نیاز', formatFaDate(svc.requiredDate));
     push('ساعت مورد نیاز', svc.requiredTime);
     push('تعداد جلسات', svc.sessionCount);
     push('وضعیت بیمار', svc.patientStatus);
@@ -322,7 +322,7 @@ export default function AdDetailPage({ params }: { params: Promise<{ slug: strin
       </section>
 
       {/* ============================== CONTENT ============================== */}
-      <div className="mx-auto -mt-24 max-w-6xl px-4">
+      <div className="relative z-10 mx-auto -mt-24 max-w-6xl px-4">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             {detail.featuredImageUrl && (

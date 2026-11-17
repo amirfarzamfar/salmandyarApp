@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { AdBaleStatusBadge } from '@/components/admin/ads/AdBadges';
+import JalaliDateInput from '@/components/admin/ads/JalaliDateInput';
 import { adAdminService } from '@/services/ad-admin.service';
 import {
   AdBaleDeliveryStatus,
@@ -436,11 +437,11 @@ export default function AdsPublicationsPage() {
             <h3 className="mb-3 font-bold text-slate-800">ویرایش زمان انتشار</h3>
             <p className="mb-3 text-sm text-slate-500">{editTarget.adTitle}</p>
             <label className="mb-1 block text-sm text-slate-600">زمان انتشار</label>
-            <input
-              type="datetime-local"
+            <JalaliDateInput
               value={editScheduledAt}
-              onChange={(e) => setEditScheduledAt(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-teal-400 focus:outline-none"
+              onChange={setEditScheduledAt}
+              includeTime
+              placeholder="انتخاب تاریخ و ساعت"
             />
             <label className="mb-1 mt-3 block text-sm text-slate-600">متن پیام</label>
             <textarea
@@ -527,11 +528,11 @@ export default function AdsPublicationsPage() {
             </div>
 
             <label className="mb-1 mt-3 block text-sm text-slate-600">زمان انتشار</label>
-            <input
-              type="datetime-local"
+            <JalaliDateInput
               value={scheduleAt}
-              onChange={(e) => setScheduleAt(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-teal-400 focus:outline-none"
+              onChange={setScheduleAt}
+              includeTime
+              placeholder="انتخاب تاریخ و ساعت"
             />
 
             <label className="mb-1 mt-3 block text-sm text-slate-600">متن پیام</label>
