@@ -8,13 +8,14 @@ import { authService } from '@/services/auth.service';
 import Swal from 'sweetalert2';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, MessageSquare, User } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useUser } from '@/components/auth/UserContext';
 import type { AuthResponse } from '@/types/auth';
 import { resolveRoleHomePath } from '@/utils/role-routing';
 import { persistAuthSession } from '@/lib/auth-session';
 import { GuestOnlyRoute } from '@/components/auth/GuestOnlyRoute';
-import { AuthBrandLink } from '@/components/auth/AuthBrandLink';
+import { AuthSplitShell } from '@/components/auth/AuthSplitShell';
 
 const schema = z.object({
   identifier: z.string().min(1, 'لطفا شماره موبایل یا ایمیل خود را وارد کنید'),
@@ -22,6 +23,10 @@ const schema = z.object({
 });
 
 type FormData = z.infer<typeof schema>;
+
+const fieldClass =
+  'block w-full rounded-xl border border-slate-200 bg-slate-50/60 py-3 text-sm font-medium text-slate-900 shadow-sm outline-none transition-all duration-200 placeholder:font-normal placeholder:text-slate-400 hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-500/10';
+const labelClass = 'mb-2 block text-[13px] font-semibold text-slate-600';
 
 function LoginPageContent() {
   const router = useRouter();
@@ -142,252 +147,244 @@ function LoginPageContent() {
 
   return (
     <GuestOnlyRoute>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8 font-[family-name:var(--font-vazirmatn)]" dir="rtl">
-      <div className="max-w-md w-full space-y-8 bg-white p-10 rounded-2xl shadow-xl">
-        <div className="text-center">
-          <div className="mb-6 flex justify-center">
-            <AuthBrandLink />
-          </div>
-          <div className="mx-auto h-16 w-16 bg-teal-100 rounded-full flex items-center justify-center mb-4">
-            <LogIn className="h-8 w-8 text-teal-600" />
-          </div>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-gray-900">
-            ورود به حساب کاربری
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            یا{' '}
-            <Link href="/register" className="font-medium text-teal-600 hover:text-teal-500 transition-colors">
-              حساب کاربری جدید بسازید
-            </Link>
-          </p>
-        </div>
+      <AuthSplitShell mode="login">
+        <div className="w-full">
+          <header className="mb-6">
+            <h2 className="text-2xl font-black tracking-tight text-slate-900">ورود به حساب کاربری</h2>
+            <p className="mt-2 text-sm text-slate-500">
+              حساب کاربری ندارید؟{' '}
+              <Link href="/register" className="font-bold text-teal-600 transition-colors hover:text-teal-500">
+                همین حالا ثبت‌نام کنید
+              </Link>
+            </p>
+          </header>
 
-        <div className="mt-8">
-          <div className="grid grid-cols-2 rounded-xl bg-gray-100 p-1 text-sm">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 text-sm">
             <button
               type="button"
               onClick={() => setLoginMode('password')}
-              className={`rounded-lg px-3 py-2 font-medium transition-colors ${loginMode === 'password' ? 'bg-white text-teal-700 shadow-sm' : 'text-gray-600'}`}
+              className={`rounded-xl px-3 py-2 font-semibold transition-all ${loginMode === 'password' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               ورود با رمز عبور
             </button>
             <button
               type="button"
               onClick={() => setLoginMode('otp')}
-              className={`rounded-lg px-3 py-2 font-medium transition-colors ${loginMode === 'otp' ? 'bg-white text-teal-700 shadow-sm' : 'text-gray-600'}`}
+              className={`rounded-xl px-3 py-2 font-semibold transition-all ${loginMode === 'otp' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               ورود با رمز یکبار مصرف
             </button>
           </div>
-        </div>
 
-        {loginMode === 'password' ? (
-          <form className="mt-6 space-y-6" onSubmit={handleSubmit(onSubmit)}>
-            <div className="space-y-6">
-              <div>
-                <label htmlFor="identifier" className="block text-sm font-medium text-gray-700 mb-1">شماره موبایل یا ایمیل</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={loginMode}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              {loginMode === 'password' ? (
+                <form className="mt-6 space-y-4 sm:space-y-5" onSubmit={handleSubmit(onSubmit)}>
+                  <div>
+                    <label htmlFor="identifier" className={labelClass}>شماره موبایل یا ایمیل</label>
+                    <div className="relative">
+                      <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <User className="h-5 w-5 text-slate-400" />
+                      </span>
+                      <input
+                        id="identifier"
+                        {...register('identifier')}
+                        className={`${fieldClass} pl-4 pr-11`}
+                        placeholder="0912... یا example@mail.com"
+                        dir="ltr"
+                      />
+                    </div>
+                    {errors.identifier && <p className="mt-1.5 text-xs text-red-500">{errors.identifier.message}</p>}
                   </div>
-                  <input
-                    id="identifier"
-                    {...register('identifier')}
-                    className="block w-full pr-10 rounded-lg border-gray-300 shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm py-2 border"
-                    placeholder="0912... یا example@mail.com"
-                    dir="ltr"
-                  />
-                </div>
-                {errors.identifier && <p className="mt-1 text-xs text-red-500">{errors.identifier.message}</p>}
-              </div>
 
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">رمز عبور</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
+                  <div>
+                    <label htmlFor="password" className={labelClass}>رمز عبور</label>
+                    <div className="relative">
+                      <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <Lock className="h-5 w-5 text-slate-400" />
+                      </span>
+                      <input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        {...register('password')}
+                        className={`${fieldClass} pl-11 pr-11`}
+                        placeholder="••••••••"
+                        dir="ltr"
+                        autoComplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'}
+                        className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 transition-colors hover:text-slate-600"
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
+                    {errors.password && <p className="mt-1.5 text-xs text-red-500">{errors.password.message}</p>}
                   </div>
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    {...register('password')}
-                    className="block w-full pr-10 pl-10 rounded-lg border-gray-300 shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm py-2 border"
-                    placeholder="••••••••"
-                    dir="ltr"
-                    autoComplete="current-password"
-                  />
+
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <input
+                        id="remember-me"
+                        name="remember-me"
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="h-4 w-4 cursor-pointer rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <label htmlFor="remember-me" className="mr-2 cursor-pointer select-none text-sm text-slate-700">
+                        مرا به خاطر بسپار
+                      </label>
+                    </div>
+
+                    <Link href="/forgot-password" className="text-sm font-semibold text-teal-600 hover:text-teal-500">
+                      رمز عبور را فراموش کرده‌اید؟
+                    </Link>
+                  </div>
+
                   <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                    type="submit"
+                    disabled={isPasswordLoading}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-teal-600 to-teal-500 py-3 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all hover:from-teal-700 hover:to-teal-600 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    {isPasswordLoading ? (
+                      <>
+                        <svg className="h-5 w-5 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        در حال ورود...
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="h-5 w-5" />
+                        ورود
+                      </>
+                    )}
                   </button>
-                </div>
-                {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <input
-                    id="remember-me"
-                    name="remember-me"
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 text-teal-600 focus:ring-teal-500 border-gray-300 rounded cursor-pointer"
-                  />
-                  <label htmlFor="remember-me" className="mr-2 block text-sm text-gray-900 cursor-pointer select-none">
-                    مرا به خاطر بسپار
-                  </label>
-                </div>
-
-                <div className="text-sm">
-                  <Link href="/forgot-password" className="font-medium text-teal-600 hover:text-teal-500">
-                    رمز عبور را فراموش کرده‌اید؟
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={isPasswordLoading}
-                className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white ${isPasswordLoading ? 'bg-teal-400 cursor-not-allowed' : 'bg-teal-600 hover:bg-teal-700'} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 shadow-lg transition-all duration-200`}
-              >
-                {isPasswordLoading ? (
-                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                ) : (
-                  <span className="absolute left-0 inset-y-0 flex items-center pl-3">
-                    <LogIn className="h-5 w-5 text-teal-500 group-hover:text-teal-400" aria-hidden="true" />
-                  </span>
-                )}
-                {isPasswordLoading ? 'در حال ورود...' : 'ورود'}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <div className="mt-6 space-y-5">
-            {/* <div className="rounded-xl border border-teal-100 bg-teal-50 p-4 text-sm text-teal-800">
-              این روش فقط برای کاربرانی است که قبلا ثبت نام کرده‌اند. کد ورود به کانال ثبت‌شده‌ی کاربر ارسال می‌شود.
-            </div> */}
-
-            <div>
-              <label htmlFor="otp-identifier" className="block text-sm font-medium text-gray-700 mb-1">شماره موبایل یا ایمیل</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  id="otp-identifier"
-                  value={otpIdentifier}
-                  onChange={(event) => setOtpIdentifier(event.target.value)}
-                  className="block w-full pr-10 rounded-lg border-gray-300 shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm py-2 border"
-                  placeholder="0912... یا example@mail.com"
-                  dir="ltr"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 text-sm font-medium text-gray-700">کانال دریافت کد</div>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setOtpChannel('sms')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${otpChannel === 'sms' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-gray-200 text-gray-600 hover:border-teal-300'}`}
-                >
-                  <MessageSquare className="h-4 w-4" />
-                  پیامک
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOtpChannel('email')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${otpChannel === 'email' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-gray-200 text-gray-600 hover:border-teal-300'}`}
-                >
-                  <Mail className="h-4 w-4" />
-                  ایمیل
-                </button>
-              </div>
-            </div>
-
-            {otpRequested && (
-              <div>
-                <label htmlFor="otp-code" className="block text-sm font-medium text-gray-700 mb-1">کد ورود</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                    <KeyRound className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    id="otp-code"
-                    value={otpCode}
-                    onChange={(event) => setOtpCode(event.target.value)}
-                    className="block w-full pr-10 rounded-lg border-gray-300 shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm py-2 border tracking-[0.3em]"
-                    placeholder="123456"
-                    dir="ltr"
-                    inputMode="numeric"
-                    maxLength={8}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me-otp"
-                  name="remember-me-otp"
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 text-teal-600 focus:ring-teal-500 border-gray-300 rounded cursor-pointer"
-                />
-                <label htmlFor="remember-me-otp" className="mr-2 block text-sm text-gray-900 cursor-pointer select-none">
-                  مرا به خاطر بسپار
-                </label>
-              </div>
-
-              {otpRequested && (
-                <button
-                  type="button"
-                  onClick={requestOtpLogin}
-                  disabled={isOtpRequesting}
-                  className="text-sm font-medium text-teal-600 hover:text-teal-500 disabled:opacity-60"
-                >
-                  ارسال دوباره کد
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-3">
-              {!otpRequested ? (
-                <button
-                  type="button"
-                  onClick={requestOtpLogin}
-                  disabled={isOtpRequesting}
-                  className={`w-full rounded-lg py-3 px-4 text-sm font-medium text-white shadow-lg transition-all duration-200 ${isOtpRequesting ? 'cursor-not-allowed bg-teal-400' : 'bg-teal-600 hover:bg-teal-700'}`}
-                >
-                  {isOtpRequesting ? 'در حال ارسال کد...' : 'ارسال کد ورود'}
-                </button>
+                </form>
               ) : (
-                <button
-                  type="button"
-                  onClick={verifyOtpLogin}
-                  disabled={isOtpVerifying}
-                  className={`w-full rounded-lg py-3 px-4 text-sm font-medium text-white shadow-lg transition-all duration-200 ${isOtpVerifying ? 'cursor-not-allowed bg-teal-400' : 'bg-teal-600 hover:bg-teal-700'}`}
-                >
-                  {isOtpVerifying ? 'در حال بررسی...' : 'ورود با کد'}
-                </button>
+                <div className="mt-6 space-y-4 sm:space-y-5">
+                  <div>
+                    <label htmlFor="otp-identifier" className={labelClass}>شماره موبایل یا ایمیل</label>
+                    <div className="relative">
+                      <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <User className="h-5 w-5 text-slate-400" />
+                      </span>
+                      <input
+                        id="otp-identifier"
+                        value={otpIdentifier}
+                        onChange={(event) => setOtpIdentifier(event.target.value)}
+                        className={`${fieldClass} pl-4 pr-11`}
+                        placeholder="0912... یا example@mail.com"
+                        dir="ltr"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-2 text-sm font-medium text-slate-700">کانال دریافت کد</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setOtpChannel('sms')}
+                        className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${otpChannel === 'sms' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 text-slate-600 hover:border-teal-300'}`}
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        پیامک
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOtpChannel('email')}
+                        className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${otpChannel === 'email' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 text-slate-600 hover:border-teal-300'}`}
+                      >
+                        <Mail className="h-4 w-4" />
+                        ایمیل
+                      </button>
+                    </div>
+                  </div>
+
+                  {otpRequested && (
+                    <div>
+                      <label htmlFor="otp-code" className={labelClass}>کد ورود</label>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                          <KeyRound className="h-5 w-5 text-slate-400" />
+                        </span>
+                        <input
+                          id="otp-code"
+                          value={otpCode}
+                          onChange={(event) => setOtpCode(event.target.value)}
+                          className={`${fieldClass} pl-4 pr-11 tracking-[0.3em]`}
+                          placeholder="123456"
+                          dir="ltr"
+                          inputMode="numeric"
+                          maxLength={8}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <input
+                        id="remember-me-otp"
+                        name="remember-me-otp"
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="h-4 w-4 cursor-pointer rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <label htmlFor="remember-me-otp" className="mr-2 cursor-pointer select-none text-sm text-slate-700">
+                        مرا به خاطر بسپار
+                      </label>
+                    </div>
+
+                    {otpRequested && (
+                      <button
+                        type="button"
+                        onClick={requestOtpLogin}
+                        disabled={isOtpRequesting}
+                        className="text-sm font-semibold text-teal-600 hover:text-teal-500 disabled:opacity-60"
+                      >
+                        ارسال دوباره کد
+                      </button>
+                    )}
+                  </div>
+
+                  {!otpRequested ? (
+                    <button
+                      type="button"
+                      onClick={requestOtpLogin}
+                      disabled={isOtpRequesting}
+                      className="w-full rounded-xl bg-gradient-to-l from-teal-600 to-teal-500 py-3 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all hover:from-teal-700 hover:to-teal-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isOtpRequesting ? 'در حال ارسال کد...' : 'ارسال کد ورود'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={verifyOtpLogin}
+                      disabled={isOtpVerifying}
+                      className="w-full rounded-xl bg-gradient-to-l from-teal-600 to-teal-500 py-3 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all hover:from-teal-700 hover:to-teal-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isOtpVerifying ? 'در حال بررسی...' : 'ورود با کد'}
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
-          </div>
-        )}
-      </div>
-      </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </AuthSplitShell>
     </GuestOnlyRoute>
   );
 }

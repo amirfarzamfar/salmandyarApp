@@ -172,9 +172,6 @@ const validateStep = (step: number, profile: CaregiverProfileDto): StepErrors =>
 
   if (step === 3) {
     if (!profile.cooperationType) errors.cooperationType = 'نوع همکاری الزامی است.';
-    if ((profile.registeredRole === 'Nurse' || profile.registeredRole === 'AssistantNurse') && !profile.nursingSystemNumber?.trim()) {
-      errors.nursingSystemNumber = 'برای این نقش، شماره نظام پرستاری الزامی است.';
-    }
     if (profile.experienceYears === undefined || profile.experienceYears < 0) errors.experienceYears = 'سابقه کار معتبر وارد کنید.';
     if (!profile.currentEmploymentStatus) errors.currentEmploymentStatus = 'وضعیت اشتغال را انتخاب کنید.';
     if (profile.shiftPreferences.length === 0) errors.shiftPreferences = 'حداقل یک نوع شیفت را انتخاب کنید.';
