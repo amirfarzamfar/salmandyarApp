@@ -31,6 +31,7 @@ export interface SmsNotificationRule {
     manualRecipients: ManualSmsRecipient[];
     triggerRoles: string[];
     maxRecipients: number;
+    sendToBale: boolean;
     supportsTriggerRoles: boolean;
     variables: SmsTemplateVariable[];
     updatedAt: string;
@@ -45,6 +46,48 @@ export interface UpdateSmsNotificationRule {
     manualRecipients: ManualSmsRecipient[];
     triggerRoles: string[];
     maxRecipients: number;
+    sendToBale: boolean;
+}
+
+/** نوع مقصد بله: 0=کانال، 1=گروه */
+export type BaleDestinationType = 0 | 1;
+
+export interface BaleNotificationDestination {
+    id: number;
+    title: string;
+    chatId: string;
+    type: BaleDestinationType;
+    isEnabled: boolean;
+}
+
+export interface UpdateBaleNotificationDestination {
+    id: number;
+    title: string;
+    chatId: string;
+    type: BaleDestinationType;
+    isEnabled: boolean;
+}
+
+export interface BaleNotificationSettings {
+    hasBotToken: boolean;
+    botTokenMasked?: string | null;
+    dryRun: boolean;
+    destinations: BaleNotificationDestination[];
+    updatedAt?: string | null;
+}
+
+export interface UpdateBaleNotificationSettings {
+    botToken?: string;
+    clearBotToken: boolean;
+    dryRun: boolean;
+    destinations: UpdateBaleNotificationDestination[];
+}
+
+export interface BaleNotificationTestResult {
+    success: boolean;
+    botName?: string | null;
+    botUsername?: string | null;
+    error?: string | null;
 }
 
 export interface SmsNotificationMetadata {
@@ -152,6 +195,26 @@ export const smsNotificationsService = {
 
     getLogs: async (filter: SmsDeliveryLogFilter = {}): Promise<PaginatedSmsLogs> => {
         const response = await axios.get('/admin/sms-notifications/logs', { params: filter });
+        return response.data;
+    },
+
+    getBaleSettings: async (): Promise<BaleNotificationSettings> => {
+        const response = await axios.get('/admin/sms-notifications/bale-settings');
+        return response.data;
+    },
+
+    updateBaleSettings: async (data: UpdateBaleNotificationSettings): Promise<BaleNotificationSettings> => {
+        const response = await axios.put('/admin/sms-notifications/bale-settings', data);
+        return response.data;
+    },
+
+    testBaleConnection: async (): Promise<BaleNotificationTestResult> => {
+        const response = await axios.post('/admin/sms-notifications/bale-settings/test');
+        return response.data;
+    },
+
+    getBaleLogs: async (filter: SmsDeliveryLogFilter = {}): Promise<PaginatedSmsLogs> => {
+        const response = await axios.get('/admin/sms-notifications/bale-logs', { params: filter });
         return response.data;
     },
 };

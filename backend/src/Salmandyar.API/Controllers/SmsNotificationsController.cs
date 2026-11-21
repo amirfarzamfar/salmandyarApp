@@ -5,6 +5,7 @@ using Salmandyar.Application.DTOs.Notifications;
 using Salmandyar.Application.DTOs.Users;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Domain.Constants;
+using Salmandyar.Domain.Enums;
 using System.Security.Claims;
 
 namespace Salmandyar.API.Controllers
@@ -19,10 +20,12 @@ namespace Salmandyar.API.Controllers
     public class SmsNotificationsController : ControllerBase
     {
         private readonly ISmsNotificationService _service;
+        private readonly IBaleNotificationService _baleService;
 
-        public SmsNotificationsController(ISmsNotificationService service)
+        public SmsNotificationsController(ISmsNotificationService service, IBaleNotificationService baleService)
         {
             _service = service;
+            _baleService = baleService;
         }
 
         [HttpGet("metadata")]
@@ -107,7 +110,48 @@ namespace Salmandyar.API.Controllers
         [HttpGet("logs")]
         public async Task<ActionResult<PaginatedResult<SmsDeliveryLogDto>>> GetLogs([FromQuery] SmsDeliveryLogFilterDto filter)
         {
+            filter.Channel = NotificationDeliveryChannel.Sms;
             return Ok(await _service.GetLogsAsync(filter));
         }
+
+        #region Bale
+
+        [HttpGet("bale-settings")]
+        public async Task<ActionResult<BaleNotificationSettingsDto>> GetBaleSettings()
+        {
+            return Ok(await _baleService.GetSettingsAsync());
+        }
+
+        [HttpPut("bale-settings")]
+        public async Task<ActionResult<BaleNotificationSettingsDto>> UpdateBaleSettings([FromBody] UpdateBaleNotificationSettingsDto dto)
+        {
+            try
+            {
+                return Ok(await _baleService.UpdateSettingsAsync(dto));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+            catch (DbUpdateException)
+            {
+                return BadRequest(new { error = "ذخیره تنظیمات ربات بله انجام نشد." });
+            }
+        }
+
+        [HttpPost("bale-settings/test")]
+        public async Task<ActionResult<BaleNotificationTestResultDto>> TestBaleConnection()
+        {
+            return Ok(await _baleService.TestConnectionAsync());
+        }
+
+        [HttpGet("bale-logs")]
+        public async Task<ActionResult<PaginatedResult<SmsDeliveryLogDto>>> GetBaleLogs([FromQuery] SmsDeliveryLogFilterDto filter)
+        {
+            filter.Channel = NotificationDeliveryChannel.Bale;
+            return Ok(await _service.GetLogsAsync(filter));
+        }
+
+        #endregion
     }
 }

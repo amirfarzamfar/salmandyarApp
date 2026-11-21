@@ -145,6 +145,7 @@ public static class DependencyInjection
         // SMS Notification Module (مدیریت اعلان‌های پیامکی)
         services.AddScoped<ISmsNotificationService, SmsNotificationService>();
         services.AddScoped<ISmsNotificationDispatcher, SmsNotificationDispatcher>();
+        services.AddScoped<IBaleNotificationService, BaleNotificationService>();
 
         // Medications
         services.AddScoped<IMedicationService, MedicationService>();

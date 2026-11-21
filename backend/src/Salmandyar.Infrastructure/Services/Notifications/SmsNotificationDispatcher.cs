@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Salmandyar.Application.DTOs.Notifications;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
@@ -19,15 +20,18 @@ public class SmsNotificationDispatcher : ISmsNotificationDispatcher
 {
     private readonly ApplicationDbContext _context;
     private readonly INotificationService _notificationService;
+    private readonly IBaleNotificationService _baleNotificationService;
     private readonly ILogger<SmsNotificationDispatcher> _logger;
 
     public SmsNotificationDispatcher(
         ApplicationDbContext context,
         INotificationService notificationService,
+        IBaleNotificationService baleNotificationService,
         ILogger<SmsNotificationDispatcher> logger)
     {
         _context = context;
         _notificationService = notificationService;
+        _baleNotificationService = baleNotificationService;
         _logger = logger;
     }
 
@@ -68,63 +72,85 @@ public class SmsNotificationDispatcher : ISmsNotificationDispatcher
                 }
             }
 
-            var recipients = await SmsRecipientResolver.ResolveAsync(_context, rule);
-            var validTargets = recipients.Where(r => r.IsValid).ToList();
-            if (validTargets.Count == 0)
-            {
-                return 0;
-            }
-
-            // کنترل تعداد برای جلوگیری از ارسال انبوه ناخواسته.
-            var maxRecipients = Math.Clamp(rule.MaxRecipients <= 0 ? 50 : rule.MaxRecipients, 1, 200);
-            if (validTargets.Count > maxRecipients)
-            {
-                _logger.LogWarning(
-                    "SMS dispatch for {EventKey} limited to {Max} recipients (had {Total}).",
-                    definition.EventKey, maxRecipients, validTargets.Count);
-                validTargets = validTargets.Take(maxRecipients).ToList();
-            }
-
             var message = ServiceNotificationFormatting.Render(rule.SmsTemplate, context.TemplateValues, string.Empty);
             if (string.IsNullOrWhiteSpace(message))
             {
                 return 0;
             }
 
-            var alreadySent = await GetAlreadySentRecipientsAsync(definition.EventKey, context.ReferenceId, cancellationToken);
+            var totalSent = 0;
 
-            var sentCount = 0;
-            foreach (var recipient in validTargets)
+            // ۱) ارسال پیامک به گیرندگان (در صورت وجود گیرنده معتبر).
+            var recipients = await SmsRecipientResolver.ResolveAsync(_context, rule);
+            var validTargets = recipients.Where(r => r.IsValid).ToList();
+            if (validTargets.Count > 0)
             {
-                if (alreadySent.Contains(recipient.Mobile))
+                // کنترل تعداد برای جلوگیری از ارسال انبوه ناخواسته.
+                var maxRecipients = Math.Clamp(rule.MaxRecipients <= 0 ? 50 : rule.MaxRecipients, 1, 200);
+                if (validTargets.Count > maxRecipients)
                 {
-                    continue;
+                    _logger.LogWarning(
+                        "SMS dispatch for {EventKey} limited to {Max} recipients (had {Total}).",
+                        definition.EventKey, maxRecipients, validTargets.Count);
+                    validTargets = validTargets.Take(maxRecipients).ToList();
                 }
 
-                try
-                {
-                    await _notificationService.SendSmsAsync(
-                        recipient.Mobile,
-                        message,
-                        new NotificationSendContext
-                        {
-                            EventKey = definition.EventKey,
-                            EventDisplayName = definition.DisplayName,
-                            ReferenceId = context.ReferenceId,
-                            RecipientUserId = recipient.UserId,
-                            RecipientName = string.IsNullOrWhiteSpace(recipient.DisplayName) ? null : recipient.DisplayName
-                        });
+                var alreadySent = await GetAlreadySentRecipientsAsync(definition.EventKey, context.ReferenceId, cancellationToken);
 
-                    sentCount++;
-                }
-                catch (Exception ex)
+                foreach (var recipient in validTargets)
                 {
-                    // خطای یک گیرنده نباید بقیه یا رویداد اصلی را متوقف کند.
-                    _logger.LogError(ex, "SMS dispatch failed for {Mobile} on {EventKey}.", recipient.Mobile, definition.EventKey);
+                    if (alreadySent.Contains(recipient.Mobile))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        await _notificationService.SendSmsAsync(
+                            recipient.Mobile,
+                            message,
+                            new NotificationSendContext
+                            {
+                                EventKey = definition.EventKey,
+                                EventDisplayName = definition.DisplayName,
+                                ReferenceId = context.ReferenceId,
+                                RecipientUserId = recipient.UserId,
+                                RecipientName = string.IsNullOrWhiteSpace(recipient.DisplayName) ? null : recipient.DisplayName
+                            });
+
+                        totalSent++;
+                    }
+                    catch (Exception ex)
+                    {
+                        // خطای یک گیرنده نباید بقیه یا رویداد اصلی را متوقف کند.
+                        _logger.LogError(ex, "SMS dispatch failed for {Mobile} on {EventKey}.", recipient.Mobile, definition.EventKey);
+                    }
                 }
             }
 
-            return sentCount;
+            // ۲) ارسال به گروه‌ها و کانال‌های بله (در صورت فعال بودن برای این رویداد).
+            // این ارسال مستقل از گیرندگان پیامک است؛ پس رویداد می‌تواند فقط به بله برود.
+            if (rule.SendToBale)
+            {
+                try
+                {
+                    totalSent += await _baleNotificationService.SendEventMessageAsync(
+                        new BaleNotificationMessage
+                        {
+                            EventKey = definition.EventKey,
+                            EventDisplayName = definition.DisplayName,
+                            Message = message,
+                            ReferenceId = context.ReferenceId
+                        },
+                        cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Bale dispatch failed for {EventKey}.", definition.EventKey);
+                }
+            }
+
+            return totalSent;
         }
         catch (Exception ex)
         {

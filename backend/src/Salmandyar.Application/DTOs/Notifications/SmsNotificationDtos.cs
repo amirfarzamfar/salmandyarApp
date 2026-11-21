@@ -41,6 +41,9 @@ public class SmsNotificationRuleDto
     public List<string> TriggerRoles { get; set; } = new();
     public int MaxRecipients { get; set; } = 50;
 
+    /// <summary>آیا این اعلان به گروه‌ها و کانال‌های بله نیز ارسال شود.</summary>
+    public bool SendToBale { get; set; }
+
     /// <summary>آیا این رویداد از انتخاب نقش‌های محرک ثبت‌نام پشتیبانی می‌کند.</summary>
     public bool SupportsTriggerRoles { get; set; }
 
@@ -61,6 +64,7 @@ public class UpdateSmsNotificationRuleDto
     public List<ManualSmsRecipientDto> ManualRecipients { get; set; } = new();
     public List<string> TriggerRoles { get; set; } = new();
     public int MaxRecipients { get; set; } = 50;
+    public bool SendToBale { get; set; }
 }
 
 /// <summary>پاسخ فراداده‌های ماژول (گروه‌های نقش و رویدادها).</summary>
@@ -91,9 +95,10 @@ public class SmsResolvedRecipientDto
     public bool IsValid { get; set; }
 }
 
-/// <summary>فیلتر گزارش ارسال پیامک.</summary>
+/// <summary>فیلتر گزارش ارسال. به‌صورت پیش‌فرض کانال پیامک است و برای گزارش بله روی Bale تنظیم می‌شود.</summary>
 public class SmsDeliveryLogFilterDto
 {
+    public NotificationDeliveryChannel Channel { get; set; } = NotificationDeliveryChannel.Sms;
     public string? EventKey { get; set; }
     public string? Mobile { get; set; }
     public NotificationDeliveryStatus? Status { get; set; }

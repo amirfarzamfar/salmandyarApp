@@ -35,6 +35,9 @@ public class SmsNotificationRule
     /// <summary>سقف تعداد گیرندگان برای جلوگیری از ارسال انبوه ناخواسته.</summary>
     public int MaxRecipients { get; set; } = 50;
 
+    /// <summary>ارسال این اعلان به گروه‌ها و کانال‌های بله (مقاصد تنظیم‌شده) فعال است یا خیر.</summary>
+    public bool SendToBale { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public string? UpdatedByUserId { get; set; }
 }

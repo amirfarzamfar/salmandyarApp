@@ -46,6 +46,8 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<NotificationSettings> NotificationSettings { get; set; }
     public DbSet<NotificationDeliveryLog> NotificationDeliveryLogs { get; set; }
     public DbSet<SmsNotificationRule> SmsNotificationRules { get; set; }
+    public DbSet<BaleNotificationSettings> BaleNotificationSettings { get; set; }
+    public DbSet<BaleNotificationDestination> BaleNotificationDestinations { get; set; }
     public DbSet<OtpLoginSettings> OtpLoginSettings { get; set; }
     public DbSet<OtpLoginChallenge> OtpLoginChallenges { get; set; }
     public DbSet<PasswordResetSettings> PasswordResetSettings { get; set; }
@@ -874,6 +876,15 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .Property(x => x.DisplayName).HasMaxLength(200);
         builder.Entity<SmsNotificationRule>()
             .Property(x => x.UpdatedByUserId).HasMaxLength(450);
+
+        // ماژول مدیریت اعلان‌های پیامکی: تنظیمات ربات بله و مقاصد ارسال.
+        builder.Entity<BaleNotificationSettings>()
+            .Property(x => x.BotToken).HasMaxLength(500);
+
+        builder.Entity<BaleNotificationDestination>()
+            .Property(x => x.Title).HasMaxLength(200);
+        builder.Entity<BaleNotificationDestination>()
+            .Property(x => x.ChatId).HasMaxLength(200);
 
         builder.Entity<AssessmentAssignment>()
             .HasOne(a => a.User)

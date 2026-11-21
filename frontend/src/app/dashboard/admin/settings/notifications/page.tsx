@@ -296,8 +296,20 @@ export default function NotificationSettingsPage() {
     setResolvedRecipients(Object.fromEntries(entries));
   };
 
-  const formatChannel = (value: number) =>
-    value === 0 ? 'داخل برنامه' : value === 1 ? 'پیامک' : 'ایمیل';
+  const formatChannel = (value: number) => {
+    switch (value) {
+      case 0:
+        return 'داخل برنامه';
+      case 1:
+        return 'پیامک';
+      case 2:
+        return 'ایمیل';
+      case 3:
+        return 'بله';
+      default:
+        return 'نامشخص';
+    }
+  };
 
   const formatStatus = (value: number) =>
     value === 0 ? 'موفق' : value === 1 ? 'ناموفق' : 'رد یا غیرفعال';

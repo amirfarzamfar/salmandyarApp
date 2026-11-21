@@ -163,6 +163,7 @@ public class SmsNotificationService : ISmsNotificationService
         entity.ManualRecipientsJson = JsonSerializer.Serialize(manualRecipients, JsonOptions);
         entity.TriggerRolesJson = JsonSerializer.Serialize(triggerRoles, JsonOptions);
         entity.MaxRecipients = Math.Clamp(dto.MaxRecipients <= 0 ? 50 : dto.MaxRecipients, 1, 200);
+        entity.SendToBale = dto.SendToBale;
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedByUserId = updatedByUserId;
 
@@ -317,7 +318,7 @@ public class SmsNotificationService : ISmsNotificationService
 
         var query = _context.NotificationDeliveryLogs
             .AsNoTracking()
-            .Where(x => x.Channel == NotificationDeliveryChannel.Sms);
+            .Where(x => x.Channel == filter.Channel);
 
         if (!string.IsNullOrWhiteSpace(filter.EventKey))
         {
@@ -427,6 +428,7 @@ public class SmsNotificationService : ISmsNotificationService
             ManualRecipients = SmsRecipientResolver.Deserialize<List<ManualSmsRecipientDto>>(entity.ManualRecipientsJson),
             TriggerRoles = SmsRecipientResolver.Deserialize<List<string>>(entity.TriggerRolesJson),
             MaxRecipients = entity.MaxRecipients <= 0 ? 50 : entity.MaxRecipients,
+            SendToBale = entity.SendToBale,
             SupportsTriggerRoles = definition.SupportsTriggerRoles,
             Variables = definition.Variables.ToList(),
             UpdatedAt = entity.UpdatedAt,

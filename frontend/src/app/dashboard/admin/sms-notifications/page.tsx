@@ -5,24 +5,32 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   Bell,
+  Bot,
   Clock,
   History,
   Loader2,
   MessageSquare,
+  Plus,
   RefreshCw,
   Save,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   Users,
+  Wifi,
 } from 'lucide-react';
 import RecipientPicker, { RecipientValue } from '@/components/admin/sms-notifications/RecipientPicker';
 import PersianDatePicker from '@/components/admin/content/PersianDatePicker';
 import { formatJalaliDateTime } from '@/lib/utils';
 import {
+  BaleDestinationType,
+  BaleNotificationSettings,
   SmsDeliveryLog,
   SmsDeliveryStatus,
   SmsNotificationMetadata,
   SmsNotificationRule,
+  UpdateBaleNotificationDestination,
+  UpdateBaleNotificationSettings,
   UpdateSmsNotificationRule,
   smsNotificationsService,
 } from '@/services/sms-notifications.service';
@@ -69,6 +77,28 @@ export default function SmsNotificationsPage() {
   });
   const [logPage, setLogPage] = useState(1);
   const pageSize = 20;
+
+  // تنظیمات ربات بله
+  const [baleSettings, setBaleSettings] = useState<BaleNotificationSettings | null>(null);
+  const [loadingBale, setLoadingBale] = useState(true);
+  const [savingBale, setSavingBale] = useState(false);
+  const [testingBale, setTestingBale] = useState(false);
+  const [botToken, setBotToken] = useState('');
+  const [clearBotToken, setClearBotToken] = useState(false);
+  const [baleDryRun, setBaleDryRun] = useState(false);
+  const [destinations, setDestinations] = useState<UpdateBaleNotificationDestination[]>([]);
+
+  // گزارش جداگانه ارسال به بله
+  const [baleLogs, setBaleLogs] = useState<SmsDeliveryLog[]>([]);
+  const [baleLogsLoading, setBaleLogsLoading] = useState(false);
+  const [baleLogsTotal, setBaleLogsTotal] = useState(0);
+  const [baleLogFilter, setBaleLogFilter] = useState({
+    eventKey: '',
+    status: '' as '' | SmsDeliveryStatus,
+    from: '',
+    to: '',
+  });
+  const [baleLogPage, setBaleLogPage] = useState(1);
 
   const templateRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -131,6 +161,63 @@ export default function SmsNotificationsPage() {
     }
   }, [logPage, logFilter, pageSize]);
 
+  const applyBaleSettings = useCallback((settings: BaleNotificationSettings) => {
+    setBaleSettings(settings);
+    setBotToken('');
+    setClearBotToken(false);
+    setBaleDryRun(settings.dryRun);
+    setDestinations(
+      (settings.destinations ?? []).map((destination) => ({
+        id: destination.id,
+        title: destination.title,
+        chatId: destination.chatId,
+        type: destination.type,
+        isEnabled: destination.isEnabled,
+      })),
+    );
+  }, []);
+
+  const loadBaleSettings = useCallback(async () => {
+    setLoadingBale(true);
+    try {
+      const settings = await smsNotificationsService.getBaleSettings();
+      applyBaleSettings(settings);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'دریافت تنظیمات ربات بله انجام نشد.'));
+    } finally {
+      setLoadingBale(false);
+    }
+  }, [applyBaleSettings]);
+
+  const loadBaleLogs = useCallback(async (page = baleLogPage, filter = baleLogFilter) => {
+    setBaleLogsLoading(true);
+    try {
+      let toIso: string | undefined;
+      if (filter.to) {
+        const endOfDay = new Date(filter.to);
+        if (!isNaN(endOfDay.getTime())) {
+          endOfDay.setUTCHours(23, 59, 59, 999);
+          toIso = endOfDay.toISOString();
+        }
+      }
+      const result = await smsNotificationsService.getBaleLogs({
+        eventKey: filter.eventKey || undefined,
+        status: filter.status === '' ? undefined : filter.status,
+        from: filter.from || undefined,
+        to: toIso,
+        pageNumber: page,
+        pageSize,
+      });
+      setBaleLogs(result.items ?? []);
+      setBaleLogsTotal(result.totalCount ?? 0);
+      setBaleLogPage(result.pageNumber ?? page);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'بارگذاری گزارش بله انجام نشد.'));
+    } finally {
+      setBaleLogsLoading(false);
+    }
+  }, [baleLogPage, baleLogFilter, pageSize]);
+
   useEffect(() => {
     (async () => {
       try {
@@ -146,6 +233,19 @@ export default function SmsNotificationsPage() {
   useEffect(() => {
     (async () => {
       await loadLogs(1, logFilter);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      await loadBaleSettings();
+    })();
+  }, [loadBaleSettings]);
+
+  useEffect(() => {
+    (async () => {
+      await loadBaleLogs(1, baleLogFilter);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -202,6 +302,7 @@ export default function SmsNotificationsPage() {
         manualRecipients: activeRule.manualRecipients,
         triggerRoles: activeRule.triggerRoles,
         maxRecipients: activeRule.maxRecipients,
+        sendToBale: activeRule.sendToBale,
       };
       const updated = await smsNotificationsService.updateRule(activeRule.eventKey, payload);
       setRules((prev) => prev.map((rule) => (rule.eventKey === updated.eventKey ? updated : rule)));
@@ -219,6 +320,67 @@ export default function SmsNotificationsPage() {
 
   const applyLogFilter = () => {
     void loadLogs(1, logFilter);
+  };
+
+  const handleRefreshBaleLogs = () => {
+    void loadBaleLogs(baleLogPage, baleLogFilter);
+  };
+
+  const applyBaleLogFilter = () => {
+    void loadBaleLogs(1, baleLogFilter);
+  };
+
+  const addDestination = () => {
+    setDestinations((prev) => [...prev, { id: 0, title: '', chatId: '', type: 0, isEnabled: true }]);
+  };
+
+  const updateDestination = (index: number, patch: Partial<UpdateBaleNotificationDestination>) => {
+    setDestinations((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  };
+
+  const removeDestination = (index: number) => {
+    setDestinations((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSaveBale = async () => {
+    setSavingBale(true);
+    try {
+      const payload: UpdateBaleNotificationSettings = {
+        botToken: botToken.trim() ? botToken.trim() : undefined,
+        clearBotToken,
+        dryRun: baleDryRun,
+        destinations: destinations.map((destination) => ({
+          id: destination.id,
+          title: destination.title.trim(),
+          chatId: destination.chatId.trim(),
+          type: destination.type,
+          isEnabled: destination.isEnabled,
+        })),
+      };
+      const updated = await smsNotificationsService.updateBaleSettings(payload);
+      applyBaleSettings(updated);
+      toast.success('تنظیمات ربات بله ذخیره شد.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'ذخیره تنظیمات ربات بله انجام نشد.'));
+    } finally {
+      setSavingBale(false);
+    }
+  };
+
+  const handleTestBale = async () => {
+    setTestingBale(true);
+    try {
+      const result = await smsNotificationsService.testBaleConnection();
+      if (result.success) {
+        toast.success(`اتصال بله برقرار شد${result.botName ? ` — ${result.botName}` : ''}`);
+      } else {
+        toast.error(result.error || 'اتصال به ربات بله برقرار نشد.');
+      }
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'تست اتصال بله انجام نشد.'));
+    } finally {
+      setTestingBale(false);
+    }
   };
 
   if (loading) {
@@ -239,6 +401,7 @@ export default function SmsNotificationsPage() {
 
   const previewText = activeRule ? renderTemplate(activeRule.smsTemplate, sampleValues) : '';
   const totalPages = Math.max(1, Math.ceil(logsTotal / pageSize));
+  const totalBalePages = Math.max(1, Math.ceil(baleLogsTotal / pageSize));
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -326,6 +489,15 @@ export default function SmsNotificationsPage() {
                     className="h-4 w-4"
                   />
                   {activeRule.isEnabled ? 'ارسال پیامک فعال است' : 'ارسال پیامک غیرفعال است'}
+                </label>
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={activeRule.sendToBale}
+                    onChange={(event) => patchActiveRule({ sendToBale: event.target.checked })}
+                    className="h-4 w-4"
+                  />
+                  {activeRule.sendToBale ? 'ارسال به بله فعال است' : 'ارسال به بله غیرفعال است'}
                 </label>
                 <button
                   type="button"
@@ -634,6 +806,344 @@ export default function SmsNotificationsPage() {
               type="button"
               disabled={logPage >= totalPages || logsLoading}
               onClick={() => void loadLogs(logPage + 1, logFilter)}
+              className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+            >
+              بعدی
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* تنظیمات ربات بله */}
+      <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-gray-100 bg-slate-50 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-gray-800">
+              <Bot className="h-5 w-5 text-sky-500" />
+              تنظیمات ربات بله
+            </h2>
+            <p className="mt-0.5 text-sm text-gray-500">
+              ارسال اعلان‌های فعال به گروه‌ها و کانال‌های بله. توکن ربات فقط در سرور نگه‌داری می‌شود.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleTestBale}
+              disabled={testingBale}
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-60"
+            >
+              {testingBale ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
+              تست اتصال
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveBale}
+              disabled={savingBale}
+              className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
+            >
+              {savingBale ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              ذخیره تنظیمات بله
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-6 p-5">
+          {loadingBale ? (
+            <div className="flex items-center justify-center py-8 text-gray-500">
+              <Loader2 className="ml-2 h-5 w-5 animate-spin" />
+              در حال بارگذاری تنظیمات بله...
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-gray-700">توکن ربات بله</span>
+                  <input
+                    type="password"
+                    dir="ltr"
+                    value={botToken}
+                    onChange={(event) => setBotToken(event.target.value)}
+                    placeholder={
+                      baleSettings?.hasBotToken
+                        ? baleSettings.botTokenMasked ?? 'تنظیم شده'
+                        : 'توکن ربات را وارد کنید'
+                    }
+                    className="w-full rounded-2xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+                  />
+                  <span className="mt-1 block text-xs text-gray-400">
+                    {baleSettings?.hasBotToken
+                      ? 'توکن فعلی ذخیره شده است؛ برای تغییر، مقدار جدید را وارد کنید.'
+                      : 'توکن ربات ساخته‌شده در بله را وارد کنید.'}
+                  </span>
+                </label>
+                <div className="flex flex-col justify-center gap-3 rounded-2xl border border-gray-200 bg-slate-50 p-4">
+                  <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <input
+                      type="checkbox"
+                      checked={clearBotToken}
+                      onChange={(event) => setClearBotToken(event.target.checked)}
+                      className="h-4 w-4"
+                    />
+                    حذف توکن ذخیره‌شده
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <input
+                      type="checkbox"
+                      checked={baleDryRun}
+                      onChange={(event) => setBaleDryRun(event.target.checked)}
+                      className="h-4 w-4"
+                    />
+                    حالت آزمایشی (بدون ارسال واقعی، فقط ثبت لاگ)
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-base font-bold text-gray-800">گروه‌ها و کانال‌های بله</h3>
+                  <button
+                    type="button"
+                    onClick={addDestination}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100"
+                  >
+                    <Plus className="h-4 w-4" />
+                    افزودن مقصد
+                  </button>
+                </div>
+                {destinations.length === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
+                    هنوز مقصدی اضافه نشده است. با «افزودن مقصد» گروه یا کانال بله را مشخص کنید.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {destinations.map((destination, index) => (
+                      <div
+                        key={index}
+                        className="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 p-3 lg:grid-cols-12"
+                      >
+                        <label className="block lg:col-span-4">
+                          <span className="mb-1 block text-xs font-medium text-gray-600">عنوان</span>
+                          <input
+                            type="text"
+                            value={destination.title}
+                            onChange={(event) => updateDestination(index, { title: event.target.value })}
+                            placeholder="مثلاً گروه مدیران"
+                            className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-sky-500"
+                          />
+                        </label>
+                        <label className="block lg:col-span-4">
+                          <span className="mb-1 block text-xs font-medium text-gray-600">شناسه (ChatId)</span>
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={destination.chatId}
+                            onChange={(event) => updateDestination(index, { chatId: event.target.value })}
+                            placeholder="@channel یا -100123456789"
+                            className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-sky-500"
+                          />
+                        </label>
+                        <label className="block lg:col-span-2">
+                          <span className="mb-1 block text-xs font-medium text-gray-600">نوع</span>
+                          <select
+                            value={String(destination.type)}
+                            onChange={(event) =>
+                              updateDestination(index, {
+                                type: Number(event.target.value) as BaleDestinationType,
+                              })
+                            }
+                            className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500"
+                          >
+                            <option value="0">کانال</option>
+                            <option value="1">گروه</option>
+                          </select>
+                        </label>
+                        <div className="flex items-center justify-between gap-2 lg:col-span-2 lg:flex-col lg:items-start lg:justify-center">
+                          <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                            <input
+                              type="checkbox"
+                              checked={destination.isEnabled}
+                              onChange={(event) => updateDestination(index, { isEnabled: event.target.checked })}
+                              className="h-4 w-4"
+                            />
+                            فعال
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => removeDestination(index)}
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            حذف
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* گزارش جداگانه ارسال به بله */}
+      <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-gray-800">
+              <Bot className="h-5 w-5 text-sky-500" />
+              گزارش ارسال به بله
+            </h2>
+            <p className="mt-0.5 text-sm text-gray-500">
+              لاگ جداگانه ارسال اعلان‌ها به گروه‌ها و کانال‌های بله.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRefreshBaleLogs}
+            className="inline-flex items-center gap-2 self-start rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+          >
+            <RefreshCw className={`h-4 w-4 ${baleLogsLoading ? 'animate-spin' : ''}`} />
+            بروزرسانی
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 border-b border-gray-100 bg-slate-50 px-5 py-4 md:grid-cols-2 xl:grid-cols-4">
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-gray-600">نوع رویداد</span>
+            <select
+              value={baleLogFilter.eventKey}
+              onChange={(event) => setBaleLogFilter({ ...baleLogFilter, eventKey: event.target.value })}
+              className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500"
+            >
+              <option value="">همه رویدادها</option>
+              {rules.map((rule) => (
+                <option key={rule.eventKey} value={rule.eventKey}>
+                  {rule.displayName}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-gray-600">وضعیت</span>
+            <select
+              value={baleLogFilter.status === '' ? '' : String(baleLogFilter.status)}
+              onChange={(event) =>
+                setBaleLogFilter({
+                  ...baleLogFilter,
+                  status: event.target.value === '' ? '' : (Number(event.target.value) as SmsDeliveryStatus),
+                })
+              }
+              className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500"
+            >
+              <option value="">همه وضعیت‌ها</option>
+              <option value="0">ارسال موفق</option>
+              <option value="1">ناموفق</option>
+              <option value="2">نادیده‌گرفته‌شده</option>
+              <option value="3">در انتظار ارسال</option>
+            </select>
+          </label>
+          <PersianDatePicker
+            label="از تاریخ"
+            value={baleLogFilter.from || null}
+            onChange={(iso) => setBaleLogFilter({ ...baleLogFilter, from: iso ?? '' })}
+            placeholder="انتخاب تاریخ"
+          />
+          <PersianDatePicker
+            label="تا تاریخ"
+            value={baleLogFilter.to || null}
+            onChange={(iso) => setBaleLogFilter({ ...baleLogFilter, to: iso ?? '' })}
+            placeholder="انتخاب تاریخ"
+          />
+          <div className="flex items-end xl:col-span-4">
+            <button
+              type="button"
+              onClick={applyBaleLogFilter}
+              className="rounded-xl bg-sky-600 px-5 py-2 text-sm font-bold text-white hover:bg-sky-700"
+            >
+              اعمال فیلتر
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>
+                <th className="px-4 py-3 text-right">زمان ارسال</th>
+                <th className="px-4 py-3 text-right">رویداد</th>
+                <th className="px-4 py-3 text-right">مقصد</th>
+                <th className="px-4 py-3 text-right">وضعیت</th>
+                <th className="px-4 py-3 text-right">متن پیام</th>
+                <th className="px-4 py-3 text-right">شناسه مرتبط</th>
+              </tr>
+            </thead>
+            <tbody>
+              {baleLogs.map((log) => {
+                const meta = statusMeta[log.status] ?? statusMeta[3];
+                return (
+                  <tr key={log.id} className="border-t border-gray-100 align-top">
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-600">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5 text-gray-400" />
+                        {formatJalaliDateTime(log.createdAtUtc)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">{log.eventDisplayName}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-gray-800">{log.recipientName || '—'}</div>
+                      <div className="text-xs text-gray-400" dir="ltr">
+                        {log.recipient}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${meta.className}`}
+                      >
+                        {meta.label}
+                      </span>
+                      {log.errorMessage && (
+                        <div className="mt-1 max-w-xs text-xs text-red-500">{log.errorMessage}</div>
+                      )}
+                    </td>
+                    <td className="max-w-md px-4 py-3">
+                      <p className="line-clamp-3 whitespace-pre-wrap text-xs text-gray-600">{log.message}</p>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-gray-500" dir="ltr">
+                      {log.referenceId || '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!baleLogsLoading && baleLogs.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12 text-center text-gray-500">
+                    هنوز اعلانی به بله ارسال نشده است.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
+          <span>
+            مجموع {baleLogsTotal} رکورد — صفحه {baleLogPage} از {totalBalePages}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={baleLogPage <= 1 || baleLogsLoading}
+              onClick={() => void loadBaleLogs(baleLogPage - 1, baleLogFilter)}
+              className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+            >
+              قبلی
+            </button>
+            <button
+              type="button"
+              disabled={baleLogPage >= totalBalePages || baleLogsLoading}
+              onClick={() => void loadBaleLogs(baleLogPage + 1, baleLogFilter)}
               className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
             >
               بعدی

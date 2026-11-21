@@ -1,0 +1,67 @@
+using Salmandyar.Domain.Enums;
+
+namespace Salmandyar.Application.DTOs.Notifications;
+
+/// <summary>یک مقصد ارسال اعلان در بله (گروه یا کانال).</summary>
+public class BaleNotificationDestinationDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string ChatId { get; set; } = string.Empty;
+    public BaleDestinationType Type { get; set; }
+    public bool IsEnabled { get; set; } = true;
+}
+
+/// <summary>درخواست ذخیره یک مقصد بله. Id=0 به معنای مقصد جدید است.</summary>
+public class UpdateBaleNotificationDestinationDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string ChatId { get; set; } = string.Empty;
+    public BaleDestinationType Type { get; set; }
+    public bool IsEnabled { get; set; } = true;
+}
+
+/// <summary>تنظیمات کامل ربات بله و مقاصد آن برای ماژول اعلان‌های پیامکی.</summary>
+public class BaleNotificationSettingsDto
+{
+    public bool HasBotToken { get; set; }
+    public string? BotTokenMasked { get; set; }
+    public bool DryRun { get; set; }
+    public List<BaleNotificationDestinationDto> Destinations { get; set; } = new();
+    public DateTime? UpdatedAt { get; set; }
+}
+
+/// <summary>درخواست ذخیره تنظیمات ربات بله و مقاصد آن.</summary>
+public class UpdateBaleNotificationSettingsDto
+{
+    /// <summary>توکن جدید ربات؛ در صورت خالی بودن، توکن قبلی حفظ می‌شود.</summary>
+    public string? BotToken { get; set; }
+
+    /// <summary>پاک کردن توکن ذخیره‌شده.</summary>
+    public bool ClearBotToken { get; set; }
+
+    public bool DryRun { get; set; }
+
+    public List<UpdateBaleNotificationDestinationDto> Destinations { get; set; } = new();
+}
+
+/// <summary>نتیجه تست اتصال ربات بله.</summary>
+public class BaleNotificationTestResultDto
+{
+    public bool Success { get; set; }
+    public string? BotName { get; set; }
+    public string? BotUsername { get; set; }
+    public string? Error { get; set; }
+}
+
+/// <summary>پیام رویدادی که باید به مقاصد بله ارسال شود.</summary>
+public class BaleNotificationMessage
+{
+    public string EventKey { get; set; } = string.Empty;
+    public string EventDisplayName { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public string? ReferenceId { get; set; }
+    public int? PatientId { get; set; }
+    public string? Link { get; set; }
+}
