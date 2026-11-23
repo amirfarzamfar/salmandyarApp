@@ -9,7 +9,7 @@ import {
   ShieldCheck, MessageSquareMore, Sparkles, BookOpen, Stethoscope, MapPin,
   GraduationCap, Calculator, UserPen, Tag, Layers, Plus, HandHeart, FlaskConical,
   HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate, Image as ImageIcon, Share2,
-  Megaphone, Send
+  Megaphone, Send, HeartPulse, HeartHandshake
 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
 
@@ -25,6 +25,16 @@ const navigation = [
   { name: 'مدیریت آزمایش‌ها', href: '/dashboard/admin/lab-catalog', icon: FlaskConical },
   { name: 'مدیریت خدمات بیماران', href: '/dashboard/admin/patient-services', icon: HandHeart },
   { name: 'پایش مصرف دارو', href: '/dashboard/admin/medication-administration', icon: BarChart2 },
+  {
+    name: 'برنامه مراقبتی',
+    href: '/dashboard/admin/care-plans',
+    icon: HeartPulse,
+    subItems: [
+      { name: 'لیست برنامه‌ها', href: '/dashboard/admin/care-plans', icon: List },
+      { name: 'ایجاد برنامه جدید', href: '/dashboard/admin/care-plans/new', icon: Plus },
+      { name: 'داشبورد اجرای روز', href: '/dashboard/admin/care-plans/board', icon: HeartHandshake }
+    ]
+  },
   { name: 'پیکربندی گزارشات', href: '/dashboard/admin/report-config', icon: Settings },
   {
     name: 'مدیریت آزمون‌ها',

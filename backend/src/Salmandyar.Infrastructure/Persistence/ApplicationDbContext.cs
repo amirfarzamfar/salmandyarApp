@@ -12,6 +12,8 @@ using Salmandyar.Domain.Entities.Contracts;
 using Salmandyar.Domain.Entities.Academy;
 using Salmandyar.Domain.Entities.Media;
 using Salmandyar.Domain.Entities.Ads;
+using Salmandyar.Domain.Entities.CarePlan;
+using Salmandyar.Domain.Entities.MultiTenancy;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Infrastructure.Persistence;
@@ -174,10 +176,46 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<AdBaleSettings> AdBaleSettings { get; set; }
     public DbSet<AdBaleTemplate> AdBaleTemplates { get; set; }
 
+    // Care Plan Module (ماژول برنامه مراقبتی)
+    public DbSet<CarePlan> CarePlans { get; set; }
+    public DbSet<CarePlanAssessment> CarePlanAssessments { get; set; }
+    public DbSet<CareGoal> CareGoals { get; set; }
+    public DbSet<CareActionCategory> CareActionCategories { get; set; }
+    public DbSet<CareTask> CareTasks { get; set; }
+    public DbSet<CareTaskOccurrence> CareTaskOccurrences { get; set; }
+    public DbSet<CareTaskResult> CareTaskResults { get; set; }
+    public DbSet<CarePlanMedicationItem> CarePlanMedicationItems { get; set; }
+    public DbSet<CarePlanVitalMonitor> CarePlanVitalMonitors { get; set; }
+    public DbSet<CarePlanVersion> CarePlanVersions { get; set; }
+    public DbSet<CarePlanChangeLog> CarePlanChangeLogs { get; set; }
+    public DbSet<CareTaskNotificationRecord> CareTaskNotificationRecords { get; set; }
+
+    // ===== Multi-Tenancy / SaaS =====
+    public DbSet<Organization> Organizations { get; set; }
+    public DbSet<OrganizationSettings> OrganizationSettings { get; set; }
+    public DbSet<OrganizationBranding> OrganizationBrandings { get; set; }
+    public DbSet<OrganizationMember> OrganizationMembers { get; set; }
+    public DbSet<OrganizationRole> OrganizationRoles { get; set; }
+    public DbSet<OrganizationRolePermission> OrganizationRolePermissions { get; set; }
+    public DbSet<OrganizationInvitation> OrganizationInvitations { get; set; }
+    public DbSet<OrganizationModuleOverride> OrganizationModuleOverrides { get; set; }
+    public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
+    public DbSet<SubscriptionPlanModule> SubscriptionPlanModules { get; set; }
+    public DbSet<OrganizationSubscription> OrganizationSubscriptions { get; set; }
+    public DbSet<SubscriptionPayment> SubscriptionPayments { get; set; }
+    public DbSet<OrganizationTransaction> OrganizationTransactions { get; set; }
+    public DbSet<OrganizationCommission> OrganizationCommissions { get; set; }
+    public DbSet<OrganizationUsageRecord> OrganizationUsageRecords { get; set; }
+    public DbSet<OrganizationStorageUsage> OrganizationStorageUsages { get; set; }
+    public DbSet<OrganizationAuditLog> OrganizationAuditLogs { get; set; }
+    public DbSet<PatientOrganization> PatientOrganizations { get; set; }
+    public DbSet<EmployeeOrganization> EmployeeOrganizations { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         LabModelConfiguration.Configure(builder);
+        MultiTenancyModelConfiguration.Configure(builder);
         
         // Explicit table names to avoid naming mismatches
         builder.Entity<CareAssignment>().ToTable("CareAssignments");
@@ -2358,8 +2396,264 @@ public class ApplicationDbContext : IdentityDbContext<User>
         // ===== Media Management Module Configs =====
         ConfigureMediaModule(builder);
 
+        // ===== Care Plan Module Configs =====
+        ConfigureCarePlanModule(builder);
+
         // Seed default contract template (elderly care cooperation contract)
         SeedDefaultContract(builder);
+    }
+
+    private static void ConfigureCarePlanModule(ModelBuilder builder)
+    {
+        builder.Entity<CarePlan>().ToTable("CarePlans");
+        builder.Entity<CarePlanAssessment>().ToTable("CarePlanAssessments");
+        builder.Entity<CareGoal>().ToTable("CareGoals");
+        builder.Entity<CareActionCategory>().ToTable("CareActionCategories");
+        builder.Entity<CareTask>().ToTable("CareTasks");
+        builder.Entity<CareTaskOccurrence>().ToTable("CareTaskOccurrences");
+        builder.Entity<CareTaskResult>().ToTable("CareTaskResults");
+        builder.Entity<CarePlanMedicationItem>().ToTable("CarePlanMedicationItems");
+        builder.Entity<CarePlanVitalMonitor>().ToTable("CarePlanVitalMonitors");
+        builder.Entity<CarePlanVersion>().ToTable("CarePlanVersions");
+        builder.Entity<CarePlanChangeLog>().ToTable("CarePlanChangeLogs");
+        builder.Entity<CareTaskNotificationRecord>().ToTable("CareTaskNotificationRecords");
+
+        // ---- UTC DateTime conversions (PostgreSQL timestamptz safety) ----
+        builder.Entity<CarePlan>().Property(x => x.StartDate)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CarePlan>().Property(x => x.EndDate)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CarePlan>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CarePlan>().Property(x => x.UpdatedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CarePlan>().Property(x => x.PublishedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<CarePlanAssessment>().Property(x => x.RecordedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CareGoal>().Property(x => x.DueDate)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<CareActionCategory>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CareTask>().Property(x => x.TaskStartDate)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CareTask>().Property(x => x.TaskEndDate)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CareTask>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CareTask>().Property(x => x.UpdatedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<CareTaskOccurrence>().Property(x => x.ScheduledForUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CareTaskOccurrence>().Property(x => x.WindowStartUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CareTaskOccurrence>().Property(x => x.WindowEndUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CareTaskOccurrence>().Property(x => x.CompletedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CareTaskOccurrence>().Property(x => x.ApprovedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CareTaskOccurrence>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CareTaskResult>().Property(x => x.RecordedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CarePlanMedicationItem>().Property(x => x.StartDate)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CarePlanMedicationItem>().Property(x => x.EndDate)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CarePlanMedicationItem>().Property(x => x.ConfirmedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CarePlanMedicationItem>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CarePlanVitalMonitor>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CarePlanVersion>().Property(x => x.ChangedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CarePlanChangeLog>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CareTaskNotificationRecord>().Property(x => x.SentAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<CareTaskNotificationRecord>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        // ---- Relationships ----
+        builder.Entity<CarePlan>()
+            .HasOne(p => p.CareRecipient)
+            .WithMany()
+            .HasForeignKey(p => p.CareRecipientId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<CarePlan>()
+            .HasOne(p => p.BasedOnPlan)
+            .WithMany()
+            .HasForeignKey(p => p.BasedOnPlanId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<CarePlan>()
+            .HasOne(p => p.PrimaryCaregiver)
+            .WithMany()
+            .HasForeignKey(p => p.PrimaryCaregiverId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CarePlan>()
+            .HasOne(p => p.Supervisor)
+            .WithMany()
+            .HasForeignKey(p => p.SupervisorId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CarePlanAssessment>()
+            .HasOne(a => a.CarePlan)
+            .WithMany(p => p.Assessments)
+            .HasForeignKey(a => a.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CareGoal>()
+            .HasOne(g => g.CarePlan)
+            .WithMany(p => p.Goals)
+            .HasForeignKey(g => g.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CareGoal>()
+            .HasOne(g => g.CarePlanAssessment)
+            .WithMany()
+            .HasForeignKey(g => g.CarePlanAssessmentId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CareActionCategory>()
+            .HasOne(c => c.CarePlan)
+            .WithMany()
+            .HasForeignKey(c => c.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CareTask>()
+            .HasOne(t => t.CarePlan)
+            .WithMany(p => p.Tasks)
+            .HasForeignKey(t => t.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CareTask>()
+            .HasOne(t => t.Category)
+            .WithMany()
+            .HasForeignKey(t => t.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<CareTask>()
+            .HasOne(t => t.AssignedToUser)
+            .WithMany()
+            .HasForeignKey(t => t.AssignedToUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CareTask>()
+            .HasOne(t => t.MedicationItem)
+            .WithMany()
+            .HasForeignKey(t => t.MedicationItemId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CareTaskOccurrence>()
+            .HasOne(o => o.Task)
+            .WithMany(t => t.Occurrences)
+            .HasForeignKey(o => o.CareTaskId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CareTaskResult>()
+            .HasOne(r => r.Occurrence)
+            .WithMany(o => o.Results)
+            .HasForeignKey(r => r.OccurrenceId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CarePlanMedicationItem>()
+            .HasOne(m => m.CarePlan)
+            .WithMany(p => p.Medications)
+            .HasForeignKey(m => m.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CarePlanMedicationItem>()
+            .HasOne(m => m.PatientMedication)
+            .WithMany()
+            .HasForeignKey(m => m.PatientMedicationId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CarePlanVitalMonitor>()
+            .HasOne(v => v.CarePlan)
+            .WithMany(p => p.VitalMonitors)
+            .HasForeignKey(v => v.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CarePlanVersion>()
+            .HasOne(v => v.CarePlan)
+            .WithMany(p => p.Versions)
+            .HasForeignKey(v => v.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ---- Indexes ----
+        builder.Entity<CareActionCategory>().HasIndex(c => c.Code).IsUnique();
+        builder.Entity<CareActionCategory>().HasIndex(c => new { c.CarePlanId, c.SortOrder });
+        builder.Entity<CareActionCategory>().HasIndex(c => new { c.IsSystem, c.IsActive });
+
+        builder.Entity<CarePlan>().HasIndex(p => p.CareRecipientId);
+        builder.Entity<CarePlan>().HasIndex(p => new { p.Status, p.StartDate });
+        builder.Entity<CarePlan>().HasIndex(p => p.PrimaryCaregiverId);
+        builder.Entity<CarePlan>().HasIndex(p => p.SupervisorId);
+
+        builder.Entity<CareGoal>().HasIndex(g => new { g.CarePlanId, g.OrderIndex });
+
+        builder.Entity<CareTask>().HasIndex(t => t.CarePlanId);
+        builder.Entity<CareTask>().HasIndex(t => t.AssignedToUserId);
+        builder.Entity<CareTask>().HasIndex(t => new { t.IsActive, t.TaskStartDate });
+
+        // قید یکتای جلوگیری از ثبت اجرای تکراری برای یک وظیفه در یک زمان‌بندی
+        builder.Entity<CareTaskOccurrence>()
+            .HasIndex(o => new { o.CareTaskId, o.ScheduledForUtc })
+            .IsUnique();
+        builder.Entity<CareTaskOccurrence>().HasIndex(o => o.ScheduledForUtc);
+        builder.Entity<CareTaskOccurrence>().HasIndex(o => new { o.Status, o.ScheduledForUtc });
+        builder.Entity<CareTaskOccurrence>().HasIndex(o => o.AssignedToUserId);
+
+        builder.Entity<CareTaskResult>().HasIndex(r => r.OccurrenceId);
+
+        builder.Entity<CarePlanMedicationItem>().HasIndex(m => m.CarePlanId);
+        builder.Entity<CarePlanMedicationItem>().HasIndex(m => m.PatientMedicationId);
+
+        // یک پیکربندی پایش برای هر شاخص در هر برنامه
+        builder.Entity<CarePlanVitalMonitor>()
+            .HasIndex(v => new { v.CarePlanId, v.Metric })
+            .IsUnique();
+
+        // یک رکورد نسخه برای هر شماره نسخه در هر برنامه
+        builder.Entity<CarePlanVersion>()
+            .HasIndex(v => new { v.CarePlanId, v.VersionNumber })
+            .IsUnique();
+
+        builder.Entity<CarePlanChangeLog>().HasIndex(l => l.CarePlanId);
+        builder.Entity<CarePlanChangeLog>().HasIndex(l => new { l.CarePlanId, l.CreatedAtUtc });
+
+        // کلید یکتای idempotency برای جلوگیری از ارسال اعلان تکراری
+        builder.Entity<CareTaskNotificationRecord>().HasIndex(n => n.IdempotencyKey).IsUnique();
+        builder.Entity<CareTaskNotificationRecord>().HasIndex(n => n.OccurrenceId);
+        builder.Entity<CareTaskNotificationRecord>().HasIndex(n => n.CarePlanId);
     }
 
     private static void ConfigureMediaModule(ModelBuilder builder)

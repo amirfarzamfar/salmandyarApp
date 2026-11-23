@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Calendar, UserCircle, ClipboardCheck, LogOut, LayoutDashboard, Activity, GraduationCap, BriefcaseBusiness, FlaskConical, HandCoins, BookOpen } from "lucide-react";
+import { FileText, Calendar, UserCircle, ClipboardCheck, LogOut, LayoutDashboard, Activity, GraduationCap, BriefcaseBusiness, FlaskConical, HandCoins, BookOpen, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -33,6 +33,7 @@ export function NurseSidebar() {
     { icon: LayoutDashboard, label: "داشبورد", href: "/nurse-portal" },
     { icon: Activity, label: "مدیریت بیماران", href: "/nurse-portal/patient-management" },
     { icon: ClipboardCheck, label: "ارزیابی‌ها", href: "/nurse-portal/assessments" },
+    { icon: ListChecks, label: "وظایف مراقبتی", href: "/nurse-portal/care-tasks" },
     { icon: BookOpen, label: "آموزش‌های من", href: "/nurse-portal/academy" },
     { icon: FlaskConical, label: "آزمایش‌ها", href: "/nurse-portal/patient-management?tab=labs-overview" },
     { icon: GraduationCap, label: "آزمون‌ها", href: "/nurse-portal/exams" },

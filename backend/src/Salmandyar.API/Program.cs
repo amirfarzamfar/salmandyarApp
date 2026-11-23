@@ -22,6 +22,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Salmandyar.Application.Services.Notifications.IRealtimeNotificationDispatcher, SignalRRealtimeNotificationDispatcher>();
+builder.Services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanRealtimeDispatcher, Salmandyar.API.Services.SignalRCarePlanRealtimeDispatcher>();
 builder.Services.AddSingleton<Salmandyar.Application.Services.Users.IUserPresenceTracker, UserPresenceTracker>();
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaStorageService>();
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaUsageService>();

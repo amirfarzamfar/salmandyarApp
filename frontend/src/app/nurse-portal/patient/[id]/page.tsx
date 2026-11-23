@@ -6,7 +6,7 @@ import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import { ServiceTracker } from "@/components/nurse-portal/service-tracker";
 import { MedicationTracker } from "@/components/nurse-portal/medication-tracker";
 import { PortalButton } from "@/components/portal/ui/portal-button";
-import { User, Phone, Activity, FileText, Calendar, AlertCircle, Loader2, Pill, FlaskConical } from "lucide-react";
+import { User, Phone, Activity, FileText, Calendar, AlertCircle, Loader2, Pill, FlaskConical, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { patientService } from "@/services/patient.service";
@@ -17,13 +17,16 @@ import { PageHeader } from "@/components/navigation/PageHeader";
 import { getPanelNavigation } from "@/components/navigation/panel-navigation";
 import { usePathname } from "next/navigation";
 import { PatientLabsTab } from "@/features/labs/PatientLabsTab";
+import { PatientCareTasksTab } from "@/components/nurse-portal/patient-care-tasks-tab";
+import { PatientCarePlanTab } from "@/components/nurse-portal/patient-care-plan-tab";
 import { formatPatientAge, formatPatientDateOfBirth } from "@/utils/patient-display";
 
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const pathname = usePathname();
   const nav = getPanelNavigation("nurse", pathname);
-  const [activeTab, setActiveTab] = useState<'vitals' | 'reports' | 'services' | 'meds' | 'labs'>('vitals');
+  const [activeTab, setActiveTab] = useState<'vitals' | 'reports' | 'services' | 'meds' | 'labs' | 'care'>('vitals');
+  const [careView, setCareView] = useState<'plans' | 'tasks'>('plans');
   const [patient, setPatient] = useState<Patient | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -175,6 +178,13 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           active={activeTab === 'labs'} 
           onClick={() => setActiveTab('labs')} 
         />
+        <TabButton 
+          id="care" 
+          label="برنامه مراقبتی" 
+          icon={ListChecks} 
+          active={activeTab === 'care'} 
+          onClick={() => setActiveTab('care')} 
+        />
       </div>
 
       {/* Tab Content with Animation */}
@@ -191,6 +201,39 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           {activeTab === 'reports' && <ReportWriter patientId={patient.id} />}
           {activeTab === 'services' && <ServiceTracker patientId={patient.id} />}
           {activeTab === 'labs' && <PatientLabsTab patientId={patient.id} canManage={true} />}
+          {activeTab === 'care' && (
+            <div className="space-y-4">
+              <div className="flex gap-1.5 rounded-2xl border border-white/60 bg-white/60 p-1.5 shadow-sm backdrop-blur-md dark:border-gray-700 dark:bg-gray-800/60">
+                <button
+                  type="button"
+                  onClick={() => setCareView('plans')}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-black transition ${
+                    careView === 'plans'
+                      ? 'bg-medical-600 text-white shadow-soft-md'
+                      : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                  }`}
+                >
+                  برنامه‌های مراقبتی
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCareView('tasks')}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-black transition ${
+                    careView === 'tasks'
+                      ? 'bg-medical-600 text-white shadow-soft-md'
+                      : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                  }`}
+                >
+                  اجرای وظایف
+                </button>
+              </div>
+              {careView === 'plans' ? (
+                <PatientCarePlanTab patientId={patient.id} />
+              ) : (
+                <PatientCareTasksTab patientId={patient.id} />
+              )}
+            </div>
+          )}
         </motion.div>
       </AnimatePresence>
     </div>

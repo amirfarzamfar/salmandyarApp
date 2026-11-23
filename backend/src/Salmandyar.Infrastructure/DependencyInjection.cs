@@ -180,11 +180,21 @@ public static class DependencyInjection
         services.AddScoped<Salmandyar.Application.Services.Ads.IAdBaleClient, Salmandyar.Infrastructure.Services.Ads.AdBaleClient>();
         services.AddSingleton<Salmandyar.Application.Services.Ads.IAdBaleMessageComposer, Salmandyar.Infrastructure.Services.Ads.AdBaleMessageComposer>();
 
+        // Care Plan Module (ماژول برنامه مراقبتی)
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICareTaskService, Salmandyar.Infrastructure.Services.CarePlans.CareTaskService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICareActionCategoryService, Salmandyar.Infrastructure.Services.CarePlans.CareActionCategoryService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanMedicationService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanMedicationService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanVitalMonitorService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanVitalMonitorService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanDashboardService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanDashboardService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.IPortalCarePlanService, Salmandyar.Infrastructure.Services.CarePlans.PortalCarePlanService>();
+
         // Background Services
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.ReminderBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.MedicationBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.AdBalePublishBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.AdExpiryBackgroundService>();
+        services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.CarePlanTaskSchedulerService>();
 
         services.AddAuthentication(options =>
         {

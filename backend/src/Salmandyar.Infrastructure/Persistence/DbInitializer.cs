@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -5,8 +6,10 @@ using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Ads;
 using Salmandyar.Domain.Entities.Assessments;
+using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Entities.Content;
 using Salmandyar.Domain.Entities.Media;
+using Salmandyar.Domain.Entities.Medications;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Services.Ads;
 
@@ -143,6 +146,9 @@ public static class DbInitializer
                 }
             }
         }
+
+        // Seed Care Plan system action categories (idempotent)
+        await SeedCareActionCategoriesAsync(context);
 
         // Seed Services
         if (seedServiceDefinitions && !context.ServiceDefinitions.Any())
@@ -823,11 +829,536 @@ public static class DbInitializer
             }
         }
 
+        // نمونهٔ ماژول برنامه مراقبتی (پرستار سجاد رحمانی + بیمار حیدری)
+        await SeedCarePlanSamplesAsync(context, userManager, roleManager);
+
         await SeedHealthTestForms(context);
         await SeedContentPlatformAsync(context);
         await SeedMediaAsync(context);
         await SeedAdCategoriesAsync(context);
         await SeedAdsAsync(context);
+    }
+
+    /// <summary>
+    /// دسته‌های سیستمی اقدامات مراقبتی (۱۵ دسته). Idempotent بر اساس <c>Code</c>؛
+    /// اجرای دوباره باعث ساخت رکورد تکراری نمی‌شود.
+    /// </summary>
+    private static async Task SeedCareActionCategoriesAsync(ApplicationDbContext context)
+    {
+        var defaults = new (string Code, string Title, string IconKey)[]
+        {
+            ("MEDICATION", "دارودرمانی", "pill"),
+            ("VITAL_SIGNS", "کنترل علائم حیاتی", "activity"),
+            ("BLOOD_SUGAR", "کنترل قند خون", "droplet"),
+            ("NUTRITION", "تغذیه و رژیم غذایی", "utensils"),
+            ("NURSING_CARE", "مراقبت‌های پرستاری", "heart-pulse"),
+            ("WOUND_CARE", "پانسمان و مراقبت از زخم", "bandage"),
+            ("INJECTION", "تزریقات و اقدامات درمانی", "syringe"),
+            ("CATHETER_DRAIN", "مراقبت از سوند و درن", "pipette"),
+            ("PHYSIOTHERAPY", "فیزیوتراپی و توانبخشی", "dumbbell"),
+            ("MOBILITY_FALL", "تحرک و پیشگیری از سقوط", "footprints"),
+            ("PERSONAL_HYGIENE", "بهداشت فردی", "sparkles"),
+            ("ELIMINATION_CARE", "مراقبت از دفع", "toilet"),
+            ("MENTAL_COGNITIVE", "سلامت روان و فعالیت شناختی", "brain"),
+            ("FAMILY_EDUCATION", "آموزش خانواده", "users"),
+            ("OTHER", "سایر اقدامات", "clipboard-list")
+        };
+
+        var existingCodes = await context.CareActionCategories
+            .Where(c => c.IsSystem)
+            .Select(c => c.Code)
+            .ToListAsync();
+
+        var sortOrder = 0;
+        var toAdd = new List<CareActionCategory>();
+        foreach (var (code, title, iconKey) in defaults)
+        {
+            sortOrder++;
+            if (existingCodes.Contains(code))
+            {
+                continue;
+            }
+
+            toAdd.Add(new CareActionCategory
+            {
+                Code = code,
+                Title = title,
+                IconKey = iconKey,
+                IsSystem = true,
+                IsActive = true,
+                SortOrder = sortOrder,
+                CarePlanId = null,
+                CreatedAtUtc = DateTime.UtcNow
+            });
+        }
+
+        if (toAdd.Count > 0)
+        {
+            context.CareActionCategories.AddRange(toAdd);
+            await context.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>
+    /// نمونهٔ ماژول برنامه مراقبتی برای درک گردش‌کار: پرستار «سجاد رحمانی» و بیمار «حیدری»
+    /// به‌همراه یک برنامهٔ فعال (ثبت‌شده از پنل مدیر) و یک برنامهٔ پیش‌نویس (ثبت‌شده توسط پرستار).
+    /// کاملاً idempotent؛ در صورت وجود برنامه برای این بیمار از ساخت مجدد صرف‌نظر می‌شود.
+    /// </summary>
+    private static async Task SeedCarePlanSamplesAsync(
+        ApplicationDbContext context,
+        UserManager<User> userManager,
+        RoleManager<IdentityRole> roleManager)
+    {
+        // ۱) اعطای مجوزهای ماژول برنامه مراقبتی به نقش پرستار (idempotent)
+        var nurseRole = await roleManager.FindByNameAsync(Roles.Nurse);
+        if (nurseRole != null)
+        {
+            var roleClaims = await roleManager.GetClaimsAsync(nurseRole);
+            var carePlanPermissions = new[]
+            {
+                Permissions.CarePlans.View,
+                Permissions.CarePlans.Create,
+                Permissions.CarePlans.Edit,
+                Permissions.CarePlans.Publish,
+                Permissions.CarePlans.ManageTasks,
+                Permissions.CarePlans.Execute,
+                Permissions.CarePlans.ViewReports,
+                Permissions.CarePlans.ManageMedications,
+                Permissions.CarePlans.ManageMonitoring
+            };
+
+            foreach (var permission in carePlanPermissions)
+            {
+                if (roleClaims.Any(c => c.Type == Permissions.ClaimType && c.Value == permission))
+                {
+                    continue;
+                }
+
+                await roleManager.AddClaimAsync(nurseRole, new Claim(Permissions.ClaimType, permission));
+            }
+        }
+
+        // ۲) پرستار مسئول: سجاد رحمانی
+        var nursePhone = "09120000004";
+        var nurse = await userManager.FindByNameAsync(nursePhone);
+        if (nurse == null)
+        {
+            nurse = new User
+            {
+                UserName = nursePhone,
+                Email = "sajjad.rahmani@example.com",
+                FirstName = "سجاد",
+                LastName = "رحمانی",
+                PhoneNumber = nursePhone,
+                EmailConfirmed = true,
+                IsActive = true
+            };
+            await userManager.CreateAsync(nurse, "Password123!");
+            await userManager.AddToRoleAsync(nurse, Roles.Nurse);
+        }
+
+        // ۳) حساب کاربری بیمار (برای دسترسی به پورتال بیمار)
+        var patientPhone = "09120000005";
+        var patientUser = await userManager.FindByNameAsync(patientPhone);
+        if (patientUser == null)
+        {
+            patientUser = new User
+            {
+                UserName = patientPhone,
+                Email = "heyderi@example.com",
+                FirstName = "اکبر",
+                LastName = "حیدری",
+                PhoneNumber = patientPhone,
+                EmailConfirmed = true,
+                IsActive = true
+            };
+            await userManager.CreateAsync(patientUser, "Password123!");
+            await userManager.AddToRoleAsync(patientUser, Roles.Patient);
+        }
+
+        // ۴) پروندهٔ بیمار «حیدری» با اتصال به حساب کاربری برای پورتال
+        var patient = await context.CareRecipients.FirstOrDefaultAsync(p => p.LastName == "حیدری");
+        if (patient == null)
+        {
+            patient = new CareRecipient
+            {
+                FirstName = "اکبر",
+                LastName = "حیدری",
+                DateOfBirth = UtcDate(1944, 9, 12),
+                PrimaryDiagnosis = "نارسایی قلبی و دیابت نوع ۲",
+                CurrentStatus = "Stable",
+                CareLevel = CareLevel.Level3,
+                UserId = patientUser?.Id,
+                ResponsibleNurseId = nurse?.Id,
+                Address = "تهران، محلهٔ پونک",
+                MedicalHistory = "پرفشاری خون و سابقهٔ بستری قلبی",
+                Needs = "کنترل دارو، پایش علائم حیاتی و کمک در تحرک"
+            };
+            context.CareRecipients.Add(patient);
+            await context.SaveChangesAsync();
+        }
+        else if (patient.UserId == null && patientUser != null)
+        {
+            patient.UserId = patientUser.Id;
+            await context.SaveChangesAsync();
+        }
+
+        // ۵) تخصیص فعال پرستار به بیمار
+        if (nurse != null &&
+            !await context.CareAssignments.AnyAsync(a =>
+                a.PatientId == patient.Id && a.CaregiverId == nurse.Id && a.Status == AssignmentStatus.Active))
+        {
+            context.CareAssignments.Add(new CareAssignment
+            {
+                Id = Guid.NewGuid(),
+                PatientId = patient.Id,
+                CaregiverId = nurse.Id,
+                AssignmentType = AssignmentType.TwentyFourHour,
+                ShiftSlot = ShiftSlot.None,
+                StartDate = DateTimeOffset.UtcNow.Date.AddDays(-3).ToUniversalTime(),
+                EndDate = DateTimeOffset.UtcNow.Date.AddDays(30).ToUniversalTime(),
+                Status = AssignmentStatus.Active,
+                IsPrimaryCaregiver = true,
+                CreatedAt = DateTimeOffset.UtcNow,
+                CreatedBy = "System"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        // در صورت وجود هر برنامه برای این بیمار، از ساخت مجدد صرف‌نظر می‌کنیم (idempotent)
+        if (await context.CarePlans.AnyAsync(p => p.CareRecipientId == patient.Id))
+        {
+            return;
+        }
+
+        var adminUser = (await userManager.GetUsersInRoleAsync(Roles.SuperAdmin)).FirstOrDefault()
+                        ?? (await userManager.GetUsersInRoleAsync(Roles.Admin)).FirstOrDefault();
+        var nowUtc = DateTime.UtcNow;
+        var todayUtc = nowUtc.Date;
+        var startDate = UtcDate(todayUtc.Year, todayUtc.Month, todayUtc.Day);
+
+        var categoryIds = await context.CareActionCategories
+            .Where(c => c.IsSystem)
+            .ToDictionaryAsync(c => c.Code, c => c.Id);
+
+        int CategoryId(string code) =>
+            categoryIds.TryGetValue(code, out var id)
+                ? id
+                : categoryIds.TryGetValue("OTHER", out var other)
+                    ? other
+                    : categoryIds.Values.FirstOrDefault();
+
+        // ۶) قلم‌های کاردکس دارویی بیمار (منبع داروها برای برنامه)
+        var metformin = new PatientMedication
+        {
+            CareRecipientId = patient.Id,
+            Name = "متورمین",
+            Form = "قرص",
+            Dosage = "500mg",
+            Route = "Oral",
+            FrequencyType = MedicationFrequencyType.Daily,
+            FrequencyDetail = "08:00,20:00",
+            StartDate = UtcDate(todayUtc.Year, 1, 1),
+            Instructions = "همراه با غذا مصرف شود.",
+            TotalQuantity = 60,
+            DoseQuantity = 1,
+            CreatedByUserId = nurse?.Id,
+            CreatedAt = nowUtc
+        };
+        var aspirin = new PatientMedication
+        {
+            CareRecipientId = patient.Id,
+            Name = "آسپرین",
+            Form = "قرص",
+            Dosage = "80mg",
+            Route = "Oral",
+            FrequencyType = MedicationFrequencyType.Daily,
+            FrequencyDetail = "09:00",
+            StartDate = UtcDate(todayUtc.Year, 1, 1),
+            Instructions = "پس از صبحانه مصرف شود.",
+            TotalQuantity = 30,
+            DoseQuantity = 1,
+            CreatedByUserId = nurse?.Id,
+            CreatedAt = nowUtc
+        };
+        context.PatientMedications.AddRange(metformin, aspirin);
+        await context.SaveChangesAsync();
+
+        // ۷) برنامهٔ مراقبتی فعال — ثبت‌شده از پنل مدیر
+        var activePlan = new CarePlan
+        {
+            CareRecipientId = patient.Id,
+            Title = "برنامه مراقبتی جامع حیدری",
+            Description = "برنامهٔ مراقبت از بیمار قلبی–دیابتی با تمرکز بر کنترل دارو، پایش علائم حیاتی و پیشگیری از سقوط.",
+            StartDate = startDate,
+            Status = CarePlanStatus.Active,
+            Version = 1,
+            PrimaryCaregiverId = nurse?.Id,
+            CreatedById = adminUser?.Id,
+            CreatedAtUtc = nowUtc,
+            PublishedById = adminUser?.Id,
+            PublishedAtUtc = nowUtc
+        };
+        context.CarePlans.Add(activePlan);
+        await context.SaveChangesAsync();
+
+        context.CarePlanAssessments.Add(new CarePlanAssessment
+        {
+            CarePlanId = activePlan.Id,
+            GeneralCondition = "وضعیت عمومی پایدار؛ هوشیار و پاسخگو.",
+            Consciousness = ConsciousnessLevel.Alert,
+            Mobility = MobilityStatus.NeedsAssistance,
+            FallRisk = FallRiskLevel.High,
+            Nutrition = NutritionStatus.AtRisk,
+            SkinAndBedSore = SkinRiskLevel.Low,
+            CognitiveAndPsych = CognitiveStatus.Normal,
+            SpecialNeeds = "نیاز به کمک در راه رفتن و استفاده از عصا",
+            Notes = "محدودیت مایعات طبق نظر پزشک.",
+            PlanVersion = 1,
+            RecordedAtUtc = nowUtc,
+            RecordedById = nurse?.Id
+        });
+
+        context.CareGoals.AddRange(
+            new CareGoal
+            {
+                CarePlanId = activePlan.Id,
+                Title = "کنترل قند خون ناشتا",
+                Description = "حفظ قند خون ناشتا در محدودهٔ هدف با رژیم غذایی و دارو.",
+                Type = CareGoalType.ShortTerm,
+                MetricName = "قند خون ناشتا",
+                MetricUnit = "mg/dL",
+                BaselineValue = "168",
+                TargetValue = "< 130",
+                Status = CareGoalStatus.InProgress,
+                OrderIndex = 1
+            },
+            new CareGoal
+            {
+                CarePlanId = activePlan.Id,
+                Title = "کاهش خطر سقوط",
+                Description = "افزایش تعادل و ایمن‌سازی محیط خانه.",
+                Type = CareGoalType.LongTerm,
+                MetricName = "تعداد زمین‌خوردن",
+                MetricUnit = "بار در ماه",
+                BaselineValue = "2",
+                TargetValue = "0",
+                Status = CareGoalStatus.NotStarted,
+                OrderIndex = 2
+            });
+
+        var planMedication = new CarePlanMedicationItem
+        {
+            CarePlanId = activePlan.Id,
+            PatientMedicationId = metformin.Id,
+            Name = metformin.Name,
+            Dosage = metformin.Dosage,
+            Unit = "mg",
+            Route = metformin.Route,
+            FrequencyType = MedicationFrequencyType.Daily,
+            FrequencyDetail = "08:00,20:00",
+            TimesPerDayJson = "[\"08:00\",\"20:00\"]",
+            StartDate = startDate,
+            Instructions = "همراه با غذا مصرف شود.",
+            Source = CareMedicationSourceType.DoctorOrder,
+            OrderSourceText = "نسخهٔ پزشک معالج",
+            IsConfirmed = true,
+            ConfirmedByUserId = nurse?.Id,
+            ConfirmedAtUtc = nowUtc,
+            Status = CareMedicationStatus.Active,
+            CreatedById = adminUser?.Id,
+            CreatedAtUtc = nowUtc
+        };
+        context.CarePlanMedicationItems.Add(planMedication);
+        await context.SaveChangesAsync();
+
+        var tasks = new List<CareTask>
+        {
+            new CareTask
+            {
+                CarePlanId = activePlan.Id,
+                CategoryId = CategoryId("MEDICATION"),
+                Title = "مصرف داروهای صبح",
+                Instructions = "متورمین را همراه صبحانه میل کنید.",
+                AssignedToUserId = nurse?.Id,
+                AssignedRole = Roles.Nurse,
+                TaskStartDate = startDate,
+                ScheduledTime = new TimeSpan(8, 0, 0),
+                WindowMinutes = 60,
+                RecurrenceType = CareTaskRecurrenceType.Daily,
+                RecurrenceInterval = 1,
+                Priority = CareTaskPriority.High,
+                RequiresSupervisorApproval = false,
+                IsMedicationTask = true,
+                MedicationItemId = planMedication.Id,
+                IsVisibleToPatient = true,
+                OrderIndex = 1,
+                IsActive = true,
+                CreatedById = adminUser?.Id,
+                CreatedAtUtc = nowUtc
+            },
+            new CareTask
+            {
+                CarePlanId = activePlan.Id,
+                CategoryId = CategoryId("BLOOD_SUGAR"),
+                Title = "کنترل قند خون ناشتا",
+                Instructions = "قند خون را اندازه بگیرید و نتیجه را ثبت کنید.",
+                AssignedToUserId = nurse?.Id,
+                AssignedRole = Roles.Nurse,
+                TaskStartDate = startDate,
+                ScheduledTime = new TimeSpan(7, 30, 0),
+                WindowMinutes = 45,
+                RecurrenceType = CareTaskRecurrenceType.Daily,
+                RecurrenceInterval = 1,
+                Priority = CareTaskPriority.High,
+                OutputType = CareTaskOutputType.Number,
+                IsVisibleToPatient = true,
+                OrderIndex = 2,
+                IsActive = true,
+                CreatedById = adminUser?.Id,
+                CreatedAtUtc = nowUtc
+            },
+            new CareTask
+            {
+                CarePlanId = activePlan.Id,
+                CategoryId = CategoryId("VITAL_SIGNS"),
+                Title = "پایش علائم حیاتی",
+                Instructions = "فشار خون، نبض و دمای بدن را اندازه‌گیری و ثبت کنید.",
+                AssignedToUserId = nurse?.Id,
+                AssignedRole = Roles.Nurse,
+                TaskStartDate = startDate,
+                ScheduledTime = new TimeSpan(9, 0, 0),
+                WindowMinutes = 60,
+                RecurrenceType = CareTaskRecurrenceType.Daily,
+                RecurrenceInterval = 1,
+                Priority = CareTaskPriority.Normal,
+                OutputType = CareTaskOutputType.Number,
+                VitalMetric = CareVitalMetric.BloodPressure,
+                IsVisibleToPatient = true,
+                OrderIndex = 3,
+                IsActive = true,
+                CreatedById = adminUser?.Id,
+                CreatedAtUtc = nowUtc
+            },
+            new CareTask
+            {
+                CarePlanId = activePlan.Id,
+                CategoryId = CategoryId("NUTRITION"),
+                Title = "کنترل رژیم غذایی و وعدهٔ ناهار",
+                Instructions = "رژیم کم‌نمک و کم‌قند؛ همراهی در مصرف وعدهٔ ناهار.",
+                AssignedToUserId = nurse?.Id,
+                AssignedRole = Roles.Nurse,
+                TaskStartDate = startDate,
+                ScheduledTime = new TimeSpan(12, 30, 0),
+                WindowMinutes = 60,
+                RecurrenceType = CareTaskRecurrenceType.Daily,
+                RecurrenceInterval = 1,
+                Priority = CareTaskPriority.Normal,
+                IsVisibleToPatient = true,
+                OrderIndex = 4,
+                IsActive = true,
+                CreatedById = adminUser?.Id,
+                CreatedAtUtc = nowUtc
+            },
+            new CareTask
+            {
+                CarePlanId = activePlan.Id,
+                CategoryId = CategoryId("MOBILITY_FALL"),
+                Title = "تمرین تحرک و پیشگیری از سقوط",
+                Instructions = "تمرینات تعادلی سبک با کمک پرستار و بررسی ایمنی محیط.",
+                AssignedToUserId = nurse?.Id,
+                AssignedRole = Roles.Nurse,
+                TaskStartDate = startDate,
+                ScheduledTime = new TimeSpan(17, 0, 0),
+                WindowMinutes = 60,
+                RecurrenceType = CareTaskRecurrenceType.Daily,
+                RecurrenceInterval = 1,
+                Priority = CareTaskPriority.Low,
+                IsVisibleToPatient = true,
+                OrderIndex = 5,
+                IsActive = true,
+                CreatedById = adminUser?.Id,
+                CreatedAtUtc = nowUtc
+            }
+        };
+        context.CareTasks.AddRange(tasks);
+        await context.SaveChangesAsync();
+
+        // ۸) نمونه‌های اجرای امروز (دو مورد انجام‌شده تا نوار پیشرفت پورتال پر شود)
+        var occurrences = new List<CareTaskOccurrence>();
+        for (var i = 0; i < tasks.Count; i++)
+        {
+            var task = tasks[i];
+            var scheduled = DateTime.SpecifyKind(todayUtc.Add(task.ScheduledTime), DateTimeKind.Utc);
+            var isDone = i >= 1 && i <= 2; // قند خون و علائم حیاتی انجام‌شده‌اند
+            occurrences.Add(new CareTaskOccurrence
+            {
+                CareTaskId = task.Id,
+                ScheduledForUtc = scheduled,
+                WindowStartUtc = scheduled,
+                WindowEndUtc = scheduled.AddMinutes(task.WindowMinutes ?? 60),
+                Status = isDone ? CareTaskStatus.Completed : CareTaskStatus.Pending,
+                AssignedToUserId = task.AssignedToUserId,
+                CompletedAtUtc = isDone ? scheduled.AddMinutes(10) : null,
+                CompletedByUserId = isDone ? nurse?.Id : null,
+                ApprovalStatus = CareApprovalStatus.NotRequired,
+                CreatedAtUtc = nowUtc
+            });
+        }
+        context.CareTaskOccurrences.AddRange(occurrences);
+
+        // ۹) برنامهٔ پیش‌نویس ثبت‌شده توسط پرستار (سجاد رحمانی)
+        var nurseDraftPlan = new CarePlan
+        {
+            CareRecipientId = patient.Id,
+            Title = "برنامه پیش‌نویس پرستار — حیدری",
+            Description = "پیش‌نویس تنظیم‌شده توسط پرستار مسئول برای بازبینی و انتشار.",
+            StartDate = startDate,
+            Status = CarePlanStatus.Draft,
+            Version = 1,
+            PrimaryCaregiverId = nurse?.Id,
+            CreatedById = nurse?.Id,
+            CreatedAtUtc = nowUtc
+        };
+        context.CarePlans.Add(nurseDraftPlan);
+        await context.SaveChangesAsync();
+
+        context.CareGoals.Add(new CareGoal
+        {
+            CarePlanId = nurseDraftPlan.Id,
+            Title = "بهبود تحرک روزانه",
+            Description = "افزایش مدت پیاده‌روی روزانه با نظارت پرستار.",
+            Type = CareGoalType.ShortTerm,
+            MetricName = "مدت پیاده‌روی",
+            MetricUnit = "دقیقه در روز",
+            BaselineValue = "5",
+            TargetValue = "20",
+            Status = CareGoalStatus.NotStarted,
+            OrderIndex = 1
+        });
+
+        context.CareTasks.Add(new CareTask
+        {
+            CarePlanId = nurseDraftPlan.Id,
+            CategoryId = CategoryId("PERSONAL_HYGIENE"),
+            Title = "کمک در بهداشت فردی صبحگاهی",
+            Instructions = "کمک به استحمام و تعویض لباس با رعایت ایمنی.",
+            AssignedToUserId = nurse?.Id,
+            AssignedRole = Roles.Nurse,
+            TaskStartDate = startDate,
+            ScheduledTime = new TimeSpan(10, 0, 0),
+            WindowMinutes = 60,
+            RecurrenceType = CareTaskRecurrenceType.Daily,
+            RecurrenceInterval = 1,
+            Priority = CareTaskPriority.Normal,
+            IsVisibleToPatient = true,
+            OrderIndex = 1,
+            IsActive = true,
+            CreatedById = nurse?.Id,
+            CreatedAtUtc = nowUtc
+        });
+
+        await context.SaveChangesAsync();
     }
 
     private static JsonSerializerOptions CreateContentJsonOptions() => new()

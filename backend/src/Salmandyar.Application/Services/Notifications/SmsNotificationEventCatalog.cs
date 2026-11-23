@@ -69,6 +69,72 @@ public static class SmsNotificationEventCatalog
                 new SmsTemplateVariableDto { Key = "PhoneNumber", Description = "شماره موبایل کاربر", SampleValue = "09351112233" },
                 new SmsTemplateVariableDto { Key = "Role", Description = "نقش کاربر", SampleValue = "پرستار" },
                 new SmsTemplateVariableDto { Key = "RegisterDate", Description = "تاریخ و ساعت ثبت‌نام", SampleValue = "1405/01/15 09:12" }
+            }),
+
+        new SmsNotificationEventDefinition(
+            NotificationEventKeys.CarePlanTaskReminder,
+            "یادآور وظیفه برنامه مراقبتی",
+            "ارسال یادآور پیش از زمان اجرای وظیفه مراقبتی به مسئول اجرا.",
+            "یادآور وظیفه مراقبتی\nبیمار: {PatientName}\nوظیفه: {TaskTitle}\nزمان: {Time}",
+            SupportsTriggerRoles: true,
+            new[]
+            {
+                new SmsTemplateVariableDto { Key = "PatientName", Description = "نام بیمار/سالمند", SampleValue = "زهرا محمدی" },
+                new SmsTemplateVariableDto { Key = "TaskTitle", Description = "عنوان وظیفه", SampleValue = "کنترل فشار خون" },
+                new SmsTemplateVariableDto { Key = "Time", Description = "زمان برنامه‌ریزی‌شده", SampleValue = "1405/01/15 08:00" }
+            }),
+
+        new SmsNotificationEventDefinition(
+            NotificationEventKeys.CarePlanTaskOverdue,
+            "وظیفه عقب‌افتاده برنامه مراقبتی",
+            "اطلاع‌رسانی عبور از پنجره اجرای وظیفه به مسئول اجرا و سوپروایزر.",
+            "وظیفه عقب‌افتاده\nبیمار: {PatientName}\nوظیفه: {TaskTitle}\nزمان برنامه‌ریزی: {Time}",
+            SupportsTriggerRoles: true,
+            new[]
+            {
+                new SmsTemplateVariableDto { Key = "PatientName", Description = "نام بیمار/سالمند", SampleValue = "زهرا محمدی" },
+                new SmsTemplateVariableDto { Key = "TaskTitle", Description = "عنوان وظیفه", SampleValue = "کنترل قند خون" },
+                new SmsTemplateVariableDto { Key = "Time", Description = "زمان برنامه‌ریزی‌شده", SampleValue = "1405/01/15 08:00" }
+            }),
+
+        new SmsNotificationEventDefinition(
+            NotificationEventKeys.CarePlanApprovalRequired,
+            "نیاز به تأیید وظیفه برنامه مراقبتی",
+            "اطلاع‌رسانی به سوپروایزر برای تأیید اجرای وظیفه نیازمند تأیید.",
+            "نیاز به تأیید اجرای وظیفه\nبیمار: {PatientName}\nوظیفه: {TaskTitle}\nاجراکننده: {CaregiverName}",
+            SupportsTriggerRoles: true,
+            new[]
+            {
+                new SmsTemplateVariableDto { Key = "PatientName", Description = "نام بیمار/سالمند", SampleValue = "زهرا محمدی" },
+                new SmsTemplateVariableDto { Key = "TaskTitle", Description = "عنوان وظیفه", SampleValue = "تزریق انسولین" },
+                new SmsTemplateVariableDto { Key = "CaregiverName", Description = "نام اجراکننده", SampleValue = "مریم احمدی" }
+            }),
+
+        new SmsNotificationEventDefinition(
+            NotificationEventKeys.CarePlanChanged,
+            "تغییر برنامه مراقبتی",
+            "اطلاع‌رسانی انتشار/ویرایش/توقف برنامه مراقبتی به پرستار و خانواده.",
+            "برنامه مراقبتی به‌روزرسانی شد.\nبیمار: {PatientName}\nبرنامه: {PlanTitle}\nوضعیت: {Status}",
+            SupportsTriggerRoles: true,
+            new[]
+            {
+                new SmsTemplateVariableDto { Key = "PatientName", Description = "نام بیمار/سالمند", SampleValue = "زهرا محمدی" },
+                new SmsTemplateVariableDto { Key = "PlanTitle", Description = "عنوان برنامه", SampleValue = "برنامه مراقبت از زخم بستر" },
+                new SmsTemplateVariableDto { Key = "Status", Description = "وضعیت جدید برنامه", SampleValue = "فعال" }
+            }),
+
+        new SmsNotificationEventDefinition(
+            NotificationEventKeys.CarePlanDailyReport,
+            "گزارش روزانه برنامه مراقبتی",
+            "ارسال خلاصه پایان‌روز اجرای وظایف به سوپروایزر و خانواده.",
+            "گزارش روزانه برنامه مراقبتی\nبیمار: {PatientName}\nانجام‌شده: {CompletedCount}\nباقی‌مانده: {RemainingCount}\nتاریخ: {ReportDate}",
+            SupportsTriggerRoles: true,
+            new[]
+            {
+                new SmsTemplateVariableDto { Key = "PatientName", Description = "نام بیمار/سالمند", SampleValue = "زهرا محمدی" },
+                new SmsTemplateVariableDto { Key = "CompletedCount", Description = "تعداد وظایف انجام‌شده", SampleValue = "8" },
+                new SmsTemplateVariableDto { Key = "RemainingCount", Description = "تعداد وظایف باقی‌مانده", SampleValue = "2" },
+                new SmsTemplateVariableDto { Key = "ReportDate", Description = "تاریخ گزارش", SampleValue = "1405/01/15" }
             })
     };
 

@@ -15,6 +15,7 @@ import { VitalSignsChart } from "@/components/portal/vital-signs-chart";
 import { VitalSignsHistory } from "@/components/portal/vital-signs-history";
 import { NursingReportDetailModal } from "@/components/portal/nursing-report-detail-modal";
 import { CarePlanCards } from "@/components/portal/care-plan-cards";
+import { PatientCarePlanView } from "@/components/portal/patient-care-plan-view";
 import { MedicationTimeline } from "@/components/portal/medication-timeline";
 import { DocumentCards } from "@/components/portal/document-cards";
 import { PortalCard } from "@/components/portal/ui/portal-card";
@@ -223,6 +224,7 @@ export function PortalSectionPage({ section }: PortalSectionPageProps) {
 
       {section === "care-plan" && (
         <div className="space-y-5">
+          <PatientCarePlanView patientId={patientId} />
           <CarePlanCards patientId={patientId} />
           <MedicationTimeline patientId={patientId} />
         </div>

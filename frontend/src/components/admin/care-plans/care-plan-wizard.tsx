@@ -1,0 +1,390 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { ArrowLeft, ArrowRight, CheckCircle2, Save, Send } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { carePlanService } from "@/services/care-plan.service";
+import { CarePlanStatus, CreateCarePlanDto } from "@/types/care-plan";
+import { combineDateAndTime } from "@/lib/care-plan-format";
+import { CareAssessmentPanel } from "./care-assessment-panel";
+import { CareGoalsPanel } from "./care-goals-panel";
+import { CareTasksPanel } from "./care-tasks-panel";
+import { CareMedicationsPanel } from "./care-medications-panel";
+import { CareMonitorsPanel } from "./care-monitors-panel";
+import { Card, Field, inputClass, useCaregiverOptions, usePatientOptions } from "./care-plan-shared";
+import { useUser } from "@/components/auth/UserContext";
+import JalaliDateInput from "@/components/admin/ads/JalaliDateInput";
+
+const STEPS = [
+  "اطلاعات پایه",
+  "ارزیابی",
+  "اهداف",
+  "وظایف و اقدامات",
+  "داروها",
+  "پایش",
+  "مرور و انتشار",
+] as const;
+
+const DRAFT_KEY = "care-plan-wizard-draft";
+
+interface BaseForm {
+  careRecipientId: string;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  primaryCaregiverId: string;
+  supervisorId: string;
+}
+
+const emptyBase: BaseForm = {
+  careRecipientId: "",
+  title: "",
+  description: "",
+  startDate: new Date().toISOString().slice(0, 10),
+  endDate: "",
+  primaryCaregiverId: "",
+  supervisorId: "",
+};
+
+export function CarePlanWizard({
+  planId: initialPlanId,
+  initialPatientId,
+  defaultCaregiverId,
+  basePath = "/dashboard/admin/care-plans",
+}: {
+  planId?: number;
+  /** در حالت ایجاد، شناسهٔ بیمار قفل‌شده (مثلاً وقتی از پنل پرستار باز می‌شود). */
+  initialPatientId?: number;
+  /** در حالت ایجاد، پرستار مسئول پیش‌فرض (مثلاً کاربر جاری در پنل پرستار). */
+  defaultCaregiverId?: string;
+  /** مسیر پایهٔ ناوبری داخلی (پیش‌فرض پنل مدیر). */
+  basePath?: string;
+}) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const [step, setStep] = useState(0);
+  const [planId, setPlanId] = useState<number | null>(initialPlanId ?? null);
+  const [base, setBase] = useState<BaseForm>(emptyBase);
+  const [lockedPatient, setLockedPatient] = useState(false);
+
+  const { patients } = usePatientOptions();
+  const caregivers = useCaregiverOptions("Nurse");
+  const supervisors = useCaregiverOptions("Supervisor");
+  const { user } = useUser();
+
+  // گاهی کاربر جاری (مثلاً پرستار) در فهرست پرستاران قابل‌تخصیص نیست؛ او را به فهرست اضافه می‌کنیم.
+  const caregiverOptions = useMemo(() => {
+    const list = caregivers.users.map((u) => ({ id: u.id, label: `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() }));
+    if (defaultCaregiverId && user && user.id === defaultCaregiverId && !list.some((option) => option.id === defaultCaregiverId)) {
+      list.unshift({ id: defaultCaregiverId, label: `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "من" });
+    }
+    return list;
+  }, [caregivers.users, defaultCaregiverId, user]);
+
+  const existing = useQuery({
+    queryKey: ["care-plan", initialPlanId],
+    queryFn: () => carePlanService.getById(initialPlanId!),
+    enabled: Boolean(initialPlanId),
+  });
+
+  // بازیابی پیش‌نویس محلی در حالت ایجاد
+  useEffect(() => {
+    if (initialPlanId) return;
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem(DRAFT_KEY) : null;
+    if (raw) {
+      try {
+        setBase({ ...emptyBase, ...(JSON.parse(raw) as BaseForm) });
+      } catch {
+        /* پیش‌نویس نامعتبر نادیده گرفته می‌شود */
+      }
+    }
+  }, [initialPlanId]);
+
+  // قفل‌کردن بیمار و تعیین پرستار مسئول پیش‌فرض در حالت ایجاد از پنل پرستار
+  useEffect(() => {
+    if (initialPlanId) return;
+    if (!initialPatientId && !defaultCaregiverId) return;
+    setBase((prev) => ({
+      ...prev,
+      ...(initialPatientId ? { careRecipientId: String(initialPatientId) } : {}),
+      ...(defaultCaregiverId ? { primaryCaregiverId: defaultCaregiverId } : {}),
+    }));
+    if (initialPatientId) setLockedPatient(true);
+  }, [initialPlanId, initialPatientId, defaultCaregiverId]);
+
+  // پر کردن فرم در حالت ویرایش
+  useEffect(() => {
+    if (existing.data) {
+      const p = existing.data;
+      setBase({
+        careRecipientId: String(p.careRecipientId),
+        title: p.title,
+        description: p.description ?? "",
+        startDate: p.startDate.slice(0, 10),
+        endDate: p.endDate ? p.endDate.slice(0, 10) : "",
+        primaryCaregiverId: p.primaryCaregiverId ?? "",
+        supervisorId: p.supervisorId ?? "",
+      });
+      setPlanId(p.id);
+      setLockedPatient(true);
+    }
+  }, [existing.data]);
+
+  const saveBase = useMutation({
+    mutationFn: async () => {
+      const dto: CreateCarePlanDto = {
+        careRecipientId: Number(base.careRecipientId),
+        title: base.title.trim(),
+        description: base.description,
+        startDate: combineDateAndTime(base.startDate, "00:00")!,
+        endDate: base.endDate ? combineDateAndTime(base.endDate, "23:59") : null,
+        primaryCaregiverId: base.primaryCaregiverId || null,
+        supervisorId: base.supervisorId || null,
+      };
+      if (planId) {
+        return carePlanService.update(planId, {
+          title: dto.title,
+          description: dto.description,
+          startDate: dto.startDate,
+          endDate: dto.endDate,
+          primaryCaregiverId: dto.primaryCaregiverId ?? null,
+          supervisorId: dto.supervisorId ?? null,
+          version: existing.data?.version ?? 1,
+        });
+      }
+      return carePlanService.create(dto);
+    },
+    onSuccess: (plan) => {
+      setPlanId(plan.id);
+      qc.invalidateQueries({ queryKey: ["care-plan", plan.id] });
+      qc.invalidateQueries({ queryKey: ["care-plans"] });
+      if (!initialPlanId) {
+        window.localStorage.removeItem(DRAFT_KEY);
+        router.replace(`${basePath}/${plan.id}/edit`);
+      }
+      toast.success("اطلاعات پایه ذخیره شد");
+      setStep(1);
+    },
+    onError: () => toast.error("ذخیره اطلاعات پایه انجام نشد"),
+  });
+
+  const publish = useMutation({
+    mutationFn: () => carePlanService.changeStatus(planId!, "publish", {}),
+    onSuccess: () => {
+      toast.success("برنامه منتشر شد");
+      qc.invalidateQueries({ queryKey: ["care-plans"] });
+      router.push(`${basePath}/${planId}`);
+    },
+    onError: () => toast.error("انتشار برنامه انجام نشد"),
+  });
+
+  const canSaveBase = base.careRecipientId !== "" && base.title.trim().length >= 2 && base.startDate !== "";
+  const baseValid = useMemo(() => canSaveBase, [canSaveBase]);
+
+  const persistDraft = (next: BaseForm) => {
+    setBase(next);
+    if (!initialPlanId) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+  };
+
+  const goNext = () => {
+    if (step === 0) {
+      if (!baseValid) {
+        toast.error("بیمار، عنوان و تاریخ شروع الزامی است");
+        return;
+      }
+      saveBase.mutate();
+      return;
+    }
+    setStep((s) => Math.min(STEPS.length - 1, s + 1));
+  };
+
+  const canEditStructure = planId !== null && existing.data && existing.data.status !== CarePlanStatus.Archived;
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-black text-slate-900">{initialPlanId ? "ویرایش برنامه مراقبتی" : "برنامه مراقبتی جدید"}</h1>
+          <p className="mt-1 text-xs text-slate-500">فرم چندمرحله‌ای؛ پیش‌نویس اطلاعات پایه به‌صورت خودکار ذخیره می‌شود.</p>
+        </div>
+        {planId && existing.data && (
+          <button
+            type="button"
+            onClick={() => router.push(`${basePath}/${planId}`)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600"
+          >
+            مشاهده جزئیات
+          </button>
+        )}
+      </header>
+
+      <ol className="flex flex-wrap gap-2">
+        {STEPS.map((label, index) => (
+          <li key={label}>
+            <button
+              type="button"
+              onClick={() => setStep(index)}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-[11px] font-bold transition",
+                index === step
+                  ? "border-teal-300 bg-teal-100 text-teal-800"
+                  : index < step
+                    ? "border-teal-100 bg-white text-teal-600"
+                    : "border-slate-200 bg-white text-slate-400",
+              )}
+            >
+              {index + 1}. {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 && (
+        <Card>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="بیمار">
+              <select
+                className={inputClass}
+                value={base.careRecipientId}
+                disabled={lockedPatient}
+                onChange={(e) => persistDraft({ ...base, careRecipientId: e.target.value })}
+              >
+                <option value="">انتخاب بیمار...</option>
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.firstName} {p.lastName}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="عنوان برنامه">
+              <input className={inputClass} value={base.title} onChange={(e) => persistDraft({ ...base, title: e.target.value })} />
+            </Field>
+            <Field label="تاریخ شروع">
+              <JalaliDateInput value={base.startDate} onChange={(v) => persistDraft({ ...base, startDate: v })} />
+            </Field>
+            <Field label="تاریخ پایان (اختیاری)">
+              <JalaliDateInput value={base.endDate} onChange={(v) => persistDraft({ ...base, endDate: v })} />
+            </Field>
+            <Field label="پرستار مسئول">
+              <select className={inputClass} value={base.primaryCaregiverId} onChange={(e) => persistDraft({ ...base, primaryCaregiverId: e.target.value })}>
+                <option value="">تخصیص‌نیافته</option>
+                {caregiverOptions.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="سوپروایزر">
+              <select className={inputClass} value={base.supervisorId} onChange={(e) => persistDraft({ ...base, supervisorId: e.target.value })}>
+                <option value="">تخصیص‌نیافته</option>
+                {supervisors.users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.firstName} {u.lastName}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="توضیحات">
+                <textarea className={`${inputClass} min-h-24`} value={base.description} onChange={(e) => persistDraft({ ...base, description: e.target.value })} />
+              </Field>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {step > 0 && step < 6 && (
+        <div className="space-y-4">
+          {!planId ? (
+            <Card className="text-center text-xs text-amber-700">
+              برای تکمیل این مرحله ابتدا اطلاعات پایه را ذخیره کنید.
+            </Card>
+          ) : (
+            <>
+              {step === 1 && <CareAssessmentPanel planId={planId} initial={existing.data?.assessment ?? null} />}
+              {step === 2 && <CareGoalsPanel planId={planId} />}
+              {step === 3 && <CareTasksPanel planId={planId} />}
+              {step === 4 && (
+                <CareMedicationsPanel
+                  planId={planId}
+                  patientId={existing.data?.careRecipientId ?? (base.careRecipientId ? Number(base.careRecipientId) : null)}
+                />
+              )}
+              {step === 5 && <CareMonitorsPanel planId={planId} />}
+            </>
+          )}
+        </div>
+      )}
+
+      {step === 6 && (
+        <Card>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <CheckCircle2 className="h-10 w-10 text-teal-600" />
+            <p className="text-sm font-bold text-slate-800">مرور نهایی برنامه</p>
+            <p className="max-w-md text-xs leading-6 text-slate-500">
+              پس از انتشار، برنامه برای بیمار و خانواده در پورتال قابل مشاهده خواهد بود و اعلان‌ها و زمان‌بندی وظایف فعال می‌شوند. پس از انتشار، نسخه جدید ثبت می‌گردد.
+            </p>
+            {planId && existing.data && (
+              <div className="grid w-full max-w-lg grid-cols-2 gap-2 text-right text-xs sm:grid-cols-4">
+                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">اهداف</p><p className="font-black text-slate-800">{existing.data.goals.length}</p></div>
+                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">وظایف فعال</p><p className="font-black text-slate-800">{existing.data.activeTasksCount}</p></div>
+                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">داروها</p><p className="font-black text-slate-800">{existing.data.medications.length}</p></div>
+                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">پایش‌ها</p><p className="font-black text-slate-800">{existing.data.vitalMonitors.length}</p></div>
+              </div>
+            )}
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                disabled={!planId || publish.isPending}
+                onClick={() => publish.mutate()}
+                className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" /> {publish.isPending ? "در حال انتشار..." : "انتشار برنامه"}
+              </button>
+              {planId && (
+                <button
+                  type="button"
+                  onClick={() => router.push(`${basePath}/${planId}`)}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600"
+                >
+                  ذخیره و خروج (پیش‌نویس)
+                </button>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          disabled={step === 0}
+          onClick={() => setStep((s) => Math.max(0, s - 1))}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 disabled:opacity-40"
+        >
+          <ArrowRight className="h-4 w-4" /> مرحله قبل
+        </button>
+        {step < STEPS.length - 1 ? (
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={saveBase.isPending || (step > 0 && !planId)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
+          >
+            {step === 0 ? <Save className="h-4 w-4" /> : null}
+            {step === 0 ? (saveBase.isPending ? "در حال ذخیره..." : "ذخیره و ادامه") : "مرحله بعد"}
+            {step !== 0 && <ArrowLeft className="h-4 w-4" />}
+          </button>
+        ) : (
+          <span className="text-[11px] text-slate-400">{canEditStructure ? "" : "برنامه آرشیو شده قابل ویرایش ساختاری نیست"}</span>
+        )}
+      </div>
+    </div>
+  );
+}

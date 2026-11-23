@@ -195,6 +195,20 @@ public static class Permissions
         public const string ViewReports = "ads.view_reports";
     }
 
+    public static class CarePlans
+    {
+        public const string View = "care_plans.view";
+        public const string Create = "care_plans.create";
+        public const string Edit = "care_plans.edit";
+        public const string Publish = "care_plans.publish";
+        public const string ManageTasks = "care_plans.manage_tasks";
+        public const string Execute = "care_plans.execute";
+        public const string Approve = "care_plans.approve";
+        public const string ViewReports = "care_plans.view_reports";
+        public const string ManageMedications = "care_plans.manage_medications";
+        public const string ManageMonitoring = "care_plans.manage_monitoring";
+    }
+
     public static IReadOnlyList<PermissionDefinition> Definitions { get; } =
     [
         new(Dashboard.View, "dashboard", "داشبورد", "مشاهده داشبوردها", "اجازه مشاهده داشبوردهای اصلی سامانه را می‌دهد."),
@@ -317,7 +331,18 @@ public static class Permissions
         new(Ads.ContactRequestsManage, "ads", "مدیریت نیازمندی‌ها", "مدیریت درخواست‌های ارتباط", "اجازه تغییر وضعیت و ثبت یادداشت روی درخواست‌های ارتباط را می‌دهد."),
         new(Ads.PublicationManage, "ads", "مدیریت نیازمندی‌ها", "مدیریت انتشار بله", "اجازه زمان‌بندی، ویرایش، لغو و ارسال مجدد آگهی در پیام‌رسان بله را می‌دهد."),
         new(Ads.SettingsManage, "ads", "مدیریت نیازمندی‌ها", "تنظیمات نیازمندی‌ها", "اجازه پیکربندی ربات بله، قالب پیام و تنظیمات ماژول نیازمندی‌ها را می‌دهد."),
-        new(Ads.ViewReports, "ads", "مدیریت نیازمندی‌ها", "مشاهده گزارش نیازمندی‌ها", "اجازه مشاهده داشبورد، آمار و گزارش‌های انتشار آگهی‌ها را می‌دهد.")
+        new(Ads.ViewReports, "ads", "مدیریت نیازمندی‌ها", "مشاهده گزارش نیازمندی‌ها", "اجازه مشاهده داشبورد، آمار و گزارش‌های انتشار آگهی‌ها را می‌دهد."),
+
+        new(CarePlans.View, "care_plans", "برنامه مراقبتی", "مشاهده برنامه مراقبتی", "اجازه مشاهده لیست و جزئیات برنامه‌های مراقبتی در محدوده دسترسی را می‌دهد."),
+        new(CarePlans.Create, "care_plans", "برنامه مراقبتی", "ایجاد برنامه مراقبتی", "اجازه ایجاد، کپی و تمدید برنامه مراقبتی را می‌دهد."),
+        new(CarePlans.Edit, "care_plans", "برنامه مراقبتی", "ویرایش برنامه مراقبتی", "اجازه ویرایش پیش‌نویس و برنامه فعال (با نسخه‌بندی) را می‌دهد."),
+        new(CarePlans.Publish, "care_plans", "برنامه مراقبتی", "انتشار و چرخه وضعیت", "اجازه انتشار، توقف، تکمیل و آرشیو برنامه و مدیریت نسخه‌ها را می‌دهد."),
+        new(CarePlans.ManageTasks, "care_plans", "برنامه مراقبتی", "مدیریت وظایف و دسته‌ها", "اجازه افزودن، ویرایش و غیرفعال‌سازی وظایف و دسته‌بندی اقدامات را می‌دهد."),
+        new(CarePlans.Execute, "care_plans", "برنامه مراقبتی", "اجرای وظایف", "اجازه شروع، ثبت نتیجه و رد کردن اجرای وظایف مراقبتی را می‌دهد."),
+        new(CarePlans.Approve, "care_plans", "برنامه مراقبتی", "تأیید وظایف", "اجازه تأیید یا رد اجرای وظایف نیازمند تأیید سوپروایزر را می‌دهد."),
+        new(CarePlans.ViewReports, "care_plans", "برنامه مراقبتی", "مشاهده گزارش‌های برنامه", "اجازه مشاهده داشبورد اجرایی، تاریخچه و گزارش پیشرفت برنامه را می‌دهد."),
+        new(CarePlans.ManageMedications, "care_plans", "برنامه مراقبتی", "مدیریت اقلام دارویی برنامه", "اجازه تأیید قلم دارویی و اتصال آن به کاردکس بیمار را می‌دهد."),
+        new(CarePlans.ManageMonitoring, "care_plans", "برنامه مراقبتی", "مدیریت پایش علائم حیاتی", "اجازه تنظیم شاخص‌های پایش و حدود هشدار برنامه را می‌دهد.")
     ];
 
     public static IReadOnlyList<string> All { get; } = Definitions

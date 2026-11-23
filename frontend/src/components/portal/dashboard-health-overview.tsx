@@ -16,10 +16,12 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { CareServiceStatus } from "@/types/service";
+import { CareTaskStatus } from "@/types/care-plan";
 import { DoseStatus, MedicationAdministrationOutcome, MedicationDose } from "@/types/medication";
 import { CareService, Patient } from "@/types/patient";
 import { patientService } from "@/services/patient.service";
 import { nursePortalService } from "@/services/nurse-portal.service";
+import { portalCarePlanService } from "@/services/portal-care-plan.service";
 import { formatTehranDateValue } from "@/lib/tehran-date";
 import { evaluateVitalAlerts } from "@/utils/vital-alerts";
 import { useKardex } from "@/features/medications/hooks/useKardex";
@@ -138,6 +140,10 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
     queryFn: () => nursePortalService.getPatientServices(patientId),
   });
   const dosesQuery = useKardex(patientId, today);
+  const carePlanQuery = useQuery({
+    queryKey: ["portal-care-plan"],
+    queryFn: () => portalCarePlanService.getActive(),
+  });
 
   const latestVitals = [...(vitalsQuery.data ?? [])]
     .sort((left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime());
@@ -155,9 +161,13 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
   const completedDoses = todaysDoses.filter((dose) => dose.administrationOutcome === MedicationAdministrationOutcome.Taken).length;
   const taskCount = todaysServices.length + todaysDoses.length;
   const completedCount = completedServices + completedDoses;
-  const progress = taskCount > 0 ? Math.round((completedCount / taskCount) * 100) : null;
   const isProgressLoading = servicesQuery.isLoading || dosesQuery.isLoading;
   const hasProgressError = servicesQuery.isError || dosesQuery.isError;
+  // نوار پیشرفت از ماژول «برنامه مراقبتی» خوانده می‌شود.
+  const carePlan = carePlanQuery.data ?? null;
+  const carePlanProgress = carePlan ? Math.round(carePlan.progressPercent) : null;
+  const carePlanTaskTotal = carePlan?.todayTasks.length ?? 0;
+  const carePlanTaskDone = carePlan?.todayTasks.filter((task) => task.status === CareTaskStatus.Completed).length ?? 0;
   const statusLabel = getStatusLabel(patient.currentStatus);
   const generalStatusLabel = getGeneralStatusLabel(patient.currentStatus);
 
@@ -233,9 +243,13 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
           <div className="mt-4 border-t border-slate-100 pt-3">
             <div className="mb-2 flex items-center justify-between gap-3">
               <span className="text-xs font-bold text-slate-600">
-                {progress === null
-                  ? "برنامه‌ای ثبت نشده"
-                  : `${progress}٪ از برنامه مراقبتی امروز انجام شده است.`}
+                {carePlanQuery.isLoading
+                  ? "در حال دریافت برنامه مراقبتی..."
+                  : carePlanQuery.isError
+                    ? "دریافت برنامه مراقبتی با مشکل روبه‌رو شد."
+                    : carePlanProgress === null
+                      ? "برنامه مراقبتی فعالی ثبت نشده است."
+                      : `${carePlanProgress}٪ از برنامه مراقبتی امروز انجام شده است (${carePlanTaskDone} از ${carePlanTaskTotal}).`}
               </span>
               <Link
                 href="/portal/care-plan"
@@ -251,11 +265,11 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
               aria-label="پیشرفت برنامه مراقبتی امروز"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={progress ?? 0}
+              aria-valuenow={carePlanProgress ?? 0}
             >
               <div
                 className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-600 transition-[width] duration-500"
-                style={{ width: `${progress ?? 0}%` }}
+                style={{ width: `${carePlanProgress ?? 0}%` }}
               />
             </div>
           </div>

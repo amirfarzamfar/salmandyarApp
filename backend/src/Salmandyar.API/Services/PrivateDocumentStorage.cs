@@ -25,6 +25,10 @@ public static class PrivateDocumentStorage
     public static string CaregiverDocumentsFolder(IHostEnvironment env) =>
         Path.Combine(RootFolder(env), "caregiver-profiles");
 
+    /// <summary>پوشه ذخیره شواهد اجرای وظایف برنامه مراقبتی (تصویر/فایل).</summary>
+    public static string CareTaskEvidenceFolder(IHostEnvironment env) =>
+        Path.Combine(RootFolder(env), "care-task-evidence");
+
     /// <summary>
     /// پوشه قدیمی و عمومی مدارک بیمار زیر <c>wwwroot</c>. فقط برای خواندن فایل‌های مهاجرت‌نکرده
     /// نگه داشته شده و از طریق سرور استاتیک سرو نمی‌شود.
