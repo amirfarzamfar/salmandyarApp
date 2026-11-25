@@ -135,17 +135,15 @@ export function ServiceHistoryModal({ services, isOpen, onClose, onSelectService
               <div 
                 key={service.id}
                 onClick={() => onSelectService(service)}
-                className="bg-white p-4 md:p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer group relative overflow-hidden"
+                className="bg-white p-4 md:p-5 rounded-2xl border border-gray-200 hover:border-teal-300 transition-colors cursor-pointer group relative overflow-hidden"
               >
-                <div className="absolute top-0 right-0 w-1 h-full bg-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                
                 <div className="flex justify-between items-center mb-3">
                   <div className="flex items-center gap-3">
                     <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs border shadow-sm", getStatusColor(service.status))}>
                       {Number(service.status) === 2 ? <CheckCircle2 size={20} /> : <Clock size={20} />}
                     </div>
                     <div>
-                      <h4 className="font-bold text-gray-800 text-sm md:text-base group-hover:text-indigo-600 transition-colors">{service.serviceTitle}</h4>
+                      <h4 className="font-bold text-gray-800 text-sm md:text-base group-hover:text-teal-700 transition-colors">{service.serviceTitle}</h4>
                       <span className="text-xs text-gray-400 flex items-center gap-1 mt-1">
                         <User size={12} />
                         {service.performerName || 'نامشخص'}

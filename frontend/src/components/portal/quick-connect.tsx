@@ -70,7 +70,7 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
   return (
     <section
       aria-label="ارتباط و خروج از پنل"
-      className="mb-5 rounded-3xl border border-emerald-100 bg-gradient-to-l from-white via-white to-emerald-50/70 p-3 shadow-sm sm:p-4"
+      className="mb-6 rounded-[20px] border border-teal-200 bg-teal-50 p-4 sm:p-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
@@ -78,14 +78,14 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
             <PhoneCall className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-sm font-black text-slate-800">ارتباط با پرستار مسئول</h2>
-            <p className="mt-0.5 truncate text-xs text-slate-500" role="status">
+            <h2 className="text-sm font-bold text-slate-800">ارتباط با پرستار مسئول</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600" role="status">
               {contactHint}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:w-auto sm:shrink-0">
+        <div className="flex flex-col gap-2 sm:w-auto sm:shrink-0 sm:flex-row">
           <PortalButton
             variant="primary"
             size="md"

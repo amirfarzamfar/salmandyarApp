@@ -224,12 +224,14 @@ public class AssessmentsController : ControllerBase
         return User.IsInRole(Roles.SuperAdmin)
             || User.IsInRole(Roles.Admin)
             || User.IsInRole(Roles.Manager)
-            || User.IsInRole(Roles.Supervisor);
+            || User.IsInRole(Roles.Supervisor)
+            || User.IsInRole(Roles.OrganizationOwner)
+            || User.IsInRole(Roles.OrganizationAdmin);
     }
 
     private IEnumerable<AssessmentType> GetCurrentAssessmentTypes()
     {
-        if (User.IsInRole(Roles.Manager)) yield return AssessmentType.Manager;
+        if (User.IsInRole(Roles.Manager) || User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin)) yield return AssessmentType.Manager;
         if (User.IsInRole(Roles.Supervisor)) yield return AssessmentType.Supervisor;
         if (User.IsInRole(Roles.Nurse)) yield return AssessmentType.Nurse;
         if (User.IsInRole(Roles.AssistantNurse)) yield return AssessmentType.AssistantNurse;

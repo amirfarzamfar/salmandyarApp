@@ -25,11 +25,10 @@ import {
   MessageSquareText,
   Pill,
   Search,
-  ShieldCheck,
-  Sparkles
+  ShieldCheck
 } from "lucide-react";
 import { CardSkeleton } from "./ui/skeleton";
-import { motion, AnimatePresence } from "framer-motion";
+import { isAxiosError } from "axios";
 import {
   useConfirmDoseByPatient,
   useDoseHistory,
@@ -45,10 +44,9 @@ import {
   PatientMedicationHistoryFilters,
 } from "@/types/medication";
 import { PatientSelfServiceFeatureStatus } from "@/types/patient-self-service";
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, parseISO } from "date-fns";
 import { toast } from "react-hot-toast";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StockStatusBadge } from "@/features/medications/components/shared/StockStatusBadge";
 import {
@@ -64,7 +62,7 @@ interface MedicationTimelineProps {
   highlightedDoseId?: number | null;
 }
 
-export function MedicationTimeline({ patientId, medicationAccess, highlightedDoseId }: MedicationTimelineProps) {
+export function MedicationTimeline({ patientId, highlightedDoseId }: MedicationTimelineProps) {
   const today = formatTehranDateValue(new Date());
   const { data: doses, isLoading } = useKardex(patientId ?? 0, today);
   const { mutateAsync: confirmDose, isPending: isConfirming } = useConfirmDoseByPatient();
@@ -137,7 +135,6 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
   const totalCount = normalizedDoses.length;
   const dueCount = actionableDoses.length;
   const overdueCount = overdueDoses.length;
-  const hasImplicitSelfConfirmNotice = Boolean(medicationAccess && !medicationAccess.canSubmitNow);
 
   useEffect(() => {
     if (!highlightedDoseId) return;
@@ -170,8 +167,8 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
         actualAdministrationAt: new Date().toISOString(),
       });
       toast.success("مصرف دارو ثبت شد و برای پرستار قابل مشاهده است");
-    } catch (error: any) {
-      toast.error(error?.response?.data?.error || "ثبت مصرف دارو انجام نشد.");
+    } catch (error: unknown) {
+      toast.error((isAxiosError(error) && error.response?.data?.error) || "ثبت مصرف دارو انجام نشد.");
     } finally {
       setActiveDoseId(null);
     }
@@ -201,8 +198,8 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
       setSkipDoseId(null);
       setSkipReason("");
       setSkipReasonError(false);
-    } catch (error: any) {
-      toast.error(error?.response?.data?.error || "ثبت مصرف دارو انجام نشد.");
+    } catch (error: unknown) {
+      toast.error((isAxiosError(error) && error.response?.data?.error) || "ثبت مصرف دارو انجام نشد.");
     } finally {
       setActiveDoseId(null);
     }
@@ -216,12 +213,11 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
 
   return (
     <div className="mb-10 space-y-6">
-      <PortalCard className="relative overflow-hidden border border-slate-100" noPadding>
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-600" />
+      <PortalCard className="relative overflow-hidden border border-slate-200" noPadding>
         <div className="flex flex-col gap-5 p-5 md:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 text-white shadow-lg shadow-teal-500/20">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
                 <Pill className="h-6 w-6" />
               </div>
               <div>
@@ -241,7 +237,7 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
           </div>
 
           <div className="flex w-full flex-col gap-3 lg:max-w-sm">
-            <div className="rounded-[28px] border border-teal-100 bg-gradient-to-br from-teal-50/80 to-white p-4 shadow-soft-sm">
+            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold text-teal-700/80">نزدیک‌ترین نوبت</div>
@@ -252,8 +248,8 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
                     {nextDose ? formatDoseTime(nextDose.scheduledTime) : "روز آرامی پیش رو دارید"}
                   </div>
                 </div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-teal-600 shadow-sm">
-                  <Sparkles className="h-5 w-5" />
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-teal-700">
+                  <Clock className="h-5 w-5" aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -378,31 +374,12 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
         />
       )}
 
-      <AnimatePresence>
-        {historyDoseId && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setHistoryDoseId(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              className="w-full max-w-2xl rounded-[2rem] bg-white p-6"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-5 flex items-center justify-between">
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900">تاریخچه ثبت این نوبت</h3>
-                  <p className="mt-1 text-sm text-slate-500">همه تغییرات، تاییدها و اصلاح‌ها در این بخش ثبت می‌شود.</p>
-                </div>
-                <button onClick={() => setHistoryDoseId(null)} className="rounded-full bg-slate-100 p-2 text-slate-500">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
+      <Dialog open={historyDoseId !== null} onOpenChange={(open) => { if (!open) setHistoryDoseId(null); }}>
+        <DialogContent className="w-[calc(100%_-_2rem)] max-w-2xl rounded-[20px] bg-white" dir="rtl">
+              <DialogHeader className="mb-3 text-right sm:text-right">
+                <DialogTitle className="text-xl font-bold text-slate-900">تاریخچه ثبت این نوبت</DialogTitle>
+                <DialogDescription className="mt-1 text-sm text-slate-600">همه تغییرات، تاییدها و اصلاح‌ها در این بخش ثبت می‌شود.</DialogDescription>
+              </DialogHeader>
 
               {isHistoryLoading ? (
                 <div className="py-10 text-center text-slate-500">در حال دریافت تاریخچه...</div>
@@ -429,10 +406,8 @@ export function MedicationTimeline({ patientId, medicationAccess, highlightedDos
                   ))}
                 </div>
               )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={skipDoseId !== null}
@@ -859,8 +834,8 @@ function MedicationHistoryPanel({
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <DatePicker
               value={toDatePickerValue(filters.from)}
-              onChange={(date: any) => {
-                if (date?.isValid) {
+              onChange={(date) => {
+                if (!Array.isArray(date) && date?.isValid) {
                   onChangeFrom(formatTehranDateValue(date.toDate()));
                 } else {
                   onChangeFrom("");
@@ -875,8 +850,8 @@ function MedicationHistoryPanel({
             />
             <DatePicker
               value={toDatePickerValue(filters.to)}
-              onChange={(date: any) => {
-                if (date?.isValid) {
+              onChange={(date) => {
+                if (!Array.isArray(date) && date?.isValid) {
                   onChangeTo(formatTehranDateValue(date.toDate()));
                 } else {
                   onChangeTo("");

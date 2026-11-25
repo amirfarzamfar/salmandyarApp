@@ -39,7 +39,8 @@ public class NursingReportsController : ControllerBase
             return userId;
         }
 
-        if (User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor))
+        if (User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor)
+            || User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin))
         {
             return null;
         }
@@ -56,7 +57,9 @@ public class NursingReportsController : ControllerBase
     {
         return User.HasClaim(Permissions.ClaimType, permission) ||
                User.IsInRole(Roles.SuperAdmin) ||
-               User.IsInRole(Roles.Admin);
+               User.IsInRole(Roles.Admin) ||
+               User.IsInRole(Roles.OrganizationOwner) ||
+               User.IsInRole(Roles.OrganizationAdmin);
     }
 
     [HttpPost]

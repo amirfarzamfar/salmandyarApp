@@ -5,7 +5,6 @@ import { useUser } from '@/components/auth/UserContext';
 import { Edit, Loader2 } from 'lucide-react';
 import PatientProfileTab from '@/components/patients/tabs/PatientProfileTab';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 
 export default function MyProfilePage() {
   const router = useRouter();
@@ -25,25 +24,21 @@ export default function MyProfilePage() {
   }
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="max-w-4xl mx-auto px-4 py-8 pb-24"
+    <div
+      className="mx-auto max-w-6xl px-4 pb-8 sm:px-6"
     >
-      <div className="flex items-center justify-between mb-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-slate-200 bg-white p-5 sm:p-6">
         <div>
-          <h1 className="text-2xl font-black text-gray-900">پرونده پزشکی من</h1>
+          <h1 className="text-xl font-bold text-gray-900">پرونده پزشکی من</h1>
           <p className="text-sm text-gray-500 mt-1">مشاهده اطلاعات جامع درمانی شما</p>
         </div>
-        <Link href="/portal/profile-wizard">
-          <button className="flex items-center gap-2 bg-blue-50 text-blue-600 px-4 py-2 rounded-xl text-sm font-bold hover:bg-blue-100 transition-colors">
+        <Link href="/portal/profile-wizard" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-50 px-4 py-2 text-sm font-bold text-teal-700 transition-colors hover:bg-teal-100">
             <Edit className="w-4 h-4" />
             ویرایش
-          </button>
         </Link>
       </div>
 
       <PatientProfileTab userId={user.id} />
-    </motion.div>
+    </div>
   );
 }

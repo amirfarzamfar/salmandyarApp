@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PortalLabsPage() {
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-10">
+    <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
       <Suspense
         fallback={
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-10">

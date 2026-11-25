@@ -60,7 +60,7 @@ public class MedicationsController : ControllerBase
             return userId;
         }
 
-        if (User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor))
+        if (IsAdminLikeActor())
         {
             return null;
         }
@@ -73,9 +73,15 @@ public class MedicationsController : ControllerBase
         return User.IsInRole(Roles.Patient) || User.IsInRole(Roles.Elderly) || User.IsInRole(Roles.PatientFamily);
     }
 
+    /// <summary>نقش‌های مدیریتی پلتفرم به‌همراه مالک/مدیر سازمان؛ دسترسی کامل عملیاتی دارند.</summary>
     private bool IsAdminLikeActor()
     {
-        return User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor);
+        return User.IsInRole(Roles.SuperAdmin)
+            || User.IsInRole(Roles.Admin)
+            || User.IsInRole(Roles.Manager)
+            || User.IsInRole(Roles.Supervisor)
+            || User.IsInRole(Roles.OrganizationOwner)
+            || User.IsInRole(Roles.OrganizationAdmin);
     }
 
     [HttpGet("patient/{patientId}")]

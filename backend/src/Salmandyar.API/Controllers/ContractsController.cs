@@ -105,7 +105,8 @@ public class ContractsController : ControllerBase
     {
         var currentUserId = GetCurrentUserId();
         var isAdmin = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
-                      User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor);
+                      User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor) ||
+                      User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin);
         if (!isAdmin && !string.IsNullOrEmpty(userId) && userId != currentUserId)
             return Forbid();
 
@@ -141,7 +142,8 @@ public class ContractsController : ControllerBase
         if (a == null) return NotFound();
 
         var isAdmin = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
-                      User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor);
+                      User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor) ||
+                      User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin);
         var currentUserId = GetCurrentUserId();
         if (!isAdmin && a.UserId != currentUserId) return Forbid();
 
@@ -173,7 +175,8 @@ public class ContractsController : ControllerBase
         if (a == null) return NotFound();
 
         var isAdmin = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
-                      User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor);
+                      User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor) ||
+                      User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin);
         var currentUserId = GetCurrentUserId();
         if (!isAdmin && a.UserId != currentUserId) return Forbid();
 

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ArrowRight, FileText, ChevronLeft, AlertTriangle, Clock3 } from "lucide-react";
-import { motion } from "framer-motion";
 import {
   notificationService,
   NotificationType,
@@ -11,8 +10,6 @@ import {
 } from "@/services/notification.service";
 import { patientService } from "@/services/patient.service";
 import { NursingReport } from "@/types/patient";
-
-const CAREGIVER_IMAGE = "/images/content/content-professional-nurse-portrait-iranian-woman-with.jpg";
 
 interface DashboardAlertsReportProps {
   patientId: number;
@@ -88,42 +85,42 @@ const NOTIFICATION_TONES: Record<NotificationType, NotificationTone> = {
   [NotificationType.Alert]: {
     label: "هشدار سلامت",
     icon: AlertTriangle,
-    card: "bg-gradient-to-br from-rose-50 to-orange-50 ring-rose-100",
+    card: "bg-rose-50 ring-rose-200",
     heading: "text-rose-900",
     iconColor: "text-rose-500",
     body: "text-rose-900/90",
     meta: "text-rose-600/80",
-    button: "bg-gradient-to-l from-rose-500 to-orange-500 shadow-rose-500/25",
+    button: "bg-rose-700 hover:bg-rose-800",
   },
   [NotificationType.Reminder]: {
     label: "یادآوری",
     icon: Clock3,
-    card: "bg-gradient-to-br from-amber-50 to-yellow-50 ring-amber-100",
+    card: "bg-amber-50 ring-amber-200",
     heading: "text-amber-900",
     iconColor: "text-amber-500",
     body: "text-amber-900/90",
     meta: "text-amber-600/80",
-    button: "bg-gradient-to-l from-amber-500 to-orange-500 shadow-amber-500/25",
+    button: "bg-amber-800 hover:bg-amber-900",
   },
   [NotificationType.Assessment]: {
     label: "گزارش جدید",
     icon: FileText,
-    card: "bg-gradient-to-br from-indigo-50 to-sky-50 ring-indigo-100",
+    card: "bg-indigo-50 ring-indigo-200",
     heading: "text-indigo-900",
     iconColor: "text-indigo-500",
     body: "text-indigo-900/90",
     meta: "text-indigo-600/80",
-    button: "bg-gradient-to-l from-indigo-500 to-sky-500 shadow-indigo-500/25",
+    button: "bg-indigo-700 hover:bg-indigo-800",
   },
   [NotificationType.System]: {
     label: "اطلاع‌رسانی",
     icon: Bell,
-    card: "bg-gradient-to-br from-slate-50 to-teal-50 ring-slate-100",
+    card: "bg-white ring-slate-200",
     heading: "text-slate-800",
     iconColor: "text-slate-500",
     body: "text-slate-700/90",
     meta: "text-slate-500/80",
-    button: "bg-gradient-to-l from-slate-600 to-teal-600 shadow-slate-500/25",
+    button: "bg-teal-700 hover:bg-teal-800",
   },
 };
 
@@ -161,7 +158,11 @@ export function DashboardAlertsReport({ patientId }: DashboardAlertsReportProps)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0] as NursingReport | undefined;
 
   const reportTimestamp = formatReportTimestamp(latestReport?.createdAt);
-  const reportPreview = latestReport?.content
+  const reportPreview = reportsQuery.isPending
+    ? "در حال دریافت آخرین گزارش مراقبت..."
+    : reportsQuery.isError
+      ? "دریافت گزارش مراقبت انجام نشد. از بخش گزارش‌ها دوباره تلاش کنید."
+      : latestReport?.content
     ? latestReport.content.replace(/\s+/g, " ").trim().slice(0, 60) +
       (latestReport.content.length > 60 ? "..." : "")
     : latestReport
@@ -172,11 +173,8 @@ export function DashboardAlertsReport({ patientId }: DashboardAlertsReportProps)
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {/* Alerts card */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className={`relative overflow-hidden rounded-[24px] p-4 shadow-sm ring-1 ${tone.card}`}
+      <div
+        className={`relative flex flex-col overflow-hidden rounded-[20px] p-5 ring-1 ${tone.card}`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -190,7 +188,13 @@ export function DashboardAlertsReport({ patientId }: DashboardAlertsReportProps)
           )}
         </div>
 
-        {latestNotification ? (
+        {notificationsQuery.isPending ? (
+          <div className="mt-4 h-16 animate-pulse rounded-xl bg-slate-100" aria-label="در حال دریافت اعلان‌ها" />
+        ) : notificationsQuery.isError ? (
+          <p className="mt-3 text-sm leading-7 text-slate-700" role="status">
+            دریافت اعلان‌ها انجام نشد. از بخش اعلان‌ها دوباره تلاش کنید.
+          </p>
+        ) : latestNotification ? (
           <>
             <p className={`mt-3 text-sm font-bold leading-6 ${tone.body}`}>
               {latestNotification.title}
@@ -210,23 +214,20 @@ export function DashboardAlertsReport({ patientId }: DashboardAlertsReportProps)
 
         <Link
           href="/portal/notifications"
-          className={`mt-4 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-black text-white shadow-md transition hover:shadow-lg ${tone.button}`}
+          className={`mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors ${tone.button}`}
         >
           مشاهده همه اعلان‌ها
           <ArrowRight className="h-4 w-4" />
         </Link>
-      </motion.div>
+      </div>
 
       {/* Latest report card */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-emerald-50 to-teal-50 p-4 shadow-sm ring-1 ring-emerald-100"
+      <div
+        className="relative flex flex-col overflow-hidden rounded-[20px] bg-white p-5 ring-1 ring-slate-200"
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-black text-emerald-900">آخرین گزارش مراقبت</h3>
+            <h3 className="text-base font-bold text-slate-900">آخرین گزارش مراقبت</h3>
             <FileText className="h-5 w-5 text-emerald-600" />
           </div>
           {reportTimestamp && (
@@ -234,26 +235,19 @@ export function DashboardAlertsReport({ patientId }: DashboardAlertsReportProps)
           )}
         </div>
 
-        <p className="mt-3 text-sm leading-6 text-emerald-900/80">{reportPreview}</p>
+        <p className="mt-3 flex-1 text-sm leading-7 text-slate-600">{reportPreview}</p>
 
         <div className="mt-4 flex items-center justify-between gap-3">
           <Link
             href="/portal/reports"
-            className="inline-flex items-center gap-1 text-sm font-black text-emerald-700 transition hover:text-emerald-800"
+            className="inline-flex min-h-12 items-center gap-1 rounded-xl px-2 text-sm font-bold text-teal-700 transition hover:bg-teal-50"
           >
             {reportIsEmpty ? "مشاهده گزارش‌ها" : "مشاهده گزارش کامل"}
             <ChevronLeft className="h-4 w-4" />
           </Link>
-          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-white shadow-md">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={CAREGIVER_IMAGE}
-              alt="پرستار مراقبت"
-              className="h-full w-full object-cover"
-            />
-          </div>
+          <FileText className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

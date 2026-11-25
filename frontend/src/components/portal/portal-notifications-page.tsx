@@ -77,11 +77,10 @@ export function PortalNotificationsPage() {
   const unreadCount = (notificationsQuery.data ?? []).filter((notification) => !notification.isRead).length;
 
   return (
-    <div className="space-y-5 px-4 pb-6 pt-2 sm:space-y-6 md:px-0">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pb-8 pt-1 sm:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-[20px] border border-slate-200 bg-white p-5 sm:p-6">
         <div>
-          <p className="text-xs font-bold text-teal-700">مرکز پیام‌ها</p>
-          <h1 className="mt-1 text-2xl font-black text-slate-900">اعلان‌ها</h1>
+          <h1 className="text-xl font-bold text-slate-900">اعلان‌ها</h1>
           <p className="mt-2 text-sm text-slate-500">یادآوری‌ها و پیام‌های مرتبط با مراقبت شما</p>
         </div>
         <span className="rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">

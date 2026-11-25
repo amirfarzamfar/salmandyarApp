@@ -174,40 +174,38 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
   return (
     <section className="space-y-4" aria-label="خلاصه وضعیت سلامت و برنامه روزانه">
       {/* Health status card */}
-      <div className="overflow-hidden rounded-[28px] bg-gradient-to-l from-emerald-600 via-teal-600 to-teal-700 text-white shadow-[0_18px_50px_-26px_rgba(15,118,110,0.65)]">
+      <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-[#173f40] text-white">
         <div className="relative px-5 py-5 sm:px-7 sm:py-6">
           <div className="flex items-center gap-3">
             {/* Checkmark circle */}
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-400/40 ring-4 ring-white/15">
-              <CheckCircle2 className="h-8 w-8 text-white" strokeWidth={2.5} />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10">
+              {(patient.currentStatus ?? "").toLowerCase() === "stable"
+                ? <CheckCircle2 className="h-7 w-7 text-white" />
+                : (patient.currentStatus ?? "").toLowerCase() === "critical"
+                  ? <AlertTriangle className="h-7 w-7 text-rose-200" />
+                  : <HeartPulse className="h-7 w-7 text-white" />}
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-2xl font-black tracking-tight sm:text-3xl">وضعیت {statusLabel}</h2>
-              <p className="mt-0.5 text-xs text-teal-50/80">همه چیز طبق برنامه پیش می‌رود</p>
+              <h2 className="text-xl font-bold sm:text-2xl">وضعیت {statusLabel}</h2>
+              <p className="mt-1 text-sm text-teal-50">وضعیت ثبت‌شده در پرونده سلامت شما</p>
             </div>
             {/* Heart with ECG icon */}
-            <div className="relative shrink-0">
-              <div className="absolute inset-0 animate-pulse rounded-full bg-emerald-400/40 blur-xl" />
-              <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20">
-                <HeartPulse className="h-7 w-7 text-white" />
-              </div>
-            </div>
           </div>
         </div>
 
         {/* Stats white section */}
-        <div className="bg-white px-3 py-4 text-slate-800 sm:px-5">
-          <div className="grid grid-cols-4 gap-1">
-            <div className="px-1 text-center">
+        <div className="bg-white px-4 py-4 text-slate-800 sm:px-6 sm:py-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl bg-slate-50 p-3 text-center">
               <AlertTriangle className="mx-auto h-5 w-5 text-amber-500" aria-hidden="true" />
-              <p className="mt-1.5 text-[10px] text-slate-500 sm:text-xs">هشدار فعال</p>
+              <p className="mt-1.5 text-xs text-slate-600">هشدار فعال</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">
                 {vitalsQuery.isLoading || vitalsQuery.isError ? "—" : alertCount}
               </p>
             </div>
-            <div className="border-r border-slate-100 px-1 text-center">
+            <div className="rounded-xl bg-slate-50 p-3 text-center">
               <Pill className="mx-auto h-5 w-5 text-teal-600" aria-hidden="true" />
-              <p className="mt-1.5 text-[10px] text-slate-500 sm:text-xs">داروهای مصرف‌شده</p>
+              <p className="mt-1.5 text-xs text-slate-600">داروهای مصرف‌شده</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">
                 {dosesQuery.isLoading || dosesQuery.isError ? (
                   "—"
@@ -219,9 +217,9 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
                 )}
               </p>
             </div>
-            <div className="border-r border-slate-100 px-1 text-center">
+            <div className="rounded-xl bg-slate-50 p-3 text-center">
               <Check className="mx-auto h-5 w-5 text-emerald-600" aria-hidden="true" />
-              <p className="mt-1.5 text-[10px] text-slate-500 sm:text-xs">مراقبتهای امروز</p>
+              <p className="mt-1.5 text-xs text-slate-600">مراقبتهای امروز</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">
                 {isProgressLoading || hasProgressError ? (
                   "—"
@@ -233,16 +231,16 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
                 )}
               </p>
             </div>
-            <div className="border-r border-slate-100 px-1 text-center">
+            <div className="rounded-xl bg-slate-50 p-3 text-center">
               <HeartHandshake className="mx-auto h-5 w-5 text-rose-500" aria-hidden="true" />
-              <p className="mt-1.5 text-[10px] text-slate-500 sm:text-xs">وضعیت عمومی</p>
+              <p className="mt-1.5 text-xs text-slate-600">وضعیت عمومی</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">{generalStatusLabel}</p>
             </div>
           </div>
 
           <div className="mt-4 border-t border-slate-100 pt-3">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-600">
+              <span className="text-sm font-medium leading-6 text-slate-600">
                 {carePlanQuery.isLoading
                   ? "در حال دریافت برنامه مراقبتی..."
                   : carePlanQuery.isError
@@ -253,7 +251,7 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
               </span>
               <Link
                 href="/portal/care-plan"
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 text-teal-700 transition hover:bg-teal-100"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 transition hover:bg-teal-100"
                 aria-label="مشاهده جزئیات برنامه مراقبتی"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -268,7 +266,7 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
               aria-valuenow={carePlanProgress ?? 0}
             >
               <div
-                className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-600 transition-[width] duration-500"
+                className="h-full rounded-full bg-teal-700 transition-[width] duration-200"
                 style={{ width: `${carePlanProgress ?? 0}%` }}
               />
             </div>
@@ -301,15 +299,15 @@ export function CareScheduleTimeline({ patientId }: CareScheduleTimelineProps) {
   );
 
   return (
-    <div className="rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+    <div className="rounded-[20px] border border-slate-200 bg-white p-4 sm:p-6">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-black text-slate-900">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             برنامه مراقبتی امروز
             <CalendarDays className="h-5 w-5 text-teal-700" aria-hidden="true" />
           </h2>
         </div>
-        <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700">
+        <span className="inline-flex shrink-0 items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
           در انتظار
         </span>
       </div>
@@ -330,10 +328,10 @@ export function CareScheduleTimeline({ patientId }: CareScheduleTimelineProps) {
       ) : (
         <div className="relative">
           {/* connecting line */}
-          <div className="absolute top-5 right-5 left-5 h-0.5 bg-slate-100" aria-hidden="true" />
-          <ol className="relative grid grid-cols-4 gap-1">
+          <div className="absolute bottom-5 right-5 top-5 w-px bg-slate-200 sm:bottom-auto sm:left-5 sm:h-px sm:w-auto" aria-hidden="true" />
+          <ol className="relative grid gap-4 sm:grid-cols-4 sm:gap-3">
             {timeline.map((item) => (
-              <li key={item.id} className="flex flex-col items-center text-center">
+              <li key={item.id} className="flex items-center gap-3 sm:flex-col sm:text-center">
                 <span
                   className={cn(
                     "relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-4 ring-white",
@@ -356,10 +354,10 @@ export function CareScheduleTimeline({ patientId }: CareScheduleTimelineProps) {
                     <Activity className="h-4 w-4" />
                   )}
                 </span>
-                <span className="mt-2 block max-w-full truncate text-[11px] font-bold text-slate-700 sm:text-xs">
+                <span className="min-w-0 flex-1 text-sm font-semibold leading-6 text-slate-700 sm:mt-1 sm:flex-none">
                   {item.title}
                 </span>
-                <time className="mt-0.5 text-[10px] font-semibold text-slate-400" dir="ltr">
+                <time className="shrink-0 text-sm font-semibold tabular-nums text-slate-600" dateTime={item.time} dir="ltr">
                   {formatTime(item.time)}
                 </time>
               </li>

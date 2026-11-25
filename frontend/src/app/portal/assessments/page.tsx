@@ -11,26 +11,16 @@ export default function PatientAssessmentsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadForms();
+    assessmentService.getAvailableExams(AssessmentType.SeniorAssessment)
+      .then(setForms)
+      .catch((error) => console.error('Failed to load assessments:', error))
+      .finally(() => setLoading(false));
   }, []);
 
-  const loadForms = async () => {
-    try {
-      // Fetch assessments specifically for Seniors/Patients
-      // Using getAvailableExams to filter out already submitted assessments
-      const data = await assessmentService.getAvailableExams(AssessmentType.SeniorAssessment);
-      setForms(data);
-    } catch (error) {
-      console.error('Failed to load assessments:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="space-y-8 pb-24">
-      <header>
-        <h1 className="text-2xl font-bold text-gray-800">ارزیابی‌های سلامت</h1>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pb-8 sm:px-6">
+      <header className="rounded-[20px] border border-slate-200 bg-white p-5 sm:p-6">
+        <h1 className="text-xl font-bold text-gray-800">ارزیابی‌های سلامت</h1>
         <p className="text-gray-500 text-sm mt-1">لیست پرسشنامه‌های فعال برای شما</p>
       </header>
 
@@ -48,14 +38,14 @@ export default function PatientAssessmentsPage() {
             <Link 
               key={form.id} 
               href={`/portal/assessments/${form.id}`}
-              className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 hover:shadow-md transition-all flex items-center justify-between group"
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-teal-300 sm:p-5"
             >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
                    <ClipboardCheck size={24} />
                 </div>
-                <div>
-                    <h3 className="font-bold text-gray-800 text-lg group-hover:text-indigo-600 transition-colors">
+                <div className="min-w-0">
+                    <h3 className="font-bold text-gray-800 text-lg group-hover:text-teal-700 transition-colors">
                     {form.title}
                     </h3>
                     <p className="text-sm text-gray-500 line-clamp-1 max-w-[200px] md:max-w-none">
@@ -63,7 +53,7 @@ export default function PatientAssessmentsPage() {
                     </p>
                 </div>
               </div>
-              <ArrowLeft size={20} className="text-gray-400 group-hover:text-indigo-600 group-hover:-translate-x-1 transition-all" />
+              <ArrowLeft size={20} className="shrink-0 text-gray-400 group-hover:text-teal-700 transition-colors" />
             </Link>
           ))}
         </div>

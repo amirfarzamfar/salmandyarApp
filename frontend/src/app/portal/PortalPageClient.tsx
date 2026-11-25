@@ -13,7 +13,6 @@ import { DocumentCards } from "@/components/portal/document-cards";
 import { PrivacyBadge } from "@/components/portal/ui/privacy-badge";
 import { cn } from "@/lib/utils";
 import { ShieldCheck, ClipboardCheck, ArrowLeft, User, FlaskConical, HeartPulse, Activity, Pill, FolderOpen, Zap } from "lucide-react";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -169,27 +168,9 @@ export default function PortalPageClient() {
     );
   }
 
-  // Stagger variants for the main content
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.15
-      }
-    }
-  };
-
-  const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0 },
-};
-
   return (
-    <div className={cn(
-      "transition-all duration-500 ease-in-out selection:bg-medical-100 selection:text-medical-900",
-      isElderMode ? "elder-mode" : ""
-    )}>
+    <div>
+      <h1 className="sr-only">پنل سلامت و مراقبت بیمار</h1>
       <PatientDetailsModal 
         isOpen={isPatientModalOpen} 
         onClose={() => setIsPatientModalOpen(false)} 
@@ -200,7 +181,7 @@ export default function PortalPageClient() {
         }
       />
 
-      <div className="mx-auto max-w-5xl px-4 md:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SmartHeader
             patientName={patient ? `${patient.firstName} ${patient.lastName}` : "کاربر گرامی"}
             patientStatus={patient?.currentStatus}
@@ -210,34 +191,31 @@ export default function PortalPageClient() {
         />
         <QuickConnect patientId={patientId} />
 
-        <motion.main 
-          variants={containerVariants}
-          initial="hidden"
-          animate="show"
-          className="space-y-6 pb-36 pt-2 sm:space-y-8"
+        <div
+          className="space-y-7 pb-8 sm:space-y-8"
         >
           {/* Health status card */}
-          <motion.section variants={itemVariants}>
+          <section>
             <DashboardHealthOverview patient={patient} />
-          </motion.section>
+          </section>
 
           {/* Vital signs */}
-          <motion.section variants={itemVariants}>
+          <section>
             <HealthSnapshot patientId={patientId} />
-          </motion.section>
+          </section>
 
           {/* Today's care schedule timeline */}
-          <motion.section variants={itemVariants}>
+          <section>
             <CareScheduleTimeline patientId={patientId} />
-          </motion.section>
+          </section>
 
           {/* Alerts + Latest report */}
-          <motion.section variants={itemVariants}>
+          <section>
             <DashboardAlertsReport patientId={patientId} />
-          </motion.section>
+          </section>
 
           {/* Medication alert banner + self-service panel */}
-          <motion.section variants={itemVariants} className="space-y-6">
+          <section className="space-y-6">
             <MedicationAlertBanner
               patientId={patientId}
               initialDoseId={Number.isFinite(highlightedDoseId) ? highlightedDoseId : null}
@@ -250,27 +228,27 @@ export default function PortalPageClient() {
                 onRefreshAccess={refreshAccessSummary}
               />
             )}
-          </motion.section>
+          </section>
 
           {/* Medication timeline */}
-          <motion.section variants={itemVariants} id="portal-medications-section">
+          <section id="portal-medications-section">
             <MedicationTimeline
               patientId={patientId}
               medicationAccess={medicationAccess}
               highlightedDoseId={Number.isFinite(highlightedDoseId) ? highlightedDoseId : null}
             />
-          </motion.section>
+          </section>
 
           {/* Quick access */}
-          <motion.section variants={itemVariants} aria-labelledby="quick-access-title">
+          <section aria-labelledby="quick-access-title">
             <div className="mb-3 flex items-center justify-between">
-              <h2 id="quick-access-title" className="flex items-center gap-2 text-lg font-black text-slate-900">
+              <h2 id="quick-access-title" className="flex items-center gap-2 text-lg font-bold text-slate-900">
                 دسترسی سریع
                 <Zap className="h-5 w-5 text-teal-600" aria-hidden="true" />
               </h2>
-              <span className="text-xs font-bold text-teal-700">خدمات شما</span>
+              <span className="text-sm text-slate-600">خدمات شما</span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {[
                 { title: "علائم حیاتی", description: "نمودار و تاریخچه سلامت", href: "/portal/vitals", icon: HeartPulse, tone: "bg-rose-50 text-rose-700" },
                 { title: "برنامه مراقبتی", description: "داروها و خدمات روزانه", href: "/portal/care-plan", icon: Activity, tone: "bg-teal-50 text-teal-700" },
@@ -285,33 +263,33 @@ export default function PortalPageClient() {
                 <Link
                   key={href}
                   href={href}
-                  className="group flex min-h-32 flex-col justify-between rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-100 hover:shadow-md"
+                  className="group flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-teal-300 hover:bg-teal-50/40"
                 >
-                  <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl", tone)}>
+                  <span className={cn("hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl min-[380px]:flex", tone)}>
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className="mt-3 block">
-                    <span className="block text-sm font-black text-slate-800">{title}</span>
-                    <span className="mt-1 block text-[11px] leading-5 text-slate-500">{description}</span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-800">{title}</span>
+                    <span className="mt-1 block text-xs leading-6 text-slate-600">{description}</span>
                   </span>
                 </Link>
               ))}
             </div>
-          </motion.section>
+          </section>
 
           <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-            <motion.section variants={itemVariants}>
+            <section>
               <CarePlanCards patientId={patientId} />
-            </motion.section>
+            </section>
 
-            <motion.section variants={itemVariants} className="space-y-6">
+            <section className="space-y-6">
               <NursingReportFeed patientId={patientId} />
               {!isElderMode && <DocumentCards documents={patientProfile?.documents ?? []} />}
-            </motion.section>
+            </section>
           </div>
 
           {/* Trust Section */}
-          <motion.section variants={itemVariants} className="pt-10 border-t border-neutral-warm-200">
+          <section className="border-t border-slate-200 pt-6">
             <div className="flex flex-col items-center gap-4 text-center">
               <div className="w-12 h-12 rounded-full bg-medical-50 flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6 text-medical-600" />
@@ -324,8 +302,8 @@ export default function PortalPageClient() {
               </div>
               <PrivacyBadge />
             </div>
-          </motion.section>
-        </motion.main>
+          </section>
+        </div>
       </div>
     </div>
   );

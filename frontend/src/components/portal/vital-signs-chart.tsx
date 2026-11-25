@@ -69,8 +69,8 @@ const metrics = [
     label: "هوشیاری",
     unit: "GCS",
     icon: Brain,
-    color: "#8b5cf6", // violet-500
-    gradient: "from-violet-500/20 to-violet-500/0"
+    color: "#64748b", // slate-500
+    gradient: "from-slate-500/20 to-slate-500/0"
   }
 ];
 

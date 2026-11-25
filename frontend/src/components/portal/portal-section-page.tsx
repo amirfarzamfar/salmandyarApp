@@ -101,8 +101,8 @@ export function PortalSectionPage({ section }: PortalSectionPageProps) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 pb-36 pt-3 md:px-8">
-      <header className="flex items-start gap-3 rounded-[26px] border border-slate-100 bg-white p-4 shadow-sm sm:items-center sm:p-5">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pb-8 pt-1 sm:px-6">
+      <header className="flex items-start gap-3 rounded-[20px] border border-slate-200 bg-white p-5 sm:items-center sm:p-6">
         <Link
           href="/portal"
           aria-label="بازگشت به خانه"
@@ -111,8 +111,8 @@ export function PortalSectionPage({ section }: PortalSectionPageProps) {
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
         </Link>
         <div className="min-w-0">
-          <h1 className="text-lg font-black text-slate-900 sm:text-xl">{meta.title}</h1>
-          <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">{meta.description}</p>
+          <h1 className="text-xl font-bold text-slate-900">{meta.title}</h1>
+          <p className="mt-1 text-sm leading-6 text-slate-600">{meta.description}</p>
         </div>
       </header>
 

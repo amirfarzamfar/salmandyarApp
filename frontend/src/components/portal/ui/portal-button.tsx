@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { motion, HTMLMotionProps } from "framer-motion";
 import { Loader2 } from "lucide-react";
+import { usePatientPortalSurface } from "../portal-frame";
 
 interface PortalButtonProps extends HTMLMotionProps<"button"> {
   variant?: "primary" | "secondary" | "outline" | "ghost" | "danger" | "calm";
@@ -19,6 +20,7 @@ export function PortalButton({
   disabled,
   ...props
 }: PortalButtonProps) {
+  const isPatientPortal = usePatientPortalSurface();
   const variants = {
     primary: "bg-gradient-to-r from-medical-500 to-medical-600 text-white hover:from-medical-600 hover:to-medical-700 shadow-lg shadow-medical-500/30 border-none",
     secondary: "bg-white text-medical-700 hover:bg-medical-50 border border-medical-100 shadow-soft-sm",
@@ -37,11 +39,13 @@ export function PortalButton({
 
   return (
     <motion.button
-      whileTap={{ scale: 0.97 }}
-      whileHover={{ scale: 1.02, y: -1 }}
+      whileTap={isPatientPortal ? undefined : { scale: 0.97 }}
+      whileHover={isPatientPortal ? undefined : { scale: 1.02, y: -1 }}
+      data-portal-variant={variant}
+      aria-busy={isLoading || undefined}
       disabled={disabled || isLoading}
       className={cn(
-        "font-medium flex items-center justify-center gap-2 transition-all duration-300 relative overflow-hidden",
+        "portal-button font-medium flex items-center justify-center gap-2 transition-all duration-300 relative overflow-hidden",
         "focus:outline-none focus:ring-4 focus:ring-medical-200/50", // Softer focus ring
         "disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:translate-y-0",
         variants[variant],

@@ -174,7 +174,7 @@ export function CarePlanCards({ patientId }: { patientId?: number }) {
                     {item.type === 'service' ? <Stethoscope className="w-6 h-6" /> : <CalendarDays className="w-6 h-6" />}
                 </div>
                 <div>
-                    <h3 className="font-bold text-gray-800 text-sm md:text-base group-hover:text-indigo-600 transition-colors">{item.title}</h3>
+                    <h3 className="font-bold text-gray-800 text-sm md:text-base group-hover:text-teal-700 transition-colors">{item.title}</h3>
                     <p className="text-xs text-gray-500 mt-1 flex items-center gap-1.5">
                         <span className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">
                             {item.date.toLocaleDateString('fa-IR')} 

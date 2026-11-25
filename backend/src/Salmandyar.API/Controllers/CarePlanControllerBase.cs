@@ -21,11 +21,13 @@ public abstract class CarePlanControllerBase : ControllerBase
         User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.Name) ?? string.Empty,
         User.FindAll(ClaimTypes.Role).Select(x => x.Value).ToArray());
 
-    /// <summary>بررسی مجوز؛ SuperAdmin/Admin همیشه مجاز هستند.</summary>
+    /// <summary>بررسی مجوز؛ SuperAdmin/Admin و مالک/مدیر سازمان همیشه مجاز هستند.</summary>
     protected bool HasPermission(string permission) =>
         User.HasClaim(Permissions.ClaimType, permission) ||
         User.IsInRole(Roles.SuperAdmin) ||
-        User.IsInRole(Roles.Admin);
+        User.IsInRole(Roles.Admin) ||
+        User.IsInRole(Roles.OrganizationOwner) ||
+        User.IsInRole(Roles.OrganizationAdmin);
 
     /// <summary>اعتبارسنجی DTO با FluentValidation ثبت‌شده؛ در صورت نامعتبر بودن پاسخ ۴۰۰ برمی‌گرداند.</summary>
     protected async Task<IActionResult?> ValidateAsync<T>(T dto)

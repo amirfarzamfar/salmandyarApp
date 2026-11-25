@@ -72,7 +72,8 @@ public class HomeCareRequestsController : ControllerBase
             return Unauthorized();
         }
 
-        var elevatedAccess = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor);
+        var elevatedAccess = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor)
+            || User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin);
         var request = await _service.GetRequestByIdAsync(requestId, userId, elevatedAccess);
         if (request == null)
         {

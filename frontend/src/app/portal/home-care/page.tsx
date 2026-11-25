@@ -40,11 +40,10 @@ export default function PortalHomeCarePage() {
   }, []);
 
   return (
-    <div className="space-y-6 pb-24">
-      <section className="rounded-3xl bg-gradient-to-r from-teal-600 to-cyan-600 p-6 text-white shadow-lg">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pb-8 sm:px-6">
+      <section className="rounded-[20px] bg-[#173f40] p-5 text-white sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
-            <p className="text-sm text-white/80">ارتباط با مرکز مراقبت</p>
             <h1 className="text-2xl font-black">درخواست خدمات مراقبت در منزل</h1>
             <p className="max-w-2xl text-sm leading-7 text-white/85">
               درخواست جدید ثبت کنید، وضعیت پرونده را مرحله‌به‌مرحله ببینید، مدارک ارسال کنید و با مرکز مراقبت در ارتباط بمانید.

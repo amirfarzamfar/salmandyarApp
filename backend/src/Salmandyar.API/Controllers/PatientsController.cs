@@ -49,7 +49,8 @@ public class PatientsController : ControllerBase
             return userId;
         }
 
-        if (User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor))
+        if (User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Supervisor)
+            || User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin))
         {
             return null;
         }
@@ -374,8 +375,10 @@ public class PatientsController : ControllerBase
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Distinct().ToList();
         var canEditAny = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
+                         User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin) ||
                          User.HasClaim(Permissions.ClaimType, Permissions.Reports.EditNursing);
         var canDeleteAny = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.Admin) ||
+                           User.IsInRole(Roles.OrganizationOwner) || User.IsInRole(Roles.OrganizationAdmin) ||
                            User.HasClaim(Permissions.ClaimType, Permissions.Reports.DeleteNursing);
 
         return Ok(await _patientService.GetNursingReportsAsync(id, userId, roles, canEditAny, canDeleteAny));
