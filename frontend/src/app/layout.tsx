@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { QueryProvider } from "@/providers/query-provider";
 import { UserProvider } from "@/components/auth/UserContext";
+import { TenantProvider } from "@/providers/tenant-provider";
 import { ToastProvider } from "@/components/ui/toast-provider";
 import { RealtimeNotificationListener } from "@/components/notifications/RealtimeNotificationListener";
 import IncompleteProfileModal from "@/components/profile-wizard/IncompleteProfileModal";
@@ -165,13 +166,15 @@ export default function RootLayout({
           <PWAProvider>
             <QueryProvider >
               <UserProvider>
-                <ToastProvider />
-                <OfflineBanner />
-                <NavigationHistoryTracker />
-                <RealtimeNotificationListener />
-                <IncompleteProfileModal />
-                {children}
-                <PWAInstallPrompt />
+                <TenantProvider>
+                  <ToastProvider />
+                  <OfflineBanner />
+                  <NavigationHistoryTracker />
+                  <RealtimeNotificationListener />
+                  <IncompleteProfileModal />
+                  {children}
+                  <PWAInstallPrompt />
+                </TenantProvider>
               </UserProvider>
             </QueryProvider>
           </PWAProvider>

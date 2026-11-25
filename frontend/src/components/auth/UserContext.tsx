@@ -5,7 +5,7 @@ import { AuthResponse } from '@/types/auth';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/services/auth.service';
 import { clearAuthSession, getStorageMode, getStoredToken, getStoredUser, persistAuthSession, subscribeToAuthChanges, syncAuthSessionFromBrowserState } from '@/lib/auth-session';
-import { isJwtExpired } from '@/lib/auth-jwt';
+import { isJwtExpired, getJwtTenantContext } from '@/lib/auth-jwt';
 
 interface UserContextType {
   user: AuthResponse | null;
@@ -54,6 +54,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
       }
     
       const profile = await authService.getMe();
+      // Context سازمان فعال از توکن خوانده می‌شود؛ این Context توسط سرور و بر اساس
+      // عضویت معتبر کاربر تزریق شده و تنها منبع معتبر سمت کلاینت است.
+      const tenantContext = getJwtTenantContext(token);
       const nextUser: AuthResponse = {
         id: profile.id,
         firstName: profile.firstName,
@@ -62,6 +65,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
         phoneNumber: profile.phoneNumber ?? storedUser?.phoneNumber ?? '',
         role: profile.role ?? storedUser?.role ?? '',
         token,
+        organizationId: tenantContext.organizationId ?? storedUser?.organizationId ?? null,
+        organizationSlug: tenantContext.organizationSlug ?? storedUser?.organizationSlug ?? null,
+        organizationRole: tenantContext.organizationRole ?? storedUser?.organizationRole ?? null,
+        organizationName: storedUser?.organizationName ?? null,
       };
     
       persistAuthSession(nextUser, getStorageMode() === 'local', 'login', false);

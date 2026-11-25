@@ -1,0 +1,163 @@
+using Salmandyar.Application.DTOs.Common;
+using Salmandyar.Application.DTOs.MultiTenancy;
+
+namespace Salmandyar.Application.Services.MultiTenancy;
+
+/// <summary>مدیریت سازمان‌ها توسط Super Admin.</summary>
+public interface IOrganizationService
+{
+    Task<PagedResponse<OrganizationListItemDto>> GetPagedAsync(OrganizationQueryFilter filter);
+    Task<OrganizationDetailDto?> GetByIdAsync(int id);
+    Task<IReadOnlyList<OrganizationLookupDto>> GetLookupAsync();
+    Task<OrganizationDetailDto> CreateAsync(CreateOrganizationDto dto, string actorUserId);
+    Task<OrganizationDetailDto> UpdateAsync(int id, UpdateOrganizationDto dto, string actorUserId);
+    Task<OrganizationDetailDto> ApproveAsync(int id, string actorUserId);
+    Task<OrganizationDetailDto> RejectAsync(int id, string reason, string actorUserId);
+    Task<OrganizationDetailDto> SuspendAsync(int id, string reason, string actorUserId);
+    Task<OrganizationDetailDto> ActivateAsync(int id, string actorUserId);
+    Task<OrganizationPerformanceDto> GetPerformanceAsync(int id);
+
+    Task<OrganizationBrandingDto> GetBrandingAsync(int organizationId);
+    Task<OrganizationBrandingDto> UpdateBrandingAsync(int organizationId, OrganizationBrandingDto dto, string actorUserId);
+    Task<OrganizationSettingsDto> UpdateSettingsAsync(int organizationId, OrganizationSettingsDto dto, string actorUserId);
+
+    Task<SuperAdminDashboardDto> GetSuperAdminDashboardAsync();
+}
+
+/// <summary>مدیریت اعضای سازمان (پرسنل).</summary>
+public interface IOrganizationMemberService
+{
+    Task<PagedResponse<OrganizationMemberDto>> GetPagedAsync(int organizationId, OrganizationMemberQueryFilter filter);
+    Task<OrganizationMemberDto?> GetByIdAsync(int organizationId, int memberId);
+    Task<AddOrganizationMemberResultDto> AddAsync(int organizationId, AddOrganizationMemberDto dto, string actorUserId);
+    Task<OrganizationMemberDto> UpdateAsync(int organizationId, int memberId, UpdateOrganizationMemberDto dto, string actorUserId);
+    Task RemoveAsync(int organizationId, int memberId, string actorUserId);
+    Task<OrganizationMemberDto> SetStatusAsync(int organizationId, int memberId, bool isActive, string actorUserId);
+
+    Task<PagedResponse<OrganizationInvitationDto>> GetInvitationsAsync(int organizationId, OrganizationInvitationQueryFilter filter);
+    Task<OrganizationInvitationDto> CreateInvitationAsync(int organizationId, AddOrganizationMemberDto dto, string actorUserId);
+    Task RevokeInvitationAsync(int organizationId, int invitationId, string actorUserId);
+    Task<AcceptInvitationResultDto> AcceptInvitationAsync(AcceptInvitationDto dto, string? currentUserId);
+
+    Task<IReadOnlyList<MyOrganizationDto>> GetMyOrganizationsAsync(string userId, int? currentOrganizationId);
+}
+
+public class AcceptInvitationResultDto
+{
+    public int OrganizationId { get; set; }
+    public string OrganizationName { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;
+    public bool UserCreated { get; set; }
+    public string Message { get; set; } = string.Empty;
+}
+
+/// <summary>مدیریت نقش‌ها و مجوزهای سازمان.</summary>
+public interface IOrganizationRoleService
+{
+    Task<IReadOnlyList<OrganizationRoleDto>> GetRolesAsync(int organizationId);
+    Task<OrganizationRoleDto?> GetRoleAsync(int organizationId, int roleId);
+    Task<OrganizationRoleDto> CreateRoleAsync(int organizationId, UpsertOrganizationRoleDto dto, string actorUserId);
+    Task<OrganizationRoleDto> UpdateRoleAsync(int organizationId, int roleId, UpsertOrganizationRoleDto dto, string actorUserId);
+    Task DeleteRoleAsync(int organizationId, int roleId, string actorUserId);
+    PermissionCatalogDto GetPermissionCatalog();
+}
+
+/// <summary>کنترل دسترسی سه‌سطحی ماژول‌ها (پلن، سازمان، کاربر).</summary>
+public interface IModuleEntitlementService
+{
+    Task<IReadOnlyList<OrganizationModuleStateDto>> GetOrganizationModulesAsync(int organizationId, bool forCurrentUser = true);
+    Task<OrganizationModuleStateDto> SetModuleStateAsync(int organizationId, string moduleKey, SetModuleStateDto dto, string actorUserId);
+    Task<bool> IsModuleEnabledAsync(int organizationId, string moduleKey, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<string>> GetEnabledModuleKeysAsync(int organizationId, CancellationToken cancellationToken = default);
+    Task EnsureModuleEnabledAsync(int organizationId, string moduleKey, CancellationToken cancellationToken = default);
+
+    /// <summary>فهرست ماژول‌های ممکن به همراه وضعیت برای پنل Super Admin.</summary>
+    IReadOnlyList<OrganizationModuleStateDto> GetModuleCatalog();
+
+    Task InvalidateCacheAsync(int organizationId);
+}
+
+/// <summary>مدیریت پلن‌های اشتراک.</summary>
+public interface ISubscriptionPlanService
+{
+    Task<IReadOnlyList<SubscriptionPlanDto>> GetAllAsync(bool includeInactive = false);
+    Task<SubscriptionPlanDto?> GetByIdAsync(int id);
+    Task<SubscriptionPlanDto> CreateAsync(UpsertSubscriptionPlanDto dto, string actorUserId);
+    Task<SubscriptionPlanDto> UpdateAsync(int id, UpsertSubscriptionPlanDto dto, string actorUserId);
+    Task DeleteAsync(int id, string actorUserId);
+}
+
+/// <summary>مدیریت اشتراک سازمان، ظرفیت، پرداخت و کمیسیون.</summary>
+public interface IOrganizationSubscriptionService
+{
+    Task<OrganizationSubscriptionDto?> GetCurrentAsync(int organizationId);
+    Task<OrganizationSubscriptionDto> CreateOrActivateAsync(int organizationId, CreateOrganizationSubscriptionDto dto, string actorUserId);
+    Task<OrganizationSubscriptionDto> RenewAsync(int organizationId, RenewSubscriptionDto dto, string actorUserId);
+    Task<OrganizationSubscriptionDto> ChangePlanAsync(int organizationId, ChangeSubscriptionPlanDto dto, string actorUserId);
+    Task<OrganizationSubscriptionDto> SuspendAsync(int organizationId, string reason, string actorUserId);
+    Task<OrganizationSubscriptionDto> CancelAsync(int organizationId, string reason, string actorUserId);
+    Task<OrganizationSubscriptionDto> AddCapacityAsync(int organizationId, AddCapacityDto dto, string actorUserId);
+    Task<SubscriptionPaymentDto> RecordPaymentAsync(int organizationId, RecordSubscriptionPaymentDto dto, string actorUserId);
+
+    Task<CapacityCheckResultDto> CheckCapacityAsync(int organizationId, string metricKey, int additional = 1);
+    Task EnsureCapacityAsync(int organizationId, string metricKey, int additional = 1);
+
+    Task<OrganizationUsageSummaryDto> GetUsageAsync(int organizationId);
+
+    /// <summary>پردازش اشتراک‌های منقضی‌شده و ورود به دوره مهلت تمدید.</summary>
+    Task<int> ProcessExpirationsAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>مدیریت مالی و کمیسیون.</summary>
+public interface IOrganizationFinanceService
+{
+    Task<PagedResponse<OrganizationTransactionDto>> GetTransactionsAsync(OrganizationTransactionQueryFilter filter);
+    Task<OrganizationFinancialSummaryDto> GetSummaryAsync(int organizationId);
+    Task<IReadOnlyList<OrganizationFinancialSummaryDto>> GetAllSummariesAsync();
+
+    Task<IReadOnlyList<OrganizationCommissionDto>> GetCommissionsAsync(int organizationId);
+    Task<OrganizationCommissionDto> UpsertCommissionAsync(int organizationId, int? commissionId, UpsertOrganizationCommissionDto dto, string actorUserId);
+    Task<OrganizationCommissionDto> SettleCommissionAsync(int organizationId, int commissionId, decimal amount, string actorUserId);
+    Task RecordTransactionAsync(int organizationId, Domain.Enums.OrganizationTransactionType type, Domain.Enums.TransactionDirection direction, decimal amount, string? description, string? idempotencyKey, string? actorUserId = null, long? subscriptionPaymentId = null);
+}
+
+/// <summary>ثبت و مشاهده Audit سازمانی.</summary>
+public interface IOrganizationAuditService
+{
+    Task LogAsync(int? organizationId, string action, string? entityName, string? entityId, string? description,
+        bool isImpersonation = false, string? impersonationReason = null, string? metadataJson = null,
+        string? userId = null, string? userDisplayName = null);
+
+    Task<PagedResponse<OrganizationAuditLogDto>> GetPagedAsync(int? organizationId, OrganizationAuditQueryFilter filter);
+}
+
+/// <summary>نمایش سراسری بیماران و پرسنل برای Super Admin.</summary>
+public interface IGlobalDirectoryService
+{
+    Task<PagedResponse<GlobalPatientListItemDto>> GetPatientsAsync(GlobalPatientQueryFilter filter);
+    Task<GlobalPatientDetailDto?> GetPatientAsync(int careRecipientId);
+    Task<PagedResponse<GlobalEmployeeListItemDto>> GetEmployeesAsync(GlobalEmployeeQueryFilter filter);
+    Task<GlobalEmployeeListItemDto?> GetEmployeeAsync(string userId);
+}
+
+/// <summary>
+/// مدیریت سراسری مدیران و ادمین‌های سازمان‌ها برای Super Admin.
+/// فقط کاربرانی نمایش داده می‌شوند که در دست‌کم یک سازمان نقش مالک یا مدیر سازمان دارند،
+/// و کنترل حساب کاربری و دسترسی سازمانی آن‌ها امکان‌پذیر است.
+/// </summary>
+public interface IOrganizationManagerDirectoryService
+{
+    Task<PagedResponse<OrganizationManagerListItemDto>> GetManagersAsync(OrganizationManagerQueryFilter filter);
+    Task<OrganizationManagerDetailDto?> GetManagerAsync(string userId);
+    Task<OrganizationManagerDetailDto> UpdateAccountStatusAsync(string userId, UpdateOrganizationManagerAccountDto dto, string actorUserId);
+    Task ResetPasswordAsync(string userId, ResetOrganizationManagerPasswordDto dto, string actorUserId);
+    Task ForceLogoutAsync(string userId, string actorUserId);
+    Task<OrganizationManagerDetailDto> UpdateOrganizationAccessAsync(string userId, int organizationId, UpdateOrganizationManagerAccessDto dto, string actorUserId);
+}
+
+/// <summary>Context سازمان و برندینگ برای پنل سازمانی.</summary>
+public interface ITenantService
+{
+    Task<TenantBrandingDto?> GetBrandingBySlugAsync(string slug);
+    Task<SwitchOrganizationResultDto> SwitchAsync(SwitchOrganizationDto dto, string userId, string? ipAddress, string? userAgent);
+}

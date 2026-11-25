@@ -9,11 +9,19 @@ import {
   ShieldCheck, MessageSquareMore, Sparkles, BookOpen, Stethoscope, MapPin,
   GraduationCap, Calculator, UserPen, Tag, Layers, Plus, HandHeart, FlaskConical,
   HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate, Image as ImageIcon, Share2,
-  Megaphone, Send, HeartPulse, HeartHandshake
+  Megaphone, Send, HeartPulse, HeartHandshake, Building2, Palette, Boxes, ReceiptText, Activity
 } from 'lucide-react';
 import { authService } from '@/services/auth.service';
+import { useUser } from '@/components/auth/UserContext';
 
-const navigation = [
+type NavItem = {
+  name: string;
+  href: string;
+  icon: typeof LayoutDashboard;
+  subItems?: { name: string; href: string; icon?: typeof LayoutDashboard }[];
+};
+
+const navigation: NavItem[] = [
   { name: 'داشبورد', href: '/dashboard', icon: LayoutDashboard },
   { name: 'مدیریت بیماران', href: '/dashboard/patients', icon: Users },
   { name: 'مدیریت خدمات', href: '/dashboard/services', icon: ClipboardList },
@@ -114,7 +122,6 @@ const navigation = [
     ]
   },
   { name: 'مدیریت منوها', href: '/dashboard/admin/menus', icon: Menu },
-  // { name: 'گزارش‌ها', href: '/dashboard/reports', icon: FileText },
   {
     name: 'تنظیمات',
     href: '#',
@@ -129,6 +136,28 @@ const navigation = [
   },
 ];
 
+// منوی مدیریت اکوسیستم — فقط برای Super Admin
+const platformNavigation: NavItem[] = [
+  { name: 'داشبورد پلتفرم', href: '/dashboard/platform', icon: BarChart2 },
+  { name: 'مدیریت سازمان‌ها', href: '/dashboard/platform/organizations', icon: Building2 },
+  { name: 'مدیران سازمان‌ها', href: '/dashboard/platform/managers', icon: ShieldCheck },
+  { name: 'پلن‌های اشتراک', href: '/dashboard/platform/subscription-plans', icon: Layers },
+  { name: 'همه بیماران', href: '/dashboard/platform/patients', icon: Users },
+  { name: 'همه پرسنل', href: '/dashboard/platform/employees', icon: UserCog },
+  { name: 'مالی و کمیسیون', href: '/dashboard/platform/finance', icon: HandCoins },
+  { name: 'فعالیت‌های پلتفرم', href: '/dashboard/platform/audit', icon: Activity },
+];
+
+// منوی مدیریت سازمان — برای مدیران سازمان
+const organizationNavigation: NavItem[] = [
+  { name: 'پنل سازمان', href: '/dashboard/organization', icon: Building2 },
+  { name: 'اعضای سازمان', href: '/dashboard/organization/members', icon: Users },
+  { name: 'نقش‌ها و دسترسی‌ها', href: '/dashboard/organization/roles', icon: ShieldCheck },
+  { name: 'ماژول‌ها', href: '/dashboard/organization/modules', icon: Boxes },
+  { name: 'اشتراک و ظرفیت', href: '/dashboard/organization/subscription', icon: ReceiptText },
+  { name: 'برندینگ سازمان', href: '/dashboard/organization/branding', icon: Palette },
+];
+
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -137,7 +166,11 @@ interface SidebarProps {
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { user } = useUser();
   const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({});
+
+  const isSuperAdmin = user?.role === 'SuperAdmin';
+  const hasOrganization = Boolean(user?.organizationId);
 
   const toggleSubMenu = (name: string) => {
     setOpenSubMenus(prev => ({ ...prev, [name]: !prev[name] }));
@@ -150,6 +183,82 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const handleNavigate = () => {
     onClose();
+  };
+
+  const renderNavItem = (item: NavItem) => {
+    const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
+    const normalizedHref = item.href.split('?')[0];
+    const isSubItemActive = hasSubItems && item.subItems?.some((sub) => {
+      const normalizedSubHref = sub.href.split('?')[0];
+      return pathname === normalizedSubHref || pathname.startsWith(`${normalizedSubHref}/`);
+    });
+    const isActive = !hasSubItems && (pathname === normalizedHref || pathname.startsWith(`${normalizedHref}/`));
+    const isOpen = openSubMenus[item.name] || isSubItemActive;
+
+    return (
+      <div key={item.name}>
+        {hasSubItems ? (
+          <button
+            onClick={() => toggleSubMenu(item.name)}
+            className={`w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors ${
+              isSubItemActive || isOpen
+                ? 'bg-slate-800 text-white'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center">
+              <item.icon
+                className={`ml-3 flex-shrink-0 h-6 w-6 ${
+                  isSubItemActive || isOpen ? 'text-teal-400' : 'text-slate-400 group-hover:text-white'
+                }`}
+              />
+              {item.name}
+            </div>
+            {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        ) : (
+          <Link
+            href={item.href}
+            onClick={handleNavigate}
+            className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors ${
+              isActive
+                ? 'bg-slate-800 text-teal-400'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            <item.icon
+              className={`ml-3 flex-shrink-0 h-6 w-6 ${
+                isActive ? 'text-teal-400' : 'text-slate-400 group-hover:text-white'
+              }`}
+            />
+            {item.name}
+          </Link>
+        )}
+
+        {hasSubItems && isOpen && (
+          <div className="mt-1 space-y-1 pr-11">
+            {item.subItems?.map(sub => {
+              const normalizedSubHref = sub.href.split('?')[0];
+              const isSubActive = pathname === normalizedSubHref || pathname.startsWith(`${normalizedSubHref}/`);
+              return (
+                <Link
+                  key={sub.name}
+                  href={sub.href}
+                  onClick={handleNavigate}
+                  className={`group flex items-center px-2 py-2 text-xs font-medium rounded-md transition-colors ${
+                    isSubActive
+                      ? 'text-teal-400 bg-slate-800/50'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  }`}
+                >
+                  {sub.name}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -179,82 +288,31 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       </div>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <nav className="flex-1 space-y-1 px-2 py-4">
-          {navigation.map((item) => {
-            const hasSubItems = item.subItems && item.subItems.length > 0;
-            const normalizedHref = item.href.split('?')[0];
-            const isSubItemActive = hasSubItems && item.subItems?.some((sub) => {
-              const normalizedSubHref = sub.href.split('?')[0];
-              return pathname === normalizedSubHref || pathname.startsWith(`${normalizedSubHref}/`);
-            });
-            const isActive = !hasSubItems && (pathname === normalizedHref || pathname.startsWith(`${normalizedHref}/`));
-            const isOpen = openSubMenus[item.name] || isSubItemActive;
+          {isSuperAdmin && (
+            <>
+              <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                مدیریت پلتفرم
+              </p>
+              {platformNavigation.map(renderNavItem)}
+              <p className="px-2 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                مدیریت اکوسیستم
+              </p>
+            </>
+          )}
 
-            return (
-              <div key={item.name}>
-                  {hasSubItems ? (
-                      <button
-                        onClick={() => toggleSubMenu(item.name)}
-                        className={`w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors ${
-                          isSubItemActive || isOpen
-                            ? 'bg-slate-800 text-white'
-                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                        }`}
-                      >
-                        <div className="flex items-center">
-                            <item.icon
-                            className={`ml-3 flex-shrink-0 h-6 w-6 ${
-                                isSubItemActive || isOpen ? 'text-teal-400' : 'text-slate-400 group-hover:text-white'
-                            }`}
-                            />
-                            {item.name}
-                        </div>
-                        {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-                      </button>
-                  ) : (
-                    <Link
-                        href={item.href}
-                        onClick={handleNavigate}
-                        className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors ${
-                        isActive
-                            ? 'bg-slate-800 text-teal-400'
-                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                        }`}
-                    >
-                        <item.icon
-                        className={`ml-3 flex-shrink-0 h-6 w-6 ${
-                            isActive ? 'text-teal-400' : 'text-slate-400 group-hover:text-white'
-                        }`}
-                        />
-                        {item.name}
-                    </Link>
-                  )}
+          {hasOrganization && !isSuperAdmin && (
+            <>
+              <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                مدیریت سازمان
+              </p>
+              {organizationNavigation.map(renderNavItem)}
+              <p className="px-2 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                عملیات
+              </p>
+            </>
+          )}
 
-                  {/* Sub Menu */}
-                  {hasSubItems && isOpen && (
-                      <div className="mt-1 space-y-1 pr-11">
-                          {item.subItems?.map(sub => {
-                              const normalizedSubHref = sub.href.split('?')[0];
-                              const isSubActive = pathname === normalizedSubHref || pathname.startsWith(`${normalizedSubHref}/`);
-                              return (
-                                <Link
-                                    key={sub.name}
-                                    href={sub.href}
-                                    onClick={handleNavigate}
-                                    className={`group flex items-center px-2 py-2 text-xs font-medium rounded-md transition-colors ${
-                                    isSubActive
-                                        ? 'text-teal-400 bg-slate-800/50'
-                                        : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                                    }`}
-                                >
-                                    {sub.name}
-                                </Link>
-                              );
-                          })}
-                      </div>
-                  )}
-              </div>
-            );
-          })}
+          {navigation.map(renderNavItem)}
         </nav>
       </div>
       <div className="p-4 border-t border-slate-800">

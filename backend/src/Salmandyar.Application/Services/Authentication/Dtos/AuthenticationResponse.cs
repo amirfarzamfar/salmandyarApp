@@ -7,5 +7,9 @@ public record AuthenticationResponse(
     string Email,
     string PhoneNumber,
     string Role,
-    string Token
+    string Token,
+    int? OrganizationId = null,
+    string? OrganizationName = null,
+    string? OrganizationSlug = null,
+    string? OrganizationRole = null
 );

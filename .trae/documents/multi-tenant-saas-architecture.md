@@ -47,17 +47,44 @@
 | فاز | شرح | وضعیت |
 |-----|-----|-------|
 | ۱ | گزارش معماری | ✅ انجام شد |
-| ۲ | مدل دیتابیس چندسازمانی | 🔄 در حال انجام |
-| ۳ | Backend + Migration | ⏳ |
-| ۴ | احراز هویت/Context/مجوز | ⏳ |
-| ۵ | APIهای سازمان/بیمار/پرسنل/اشتراک | ⏳ |
-| ۶ | پنل Super Admin | ⏳ |
-| ۷ | پنل سازمانی | ⏳ |
-| ۸ | برندینگ + ماژول‌ها | ⏳ |
-| ۹ | اشتراک/ظرفیت/پرداخت/کمیسیون | ⏳ |
-| ۱۰ | اعلان‌ها/گزارش/Audit | ⏳ |
-| ۱۱ | Build + Migration آزمایشی + تست | ⏳ |
-| ۱۲ | رفع خطا | ⏳ |
-| ۱۳ | مستندات نهایی | ⏳ |
+| ۲ | مدل دیتابیس چندسازمانی | ✅ انجام شد |
+| ۳ | Backend + Migration | ✅ انجام شد |
+| ۴ | احراز هویت/Context/مجوز | ✅ انجام شد |
+| ۵ | APIهای سازمان/بیمار/پرسنل/اشتراک | ✅ انجام شد |
+| ۶ | پنل Super Admin | ✅ انجام شد |
+| ۷ | پنل سازمانی | ✅ انجام شد |
+| ۸ | برندینگ + ماژول‌ها | ✅ انجام شد |
+| ۹ | اشتراک/ظرفیت/پرداخت/کمیسیون | ✅ انجام شد |
+| ۱۰ | اعلان‌ها/گزارش/Audit | ✅ انجام شد |
+| ۱۱ | Build + Migration آزمایشی + تست | ✅ انجام شد |
+| ۱۲ | رفع خطا | ✅ انجام شد |
+| ۱۳ | مستندات نهایی | ✅ انجام شد |
 
 > یادداشت: این جدول در پایان هر فاز به‌روزرسانی می‌شود.
+
+## ۴. نتایج واقعی اجرا و صحت‌سنجی (آخرین به‌روزرسانی)
+
+### Build
+- **Backend:** `dotnet build Salmandyar.sln` → **موفق** با «۰ Error» (۲۷ Warning، همگی از کدهای موجود قبلی؛ هیچ خطای جدیدی از تغییرات چندسازمانی نیست).
+- **Frontend:** `npm run build` (Next.js 16.1.1 / Turbopack) → **موفق**؛ کامپایل TypeScript بی‌خطا و تولید ۱۶۷ روت شامل تمام صفحات پلتفرم و سازمان.
+
+### تست‌ها
+- **دستور:** `dotnet test tests\Salmandyar.API.Tests\Salmandyar.API.Tests.csproj`
+- **نتیجه:** `Passed! - Failed: 0, Passed: 41, Skipped: 0, Total: 41`
+- **تست‌های جدید (۲۵ سناریوی جداسازی سازمان):** فایل `tests/Salmandyar.API.Tests/MultiTenancyIsolationTests.cs` با اجرای واقعی سرویس‌های `OrganizationAccessGuard`، `OrganizationAuditService` و `GlobalDirectoryService` روی SQLite در حافظه:
+  - محافظ دسترسی: بدون Context، احراز هویت‌نشده، Super Admin، عضو فعال، عضو سازمان دیگر، عضویت Suspended/Pending/Removed، بدون عضویت.
+  - دسترسی مدیریتی: Super Admin، مالک، نقش OrganizationAdmin/Owner، عضو عادی، غیرعضو.
+  - مجوز: Super Admin، دارای مجوز، فاقد مجوز.
+  - Audit: نمای سراسری (غیرمجاز/مجاز)، محدوده سازمانی (فقط رویدادهای همان سازمان)، عدم دسترسی به Audit سازمان دیگر.
+  - نمای سراسری: بیماران/پرسنل (غیرمجاز/مجاز).
+- **۱۶ تست قبلی** (`AdminContentControllerTests`) نیز بدون شکست باقی ماند.
+
+### صفحات Frontend افزوده‌شده در این فاز
+- **پنل پلتفرم (Super Admin):** `dashboard/platform` (داشبورد)، `organizations`، `subscription-plans`، `patients`، `employees`، `finance`، `audit`.
+- **پنل سازمان:** `dashboard/organization` (خلاصه)، `members`، `roles`، `modules`، `subscription`، `branding`.
+- **کامپوننت مشترک:** `components/multi-tenancy/MtUi.tsx`.
+
+### نکات صادقانه و محدودیت‌های فاز
+- صحت‌سنجی UI به‌صورت Build موفق TypeScript انجام شده است؛ تست تعاملی End-to-End در مرورگر با داده واقعی PostgreSQL انجام نشده است.
+- تست‌های جداسازی روی SQLite در حافظه اجرا شده‌اند؛ رفتار Provider در PostgreSQL (مثل `ILike`) در مسیرهای دارای داده واقعی به‌صورت مستقل تست نشده است.
+- Global Query Filter به‌صورت عمدی اعمال نشد؛ جداسازی از طریق فیلتر صریح `OrganizationId` در سرویس‌ها + `OrganizationAccessGuard` پیاده شده است.

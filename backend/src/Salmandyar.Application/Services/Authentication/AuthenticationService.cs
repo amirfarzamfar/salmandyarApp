@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.Common.Interfaces.Authentication;
 using Salmandyar.Application.Common.Interfaces.Identity;
 using Salmandyar.Application.Services.Authentication.Dtos;
@@ -68,6 +69,7 @@ public class AuthenticationService : IAuthenticationService
     private readonly INotificationSettingsService _notificationSettingsService;
     private readonly INotificationService _notificationService;
     private readonly ISmsNotificationDispatcher _smsNotificationDispatcher;
+    private readonly IOrganizationMembershipResolver _membershipResolver;
 
     public AuthenticationService(
         IIdentityService identityService,
@@ -79,7 +81,8 @@ public class AuthenticationService : IAuthenticationService
         IPasswordResetSettingsService passwordResetSettingsService,
         INotificationSettingsService notificationSettingsService,
         INotificationService notificationService,
-        ISmsNotificationDispatcher smsNotificationDispatcher)
+        ISmsNotificationDispatcher smsNotificationDispatcher,
+        IOrganizationMembershipResolver membershipResolver)
     {
         _identityService = identityService;
         _jwtTokenGenerator = jwtTokenGenerator;
@@ -91,6 +94,7 @@ public class AuthenticationService : IAuthenticationService
         _notificationSettingsService = notificationSettingsService;
         _notificationService = notificationService;
         _smsNotificationDispatcher = smsNotificationDispatcher;
+        _membershipResolver = membershipResolver;
     }
 
     public async Task<AuthenticationResponse> RegisterAsync(RegisterRequest request)
@@ -413,8 +417,25 @@ public class AuthenticationService : IAuthenticationService
 
     private async Task<AuthenticationResponse> BuildAuthenticationResponseAsync(User user)
     {
-        var roles = await _identityService.GetUserRolesAsync(user);
-        var token = await _jwtTokenGenerator.GenerateTokenAsync(user, roles);
+        // سازمان فعال در زمان ورود فقط از عضویت معتبر کاربر در سمت سرور تعیین می‌شود؛
+        // هرگز از ورودی کاربر خوانده نمی‌شود. در صورت نبود عضویت، کاربر بدون Context سازمان
+        // وارد می‌شود و باید از طریق پنل، سازمان فعال خود را انتخاب کند.
+        var membership = await _membershipResolver.GetDefaultMembershipAsync(user.Id);
+
+        var identityRoles = await _identityService.GetUserRolesAsync(user);
+
+        // اگر کاربر مالک/ادمین سازمان باشد اما نقش هویتی‌اش به پنل مدیریتی راه پیدا نکند
+        // (مثلاً Staff)، نقش نگاشت‌شده در توکن اعمال می‌شود تا ورود به پنل سازمان ممکن باشد.
+        var roles = ApplyOrganizationManagementRole(identityRoles, membership);
+
+        TenantTokenContext? tenantContext = membership == null
+            ? null
+            : new TenantTokenContext(
+                membership.OrganizationId,
+                membership.OrganizationSlug,
+                membership.RoleName);
+
+        var token = await _jwtTokenGenerator.GenerateTokenAsync(user, roles, tenantContext);
 
         return new AuthenticationResponse(
             user.Id,
@@ -423,8 +444,36 @@ public class AuthenticationService : IAuthenticationService
             user.Email ?? string.Empty,
             user.PhoneNumber ?? string.Empty,
             roles.FirstOrDefault() ?? string.Empty,
-            token
+            token,
+            membership?.OrganizationId,
+            membership?.OrganizationName,
+            membership?.OrganizationSlug,
+            membership?.RoleName
         );
+    }
+
+    /// <summary>
+    /// نقش مدیریتی سازمان را در صورت نیاز به نقش‌های هویتی کاربر اضافه می‌کند.
+    /// کاربرانی که از قبل نقش مدیریتی دارند (مثل SuperAdmin) دست‌نخورده می‌مانند؛ فقط کاربرانی
+    /// که نقش سازمانی آن‌ها مالک/ادمین است ولی نقش هویتی‌شان اجازه ورود به پنل را نمی‌دهد اصلاح می‌شوند.
+    /// </summary>
+    private static IList<string> ApplyOrganizationManagementRole(IList<string> identityRoles, UserTenantMembership? membership)
+    {
+        if (membership == null || identityRoles.Any(Roles.IsManagementRole))
+        {
+            return identityRoles;
+        }
+
+        var mappedRole = OrganizationRoleTemplates.ToIdentityRoleName(membership.RoleName);
+        if (!Roles.IsManagementRole(mappedRole))
+        {
+            return identityRoles;
+        }
+
+        // نقش نگاشت‌شده ابتدای فهرست قرار می‌گیرد تا مسیر ورود صحیح انتخاب شود.
+        var effectiveRoles = new List<string> { mappedRole };
+        effectiveRoles.AddRange(identityRoles.Where(role => !string.Equals(role, mappedRole, StringComparison.OrdinalIgnoreCase)));
+        return effectiveRoles;
     }
 
     private static void EnsureOtpLoginEnabled(OtpLoginSettings settings)

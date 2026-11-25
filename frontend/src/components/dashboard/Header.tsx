@@ -6,6 +6,7 @@ import { AuthResponse } from '@/types/auth';
 import { translateRole } from '@/utils/role-translation';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import { PublicSiteLink } from '@/components/navigation/PublicSiteLink';
+import { OrganizationSwitcher } from '@/components/tenant/OrganizationSwitcher';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -52,6 +53,9 @@ export default function Header({ onMenuClick }: HeaderProps) {
         </div>
       </div>
       <div className="flex items-center gap-3 sm:gap-4">
+        <div className="hidden md:block">
+          <OrganizationSwitcher />
+        </div>
         <button
           type="button"
           className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 sm:hidden"

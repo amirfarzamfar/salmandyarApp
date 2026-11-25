@@ -58,4 +58,9 @@ export interface AuthResponse {
   phoneNumber: string;
   role: string;
   token: string;
+  /** سازمان فعال کاربر در زمان ورود/تغییر سازمان (در صورت عضویت در سازمان). */
+  organizationId?: number | null;
+  organizationName?: string | null;
+  organizationSlug?: string | null;
+  organizationRole?: string | null;
 }

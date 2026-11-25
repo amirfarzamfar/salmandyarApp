@@ -1,5 +1,6 @@
 using Salmandyar.API.Hubs;
 using Salmandyar.Application;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Infrastructure;
 using Salmandyar.Infrastructure.Persistence;
 using Salmandyar.Domain.Entities;
@@ -140,19 +141,31 @@ app.UseExceptionHandler(exceptionHandlerApp =>
     exceptionHandlerApp.Run(async context =>
     {
         var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-        if (exception != null)
+        if (exception != null && exception is not (OrganizationAccessDeniedException
+                or ModuleNotEntitledException
+                or SubscriptionCapacityExceededException
+                or KeyNotFoundException
+                or InvalidOperationException))
         {
             logger.LogError(exception, "Unhandled exception occurred while processing request {Path}", context.Request.Path);
         }
 
-        context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-        context.Response.ContentType = "application/json";
-        await context.Response.WriteAsJsonAsync(new
+        var (statusCode, message) = exception switch
         {
-            error = builder.Environment.IsDevelopment() && exception != null
-                ? exception.Message
-                : "خطای داخلی سرور رخ داده است."
-        });
+            OrganizationAccessDeniedException => (HttpStatusCode.Forbidden, exception.Message),
+            ModuleNotEntitledException => (HttpStatusCode.Forbidden, exception.Message),
+            SubscriptionCapacityExceededException => (HttpStatusCode.Conflict, exception.Message),
+            KeyNotFoundException => (HttpStatusCode.NotFound, exception.Message),
+            InvalidOperationException => (HttpStatusCode.BadRequest, exception.Message),
+            _ => (HttpStatusCode.InternalServerError,
+                builder.Environment.IsDevelopment() && exception != null
+                    ? exception.Message
+                    : "خطای داخلی سرور رخ داده است.")
+        };
+
+        context.Response.StatusCode = (int)statusCode;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new { error = message });
     });
 });
 

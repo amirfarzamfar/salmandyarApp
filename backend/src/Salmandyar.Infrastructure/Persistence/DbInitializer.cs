@@ -42,7 +42,8 @@ public static class DbInitializer
             Roles.ElderlyCareAssistant,
             Roles.Elderly,
             Roles.Patient,
-            Roles.PatientFamily
+            Roles.PatientFamily,
+            Roles.Staff
         };
 
         if (seedRoles || seedAdminUser)
@@ -837,6 +838,9 @@ public static class DbInitializer
         await SeedMediaAsync(context);
         await SeedAdCategoriesAsync(context);
         await SeedAdsAsync(context);
+
+        // Seed پلتفرم چندسازمانی (پلن‌ها، سازمان پیش‌فرض و مهاجرت داده‌های موجود). Idempotent.
+        await MultiTenancySeed.SeedAsync(context, userManager);
     }
 
     /// <summary>

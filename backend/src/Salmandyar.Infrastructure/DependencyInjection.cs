@@ -44,6 +44,9 @@ using Salmandyar.Application.Services.Contracts;
 using Salmandyar.Infrastructure.Services.Contracts;
 using Salmandyar.Application.Services.Academy;
 using Salmandyar.Infrastructure.Services.Academy;
+using Salmandyar.Application.Services.MultiTenancy;
+using Salmandyar.Infrastructure.MultiTenancy;
+using Salmandyar.Infrastructure.MultiTenancy.Services;
 
 namespace Salmandyar.Infrastructure;
 
@@ -81,6 +84,25 @@ public static class DependencyInjection
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(connectionString));
         services.AddHttpClient();
+
+        // ==================== Multi-Tenancy (پلتفرم چندسازمانی SaaS) ====================
+        services.AddScoped<ITenantContext, CurrentTenantContext>();
+        services.AddScoped<IOrganizationAccessGuard, OrganizationAccessGuard>();
+        services.AddScoped<IOrganizationMembershipResolver, OrganizationMembershipResolver>();
+        services.AddScoped<IOrganizationProvisioner, OrganizationProvisioner>();
+        services.AddScoped<OrganizationUsageCalculator>();
+
+        services.AddScoped<IOrganizationAuditService, OrganizationAuditService>();
+        services.AddScoped<IModuleEntitlementService, ModuleEntitlementService>();
+        services.AddScoped<IOrganizationRoleService, OrganizationRoleService>();
+        services.AddScoped<IOrganizationService, OrganizationService>();
+        services.AddScoped<IOrganizationMemberService, OrganizationMemberService>();
+        services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
+        services.AddScoped<IOrganizationFinanceService, OrganizationFinanceService>();
+        services.AddScoped<IOrganizationSubscriptionService, OrganizationSubscriptionService>();
+        services.AddScoped<IGlobalDirectoryService, GlobalDirectoryService>();
+        services.AddScoped<IOrganizationManagerDirectoryService, OrganizationManagerDirectoryService>();
+        services.AddScoped<ITenantService, TenantService>();
 
         services.AddIdentity<User, IdentityRole>(options =>
         {

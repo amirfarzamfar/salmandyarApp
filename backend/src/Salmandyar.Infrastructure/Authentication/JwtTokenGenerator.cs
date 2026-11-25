@@ -29,7 +29,10 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         _roleManager = roleManager;
     }
 
-    public async Task<string> GenerateTokenAsync(User user, IList<string> roles)
+    public Task<string> GenerateTokenAsync(User user, IList<string> roles)
+        => GenerateTokenAsync(user, roles, null);
+
+    public async Task<string> GenerateTokenAsync(User user, IList<string> roles, TenantTokenContext? tenantContext)
     {
         var jwtSecret = _configuration["JwtSettings:Secret"]
             ?? throw new InvalidOperationException("JwtSettings:Secret is missing.");
@@ -57,6 +60,31 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         foreach (var permission in await GetEffectivePermissionsAsync(user, roles))
         {
             claims.Add(new Claim(Permissions.ClaimType, permission));
+        }
+
+        // Context سازمان فعال: فقط از مسیر سمت سرور (سرویس تغییر سازمان/ورود) تزریق می‌شود
+        // و هرگز از ورودی کاربر خوانده نمی‌شود.
+        if (tenantContext != null)
+        {
+            claims.Add(new Claim(TenantClaims.OrganizationId, tenantContext.OrganizationId.ToString(CultureInfo.InvariantCulture)));
+            if (!string.IsNullOrWhiteSpace(tenantContext.OrganizationSlug))
+            {
+                claims.Add(new Claim(TenantClaims.OrganizationSlug, tenantContext.OrganizationSlug));
+            }
+
+            if (!string.IsNullOrWhiteSpace(tenantContext.OrganizationRoleName))
+            {
+                claims.Add(new Claim(TenantClaims.OrganizationRole, tenantContext.OrganizationRoleName));
+            }
+
+            if (tenantContext.IsImpersonation)
+            {
+                claims.Add(new Claim(TenantClaims.Impersonation, "1"));
+                if (!string.IsNullOrWhiteSpace(tenantContext.ImpersonationReason))
+                {
+                    claims.Add(new Claim(TenantClaims.ImpersonationReason, tenantContext.ImpersonationReason));
+                }
+            }
         }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
