@@ -25,7 +25,9 @@ public class ServiceNotificationTemplatesController : ControllerBase
     {
         return User.HasClaim(Permissions.ClaimType, permission) ||
                User.IsInRole(Roles.SuperAdmin) ||
-               User.IsInRole(Roles.Admin);
+               User.IsInRole(Roles.Admin) ||
+               User.IsInRole(Roles.OrganizationOwner) ||
+               User.IsInRole(Roles.OrganizationAdmin);
     }
 
     [HttpGet]

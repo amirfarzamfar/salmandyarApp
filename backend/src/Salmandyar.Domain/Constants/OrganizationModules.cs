@@ -3,8 +3,8 @@ using System.Collections.ObjectModel;
 namespace Salmandyar.Domain.Constants;
 
 /// <summary>
-/// تعریف یک ماژول قابل مدیریت در اکوسیستم سالمندیار.
-/// افزودن ماژول جدید صرفاً با اضافه کردن یک رکورد به این رجیستری انجام می‌شود
+/// تعریف یک حوزهٔ مجوز (Permission Group) در اکوسیستم سالمندیار.
+/// افزودن حوزهٔ جدید صرفاً با اضافه کردن یک رکورد به این رجیستری انجام می‌شود
 /// و نیازی به تغییر منطق سیستم ندارد (Configuration-driven).
 /// </summary>
 public sealed record OrganizationModuleDefinition(
@@ -16,8 +16,9 @@ public sealed record OrganizationModuleDefinition(
     int SortOrder);
 
 /// <summary>
-/// رجیستری مرکزی ماژول‌های سالمندیار.
-/// هر ماژول می‌تواند در سه سطح کنترل شود: پلن، سازمان، کاربر.
+/// رجیستری حوزه‌های مجوز نقش‌های سازمانی (Permission Groups).
+/// این رجیستری مبنای ساخت کاتالوگ مجوزها و شابلون نقش‌ها است.
+/// مدیریت فعال/غیرفعال‌سازی منوهای سایدبار در رجیستری جداگانه <see cref="SidebarItems"/> انجام می‌شود.
 /// </summary>
 public static class OrganizationModules
 {

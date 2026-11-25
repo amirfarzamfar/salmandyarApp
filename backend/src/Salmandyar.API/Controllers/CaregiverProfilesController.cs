@@ -137,7 +137,7 @@ public class CaregiverProfilesController : ControllerBase
     }
 
     [HttpGet("user/{userId}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<CaregiverProfileDto>> GetUserProfile(string userId)
     {
         var profile = await _caregiverProfileService.GetProfileByUserIdAsync(userId);
@@ -150,14 +150,14 @@ public class CaregiverProfilesController : ControllerBase
     }
 
     [HttpGet("user/{userId}/status")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<CaregiverProfileStatusDto>> GetUserProfileStatus(string userId)
     {
         return Ok(await _caregiverProfileService.GetProfileStatusAsync(userId));
     }
 
     [HttpPut("user/{userId}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<CaregiverProfileDto>> UpdateUserProfile(string userId, [FromBody] UpdateCaregiverProfileDto dto)
     {
         var updated = await _caregiverProfileService.UpdateProfileAsync(userId, dto, User.FindFirstValue(ClaimTypes.NameIdentifier), GetActorName(), true);
@@ -165,14 +165,14 @@ public class CaregiverProfilesController : ControllerBase
     }
 
     [HttpPost("user/{userId}/complete")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<CaregiverProfileDto>> ForceCompleteUserProfile(string userId)
     {
         return Ok(await _caregiverProfileService.CompleteProfileAsync(userId, User.FindFirstValue(ClaimTypes.NameIdentifier), GetActorName(), true));
     }
 
     [HttpPost("user/{userId}/documents")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
     [RequestSizeLimit(PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
     public async Task<ActionResult<CaregiverProfileDocumentDto>> UploadUserDocument(string userId, [FromForm] string? documentType, [FromForm] IFormFile? file)
@@ -181,7 +181,7 @@ public class CaregiverProfilesController : ControllerBase
     }
 
     [HttpPatch("user/{userId}/documents/{documentId}/status")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<CaregiverProfileDocumentDto>> UpdateDocumentStatus(string userId, int documentId, [FromBody] UpdateCaregiverDocumentStatusDto dto)
     {
         try
@@ -205,7 +205,7 @@ public class CaregiverProfilesController : ControllerBase
     }
 
     [HttpPost("user/{userId}/reopen")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<CaregiverProfileDto>> ReopenUserProfile(string userId, [FromBody] ReopenCaregiverProfileDto dto)
     {
         try

@@ -42,7 +42,7 @@ public class ContractsController : ControllerBase
     #region Template Management (Admin)
 
     [HttpGet("templates")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetTemplates([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, CancellationToken ct = default)
     {
         var result = await _contractService.GetTemplatesAsync(page, pageSize, search, ct);
@@ -50,7 +50,7 @@ public class ContractsController : ControllerBase
     }
 
     [HttpGet("templates/{id:int}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetTemplate(int id, [FromQuery] bool includeFields = true, CancellationToken ct = default)
     {
         var tpl = await _contractService.GetTemplateAsync(id, includeFields, ct);
@@ -59,7 +59,7 @@ public class ContractsController : ControllerBase
     }
 
     [HttpPost("templates")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> CreateTemplate([FromBody] CreateContractTemplateDto dto, CancellationToken ct = default)
     {
         var adminId = GetCurrentUserId();
@@ -68,7 +68,7 @@ public class ContractsController : ControllerBase
     }
 
     [HttpPut("templates/{id:int}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> UpdateTemplate(int id, [FromBody] UpdateContractTemplateDto dto, CancellationToken ct = default)
     {
         try
@@ -84,7 +84,7 @@ public class ContractsController : ControllerBase
     }
 
     [HttpPatch("templates/{id:int}/toggle")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> ToggleTemplate(int id, [FromBody] ToggleContractTemplateDto dto, CancellationToken ct = default)
     {
         try
@@ -119,7 +119,7 @@ public class ContractsController : ControllerBase
     #region Assignments (Admin)
 
     [HttpGet("assignments")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetAssignments(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -149,7 +149,7 @@ public class ContractsController : ControllerBase
     }
 
     [HttpGet("assignments/user/{userId}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetUserAssignments(string userId, CancellationToken ct = default)
     {
         var list = await _contractService.GetUserAssignmentsAsync(userId, ct);
@@ -157,7 +157,7 @@ public class ContractsController : ControllerBase
     }
 
     [HttpPost("assignments")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> AssignContract([FromBody] AssignContractDto dto, CancellationToken ct = default)
     {
         var adminId = GetCurrentUserId();
@@ -182,7 +182,7 @@ public class ContractsController : ControllerBase
     }
 
     [HttpGet("assignments/{id:int}/audit")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetAssignmentAudit(int id, CancellationToken ct = default)
     {
         var list = await _contractService.GetAssignmentAuditLogAsync(id, ct);

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Salmandyar.Application.DTOs.UserEvaluations;
 using Salmandyar.Application.Services.UserEvaluations;
+using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Enums;
 using System.Security.Claims;
 
@@ -19,7 +20,7 @@ public class UserEvaluationAssignmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Manager},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<ActionResult<UserEvaluationAssignmentDto>> AssignEvaluation(CreateUserEvaluationAssignmentDto dto)
     {
         try
@@ -34,7 +35,7 @@ public class UserEvaluationAssignmentsController : ControllerBase
     }
 
     [HttpPost("bulk")]
-    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Manager},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<ActionResult<List<UserEvaluationAssignmentDto>>> BulkAssignEvaluation(BulkAssignUserEvaluationDto dto)
     {
         var results = await _service.BulkAssignEvaluationAsync(dto);
@@ -42,7 +43,7 @@ public class UserEvaluationAssignmentsController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Manager},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<ActionResult<UserEvaluationAssignmentDto>> GetAssignment(int id)
     {
         var result = await _service.GetAssignmentByIdAsync(id);
@@ -54,7 +55,7 @@ public class UserEvaluationAssignmentsController : ControllerBase
     }
 
     [HttpGet("user/{userId}")]
-    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Manager},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<ActionResult<List<UserEvaluationAssignmentDto>>> GetUserAssignments(string userId)
     {
         var result = await _service.GetUserAssignmentsAsync(userId);
@@ -78,7 +79,7 @@ public class UserEvaluationAssignmentsController : ControllerBase
     }
 
     [HttpGet("summaries")]
-    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Manager},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<ActionResult<List<UserEvaluationSummaryDto>>> GetUserSummaries([FromQuery] string? role, [FromQuery] bool? isActive, [FromQuery] AssessmentType? formType)
     {
         var result = await _service.GetUserEvaluationSummariesAsync(role, isActive, formType);
@@ -86,7 +87,7 @@ public class UserEvaluationAssignmentsController : ControllerBase
     }
 
     [HttpPost("check-expired")]
-    [Authorize(Roles = "Admin,SuperAdmin,Manager")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Manager},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> CheckExpired()
     {
         await _service.MarkAsExpiredAsync();

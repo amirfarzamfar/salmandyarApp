@@ -96,7 +96,7 @@ const totalProfileSteps = 8;
 
 export default function PatientProfileTab({ userId, editHref }: Props) {
   const { user } = useUser();
-  const canEditProfile = ['Admin', 'SuperAdmin', 'Manager', 'Supervisor', 'Nurse'].includes(user?.role || '');
+  const canEditProfile = ['Admin', 'SuperAdmin', 'Manager', 'Supervisor', 'Nurse', 'OrganizationOwner', 'OrganizationAdmin'].includes(user?.role || '');
   const isOwnProfile = !!user?.id && userId === user.id;
   const assessmentSectionTitle = user?.role === 'Patient' ? 'بیمار' : 'سالمند';
   const resolvedEditHref = editHref ?? (userId ? `/portal/profile-wizard?userId=${userId}` : null);

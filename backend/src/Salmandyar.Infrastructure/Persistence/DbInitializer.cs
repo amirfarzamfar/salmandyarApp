@@ -43,7 +43,9 @@ public static class DbInitializer
             Roles.Elderly,
             Roles.Patient,
             Roles.PatientFamily,
-            Roles.Staff
+            Roles.Staff,
+            Roles.OrganizationOwner,
+            Roles.OrganizationAdmin
         };
 
         if (seedRoles || seedAdminUser)
@@ -841,6 +843,92 @@ public static class DbInitializer
 
         // Seed پلتفرم چندسازمانی (پلن‌ها، سازمان پیش‌فرض و مهاجرت داده‌های موجود). Idempotent.
         await MultiTenancySeed.SeedAsync(context, userManager);
+
+        // مهاجرت کاربران دارای نقش Admin که مالک/مدیر سازمان هستند به نقش‌های هویتی اختصاصی سازمان.
+        await MigrateOrganizationOwnerAdminRolesAsync(context, userManager, roleManager);
+    }
+
+    /// <summary>
+    /// کاربرانی که نقش هویتی <see cref="Roles.Admin"/> دارند اما به‌عنوان مالک/مدیر سازمان
+    /// (نقش سازمانی Owner/Admin) در یک سازمان عضو هستند، به نقش‌های هویتی اختصاصی سازمان
+    /// (<see cref="Roles.OrganizationOwner"/> / <see cref="Roles.OrganizationAdmin"/>) منتقل می‌شوند
+    /// تا دسترسی آن‌ها به پنل اصلی (پلتفرم) سالمندیار قطع شود. Idempotent است.
+    /// </summary>
+    private static async Task MigrateOrganizationOwnerAdminRolesAsync(
+        ApplicationDbContext context,
+        UserManager<User> userManager,
+        RoleManager<IdentityRole> roleManager)
+    {
+        var adminRoleId = await context.Roles
+            .Where(r => r.NormalizedName == Roles.Admin.ToUpperInvariant())
+            .Select(r => r.Id)
+            .FirstOrDefaultAsync();
+
+        if (adminRoleId == null)
+        {
+            return;
+        }
+
+        var adminUserIds = await context.UserRoles
+            .Where(ur => ur.RoleId == adminRoleId)
+            .Select(ur => ur.UserId)
+            .Distinct()
+            .ToListAsync();
+
+        if (adminUserIds.Count == 0)
+        {
+            return;
+        }
+
+        var memberships = await context.OrganizationMembers
+            .Where(m => adminUserIds.Contains(m.UserId)
+                        && m.Status != OrganizationMemberStatus.Removed
+                        && (m.OrganizationRole.Name == OrganizationRoleTemplates.Names.Owner
+                            || m.OrganizationRole.Name == OrganizationRoleTemplates.Names.Admin))
+            .Select(m => new { m.UserId, RoleName = m.OrganizationRole.Name, m.IsOwner })
+            .ToListAsync();
+
+        if (memberships.Count == 0)
+        {
+            return;
+        }
+
+        // اولویت با نقش مالک است؛ اگر کاربر در چند سازمان مالک/مدیر باشد، مالکیت غالب می‌شود.
+        var targetRoles = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var membership in memberships)
+        {
+            var isOwner = membership.IsOwner
+                          || string.Equals(membership.RoleName, OrganizationRoleTemplates.Names.Owner, StringComparison.OrdinalIgnoreCase);
+            var targetRole = isOwner ? Roles.OrganizationOwner : Roles.OrganizationAdmin;
+
+            if (targetRoles.TryGetValue(membership.UserId, out var existing) && existing == Roles.OrganizationOwner)
+            {
+                continue;
+            }
+
+            targetRoles[membership.UserId] = targetRole;
+        }
+
+        foreach (var (userId, targetRole) in targetRoles)
+        {
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                continue;
+            }
+
+            if (!await roleManager.RoleExistsAsync(targetRole))
+            {
+                await roleManager.CreateAsync(new IdentityRole(targetRole));
+            }
+
+            await userManager.RemoveFromRoleAsync(user, Roles.Admin);
+
+            if (!await userManager.IsInRoleAsync(user, targetRole))
+            {
+                await userManager.AddToRoleAsync(user, targetRole);
+            }
+        }
     }
 
     /// <summary>

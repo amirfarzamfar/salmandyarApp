@@ -1,6 +1,6 @@
 const portalRoles = new Set(["Patient", "Elderly", "PatientFamily"]);
 const caregiverRoles = new Set(["Nurse", "AssistantNurse", "ElderlyCareAssistant", "Physiotherapist"]);
-const adminRoles = new Set(["Admin", "Supervisor", "SuperAdmin", "Manager"]);
+const adminRoles = new Set(["Admin", "Supervisor", "SuperAdmin", "Manager", "OrganizationOwner", "OrganizationAdmin"]);
 
 export function resolveRoleHomePath(role?: string | null) {
   if (!role) {

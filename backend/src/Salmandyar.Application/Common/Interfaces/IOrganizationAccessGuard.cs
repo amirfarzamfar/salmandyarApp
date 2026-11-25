@@ -7,17 +7,6 @@ public class OrganizationAccessDeniedException : Exception
     public OrganizationAccessDeniedException(string message, Exception inner) : base(message, inner) { }
 }
 
-/// <summary>خطای عدم دسترسی به ماژول غیرفعال.</summary>
-public class ModuleNotEntitledException : Exception
-{
-    public ModuleNotEntitledException(string moduleKey, string message) : base(message)
-    {
-        ModuleKey = moduleKey;
-    }
-
-    public string ModuleKey { get; }
-}
-
 /// <summary>خطای پر بودن ظرفیت اشتراک.</summary>
 public class SubscriptionCapacityExceededException : Exception
 {

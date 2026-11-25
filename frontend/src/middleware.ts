@@ -7,7 +7,7 @@ const authCookieName = 'salmandyar_auth_token';
 const protectedPrefixes = ['/dashboard', '/nurse-portal', '/portal'];
 
 const routeRoles: Record<string, Set<string>> = {
-  '/dashboard': new Set(['Admin', 'Supervisor', 'SuperAdmin', 'Manager']),
+  '/dashboard': new Set(['Admin', 'Supervisor', 'SuperAdmin', 'Manager', 'OrganizationOwner', 'OrganizationAdmin']),
   '/nurse-portal': new Set(['Nurse', 'AssistantNurse', 'ElderlyCareAssistant', 'Physiotherapist']),
   '/portal': new Set(['Patient', 'Elderly', 'PatientFamily']),
 };

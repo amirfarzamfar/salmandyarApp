@@ -453,19 +453,21 @@ public class AuthenticationService : IAuthenticationService
     }
 
     /// <summary>
-    /// نقش مدیریتی سازمان را در صورت نیاز به نقش‌های هویتی کاربر اضافه می‌کند.
-    /// کاربرانی که از قبل نقش مدیریتی دارند (مثل SuperAdmin) دست‌نخورده می‌مانند؛ فقط کاربرانی
-    /// که نقش سازمانی آن‌ها مالک/ادمین است ولی نقش هویتی‌شان اجازه ورود به پنل را نمی‌دهد اصلاح می‌شوند.
+    /// نقش سازمانی را در صورت نیاز به نقش‌های هویتی کاربر اضافه می‌کند تا مسیر ورود صحیح انتخاب شود.
+    /// کاربرانی که از قبل نقش دارای دسترسی داشبورد دارند (مثل SuperAdmin) دست‌نخورده می‌مانند؛ فقط
+    /// کاربرانی که نقش سازمانی آن‌ها به پوستهٔ داشبورد راه پیدا نمی‌کند اصلاح می‌شوند. توجه: نقش‌های
+    /// مالک/مدیر سازمان در این روش تزریق می‌شوند اما چون عضو نقش‌های مدیریتی پلتفرم نیستند،
+    /// دسترسی به پنل اصلی سالمندیار باز نمی‌شود.
     /// </summary>
     private static IList<string> ApplyOrganizationManagementRole(IList<string> identityRoles, UserTenantMembership? membership)
     {
-        if (membership == null || identityRoles.Any(Roles.IsManagementRole))
+        if (membership == null || identityRoles.Any(Roles.IsDashboardAccessRole))
         {
             return identityRoles;
         }
 
         var mappedRole = OrganizationRoleTemplates.ToIdentityRoleName(membership.RoleName);
-        if (!Roles.IsManagementRole(mappedRole))
+        if (!Roles.IsDashboardAccessRole(mappedRole))
         {
             return identityRoles;
         }

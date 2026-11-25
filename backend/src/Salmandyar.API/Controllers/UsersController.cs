@@ -23,7 +23,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<PaginatedResult<UserListDto>>> GetUsers([FromQuery] UserFilterDto filter)
     {
         var result = await _userService.GetUsersAsync(filter);
@@ -31,7 +31,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<UserDetailDto>> GetUser(string id)
     {
         var user = await _userService.GetUserByIdAsync(id);
@@ -40,7 +40,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<ActionResult<UserDetailDto>> CreateUser([FromBody] CreateAdminUserDto dto)
     {
         try
@@ -56,7 +56,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<ActionResult<UserDetailDto>> UpdateUser(string id, [FromBody] UpdateAdminUserDto dto)
     {
         try
@@ -76,7 +76,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<IActionResult> DeleteUser(string id)
     {
         try
@@ -142,7 +142,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("{id}/self-service-access")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetSelfServiceAccess(string id)
     {
         var summary = await _patientSelfServiceAccessService.GetAdminSummaryByUserIdAsync(id);
@@ -155,7 +155,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id}/self-service-access")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> UpdateSelfServiceAccess(string id, [FromBody] UpdatePatientSelfServiceAccessDto dto)
     {
         var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -177,7 +177,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("{id}/self-service-access/audit")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetSelfServiceAccessAudit(string id)
     {
         var audit = await _patientSelfServiceAccessService.GetAuditTrailByUserIdAsync(id);
@@ -185,7 +185,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPatch("{id}/status")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> ChangeStatus(string id, [FromBody] ChangeUserStatusDto dto)
     {
         var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -201,7 +201,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPatch("{id}/role")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<IActionResult> ChangeRole(string id, [FromBody] UpdateUserRoleDto dto)
     {
         var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -212,7 +212,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPatch("{id}/roles")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<IActionResult> ChangeRoles(string id, [FromBody] UpdateUserRolesDto dto)
     {
         try
@@ -229,7 +229,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPatch("{id}/permissions")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<IActionResult> UpdatePermissions(string id, [FromBody] UpdateUserPermissionsDto dto)
     {
         try
@@ -246,7 +246,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPatch("{id}/lock")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> SetLock(string id, [FromBody] SetUserLockDto dto)
     {
         var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -261,7 +261,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPatch("{id}/contact-verification")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<IActionResult> UpdateContactVerification(string id, [FromBody] UpdateUserContactVerificationDto dto)
     {
         var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -271,7 +271,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost("{id}/reset-password")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<IActionResult> ResetPassword(string id, [FromBody] AdminResetPasswordDto payload)
     {
         if (string.IsNullOrWhiteSpace(payload.NewPassword))
@@ -287,7 +287,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost("{id}/force-logout")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> ForceLogout(string id)
     {
         var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -309,14 +309,14 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("roles")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<ActionResult<RoleCatalogDto>> GetRoles()
     {
         return Ok(await _userService.GetRoleCatalogAsync());
     }
 
     [HttpPost("roles")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<ActionResult<RoleManagementDto>> CreateRole([FromBody] UpsertRoleDto dto)
     {
         try
@@ -332,7 +332,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("roles/{roleName}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<ActionResult<RoleManagementDto>> UpdateRole(string roleName, [FromBody] UpsertRoleDto dto)
     {
         try
@@ -352,7 +352,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpDelete("roles/{roleName}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin}")]
+    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
     public async Task<IActionResult> DeleteRole(string roleName)
     {
         try

@@ -14,7 +14,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
     private readonly ApplicationDbContext _db;
     private readonly IOrganizationAccessGuard _guard;
     private readonly IOrganizationAuditService _audit;
-    private readonly IModuleEntitlementService _modules;
+    private readonly ISidebarEntitlementService _sidebar;
     private readonly IOrganizationFinanceService _finance;
     private readonly ITenantContext _tenant;
     private readonly OrganizationUsageCalculator _usageCalculator;
@@ -23,7 +23,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
         ApplicationDbContext db,
         IOrganizationAccessGuard guard,
         IOrganizationAuditService audit,
-        IModuleEntitlementService modules,
+        ISidebarEntitlementService sidebar,
         IOrganizationFinanceService finance,
         ITenantContext tenant,
         OrganizationUsageCalculator usageCalculator)
@@ -31,7 +31,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
         _db = db;
         _guard = guard;
         _audit = audit;
-        _modules = modules;
+        _sidebar = sidebar;
         _finance = finance;
         _tenant = tenant;
         _usageCalculator = usageCalculator;
@@ -109,7 +109,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
         subscription.UpdatedAt = now;
 
         await _db.SaveChangesAsync();
-        await _modules.InvalidateCacheAsync(organizationId);
+        await _sidebar.InvalidateCacheAsync(organizationId);
 
         await _audit.LogAsync(organizationId, "ActivateSubscription", "OrganizationSubscription", subscription.Id.ToString(),
             $"فعال‌سازی اشتراک «{plan.Name}»", userId: actorUserId);
@@ -174,7 +174,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
         subscription.UpdatedAt = now;
 
         await _db.SaveChangesAsync();
-        await _modules.InvalidateCacheAsync(organizationId);
+        await _sidebar.InvalidateCacheAsync(organizationId);
 
         await _finance.RecordTransactionAsync(organizationId, OrganizationTransactionType.SubscriptionPayment,
             TransactionDirection.Credit, payment.NetAmount,
@@ -201,7 +201,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
         subscription.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
-        await _modules.InvalidateCacheAsync(organizationId);
+        await _sidebar.InvalidateCacheAsync(organizationId);
 
         await _audit.LogAsync(organizationId, "ChangePlan", "OrganizationSubscription", subscription.Id.ToString(),
             $"تغییر پلن به «{plan.Name}»{(string.IsNullOrWhiteSpace(dto.Reason) ? string.Empty : $" — {dto.Reason}")}", userId: actorUserId);
@@ -219,7 +219,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
         subscription.Status = SubscriptionStatus.Suspended;
         subscription.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
-        await _modules.InvalidateCacheAsync(organizationId);
+        await _sidebar.InvalidateCacheAsync(organizationId);
 
         await _audit.LogAsync(organizationId, "SuspendSubscription", "OrganizationSubscription", subscription.Id.ToString(),
             $"تعلیق اشتراک — {reason}", userId: actorUserId);
@@ -239,7 +239,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
         subscription.CancellationReason = reason;
         subscription.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
-        await _modules.InvalidateCacheAsync(organizationId);
+        await _sidebar.InvalidateCacheAsync(organizationId);
 
         await _audit.LogAsync(organizationId, "CancelSubscription", "OrganizationSubscription", subscription.Id.ToString(),
             $"لغو اشتراک — {reason}", userId: actorUserId);
@@ -458,7 +458,7 @@ public sealed class OrganizationSubscriptionService : IOrganizationSubscriptionS
 
         foreach (var organizationId in affectedOrganizations.Distinct())
         {
-            await _modules.InvalidateCacheAsync(organizationId);
+            await _sidebar.InvalidateCacheAsync(organizationId);
         }
 
         return expired.Count;

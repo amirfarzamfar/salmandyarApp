@@ -8,7 +8,7 @@ public class SubscriptionPlanModule
     public int SubscriptionPlanId { get; set; }
     public virtual SubscriptionPlan SubscriptionPlan { get; set; } = null!;
 
-    /// <summary>کلید ماژول از OrganizationModules.</summary>
+    /// <summary>کلید ماژول (آیتم سایدبار) از SidebarItems.</summary>
     public string ModuleKey { get; set; } = string.Empty;
 
     public bool IsIncluded { get; set; } = true;

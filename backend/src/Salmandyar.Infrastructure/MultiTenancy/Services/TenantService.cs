@@ -19,7 +19,6 @@ public sealed class TenantService : ITenantService
     private readonly IOrganizationMembershipResolver _membershipResolver;
     private readonly IJwtTokenGenerator _tokenGenerator;
     private readonly IOrganizationAuditService _audit;
-    private readonly IModuleEntitlementService _modules;
     private readonly ITenantContext _tenant;
     private readonly IIdentityService _identity;
 
@@ -28,7 +27,6 @@ public sealed class TenantService : ITenantService
         IOrganizationMembershipResolver membershipResolver,
         IJwtTokenGenerator tokenGenerator,
         IOrganizationAuditService audit,
-        IModuleEntitlementService modules,
         ITenantContext tenant,
         IIdentityService identity)
     {
@@ -36,7 +34,6 @@ public sealed class TenantService : ITenantService
         _membershipResolver = membershipResolver;
         _tokenGenerator = tokenGenerator;
         _audit = audit;
-        _modules = modules;
         _tenant = tenant;
         _identity = identity;
     }
@@ -60,7 +57,7 @@ public sealed class TenantService : ITenantService
         }
 
         return await BuildBrandingAsync(organization.Id, organization.Name, organization.Slug,
-            organization.Type, forCurrentUser: _tenant.IsAuthenticated);
+            organization.Type);
     }
 
     public async Task<SwitchOrganizationResultDto> SwitchAsync(SwitchOrganizationDto dto, string userId, string? ipAddress, string? userAgent)
@@ -140,7 +137,7 @@ public sealed class TenantService : ITenantService
             userId: userId);
 
         var branding = await BuildBrandingAsync(organization.Id, organization.Name, organization.Slug,
-            organization.Type, forCurrentUser: true);
+            organization.Type);
 
         return new SwitchOrganizationResultDto
         {
@@ -154,7 +151,7 @@ public sealed class TenantService : ITenantService
     }
 
     private async Task<TenantBrandingDto> BuildBrandingAsync(int organizationId, string organizationName, string slug,
-        OrganizationType type, bool forCurrentUser)
+        OrganizationType type)
     {
         var branding = await _db.OrganizationBrandings
             .AsNoTracking()
@@ -166,8 +163,6 @@ public sealed class TenantService : ITenantService
             .OrderByDescending(s => s.Id)
             .Select(s => (SubscriptionStatus?)s.Status)
             .FirstOrDefaultAsync();
-
-        var modules = await _modules.GetOrganizationModulesAsync(organizationId, forCurrentUser);
 
         return new TenantBrandingDto
         {
@@ -187,8 +182,7 @@ public sealed class TenantService : ITenantService
             OrganizationType = MultiTenancyMappings.TypeTitle(type),
             SubscriptionStatus = subscriptionStatus.HasValue
                 ? MultiTenancyMappings.SubscriptionStatusTitle(subscriptionStatus.Value)
-                : "بدون اشتراک",
-            Modules = modules
+                : "بدون اشتراک"
         };
     }
 }

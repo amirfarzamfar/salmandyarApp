@@ -166,11 +166,13 @@ public static class OrganizationRoleTemplates
 
     /// <summary>
     /// نگاشت نام نقش سازمانی به نقش هویتی Identity؛ مبنای تعیین مسیر ورود و دسترسی پنل کاربر.
+    /// مالک و مدیر سازمان به نقش‌های هویتی اختصاصی نگاشت می‌شوند تا فقط به پنل سازمان خودشان
+    /// دسترسی داشته باشند و به پنل اصلی (پلتفرم) سالمندیار راه نیابند.
     /// </summary>
     public static string ToIdentityRoleName(string? organizationRoleName) => organizationRoleName switch
     {
-        Names.Owner => Roles.Admin,
-        Names.Admin => Roles.Admin,
+        Names.Owner => Roles.OrganizationOwner,
+        Names.Admin => Roles.OrganizationAdmin,
         Names.Supervisor => Roles.Supervisor,
         Names.DepartmentManager => Roles.Manager,
         Names.Nurse => Roles.Nurse,

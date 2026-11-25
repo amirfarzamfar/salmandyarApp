@@ -88,7 +88,9 @@ public class UserManagementService : IUserManagementService
         Roles.ElderlyCareAssistant,
         Roles.Elderly,
         Roles.Patient,
-        Roles.PatientFamily
+        Roles.PatientFamily,
+        Roles.OrganizationOwner,
+        Roles.OrganizationAdmin
     ], StringComparer.OrdinalIgnoreCase);
 
     private readonly UserManager<User> _userManager;

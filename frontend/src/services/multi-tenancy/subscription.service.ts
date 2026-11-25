@@ -15,6 +15,7 @@ import {
   SubscriptionPaymentDto,
   UpsertSubscriptionPlanDto,
   SubscriptionPlanDto,
+  SubscriptionPlanModuleDto,
 } from '@/types/multi-tenancy';
 
 function buildQuery(params: Record<string, unknown>): string {
@@ -126,6 +127,12 @@ export const subscriptionPlanService = {
   },
   remove: async (id: number) => {
     await api.delete(`/admin/subscription-plans/${id}`);
+  },
+  getModuleCatalog: async () => {
+    const response = await api.get<SubscriptionPlanModuleDto[]>(
+      '/admin/subscription-plans/modules/catalog'
+    );
+    return response.data;
   },
 };
 

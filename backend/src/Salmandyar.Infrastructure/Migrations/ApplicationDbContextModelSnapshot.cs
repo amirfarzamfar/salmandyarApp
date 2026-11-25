@@ -7829,48 +7829,6 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("OrganizationMembers", (string)null);
                 });
 
-            modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationModuleOverride", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsEnabled")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsLocked")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("ModuleKey")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("text");
-
-                    b.Property<int>("OrganizationId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("UpdatedByUserId")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OrganizationId", "ModuleKey")
-                        .IsUnique();
-
-                    b.ToTable("OrganizationModuleOverrides", (string)null);
-                });
-
             modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationRole", b =>
                 {
                     b.Property<int>("Id")
@@ -12159,17 +12117,6 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationModuleOverride", b =>
-                {
-                    b.HasOne("Salmandyar.Domain.Entities.MultiTenancy.Organization", "Organization")
-                        .WithMany("ModuleOverrides")
-                        .HasForeignKey("OrganizationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Organization");
-                });
-
             modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationRole", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.MultiTenancy.Organization", "Organization")
@@ -13102,8 +13049,6 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("Invitations");
 
                     b.Navigation("Members");
-
-                    b.Navigation("ModuleOverrides");
 
                     b.Navigation("PatientLinks");
 

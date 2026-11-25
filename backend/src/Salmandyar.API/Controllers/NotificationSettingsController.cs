@@ -10,7 +10,7 @@ namespace Salmandyar.API.Controllers
 {
     [ApiController]
     [Route("api/admin/notification-settings")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public class NotificationSettingsController : ControllerBase
     {
         private readonly INotificationSettingsService _service;

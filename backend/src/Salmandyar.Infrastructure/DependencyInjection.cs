@@ -93,7 +93,6 @@ public static class DependencyInjection
         services.AddScoped<OrganizationUsageCalculator>();
 
         services.AddScoped<IOrganizationAuditService, OrganizationAuditService>();
-        services.AddScoped<IModuleEntitlementService, ModuleEntitlementService>();
         services.AddScoped<ISidebarEntitlementService, SidebarEntitlementService>();
         services.AddScoped<IOrganizationRoleService, OrganizationRoleService>();
         services.AddScoped<IOrganizationService, OrganizationService>();

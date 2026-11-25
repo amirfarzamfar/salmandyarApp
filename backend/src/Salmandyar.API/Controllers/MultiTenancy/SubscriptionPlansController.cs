@@ -22,6 +22,10 @@ public class SubscriptionPlansController : ControllerBase
     public async Task<ActionResult> GetAll([FromQuery] bool includeInactive = false)
         => Ok(await _plans.GetAllAsync(includeInactive));
 
+    /// <summary>کاتالوگ ماژول‌های ممکن برای انتخاب در پلن اشتراک.</summary>
+    [HttpGet("modules/catalog")]
+    public ActionResult GetModuleCatalog() => Ok(_plans.GetModuleCatalog());
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<SubscriptionPlanDto>> GetById(int id)
     {

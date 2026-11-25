@@ -9,7 +9,7 @@ import { LowStockNotificationBanner } from '@/components/notifications/LowStockN
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PanelPageNav } from '@/components/navigation/PanelPageNav';
 
-const adminPanelRoles = ['Admin', 'Supervisor', 'SuperAdmin', 'Manager'];
+const adminPanelRoles = ['Admin', 'Supervisor', 'SuperAdmin', 'Manager', 'OrganizationOwner', 'OrganizationAdmin'];
 
 export default function DashboardLayout({
   children,

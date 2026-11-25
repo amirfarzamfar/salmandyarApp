@@ -160,6 +160,13 @@ const platformNavigation: NavItem[] = [
   { name: 'فعالیت‌های پلتفرم', href: '/dashboard/platform/audit', icon: Activity },
 ];
 
+// نقش‌های هویتی مالک/مدیر سازمان: فقط پنل سازمان + ماژول‌های عملیاتی خودِ سازمان.
+const organizationPanelRoles = new Set(['OrganizationOwner', 'OrganizationAdmin']);
+
+// ماژول‌های سطح پلتفرم که برای مالک/مدیر سازمان نمایش داده نمی‌شوند
+// (مدیریت محتوا، آکادمی، نیازمندی‌ها، منوها و تنظیمات پلتفرم).
+const platformModuleKeys = new Set(['academy', 'cms', 'ads', 'menus', 'settings']);
+
 // منوی مدیریت سازمان — برای مدیران سازمان
 const organizationNavigation: NavItem[] = [
   { name: 'پنل سازمان', href: '/dashboard/organization', icon: Building2 },
@@ -182,6 +189,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({});
 
   const isSuperAdmin = user?.role === 'SuperAdmin';
+  const isOrganizationPanelRole = !!user?.role && organizationPanelRoles.has(user.role);
   const hasOrganization = Boolean(user?.organizationId);
 
   // آیتم‌های نوار ابزار فعال برای سازمان جاری (کنترل‌شده توسط Super Admin).
@@ -193,13 +201,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   });
 
   // اگر فهرست کلیدهای فعال دریافت شده باشد، فقط همان‌ها نمایش داده می‌شوند.
-  // در صورت خطا یا نبود داده، همه موارد بدون محدودیت نمایش داده می‌شوند (Fail-open).
+  // در صورت خطا یا نبود داده، آیتم‌ها مخفی می‌شوند (Fail-closed) تا اعضای سازمان
+  // به‌صورت ناخواسته به ماژول‌های غیرمجاز دسترسی پیدا نکنند.
   const enabledKeys = sidebarQuery.data;
   const hasEntitlement = !isSuperAdmin && Array.isArray(enabledKeys);
-  const isKeyEnabled = (key?: string) => !key || !hasEntitlement || (enabledKeys as string[]).includes(key);
+  const isKeyEnabled = (key?: string) => {
+    if (!key || isSuperAdmin) return true;
+    if (!hasEntitlement) return false;
+    return (enabledKeys as string[]).includes(key);
+  };
 
   const visibleNavigation = navigation
     .filter((item) => isKeyEnabled(item.key))
+    .filter((item) => !(isOrganizationPanelRole && !!item.key && platformModuleKeys.has(item.key)))
     .map((item) => {
       if (!item.subItems) return item;
       const subItems = item.subItems.filter((sub) => isKeyEnabled(sub.key));

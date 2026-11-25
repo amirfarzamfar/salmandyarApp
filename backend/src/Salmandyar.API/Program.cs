@@ -142,7 +142,6 @@ app.UseExceptionHandler(exceptionHandlerApp =>
     {
         var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
         if (exception != null && exception is not (OrganizationAccessDeniedException
-                or ModuleNotEntitledException
                 or SubscriptionCapacityExceededException
                 or KeyNotFoundException
                 or InvalidOperationException))
@@ -153,7 +152,6 @@ app.UseExceptionHandler(exceptionHandlerApp =>
         var (statusCode, message) = exception switch
         {
             OrganizationAccessDeniedException => (HttpStatusCode.Forbidden, exception.Message),
-            ModuleNotEntitledException => (HttpStatusCode.Forbidden, exception.Message),
             SubscriptionCapacityExceededException => (HttpStatusCode.Conflict, exception.Message),
             KeyNotFoundException => (HttpStatusCode.NotFound, exception.Message),
             InvalidOperationException => (HttpStatusCode.BadRequest, exception.Message),

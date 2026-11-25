@@ -12,6 +12,8 @@ export const roleTranslations: Record<string, string> = {
   'Patient': 'بیمار',
   'PatientFamily': 'خانواده بیمار',
   'Caregiver': 'پرستار',
+  'OrganizationOwner': 'مالک سازمان',
+  'OrganizationAdmin': 'مدیر سازمان',
 
   // Alias های رایج (camelCase, lowercase, اشتباهات تایپی رایج)
   'superadmin': 'سوپر ادمین',

@@ -62,21 +62,6 @@ public interface IOrganizationRoleService
     PermissionCatalogDto GetPermissionCatalog();
 }
 
-/// <summary>کنترل دسترسی سه‌سطحی ماژول‌ها (پلن، سازمان، کاربر).</summary>
-public interface IModuleEntitlementService
-{
-    Task<IReadOnlyList<OrganizationModuleStateDto>> GetOrganizationModulesAsync(int organizationId, bool forCurrentUser = true);
-    Task<OrganizationModuleStateDto> SetModuleStateAsync(int organizationId, string moduleKey, SetModuleStateDto dto, string actorUserId);
-    Task<bool> IsModuleEnabledAsync(int organizationId, string moduleKey, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<string>> GetEnabledModuleKeysAsync(int organizationId, CancellationToken cancellationToken = default);
-    Task EnsureModuleEnabledAsync(int organizationId, string moduleKey, CancellationToken cancellationToken = default);
-
-    /// <summary>فهرست ماژول‌های ممکن به همراه وضعیت برای پنل Super Admin.</summary>
-    IReadOnlyList<OrganizationModuleStateDto> GetModuleCatalog();
-
-    Task InvalidateCacheAsync(int organizationId);
-}
-
 /// <summary>کنترل فعال/غیرفعال بودن آیتم‌های نوار ابزار کناری (سایدبار) پنل ادمین برای هر سازمان.</summary>
 public interface ISidebarEntitlementService
 {
@@ -99,6 +84,9 @@ public interface ISubscriptionPlanService
     Task<SubscriptionPlanDto> CreateAsync(UpsertSubscriptionPlanDto dto, string actorUserId);
     Task<SubscriptionPlanDto> UpdateAsync(int id, UpsertSubscriptionPlanDto dto, string actorUserId);
     Task DeleteAsync(int id, string actorUserId);
+
+    /// <summary>کاتالوگ ماژول‌های ممکن (آیتم‌های سایدبار) برای انتخاب در پلن.</summary>
+    IReadOnlyList<SubscriptionPlanModuleDto> GetModuleCatalog();
 }
 
 /// <summary>مدیریت اشتراک سازمان، ظرفیت، پرداخت و کمیسیون.</summary>

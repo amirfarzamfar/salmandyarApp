@@ -177,7 +177,7 @@ public class PatientProfileController : ControllerBase
     }
 
     // Admin Endpoints
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     [HttpGet("user/{userId}")]
     public async Task<ActionResult<PatientProfileDto>> GetUserProfile(string userId)
     {
@@ -187,7 +187,7 @@ public class PatientProfileController : ControllerBase
         return Ok(profile);
     }
 
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     [HttpPut("user/{userId}")]
     public async Task<ActionResult<PatientProfileDto>> UpdateUserProfile(string userId, [FromBody] UpdatePatientProfileDto dto)
     {
@@ -202,7 +202,7 @@ public class PatientProfileController : ControllerBase
         return Ok(updatedProfile);
     }
 
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     [HttpPost("user/{userId}/documents")]
     [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]
     [RequestSizeLimit(PatientProfileDocumentStorage.MaxProfileDocumentRequestBytes)]

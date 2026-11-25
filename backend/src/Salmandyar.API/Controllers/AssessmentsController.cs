@@ -31,7 +31,7 @@ public class AssessmentsController : ControllerBase
     }
 
     [HttpPost("forms")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> CreateForm([FromBody] CreateAssessmentFormDto dto)
     {
         var form = await _assessmentService.CreateFormAsync(dto);
@@ -39,7 +39,7 @@ public class AssessmentsController : ControllerBase
     }
 
     [HttpGet("forms")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetAllForms()
     {
         var forms = await _assessmentService.GetAllFormsAsync();
@@ -126,7 +126,7 @@ public class AssessmentsController : ControllerBase
     }
 
     [HttpPut("forms/{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> UpdateForm(int id, [FromBody] CreateAssessmentFormDto dto)
     {
         try
@@ -141,7 +141,7 @@ public class AssessmentsController : ControllerBase
     }
 
     [HttpDelete("forms/{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> DeleteForm(int id)
     {
         await _assessmentService.DeleteFormAsync(id);
@@ -149,7 +149,7 @@ public class AssessmentsController : ControllerBase
     }
 
     [HttpPatch("forms/{id}/toggle")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> ToggleForm(int id)
     {
         await _assessmentService.ToggleFormActivationAsync(id);

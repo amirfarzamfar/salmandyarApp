@@ -76,13 +76,6 @@ internal static class MultiTenancyModelConfiguration
         invite.HasOne(x => x.Organization).WithMany(x => x.Invitations).HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
         invite.HasOne(x => x.OrganizationRole).WithMany().HasForeignKey(x => x.OrganizationRoleId).OnDelete(DeleteBehavior.SetNull);
 
-        // ---------- OrganizationModuleOverride ----------
-        var moduleOverride = builder.Entity<OrganizationModuleOverride>();
-        moduleOverride.ToTable("OrganizationModuleOverrides");
-        moduleOverride.HasIndex(x => new { x.OrganizationId, x.ModuleKey }).IsUnique();
-        moduleOverride.Property(x => x.ModuleKey).HasMaxLength(128).IsRequired();
-        moduleOverride.HasOne(x => x.Organization).WithMany(x => x.ModuleOverrides).HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
-
         // ---------- OrganizationSidebarOverride ----------
         var sidebarOverride = builder.Entity<OrganizationSidebarOverride>();
         sidebarOverride.ToTable("OrganizationSidebarOverrides");

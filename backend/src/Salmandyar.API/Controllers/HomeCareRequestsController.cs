@@ -57,7 +57,7 @@ public class HomeCareRequestsController : ControllerBase
     }
 
     [HttpGet("requests")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<List<HomeCareRequestListItemDto>>> GetAllRequests()
     {
         return Ok(await _service.GetAllRequestsAsync());
@@ -83,7 +83,7 @@ public class HomeCareRequestsController : ControllerBase
     }
 
     [HttpPatch("requests/{requestId:guid}/status")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<HomeCareRequestDetailsDto>> UpdateStatus(Guid requestId, [FromBody] UpdateHomeCareRequestStatusDto dto)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

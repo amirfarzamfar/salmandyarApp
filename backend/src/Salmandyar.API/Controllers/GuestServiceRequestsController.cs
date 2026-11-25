@@ -35,7 +35,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests/stats")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetStats()
     {
         var result = await _service.GetDashboardStatsAsync();
@@ -43,7 +43,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetAll()
     {
         var result = await _service.GetAllRequestsAsync();
@@ -51,7 +51,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests/paged")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetPaged([FromQuery] GuestRequestQueryDto query)
     {
         var result = await _service.GetPagedRequestsAsync(query);
@@ -59,7 +59,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests/sms-templates")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public IActionResult GetSmsTemplates()
     {
         var result = _service.GetSmsTemplates();
@@ -67,7 +67,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests/{id:guid}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetById(Guid id)
     {
         var result = await _service.GetRequestByIdAsync(id);
@@ -79,7 +79,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPatch("api/admin/guest-requests/{id:guid}/status")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> UpdateStatus(Guid id, [FromBody] UpdateGuestServiceRequestStatusDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -100,7 +100,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPatch("api/admin/guest-requests/{id:guid}/priority")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> UpdatePriority(Guid id, [FromBody] UpdateGuestServiceRequestPriorityDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -121,7 +121,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPatch("api/admin/guest-requests/{id:guid}/assign-supervisor")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> AssignSupervisor(Guid id, [FromBody] AssignGuestServiceRequestSupervisorDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -142,7 +142,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPatch("api/admin/guest-requests/{id:guid}/assign-caregiver")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> AssignCaregiver(Guid id, [FromBody] AssignGuestServiceRequestCaregiverDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -163,7 +163,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPost("api/admin/guest-requests/{id:guid}/notes")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> AddNote(Guid id, [FromBody] AddGuestServiceRequestNoteDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -184,7 +184,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPost("api/admin/guest-requests/{id:guid}/sms")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> SendSms(Guid id, [FromBody] SendGuestServiceRequestSmsDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -205,7 +205,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests/{id:guid}/contact-logs")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetContactLogs(Guid id)
     {
         try
@@ -220,7 +220,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPost("api/admin/guest-requests/{id:guid}/contact-logs")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> CreateContactLog(Guid id, [FromBody] CreateGuestContactLogDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -241,7 +241,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests/{id:guid}/follow-ups")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetFollowUps(Guid id)
     {
         try
@@ -256,7 +256,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPost("api/admin/guest-requests/{id:guid}/follow-ups")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> CreateFollowUp(Guid id, [FromBody] CreateGuestFollowUpDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -277,7 +277,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPatch("api/admin/guest-requests/follow-ups/{followUpId:guid}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> UpdateFollowUp(Guid followUpId, [FromBody] UpdateGuestFollowUpDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -298,7 +298,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpGet("api/admin/guest-requests/{id:guid}/duplicate-patients")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> SearchDuplicatePatients(Guid id)
     {
         try
@@ -313,7 +313,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPost("api/admin/guest-requests/{id:guid}/convert-to-patient")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> ConvertToPatient(Guid id, [FromBody] ConvertGuestServiceRequestToPatientDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();
@@ -334,7 +334,7 @@ public class GuestServiceRequestsController : ControllerBase
     }
 
     [HttpPost("api/admin/guest-requests/{id:guid}/reject")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> Reject(Guid id, [FromBody] RejectGuestRequestDto dto)
     {
         if (string.IsNullOrWhiteSpace(ActorUserId)) return Unauthorized();

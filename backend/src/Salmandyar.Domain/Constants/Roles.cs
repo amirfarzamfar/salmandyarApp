@@ -16,19 +16,67 @@ public static class Roles
 
     /// <summary>نقش پایه پرسنل سازمانی که از طریق دعوت‌نامه به پلتفرم اضافه می‌شوند.</summary>
     public const string Staff = "Staff";
+
+    /// <summary>
+    /// نقش هویتی مالک سازمان. این نقش صرفاً به پنل سازمان خودِ کاربر دسترسی دارد
+    /// و به هیچ‌وجه به پنل اصلی (پلتفرم) سالمندیار راه نمی‌یابد.
+    /// </summary>
+    public const string OrganizationOwner = "OrganizationOwner";
+
+    /// <summary>
+    /// نقش هویتی مدیر سازمان. این نقش صرفاً به پنل سازمان خودِ کاربر دسترسی دارد
+    /// و به هیچ‌وجه به پنل اصلی (پلتفرم) سالمندیار راه نمی‌یابد.
+    /// </summary>
+    public const string OrganizationAdmin = "OrganizationAdmin";
+
     public const string CaregiverPanelRoles = $"{Nurse},{AssistantNurse},{ElderlyCareAssistant},{Physiotherapist}";
     public const string AcademyCaregiverRoles = $"{Nurse},{AssistantNurse},{ElderlyCareAssistant},{Physiotherapist}";
     public const string ServiceCatalogManagementRoles = $"{SuperAdmin},{Admin},{Manager},{Supervisor},{Nurse}";
     public const string AcademyManagementRoles = $"{SuperAdmin},{Admin},{Manager},{Supervisor}";
     public const string AdsManagementRoles = $"{SuperAdmin},{Admin},{Manager},{Supervisor}";
 
-    /// <summary>نقش‌های هویتی مدیریتی که به پنل اصلی (/dashboard) دسترسی دارند.</summary>
+    /// <summary>
+    /// نقش‌های هویتی مالک/مدیر سازمان که فقط به پنل سازمان خودشان دسترسی دارند.
+    /// این نقش‌ها عمداً عضو <see cref="ManagementRoles"/> نیستند تا به پنل اصلی راه نیابند.
+    /// </summary>
+    public const string OrganizationPanelRoles = $"{OrganizationOwner},{OrganizationAdmin}";
+
+    /// <summary>مجوزدهی ماژول‌های عملیاتی سازمان (بیماران، پرسنل، شیفت، ارزیابی، قرارداد و ...).</summary>
+    public const string OrganizationOperationsRoles = $"{SuperAdmin},{Admin},{Manager},{Supervisor},{OrganizationOwner},{OrganizationAdmin}";
+
+    /// <summary>مجوزدهی مدیریت کاربران و تنظیمات سطح سازمان.</summary>
+    public const string OrganizationAdministrationRoles = $"{SuperAdmin},{Admin},{OrganizationOwner},{OrganizationAdmin}";
+
+    /// <summary>نقش‌های هویتی مدیریتی پلتفرم که به پنل اصلی (/dashboard) دسترسی کامل دارند.</summary>
     public static readonly IReadOnlySet<string> ManagementRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         SuperAdmin, Admin, Manager, Supervisor
     };
 
+    /// <summary>نقش‌های هویتی مالک/مدیر سازمان (فقط پنل سازمان، بدون دسترسی به پنل اصلی).</summary>
+    public static readonly IReadOnlySet<string> OrganizationPanelRoleSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        OrganizationOwner, OrganizationAdmin
+    };
+
+    /// <summary>
+    /// نقش‌هایی که مجاز به ورود به پوستهٔ داشبورد (/dashboard) هستند؛
+    /// شامل مدیران پلتفرم و مالک/مدیر سازمان.
+    /// </summary>
+    public static readonly IReadOnlySet<string> DashboardAccessRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        SuperAdmin, Admin, Manager, Supervisor, OrganizationOwner, OrganizationAdmin
+    };
+
     /// <summary>آیا نقش هویتی داده‌شده به پنل مدیریتی دسترسی دارد؟</summary>
     public static bool IsManagementRole(string? roleName) =>
         !string.IsNullOrWhiteSpace(roleName) && ManagementRoles.Contains(roleName);
+
+    /// <summary>آیا نقش هویتی داده‌شده مالک/مدیر سازمان است؟</summary>
+    public static bool IsOrganizationPanelRole(string? roleName) =>
+        !string.IsNullOrWhiteSpace(roleName) && OrganizationPanelRoleSet.Contains(roleName);
+
+    /// <summary>آیا نقش هویتی داده‌شده مجاز به ورود به پوستهٔ داشبورد است؟</summary>
+    public static bool IsDashboardAccessRole(string? roleName) =>
+        !string.IsNullOrWhiteSpace(roleName) && DashboardAccessRoles.Contains(roleName);
 }

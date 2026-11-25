@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { Layers, Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react';
-import { organizationModuleService, subscriptionPlanService } from '@/services/multi-tenancy';
+import { subscriptionPlanService } from '@/services/multi-tenancy';
 import {
   BILLING_PERIOD_TITLES,
   BillingPeriod,
@@ -62,7 +62,7 @@ export default function SubscriptionPlansPage() {
 
   const catalogQuery = useQuery({
     queryKey: ['platform', 'module-catalog'],
-    queryFn: () => organizationModuleService.getModuleCatalog(),
+    queryFn: () => subscriptionPlanService.getModuleCatalog(),
     staleTime: 10 * 60 * 1000,
   });
 
@@ -415,13 +415,13 @@ export default function SubscriptionPlansPage() {
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {catalog.map((module) => (
                   <label
-                    key={module.key}
+                    key={module.moduleKey}
                     className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-xs text-slate-600"
                   >
                     <input
                       type="checkbox"
-                      checked={(form.includedModules ?? []).includes(module.key)}
-                      onChange={() => toggleModule(module.key)}
+                      checked={(form.includedModules ?? []).includes(module.moduleKey)}
+                      onChange={() => toggleModule(module.moduleKey)}
                     />
                     {module.displayName}
                   </label>

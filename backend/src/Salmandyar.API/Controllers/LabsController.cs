@@ -18,7 +18,7 @@ public sealed class LabExceptionFilter : ExceptionFilterAttribute
     }
 }
 
-[ApiController, Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Nurse},{Roles.Patient},{Roles.Elderly}")]
+[ApiController, Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Nurse},{Roles.Patient},{Roles.Elderly},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
 [Route("api/labs"), LabExceptionFilter]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class LabsController(ILabService labs, IWebHostEnvironment environment, ILogger<LabsController> logger) : ControllerBase
@@ -38,30 +38,30 @@ public class LabsController(ILabService labs, IWebHostEnvironment environment, I
     public async Task<IActionResult> Definitions(CancellationToken ct, int? categoryId = null, string? search = null, bool? active = null, bool all = false) =>
         Ok(await labs.GetDefinitionsAsync(Actor, categoryId, search, active, all, ct));
 
-    [HttpPost("categories"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin}")]
+    [HttpPost("categories"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> CreateCategory(LabCategoryInput input, CancellationToken ct) =>
         Ok(new { id = await labs.SaveCategoryAsync(Actor, null, input, ct) });
 
-    [HttpPut("categories/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin}")]
+    [HttpPut("categories/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> UpdateCategory(int id, LabCategoryInput input, CancellationToken ct) =>
         Ok(new { id = await labs.SaveCategoryAsync(Actor, id, input, ct) });
 
-    [HttpDelete("categories/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin}")]
+    [HttpDelete("categories/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> DeleteCategory(int id, CancellationToken ct)
     {
         await labs.DeleteCatalogAsync(Actor, id, true, ct);
         return NoContent();
     }
 
-    [HttpPost("definitions"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin}")]
+    [HttpPost("definitions"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> CreateDefinition(LabDefinitionInput input, CancellationToken ct) =>
         Ok(new { id = await labs.SaveDefinitionAsync(Actor, null, input, ct) });
 
-    [HttpPut("definitions/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin}")]
+    [HttpPut("definitions/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> UpdateDefinition(int id, LabDefinitionInput input, CancellationToken ct) =>
         Ok(new { id = await labs.SaveDefinitionAsync(Actor, id, input, ct) });
 
-    [HttpDelete("definitions/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin}")]
+    [HttpDelete("definitions/{id:int}"), Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> DeleteDefinition(int id, CancellationToken ct)
     {
         await labs.DeleteCatalogAsync(Actor, id, false, ct);

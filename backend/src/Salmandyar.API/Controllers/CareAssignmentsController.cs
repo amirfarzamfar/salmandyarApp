@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using Salmandyar.Application.DTOs.Assignments;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.Services.Assignments;
+using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Enums;
 using System.Security.Claims;
 
 namespace Salmandyar.API.Controllers;
 
-[Authorize(Roles = "Admin,SuperAdmin,Manager,Supervisor")]
+[Authorize(Roles = $"{Roles.Admin},{Roles.SuperAdmin},{Roles.Manager},{Roles.Supervisor},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
 [ApiController]
 [Route("api/assignments")]
 public class CareAssignmentsController : ControllerBase

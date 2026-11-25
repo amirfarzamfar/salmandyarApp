@@ -20,7 +20,7 @@ public class UserEvaluationsController : ControllerBase
     }
 
     [HttpPost("forms")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> CreateForm([FromBody] CreateUserEvaluationFormDto dto)
     {
         var form = await _evaluationService.CreateFormAsync(dto);
@@ -28,7 +28,7 @@ public class UserEvaluationsController : ControllerBase
     }
 
     [HttpGet("forms")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetAllForms()
     {
         var forms = await _evaluationService.GetAllFormsAsync();
@@ -36,7 +36,7 @@ public class UserEvaluationsController : ControllerBase
     }
 
     [HttpGet("forms/details/{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> GetFormById(int id)
     {
         var form = await _evaluationService.GetFormByIdAsync(id);
@@ -45,7 +45,7 @@ public class UserEvaluationsController : ControllerBase
     }
 
     [HttpPut("forms/{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> UpdateForm(int id, [FromBody] CreateUserEvaluationFormDto dto)
     {
         try
@@ -60,7 +60,7 @@ public class UserEvaluationsController : ControllerBase
     }
 
     [HttpDelete("forms/{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> DeleteForm(int id)
     {
         await _evaluationService.DeleteFormAsync(id);
@@ -68,7 +68,7 @@ public class UserEvaluationsController : ControllerBase
     }
 
     [HttpPatch("forms/{id}/toggle")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> ToggleForm(int id)
     {
         await _evaluationService.ToggleFormActivationAsync(id);

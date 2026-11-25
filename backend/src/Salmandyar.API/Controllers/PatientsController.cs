@@ -99,7 +99,7 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<PatientDto>> CreatePatient([FromBody] CreatePatientDto dto)
     {
         var patient = await _patientService.CreatePatientAsync(dto);
@@ -107,7 +107,7 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPut("{id}/admin-info")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<ActionResult<PatientDto>> UpdateAdminInfo(int id, [FromBody] UpdatePatientAdminInfoDto dto)
     {
         try

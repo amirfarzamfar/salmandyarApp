@@ -31,7 +31,6 @@ public static class MultiTenancySeed
             return;
         }
 
-        await EnableAllModulesAsync(context, organization.Id);
         await MigrateLegacyDataAsync(context, organization.Id);
     }
 
@@ -141,44 +140,6 @@ public static class MultiTenancySeed
         }
 
         return organization;
-    }
-
-    /// <summary>فعال‌سازی صریح همه ماژول‌ها برای سازمان (تداوم کامل امکانات موجود).</summary>
-    private static async Task EnableAllModulesAsync(ApplicationDbContext context, int organizationId)
-    {
-        var existingKeys = await context.OrganizationModuleOverrides
-            .Where(x => x.OrganizationId == organizationId)
-            .Select(x => x.ModuleKey)
-            .ToListAsync();
-
-        var existing = new HashSet<string>(existingKeys, StringComparer.OrdinalIgnoreCase);
-        var now = DateTime.UtcNow;
-        var added = false;
-
-        foreach (var module in OrganizationModules.All)
-        {
-            if (existing.Contains(module.Key))
-            {
-                continue;
-            }
-
-            context.OrganizationModuleOverrides.Add(new OrganizationModuleOverride
-            {
-                OrganizationId = organizationId,
-                ModuleKey = module.Key,
-                IsEnabled = true,
-                IsLocked = false,
-                Notes = "فعال‌سازی پیش‌فرض در راه‌اندازی چندسازمانی",
-                CreatedAt = now,
-                UpdatedAt = now
-            });
-            added = true;
-        }
-
-        if (added)
-        {
-            await context.SaveChangesAsync();
-        }
     }
 
     /// <summary>
@@ -338,6 +299,8 @@ public static class MultiTenancySeed
     {
         var priority = new (string IdentityRole, string OrganizationRole)[]
         {
+            (Roles.OrganizationOwner, OrganizationRoleTemplates.Names.Owner),
+            (Roles.OrganizationAdmin, OrganizationRoleTemplates.Names.Admin),
             (Roles.Admin, OrganizationRoleTemplates.Names.Admin),
             (Roles.Manager, OrganizationRoleTemplates.Names.DepartmentManager),
             (Roles.Supervisor, OrganizationRoleTemplates.Names.Supervisor),
@@ -363,6 +326,8 @@ public static class MultiTenancySeed
     {
         var titles = new (string IdentityRole, string Title)[]
         {
+            (Roles.OrganizationOwner, "مالک سازمان"),
+            (Roles.OrganizationAdmin, "مدیر سازمان"),
             (Roles.Admin, "مدیر"),
             (Roles.Manager, "مدیر بخش"),
             (Roles.Supervisor, "سوپروایزر"),
@@ -401,36 +366,38 @@ public static class MultiTenancySeed
 
     private static IReadOnlyList<(SubscriptionPlan Plan, IReadOnlyList<string> Modules)> BuildPlanDefinitions()
     {
-        var core = OrganizationModules.CoreKeys;
+        // کلیدها مطابق رجیستری آیتم‌های سایدبار (SidebarItems) هستند.
+        var core = new[]
+        {
+            "dashboard",
+            "patients",
+            "services",
+            "care-plans",
+            "sms-notifications"
+        };
 
         List<string> Set(params string[] extra) =>
             core.Concat(extra).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         var starter = Set(
-            OrganizationModules.VitalSigns,
-            OrganizationModules.Kardex,
-            OrganizationModules.CarePlans,
-            OrganizationModules.NursingReports,
-            OrganizationModules.Notifications,
-            OrganizationModules.ServiceRequests);
+            "shifts",
+            "report-config");
 
         var professional = Set(
-            OrganizationModules.MedicalRecords,
-            OrganizationModules.Kardex,
-            OrganizationModules.MedicationManagement,
-            OrganizationModules.VitalSigns,
-            OrganizationModules.Laboratory,
-            OrganizationModules.CarePlans,
-            OrganizationModules.NursingReports,
-            OrganizationModules.ShiftManagement,
-            OrganizationModules.ServiceRequests,
-            OrganizationModules.Notifications,
-            OrganizationModules.Analytics,
-            OrganizationModules.DocumentManagement,
-            OrganizationModules.Assessments,
-            OrganizationModules.NursingManagement);
+            "home-care-requests",
+            "guest-requests",
+            "users",
+            "self-service-access",
+            "shifts",
+            "lab-catalog",
+            "patient-services",
+            "medication-administration",
+            "report-config",
+            "assessments",
+            "contracts",
+            "personnel");
 
-        var enterprise = OrganizationModules.AllKeys.ToList();
+        var enterprise = SidebarItems.AllKeys.ToList();
 
         return new List<(SubscriptionPlan, IReadOnlyList<string>)>
         {

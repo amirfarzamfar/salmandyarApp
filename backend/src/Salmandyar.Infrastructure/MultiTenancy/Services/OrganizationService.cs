@@ -15,7 +15,6 @@ public sealed class OrganizationService : IOrganizationService
     private readonly ApplicationDbContext _db;
     private readonly IOrganizationProvisioner _provisioner;
     private readonly IOrganizationAuditService _audit;
-    private readonly IModuleEntitlementService _modules;
     private readonly IOrganizationAccessGuard _guard;
     private readonly ITenantContext _tenant;
     private readonly OrganizationUsageCalculator _usageCalculator;
@@ -24,7 +23,6 @@ public sealed class OrganizationService : IOrganizationService
         ApplicationDbContext db,
         IOrganizationProvisioner provisioner,
         IOrganizationAuditService audit,
-        IModuleEntitlementService modules,
         IOrganizationAccessGuard guard,
         ITenantContext tenant,
         OrganizationUsageCalculator usageCalculator)
@@ -32,7 +30,6 @@ public sealed class OrganizationService : IOrganizationService
         _db = db;
         _provisioner = provisioner;
         _audit = audit;
-        _modules = modules;
         _guard = guard;
         _tenant = tenant;
         _usageCalculator = usageCalculator;

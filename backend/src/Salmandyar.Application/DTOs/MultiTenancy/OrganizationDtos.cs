@@ -177,38 +177,7 @@ public class OrganizationUsageSummaryDto
     public int MaxStorageMb { get; set; }
 }
 
-// ===================== Module entitlement =====================
-
-public class OrganizationModuleStateDto
-{
-    public string Key { get; set; } = string.Empty;
-    public string DisplayName { get; set; } = string.Empty;
-    public string Group { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public bool IsCore { get; set; }
-    public int SortOrder { get; set; }
-
-    /// <summary>سطح ۱: آیا ماژول در پلن اشتراک سازمان گنجانده شده است؟</summary>
-    public bool IncludedInPlan { get; set; }
-
-    /// <summary>سطح ۲: آیا ماژول برای این سازمان فعال است؟</summary>
-    public bool EnabledForOrganization { get; set; }
-
-    /// <summary>آیا Super Admin این وضعیت را قفل کرده است؟</summary>
-    public bool IsLocked { get; set; }
-
-    /// <summary>سطح ۳: آیا کاربر جاری مجوز استفاده دارد؟</summary>
-    public bool UserHasAccess { get; set; }
-
-    /// <summary>آیا ماژول در نهایت برای کاربر قابل استفاده است؟</summary>
-    public bool IsEffective => EnabledForOrganization && UserHasAccess;
-}
-
-public class SetModuleStateDto
-{
-    public bool IsEnabled { get; set; }
-    public string? Notes { get; set; }
-}
+// ===================== Sidebar modules =====================
 
 /// <summary>وضعیت یک زیرآیتم (زیرمنو) نوار ابزار کناری برای یک سازمان.</summary>
 public class OrganizationSidebarSubItemStateDto
@@ -267,7 +236,6 @@ public class TenantBrandingDto
     public string? WebsiteUrl { get; set; }
     public string OrganizationType { get; set; } = string.Empty;
     public string SubscriptionStatus { get; set; } = string.Empty;
-    public IReadOnlyList<OrganizationModuleStateDto> Modules { get; set; } = Array.Empty<OrganizationModuleStateDto>();
 }
 
 public class MyOrganizationDto

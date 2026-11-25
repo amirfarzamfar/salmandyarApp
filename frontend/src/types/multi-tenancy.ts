@@ -326,26 +326,7 @@ export interface OrganizationUsageSummaryDto {
   maxStorageMb: number;
 }
 
-// ===================== Modules =====================
-
-export interface OrganizationModuleStateDto {
-  key: string;
-  displayName: string;
-  group: string;
-  description: string;
-  isCore: boolean;
-  sortOrder: number;
-  includedInPlan: boolean;
-  enabledForOrganization: boolean;
-  isLocked: boolean;
-  userHasAccess: boolean;
-  isEffective: boolean;
-}
-
-export interface SetModuleStateDto {
-  isEnabled: boolean;
-  notes?: string | null;
-}
+// ===================== Sidebar modules =====================
 
 /// وضعیت یک زیرآیتم (زیرمنو) ماژول برای یک سازمان.
 export interface OrganizationSidebarSubItemStateDto {
@@ -389,7 +370,6 @@ export interface TenantBrandingDto {
   websiteUrl?: string | null;
   organizationType: string;
   subscriptionStatus: string;
-  modules: OrganizationModuleStateDto[];
 }
 
 export interface MyOrganizationDto {

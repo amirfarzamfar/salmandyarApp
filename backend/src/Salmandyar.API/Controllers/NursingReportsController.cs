@@ -60,7 +60,7 @@ public class NursingReportsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor},{Roles.Nurse},{Roles.AssistantNurse},{Roles.Physiotherapist},{Roles.ElderlyCareAssistant}")]
+    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor},{Roles.Nurse},{Roles.AssistantNurse},{Roles.Physiotherapist},{Roles.ElderlyCareAssistant},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> CreateReport(SubmitNursingReportDto dto)
     {
         var authorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -113,7 +113,7 @@ public class NursingReportsController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor},{Roles.Nurse},{Roles.AssistantNurse},{Roles.Physiotherapist},{Roles.ElderlyCareAssistant}")]
+    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor},{Roles.Nurse},{Roles.AssistantNurse},{Roles.Physiotherapist},{Roles.ElderlyCareAssistant},{Roles.OrganizationOwner},{Roles.OrganizationAdmin}")]
     public async Task<IActionResult> UpdateReport(int id, SubmitNursingReportDto dto)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -138,7 +138,7 @@ public class NursingReportsController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public async Task<IActionResult> DeleteReport(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

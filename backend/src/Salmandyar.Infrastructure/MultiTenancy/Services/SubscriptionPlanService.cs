@@ -251,14 +251,18 @@ public sealed class SubscriptionPlanService : ISubscriptionPlanService
         };
     }
 
+    /// <summary>کاتالوگ ماژول‌های ممکن (آیتم‌های سایدبار) بدون هیچ ماژول انتخاب‌شده.</summary>
+    public IReadOnlyList<SubscriptionPlanModuleDto> GetModuleCatalog() =>
+        BuildModuleList(new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));
+
     private static List<SubscriptionPlanModuleDto> BuildModuleList(IReadOnlyDictionary<string, bool> included) =>
-        OrganizationModules.All
+        SidebarItems.All
             .OrderBy(m => m.SortOrder)
             .Select(m => new SubscriptionPlanModuleDto
             {
                 ModuleKey = m.Key,
                 DisplayName = m.DisplayName,
-                IsIncluded = m.IsCore || (included.TryGetValue(m.Key, out var value) && value)
+                IsIncluded = included.TryGetValue(m.Key, out var value) && value
             })
             .ToList();
 
@@ -268,10 +272,9 @@ public sealed class SubscriptionPlanService : ISubscriptionPlanService
             ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             : new HashSet<string>(includedModules.Where(x => !string.IsNullOrWhiteSpace(x)), StringComparer.OrdinalIgnoreCase);
 
-        foreach (var module in OrganizationModules.All)
+        foreach (var module in SidebarItems.All)
         {
-            var isIncluded = module.IsCore || requested.Contains(module.Key);
-            if (!isIncluded)
+            if (!requested.Contains(module.Key))
             {
                 continue;
             }

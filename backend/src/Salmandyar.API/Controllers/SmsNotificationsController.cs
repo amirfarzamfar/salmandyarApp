@@ -16,7 +16,7 @@ namespace Salmandyar.API.Controllers
     /// </summary>
     [ApiController]
     [Route("api/admin/sms-notifications")]
-    [Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+    [Authorize(Roles = Roles.OrganizationOperationsRoles)]
     public class SmsNotificationsController : ControllerBase
     {
         private readonly ISmsNotificationService _service;

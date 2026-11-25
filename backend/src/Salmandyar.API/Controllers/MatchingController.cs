@@ -7,7 +7,7 @@ namespace Salmandyar.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = $"{Roles.SuperAdmin},{Roles.Admin},{Roles.Manager},{Roles.Supervisor}")]
+[Authorize(Roles = Roles.OrganizationOperationsRoles)]
 public class MatchingController : ControllerBase
 {
     private readonly IMatchingService _matchingService;
