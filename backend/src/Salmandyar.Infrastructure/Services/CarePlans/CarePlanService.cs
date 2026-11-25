@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CarePlans;
@@ -13,10 +15,12 @@ namespace Salmandyar.Infrastructure.Services.CarePlans;
 public class CarePlanService : CarePlanServiceBase, ICarePlanService
 {
     private readonly ICarePlanRealtimeDispatcher? _realtime;
+    private readonly ITenantContext _tenant;
 
-    public CarePlanService(ApplicationDbContext context, IPatientService patientService, ICarePlanRealtimeDispatcher? realtime = null)
-        : base(context, patientService)
+    public CarePlanService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant, ICarePlanRealtimeDispatcher? realtime = null)
+        : base(context, patientService, tenant)
     {
+        _tenant = tenant;
         _realtime = realtime;
     }
 
@@ -47,6 +51,9 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
         var size = query.PageSize is < 1 or > 100 ? 20 : query.PageSize;
 
         var q = Context.CarePlans.AsNoTracking().AsQueryable();
+
+        // ---- محدوده سازمانی ----
+        q = q.Where(x => Context.VisibleCareRecipientIds(_tenant).Contains(x.CareRecipientId));
 
         // ---- محدوده دسترسی ----
         if (actor.IsPatientLike)
@@ -287,6 +294,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
         await RequirePlanReadAsync(id, actor, ct);
         return await Context.CarePlanVersions.AsNoTracking()
             .Where(x => x.CarePlanId == id)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderByDescending(x => x.VersionNumber)
             .Select(x => new CarePlanVersionDto
             {
@@ -305,6 +313,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
         await RequirePlanReadAsync(id, actor, ct);
         return await Context.CarePlanChangeLogs.AsNoTracking()
             .Where(x => x.CarePlanId == id)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderByDescending(x => x.CreatedAtUtc)
             .Take(500)
             .Select(x => new CarePlanChangeLogDto
@@ -329,6 +338,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
 
         var assessment = await Context.CarePlanAssessments
             .Where(x => x.CarePlanId == planId)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderByDescending(x => x.RecordedAtUtc)
             .FirstOrDefaultAsync(ct);
 
@@ -373,6 +383,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
     private Task<List<CareGoalDto>> LoadGoalsAsync(int planId, CancellationToken ct) =>
         Context.CareGoals.AsNoTracking()
             .Where(x => x.CarePlanId == planId)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.OrderIndex).ThenBy(x => x.Id)
             .Select(MapGoalExpr)
             .ToListAsync(ct);
@@ -410,7 +421,9 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
     {
         await RequirePlanWriteAsync(planId, actor, ct);
 
-        var goal = await Context.CareGoals.FirstOrDefaultAsync(x => x.Id == goalId && x.CarePlanId == planId, ct)
+        var goal = await Context.CareGoals
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == goalId && x.CarePlanId == planId, ct)
             ?? throw CarePlanException.NotFound("هدف مراقبتی یافت نشد.");
 
         var oldJson = JsonSerializer.Serialize(new { goal.Title, goal.TargetValue, goal.Status }, JsonOptions);
@@ -439,7 +452,9 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
     {
         await RequirePlanWriteAsync(planId, actor, ct);
 
-        var goal = await Context.CareGoals.FirstOrDefaultAsync(x => x.Id == goalId && x.CarePlanId == planId, ct)
+        var goal = await Context.CareGoals
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == goalId && x.CarePlanId == planId, ct)
             ?? throw CarePlanException.NotFound("هدف مراقبتی یافت نشد.");
 
         Context.CareGoals.Remove(goal);
@@ -473,6 +488,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
     {
         var dto = await Context.CarePlans.AsNoTracking()
             .Where(x => x.Id == planId)
+            .Where(x => Context.VisibleCareRecipientIds(_tenant).Contains(x.CareRecipientId))
             .Select(x => new CarePlanDetailDto
             {
                 Id = x.Id,
@@ -500,6 +516,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
 
         var assessment = await Context.CarePlanAssessments.AsNoTracking()
             .Where(x => x.CarePlanId == planId)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderByDescending(x => x.RecordedAtUtc)
             .FirstOrDefaultAsync(ct);
         if (assessment is not null)
@@ -519,6 +536,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
     {
         return await Context.CarePlanMedicationItems.AsNoTracking()
             .Where(x => x.CarePlanId == planId)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.Id)
             .Select(x => new CarePlanMedicationDto
             {
@@ -550,6 +568,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
     {
         return await Context.CarePlanVitalMonitors.AsNoTracking()
             .Where(x => x.CarePlanId == planId)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.Metric)
             .Select(x => new CarePlanVitalMonitorDto
             {
@@ -626,6 +645,7 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
         if (copyAssessment)
         {
             var a = await Context.CarePlanAssessments.AsNoTracking().Where(x => x.CarePlanId == sourceId)
+                .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
                 .OrderByDescending(x => x.RecordedAtUtc).FirstOrDefaultAsync(ct);
             if (a is not null)
             {
@@ -650,7 +670,9 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
 
         if (copyGoals)
         {
-            var goals = await Context.CareGoals.AsNoTracking().Where(x => x.CarePlanId == sourceId).ToListAsync(ct);
+            var goals = await Context.CareGoals.AsNoTracking().Where(x => x.CarePlanId == sourceId)
+                .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+                .ToListAsync(ct);
             foreach (var g in goals)
             {
                 Context.CareGoals.Add(new CareGoal
@@ -672,7 +694,9 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
 
         if (copyTasks)
         {
-            var tasks = await Context.CareTasks.AsNoTracking().Where(x => x.CarePlanId == sourceId).ToListAsync(ct);
+            var tasks = await Context.CareTasks.AsNoTracking().Where(x => x.CarePlanId == sourceId)
+                .Where(t => Context.CarePlans.Any(p => p.Id == t.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+                .ToListAsync(ct);
             foreach (var t in tasks)
             {
                 Context.CareTasks.Add(new CareTask
@@ -708,7 +732,9 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
 
         if (copyMedications)
         {
-            var meds = await Context.CarePlanMedicationItems.AsNoTracking().Where(x => x.CarePlanId == sourceId).ToListAsync(ct);
+            var meds = await Context.CarePlanMedicationItems.AsNoTracking().Where(x => x.CarePlanId == sourceId)
+                .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+                .ToListAsync(ct);
             foreach (var m in meds)
             {
                 Context.CarePlanMedicationItems.Add(new CarePlanMedicationItem
@@ -735,7 +761,9 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
 
         if (copyMonitoring)
         {
-            var monitors = await Context.CarePlanVitalMonitors.AsNoTracking().Where(x => x.CarePlanId == sourceId).ToListAsync(ct);
+            var monitors = await Context.CarePlanVitalMonitors.AsNoTracking().Where(x => x.CarePlanId == sourceId)
+                .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+                .ToListAsync(ct);
             foreach (var v in monitors)
             {
                 Context.CarePlanVitalMonitors.Add(new CarePlanVitalMonitor

@@ -1,8 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.Services.Assessments;
+using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.Assessments;
@@ -10,16 +13,23 @@ namespace Salmandyar.Infrastructure.Services.Assessments;
 public class MatchingService : IMatchingService
 {
     private readonly ApplicationDbContext _context;
+    private readonly ITenantContext _tenant;
 
-    public MatchingService(ApplicationDbContext context)
+    public MatchingService(ApplicationDbContext context, ITenantContext tenant)
     {
         _context = context;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری ارسال‌های ارزیابی به داده‌های قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<AssessmentSubmission> ScopeSubmissions(IQueryable<AssessmentSubmission> query) =>
+        query.Where(s => (s.CareRecipientId != null && _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId.Value))
+            || (s.UserId != null && _context.VisibleOrganizationUserIds(_tenant).Contains(s.UserId)));
 
     public async Task<MatchingResultDto> FindMatchesAsync(string seniorUserId)
     {
         // 1. Get Senior Profile
-        var seniorSubmission = await _context.AssessmentSubmissions
+        var seniorSubmission = await ScopeSubmissions(_context.AssessmentSubmissions)
             .Where(s => s.UserId == seniorUserId || s.CareRecipient.UserId == seniorUserId) // Handle both direct user or managed patient
             .OrderByDescending(s => s.SubmittedAt)
             .FirstOrDefaultAsync();
@@ -36,9 +46,9 @@ public class MatchingService : IMatchingService
         // Efficient way: query only latest submissions of Nurses
         // In real world, we would cache profiles or store in a dedicated table.
         // For now, we query submissions.
-        var nurseSubmissions = await _context.AssessmentSubmissions
+        var nurseSubmissions = await ScopeSubmissions(_context.AssessmentSubmissions
             .Include(s => s.User)
-            .Where(s => s.Form.Type == AssessmentType.NurseAssessment && !string.IsNullOrEmpty(s.AnalysisResultJson))
+            .Where(s => s.Form.Type == AssessmentType.NurseAssessment && !string.IsNullOrEmpty(s.AnalysisResultJson)))
             .GroupBy(s => s.UserId)
             .Select(g => g.OrderByDescending(x => x.SubmittedAt).FirstOrDefault())
             .ToListAsync();

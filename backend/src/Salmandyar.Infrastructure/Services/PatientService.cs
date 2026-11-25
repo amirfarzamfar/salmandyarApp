@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.Patients;
@@ -24,6 +25,7 @@ public class PatientService : IPatientService
     private readonly INotificationService _notificationService;
     private readonly INotificationSettingsService _notificationSettingsService;
     private readonly IServiceNotificationDispatcher _serviceNotificationDispatcher;
+    private readonly ITenantContext _tenant;
 
     public PatientService(
         ApplicationDbContext context,
@@ -31,7 +33,8 @@ public class PatientService : IPatientService
         IUserNotificationService userNotificationService,
         INotificationService notificationService,
         INotificationSettingsService notificationSettingsService,
-        IServiceNotificationDispatcher serviceNotificationDispatcher)
+        IServiceNotificationDispatcher serviceNotificationDispatcher,
+        ITenantContext tenant)
     {
         _context = context;
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
@@ -39,6 +42,39 @@ public class PatientService : IPatientService
         _notificationService = notificationService;
         _notificationSettingsService = notificationSettingsService;
         _serviceNotificationDispatcher = serviceNotificationDispatcher;
+        _tenant = tenant;
+    }
+
+    /// <summary>آیا کاربر جاری دسترسی سراسری (Super Admin) به همه بیماران دارد؟ (در حالت ورود مدیریتی به سازمان، محدود می‌شود)</summary>
+    private bool HasGlobalPatientAccess => _tenant.IsSuperAdmin && !_tenant.IsImpersonating;
+
+    /// <summary>سازمان فعال کاربر جاری (null یعنی دسترسی سراسری).</summary>
+    private int? ScopedOrganizationId => HasGlobalPatientAccess ? null : _tenant.OrganizationId is > 0 ? _tenant.OrganizationId : null;
+
+    /// <summary>
+    /// محدودکردن کوئری بیماران به سازمان فعال. ادمین‌های سازمانی فقط بیماران سازمان خود را می‌بینند:
+    /// بیمار متصل از طریق PatientOrganizations، یا کاربر مرتبط (بیمار/خانواده) که عضو/پرسنل همان سازمان است.
+    /// </summary>
+    private IQueryable<CareRecipient> ApplyPatientOrganizationScope(IQueryable<CareRecipient> query)
+    {
+        if (HasGlobalPatientAccess)
+        {
+            return query;
+        }
+
+        if (ScopedOrganizationId is not int organizationId)
+        {
+            return query.Where(_ => false);
+        }
+
+        return query.Where(cr =>
+            _context.PatientOrganizations.Any(po => po.OrganizationId == organizationId && po.CareRecipientId == cr.Id && po.UnlinkedAt == null) ||
+            (cr.UserId != null && (
+                _context.OrganizationMembers.Any(m => m.OrganizationId == organizationId && m.UserId == cr.UserId && m.RemovedAt == null) ||
+                _context.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == cr.UserId && e.LeftAt == null))) ||
+            (cr.FamilyMemberId != null && (
+                _context.OrganizationMembers.Any(m => m.OrganizationId == organizationId && m.UserId == cr.FamilyMemberId && m.RemovedAt == null) ||
+                _context.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == cr.FamilyMemberId && e.LeftAt == null))));
     }
 
     private static List<string> ResolveDisplayRoles(List<string> userRoles)
@@ -225,6 +261,12 @@ public class PatientService : IPatientService
                 p.UserId == caregiverId ||
                 p.FamilyMemberId == caregiverId);
         }
+        else
+        {
+            // فقط برای کاربران مدیریتی: محدودسازی به بیماران سازمان فعال.
+            // مسیرهای سلف‌سرویس/پرسنل (caregiverId غیرخالی) از فیلتر سازمانی مستثنا هستند.
+            query = ApplyPatientOrganizationScope(query);
+        }
 
         var patientEntities = await query.ToListAsync();
 
@@ -289,7 +331,12 @@ public class PatientService : IPatientService
 
     public async Task<PatientDto?> GetPatientByIdAsync(int id, string? caregiverId = null)
     {
-        var p = await _context.CareRecipients
+        // فقط برای کاربران مدیریتی محدودسازی سازمانی اعمال می‌شود؛ مسیرهای سلف‌سرویس/پرسنل (caregiverId غیرخالی) مستثنا هستند.
+        var patientQuery = string.IsNullOrEmpty(caregiverId)
+            ? ApplyPatientOrganizationScope(_context.CareRecipients)
+            : _context.CareRecipients.AsQueryable();
+
+        var p = await patientQuery
             .Include(p => p.ResponsibleNurse)
             .FirstOrDefaultAsync(x => x.Id == id);
 

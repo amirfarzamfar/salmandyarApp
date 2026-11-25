@@ -22,7 +22,9 @@ public class OrganizationModulesController : ControllerBase
     public async Task<ActionResult> GetModules(int organizationId)
         => Ok(await _modules.GetOrganizationModulesAsync(organizationId));
 
+    /// <summary>تغییر وضعیت ماژول فقط توسط Super Admin مجاز است (سازمان‌ها лишь مشاهده می‌کنند).</summary>
     [HttpPut("{moduleKey}")]
+    [Authorize(Roles = Salmandyar.Domain.Constants.Roles.SuperAdmin)]
     public async Task<ActionResult<OrganizationModuleStateDto>> SetModule(int organizationId, string moduleKey, [FromBody] SetModuleStateDto dto)
         => Ok(await _modules.SetModuleStateAsync(organizationId, moduleKey, dto, CurrentUserId));
 

@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.API.Services;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Domain.Constants;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 using System.Security.Claims;
 
@@ -29,11 +31,13 @@ public class PrivateDocumentsController : ControllerBase
 
     private readonly ApplicationDbContext _db;
     private readonly IWebHostEnvironment _env;
+    private readonly ITenantContext _tenant;
 
-    public PrivateDocumentsController(ApplicationDbContext db, IWebHostEnvironment env)
+    public PrivateDocumentsController(ApplicationDbContext db, IWebHostEnvironment env, ITenantContext tenant)
     {
         _db = db;
         _env = env;
+        _tenant = tenant;
     }
 
     private string CurrentUserId =>
@@ -56,7 +60,11 @@ public class PrivateDocumentsController : ControllerBase
         if (document == null) return NotFound();
 
         var ownerUserId = document.PatientProfile?.UserId;
-        if (!IsStaff && (string.IsNullOrWhiteSpace(ownerUserId) || ownerUserId != CurrentUserId))
+        if (IsStaff)
+        {
+            if (!await _db.IsUserVisibleAsync(_tenant, ownerUserId, ct)) return Forbid();
+        }
+        else if (string.IsNullOrWhiteSpace(ownerUserId) || ownerUserId != CurrentUserId)
         {
             return Forbid();
         }
@@ -86,7 +94,11 @@ public class PrivateDocumentsController : ControllerBase
         if (document == null) return NotFound();
 
         var ownerUserId = document.CaregiverProfile?.UserId;
-        if (!IsStaff && (string.IsNullOrWhiteSpace(ownerUserId) || ownerUserId != CurrentUserId))
+        if (IsStaff)
+        {
+            if (!await _db.IsUserVisibleAsync(_tenant, ownerUserId, ct)) return Forbid();
+        }
+        else if (string.IsNullOrWhiteSpace(ownerUserId) || ownerUserId != CurrentUserId)
         {
             return Forbid();
         }

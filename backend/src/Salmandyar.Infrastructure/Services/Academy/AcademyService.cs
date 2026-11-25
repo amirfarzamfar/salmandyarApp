@@ -1,21 +1,25 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Academy;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.Services.Academy;
 using Salmandyar.Domain.Entities.Academy;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 namespace Salmandyar.Infrastructure.Services.Academy;
 
 public class AcademyService : IAcademyService
 {
     private readonly ApplicationDbContext _db;
+    private readonly ITenantContext _tenant;
 
-    public AcademyService(ApplicationDbContext db)
+    public AcademyService(ApplicationDbContext db, ITenantContext tenant)
     {
         _db = db;
+        _tenant = tenant;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -226,7 +230,8 @@ public class AcademyService : IAcademyService
         var progressStats = trainingIds.Count == 0
             ? new Dictionary<int, (int ProgressCount, int CompletedCount, int PassedCount)>()
             : await _db.TrainingProgresses
-                .Where(p => trainingIds.Contains(p.TrainingId))
+                .Where(p => trainingIds.Contains(p.TrainingId) &&
+                            _db.VisibleOrganizationUserIds(_tenant).Contains(p.UserId))
                 .GroupBy(p => p.TrainingId)
                 .Select(g => new
                 {

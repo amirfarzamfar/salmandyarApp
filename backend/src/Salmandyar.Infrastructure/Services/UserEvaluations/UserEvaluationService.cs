@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.DTOs.UserEvaluations;
 using Salmandyar.Application.Services.UserEvaluations;
 using Salmandyar.Domain.Entities.UserEvaluations;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.UserEvaluations;
@@ -12,11 +14,22 @@ namespace Salmandyar.Infrastructure.Services.UserEvaluations;
 public class UserEvaluationService : IUserEvaluationService
 {
     private readonly ApplicationDbContext _context;
+    private readonly ITenantContext _tenant;
 
-    public UserEvaluationService(ApplicationDbContext context)
+    public UserEvaluationService(ApplicationDbContext context, ITenantContext tenant)
     {
         _context = context;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری ارسال‌های ارزیابی کاربر به داده‌های قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<UserEvaluationSubmission> ScopeSubmissions(IQueryable<UserEvaluationSubmission> query) =>
+        query.Where(s => (s.CareRecipientId != null && _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId.Value))
+            || (s.UserId != null && _context.VisibleOrganizationUserIds(_tenant).Contains(s.UserId)));
+
+    /// <summary>محدودکردن کوئری تخصیص‌های ارزیابی کاربر به کاربران سازمان جاری.</summary>
+    private IQueryable<UserEvaluationAssignment> ScopeAssignments(IQueryable<UserEvaluationAssignment> query) =>
+        query.Where(a => _context.VisibleOrganizationUserIds(_tenant).Contains(a.UserId));
 
     public async Task<UserEvaluationFormDto> CreateFormAsync(CreateUserEvaluationFormDto dto)
     {
@@ -184,7 +197,7 @@ public class UserEvaluationService : IUserEvaluationService
         if (form == null) throw new Exception("Form not found");
 
         // Check for existing submission
-        var existingSubmission = await _context.UserEvaluationSubmissions
+        var existingSubmission = await ScopeSubmissions(_context.UserEvaluationSubmissions)
             .AnyAsync(s => s.UserId == userId && s.FormId == dto.FormId);
             
         if (existingSubmission)
@@ -264,7 +277,7 @@ public class UserEvaluationService : IUserEvaluationService
 
     public async Task<UserProfileDto?> GetUserProfileAsync(string userId)
     {
-        var submission = await _context.UserEvaluationSubmissions
+        var submission = await ScopeSubmissions(_context.UserEvaluationSubmissions)
             .Where(s => s.UserId == userId)
             .OrderByDescending(s => s.SubmittedAt)
             .FirstOrDefaultAsync();
@@ -277,7 +290,7 @@ public class UserEvaluationService : IUserEvaluationService
 
     public async Task<List<UserEvaluationFormDto>> GetAvailableEvaluationsForUserAsync(string userId, AssessmentType roleType)
     {
-        var submittedFormIds = await _context.UserEvaluationSubmissions
+        var submittedFormIds = await ScopeSubmissions(_context.UserEvaluationSubmissions)
             .Where(s => s.UserId == userId)
             .Select(s => s.FormId)
             .ToListAsync();
@@ -288,7 +301,7 @@ public class UserEvaluationService : IUserEvaluationService
             .Where(f => f.IsActive && f.Type == roleType && !submittedFormIds.Contains(f.Id))
             .ToListAsync();
 
-        var assignedFormIds = await _context.UserEvaluationAssignments
+        var assignedFormIds = await ScopeAssignments(_context.UserEvaluationAssignments)
             .Where(a => a.UserId == userId && !a.IsDeleted && 
                        (a.Status == AssessmentAssignmentStatus.Pending || a.Status == AssessmentAssignmentStatus.InProgress))
             .Select(a => a.FormId)

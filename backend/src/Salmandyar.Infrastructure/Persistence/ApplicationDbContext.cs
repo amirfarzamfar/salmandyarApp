@@ -199,6 +199,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<OrganizationRolePermission> OrganizationRolePermissions { get; set; }
     public DbSet<OrganizationInvitation> OrganizationInvitations { get; set; }
     public DbSet<OrganizationModuleOverride> OrganizationModuleOverrides { get; set; }
+    public DbSet<OrganizationSidebarOverride> OrganizationSidebarOverrides { get; set; }
     public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
     public DbSet<SubscriptionPlanModule> SubscriptionPlanModules { get; set; }
     public DbSet<OrganizationSubscription> OrganizationSubscriptions { get; set; }

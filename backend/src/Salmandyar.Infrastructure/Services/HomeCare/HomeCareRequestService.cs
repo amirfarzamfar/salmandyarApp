@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.DTOs.HomeCare;
 using Salmandyar.Application.Services.HomeCare;
@@ -9,6 +10,7 @@ using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Entities.HomeCare;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.HomeCare;
@@ -17,11 +19,28 @@ public class HomeCareRequestService : IHomeCareRequestService
 {
     private readonly ApplicationDbContext _context;
     private readonly IWebHostEnvironment _environment;
+    private readonly ITenantContext _tenant;
 
-    public HomeCareRequestService(ApplicationDbContext context, IWebHostEnvironment environment)
+    public HomeCareRequestService(ApplicationDbContext context, IWebHostEnvironment environment, ITenantContext tenant)
     {
         _context = context;
         _environment = environment;
+        _tenant = tenant;
+    }
+
+    /// <summary>
+    /// درخواست‌های قابل مشاهده برای سازمان جاری (ایزوله‌سازی چند‌سازمانی).
+    /// </summary>
+    private IQueryable<HomeCareRequest> VisibleHomeCareRequests()
+    {
+        var careRecipientIds = _context.VisibleCareRecipientIds(_tenant);
+        var organizationUserIds = _context.VisibleOrganizationUserIds(_tenant);
+
+        return _context.HomeCareRequests.Where(r =>
+            (r.CareRecipientId != null && careRecipientIds.Contains(r.CareRecipientId.Value)) ||
+            organizationUserIds.Contains(r.RequesterUserId) ||
+            (r.AssignedSupervisorId != null && organizationUserIds.Contains(r.AssignedSupervisorId)) ||
+            (r.AssignedCaregiverId != null && organizationUserIds.Contains(r.AssignedCaregiverId)));
     }
 
     public async Task<HomeCareDraftDto> SaveDraftAsync(string userId, SaveHomeCareDraftDto dto)
@@ -227,9 +246,22 @@ public class HomeCareRequestService : IHomeCareRequestService
             return null;
         }
 
-        if (!elevatedAccess && request.RequesterUserId != userId && !request.Conversations.SelectMany(c => c.Participants).Any(p => p.UserId == userId))
+        var isRequesterOrParticipant = request.RequesterUserId == userId
+            || request.Conversations.SelectMany(c => c.Participants).Any(p => p.UserId == userId);
+
+        if (!isRequesterOrParticipant)
         {
-            return null;
+            if (!elevatedAccess)
+            {
+                return null;
+            }
+
+            // دسترسی مدیر/سوپروایزر تنها محدود به درخواست‌های قابل مشاهده سازمان جاری است.
+            var isOrganizationVisible = await VisibleHomeCareRequests().AnyAsync(r => r.Id == requestId);
+            if (!isOrganizationVisible)
+            {
+                return null;
+            }
         }
 
         return MapRequestDetails(request, userId);
@@ -314,7 +346,7 @@ public class HomeCareRequestService : IHomeCareRequestService
 
     public async Task<HomeCareRequestDetailsDto?> UpdateStatusAsync(Guid requestId, UpdateHomeCareRequestStatusDto dto, string actorUserId)
     {
-        var request = await _context.HomeCareRequests
+        var request = await VisibleHomeCareRequests()
             .Include(r => r.Conversations)
                 .ThenInclude(c => c.Participants)
             .FirstOrDefaultAsync(r => r.Id == requestId);
@@ -389,7 +421,7 @@ public class HomeCareRequestService : IHomeCareRequestService
 
     private IQueryable<HomeCareRequestListItemDto> BuildRequestListQuery()
     {
-        return _context.HomeCareRequests
+        return VisibleHomeCareRequests()
             .Select(r => new HomeCareRequestListItemDto
             {
                 Id = r.Id,

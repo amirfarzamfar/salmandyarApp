@@ -1,9 +1,11 @@
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.Services.NursingReports;
 using Salmandyar.Application.Services.NursingReports.Dtos;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,16 +16,23 @@ public class NursingReportService : INursingReportService
     private readonly ApplicationDbContext _context;
     private readonly IPatientSelfServiceAccessService _patientSelfServiceAccessService;
     private readonly IPatientService _patientService;
+    private readonly ITenantContext _tenant;
 
     public NursingReportService(
         ApplicationDbContext context,
         IPatientSelfServiceAccessService patientSelfServiceAccessService,
-        IPatientService patientService)
+        IPatientService patientService,
+        ITenantContext tenant)
     {
         _context = context;
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
         _patientService = patientService;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری گزارش‌های پرستاری به بیماران قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<NursingReport> ScopedReports() =>
+        _context.NursingReports.Where(r => _context.VisibleCareRecipientIds(_tenant).Contains(r.CareRecipientId));
 
     public async Task<NursingReport> CreateReportAsync(string authorId, SubmitNursingReportDto dto)
     {
@@ -55,7 +64,7 @@ public class NursingReportService : INursingReportService
 
     public async Task<List<NursingReportDto>> GetReportsByAuthorAsync(string authorId)
     {
-        var reports = await _context.NursingReports
+        var reports = await ScopedReports()
             .Include(r => r.CareRecipient)
             .Where(r => r.AuthorId == authorId)
             .OrderByDescending(r => r.CreatedAt)
@@ -102,7 +111,7 @@ public class NursingReportService : INursingReportService
 
     public async Task<NursingReportForEditDto?> GetReportForEditAsync(int id)
     {
-        var report = await _context.NursingReports
+        var report = await ScopedReports()
             .Include(r => r.Details)
             .FirstOrDefaultAsync(r => r.Id == id);
 
@@ -119,7 +128,7 @@ public class NursingReportService : INursingReportService
 
     public async Task<bool> CanUserEditReportAsync(string userId, IReadOnlyList<string> roles, bool hasEditPermission, int reportId)
     {
-        var report = await _context.NursingReports
+        var report = await ScopedReports()
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == reportId);
 
@@ -134,7 +143,7 @@ public class NursingReportService : INursingReportService
         int reportId,
         SubmitNursingReportDto dto)
     {
-        var report = await _context.NursingReports
+        var report = await ScopedReports()
             .Include(r => r.Details)
             .FirstOrDefaultAsync(r => r.Id == reportId);
 
@@ -168,7 +177,7 @@ public class NursingReportService : INursingReportService
         bool hasDeletePermission,
         int reportId)
     {
-        var report = await _context.NursingReports
+        var report = await ScopedReports()
             .Include(r => r.Details)
             .FirstOrDefaultAsync(r => r.Id == reportId);
 

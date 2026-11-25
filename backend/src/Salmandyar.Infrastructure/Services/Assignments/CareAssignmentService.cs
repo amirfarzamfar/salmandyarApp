@@ -1,11 +1,13 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assignments;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.Services.Assignments;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 using System.Text.Json;
 
@@ -15,11 +17,27 @@ public class CareAssignmentService : ICareAssignmentService
 {
     private readonly ApplicationDbContext _context;
     private readonly IValidator<CreateAssignmentDto> _validator;
+    private readonly ITenantContext _tenant;
 
-    public CareAssignmentService(ApplicationDbContext context, IValidator<CreateAssignmentDto> validator)
+    public CareAssignmentService(ApplicationDbContext context, IValidator<CreateAssignmentDto> validator, ITenantContext tenant)
     {
         _context = context;
         _validator = validator;
+        _tenant = tenant;
+    }
+
+    /// <summary>
+    /// تخصیص‌های قابل مشاهده برای سازمان جاری (ایزوله‌سازی چند‌سازمانی).
+    /// تخصیص وقتی دیده می‌شود که بیمار سازمان مرتبط باشد یا پرستار عضو/پرسنل سازمان باشد.
+    /// </summary>
+    private IQueryable<CareAssignment> VisibleAssignments()
+    {
+        var careRecipientIds = _context.VisibleCareRecipientIds(_tenant);
+        var organizationUserIds = _context.VisibleOrganizationUserIds(_tenant);
+
+        return _context.CareAssignments.Where(a =>
+            careRecipientIds.Contains(a.PatientId) ||
+            organizationUserIds.Contains(a.CaregiverId));
     }
 
     public async Task<AssignmentDto> CreateAssignmentAsync(CreateAssignmentDto dto, string? currentUserId = null)
@@ -120,7 +138,7 @@ public class CareAssignmentService : ICareAssignmentService
 
     public async Task<AssignmentDto> UpdateAssignmentAsync(Guid id, UpdateAssignmentDto dto, string? currentUserId = null)
     {
-        var assignment = await _context.CareAssignments.FindAsync(id);
+        var assignment = await VisibleAssignments().FirstOrDefaultAsync(a => a.Id == id);
         if (assignment == null) throw new KeyNotFoundException("تخصیص یافت نشد.");
 
         var oldValue = JsonSerializer.Serialize(new { 
@@ -227,7 +245,7 @@ public class CareAssignmentService : ICareAssignmentService
 
     public async Task UpdateAssignmentStatusAsync(Guid id, UpdateAssignmentStatusDto dto, string? currentUserId = null)
     {
-        var assignment = await _context.CareAssignments.FindAsync(id);
+        var assignment = await VisibleAssignments().FirstOrDefaultAsync(a => a.Id == id);
         if (assignment == null) throw new KeyNotFoundException("تخصیص یافت نشد.");
 
         var oldStatus = assignment.Status;
@@ -248,7 +266,7 @@ public class CareAssignmentService : ICareAssignmentService
 
     public async Task<List<AssignmentDto>> GetCalendarAsync(DateTimeOffset start, DateTimeOffset end, int? patientId = null, string? caregiverId = null, AssignmentStatus? status = null)
     {
-        var query = _context.CareAssignments
+        var query = VisibleAssignments()
             .Include(a => a.Patient)
             .Include(a => a.Caregiver)
             .Where(a => a.StartDate < end && (a.EndDate ?? DateTimeOffset.MaxValue) > start);
@@ -288,7 +306,7 @@ public class CareAssignmentService : ICareAssignmentService
 
     public async Task<PagedResponse<AssignmentDto>> GetAssignmentsPagedAsync(int pageNumber, int pageSize, DateTimeOffset? start, DateTimeOffset? end, string? search, int? patientId = null, string? caregiverId = null, AssignmentStatus? status = null)
     {
-        var query = _context.CareAssignments
+        var query = VisibleAssignments()
             .Include(a => a.Patient)
             .Include(a => a.Caregiver)
             .AsQueryable();

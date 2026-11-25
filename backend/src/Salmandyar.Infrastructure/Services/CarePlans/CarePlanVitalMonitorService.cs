@@ -1,18 +1,23 @@
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CarePlans;
 
 public class CarePlanVitalMonitorService : CarePlanServiceBase, ICarePlanVitalMonitorService
 {
-    public CarePlanVitalMonitorService(ApplicationDbContext context, IPatientService patientService)
-        : base(context, patientService)
+    private readonly ITenantContext _tenant;
+
+    public CarePlanVitalMonitorService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant)
+        : base(context, patientService, tenant)
     {
+        _tenant = tenant;
     }
 
     public async Task<List<CarePlanVitalMonitorDto>> GetMonitorsAsync(int carePlanId, CarePlanActor actor, CancellationToken ct = default)
@@ -20,6 +25,7 @@ public class CarePlanVitalMonitorService : CarePlanServiceBase, ICarePlanVitalMo
         await RequirePlanReadAsync(carePlanId, actor, ct);
         return await Context.CarePlanVitalMonitors.AsNoTracking()
             .Where(x => x.CarePlanId == carePlanId)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.Metric)
             .Select(x => new CarePlanVitalMonitorDto
             {
@@ -43,6 +49,7 @@ public class CarePlanVitalMonitorService : CarePlanServiceBase, ICarePlanVitalMo
         await RequirePlanWriteAsync(carePlanId, actor, ct);
 
         var monitor = await Context.CarePlanVitalMonitors
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .FirstOrDefaultAsync(x => x.CarePlanId == carePlanId && x.Metric == dto.Metric, ct);
 
         var oldJson = monitor is null ? null : System.Text.Json.JsonSerializer.Serialize(
@@ -76,7 +83,9 @@ public class CarePlanVitalMonitorService : CarePlanServiceBase, ICarePlanVitalMo
 
     public async Task DeleteMonitorAsync(int id, CarePlanActor actor, CancellationToken ct = default)
     {
-        var monitor = await Context.CarePlanVitalMonitors.FirstOrDefaultAsync(x => x.Id == id, ct)
+        var monitor = await Context.CarePlanVitalMonitors
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("پیکربندی پایش یافت نشد.");
 
         await RequirePlanWriteAsync(monitor.CarePlanId, actor, ct);

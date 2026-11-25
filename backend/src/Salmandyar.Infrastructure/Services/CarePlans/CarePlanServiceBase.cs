@@ -3,12 +3,14 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CarePlans;
@@ -22,15 +24,20 @@ public abstract class CarePlanServiceBase
     protected readonly ApplicationDbContext Context;
     protected readonly IPatientService PatientService;
 
+    // Context سازمانی برای ایزوله‌سازی داده. برای زیرکلاس‌های غیرحساس (مثل کاتالوگ دسته‌ها)
+    // ممکن است null باشد که در آن حالت محدودسازی انجام نمی‌شود.
+    private readonly ITenantContext? _tenant;
+
     protected static readonly JsonSerializerOptions JsonOptions = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    protected CarePlanServiceBase(ApplicationDbContext context, IPatientService patientService)
+    protected CarePlanServiceBase(ApplicationDbContext context, IPatientService patientService, ITenantContext? tenant = null)
     {
         Context = context;
         PatientService = patientService;
+        _tenant = tenant;
     }
 
     // ---------- کنترل دسترسی ----------
@@ -50,8 +57,11 @@ public abstract class CarePlanServiceBase
     /// <summary>بارگذاری برنامه با کنترل دسترسی (خواندن).</summary>
     protected async Task<CarePlan> RequirePlanReadAsync(int planId, CarePlanActor actor, CancellationToken ct)
     {
-        var plan = await Context.CarePlans
-            .Include(x => x.CareRecipient)
+        var query = Context.CarePlans.Include(x => x.CareRecipient).AsQueryable();
+        if (_tenant is { } tenant)
+            query = query.Where(x => Context.VisibleCareRecipientIds(tenant).Contains(x.CareRecipientId));
+
+        var plan = await query
             .FirstOrDefaultAsync(x => x.Id == planId, ct)
             ?? throw CarePlanException.NotFound("برنامه مراقبتی یافت نشد.");
 
@@ -62,8 +72,11 @@ public abstract class CarePlanServiceBase
     /// <summary>بارگذاری برنامه با کنترل دسترسی (نوشتن) — فقط نقش‌های مدیریتی/سوپروایزر یا مسئول برنامه.</summary>
     protected async Task<CarePlan> RequirePlanWriteAsync(int planId, CarePlanActor actor, CancellationToken ct)
     {
-        var plan = await Context.CarePlans
-            .Include(x => x.CareRecipient)
+        var query = Context.CarePlans.Include(x => x.CareRecipient).AsQueryable();
+        if (_tenant is { } tenant)
+            query = query.Where(x => Context.VisibleCareRecipientIds(tenant).Contains(x.CareRecipientId));
+
+        var plan = await query
             .FirstOrDefaultAsync(x => x.Id == planId, ct)
             ?? throw CarePlanException.NotFound("برنامه مراقبتی یافت نشد.");
 

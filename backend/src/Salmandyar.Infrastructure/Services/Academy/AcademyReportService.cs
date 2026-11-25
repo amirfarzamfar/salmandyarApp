@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Academy;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.Services.Academy;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Academy;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.Academy;
@@ -13,11 +15,21 @@ namespace Salmandyar.Infrastructure.Services.Academy;
 public class AcademyReportService : IAcademyReportService
 {
     private readonly ApplicationDbContext _db;
+    private readonly ITenantContext _tenant;
 
-    public AcademyReportService(ApplicationDbContext db)
+    public AcademyReportService(ApplicationDbContext db, ITenantContext tenant)
     {
         _db = db;
+        _tenant = tenant;
     }
+
+    /// <summary>پیشرفت‌های آموزشی متعلق به کاربران سازمان جاری (ایزوله‌سازی چندسازمانی).</summary>
+    private IQueryable<TrainingProgress> VisibleTrainingProgresses() =>
+        _db.TrainingProgresses.Where(p => _db.VisibleOrganizationUserIds(_tenant).Contains(p.UserId));
+
+    /// <summary>تلاش‌های آزمون متعلق به کاربران سازمان جاری (ایزوله‌سازی چندسازمانی).</summary>
+    private IQueryable<TrainingExamAttempt> VisibleTrainingExamAttempts() =>
+        _db.TrainingExamAttempts.Where(a => _db.VisibleOrganizationUserIds(_tenant).Contains(a.UserId));
 
     public async Task<AcademyDashboardStatsDto> GetDashboardStatsAsync(CancellationToken ct = default)
     {
@@ -31,11 +43,11 @@ public class AcademyReportService : IAcademyReportService
         var totalTrainings = allTrainings.Count;
         var published = allTrainings.Count(t => t.Status == TrainingStatus.Published);
 
-        var totalEnrollments = await _db.TrainingProgresses.CountAsync(ct);
-        var totalCompleted = await _db.TrainingProgresses
+        var totalEnrollments = await VisibleTrainingProgresses().CountAsync(ct);
+        var totalCompleted = await VisibleTrainingProgresses()
             .CountAsync(p => p.Status == TrainingProgressStatus.StudyCompleted ||
                              p.Status == TrainingProgressStatus.ExamPassed, ct);
-        var totalExamPassed = await _db.TrainingProgresses
+        var totalExamPassed = await VisibleTrainingProgresses()
             .CountAsync(p => p.Status == TrainingProgressStatus.ExamPassed, ct);
 
         double overall = 0;
@@ -50,18 +62,18 @@ public class AcademyReportService : IAcademyReportService
                 TrainingCount = allTrainings.Count(t => t.CategoryId == c.Id),
                 PublishedTrainingCount = allTrainings.Count(t =>
                     t.CategoryId == c.Id && t.Status == TrainingStatus.Published),
-                TotalStudyCompleted = _db.TrainingProgresses.Count(p =>
+                TotalStudyCompleted = VisibleTrainingProgresses().Count(p =>
                     p.Training!.CategoryId == c.Id &&
                     (p.Status == TrainingProgressStatus.StudyCompleted ||
                      p.Status == TrainingProgressStatus.ExamPassed)),
-                TotalExamPassed = _db.TrainingProgresses.Count(p =>
+                TotalExamPassed = VisibleTrainingProgresses().Count(p =>
                     p.Training!.CategoryId == c.Id &&
                     p.Status == TrainingProgressStatus.ExamPassed)
             })
             .ToList();
 
         // Top 5 trainings by completion
-        var topIds = await _db.TrainingProgresses
+        var topIds = await VisibleTrainingProgresses()
             .Where(p => p.Status == TrainingProgressStatus.StudyCompleted ||
                         p.Status == TrainingProgressStatus.ExamPassed)
             .GroupBy(p => p.TrainingId)
@@ -91,15 +103,15 @@ public class AcademyReportService : IAcademyReportService
 
     private TrainingStatsDto BuildTrainingStats(Training t)
     {
-        var notStarted = _db.TrainingProgresses.Count(p => p.TrainingId == t.Id &&
+        var notStarted = VisibleTrainingProgresses().Count(p => p.TrainingId == t.Id &&
                                                         p.Status == TrainingProgressStatus.NotStarted);
-        var inProgress = _db.TrainingProgresses.Count(p => p.TrainingId == t.Id &&
+        var inProgress = VisibleTrainingProgresses().Count(p => p.TrainingId == t.Id &&
                                                       p.Status == TrainingProgressStatus.InProgress);
-        var study = _db.TrainingProgresses.Count(p => p.TrainingId == t.Id &&
+        var study = VisibleTrainingProgresses().Count(p => p.TrainingId == t.Id &&
                                                   p.Status == TrainingProgressStatus.StudyCompleted);
-        var passed = _db.TrainingProgresses.Count(p => p.TrainingId == t.Id &&
+        var passed = VisibleTrainingProgresses().Count(p => p.TrainingId == t.Id &&
                                                   p.Status == TrainingProgressStatus.ExamPassed);
-        var failed = _db.TrainingProgresses.Count(p => p.TrainingId == t.Id &&
+        var failed = VisibleTrainingProgresses().Count(p => p.TrainingId == t.Id &&
                                                   p.Status == TrainingProgressStatus.ExamFailed);
         long total = notStarted + inProgress + study + passed + failed;
         long done = study + passed;
@@ -108,7 +120,7 @@ public class AcademyReportService : IAcademyReportService
         double passRate = withExam == 0 ? 0 : Math.Round(100.0 * passed / withExam, 1);
 
         decimal? avgScore = null;
-        var attemptsFor = _db.TrainingExamAttempts
+        var attemptsFor = VisibleTrainingExamAttempts()
             .Where(a => a.TrainingId == t.Id && a.Score.HasValue)
             .Select(a => a.Score!.Value)
             .ToList();
@@ -180,7 +192,7 @@ public class AcademyReportService : IAcademyReportService
         string? userId = null,
         CancellationToken ct = default)
     {
-        var progressesQ = _db.TrainingProgresses
+        var progressesQ = VisibleTrainingProgresses()
             .Include(p => p.Training)
             .ThenInclude(t => t!.Category)
             .AsNoTracking();
@@ -223,7 +235,7 @@ public class AcademyReportService : IAcademyReportService
                 roles.Contains(role, StringComparer.OrdinalIgnoreCase)).ToList();
         }
 
-        var attemptAggs = await _db.TrainingExamAttempts
+        var attemptAggs = await VisibleTrainingExamAttempts()
             .Where(a => userIds.Contains(a.UserId))
             .GroupBy(a => new { a.UserId, a.TrainingId })
             .Select(g => new

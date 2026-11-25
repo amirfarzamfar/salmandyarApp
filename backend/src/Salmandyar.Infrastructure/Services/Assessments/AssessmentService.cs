@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.Services.Assessments;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.Assessments;
@@ -11,11 +13,22 @@ namespace Salmandyar.Infrastructure.Services.Assessments;
 public class AssessmentService : IAssessmentService
 {
     private readonly ApplicationDbContext _context;
+    private readonly ITenantContext _tenant;
 
-    public AssessmentService(ApplicationDbContext context)
+    public AssessmentService(ApplicationDbContext context, ITenantContext tenant)
     {
         _context = context;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری ارسال‌های ارزیابی به داده‌های قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<AssessmentSubmission> ScopeSubmissions(IQueryable<AssessmentSubmission> query) =>
+        query.Where(s => (s.CareRecipientId != null && _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId.Value))
+            || (s.UserId != null && _context.VisibleOrganizationUserIds(_tenant).Contains(s.UserId)));
+
+    /// <summary>محدودکردن کوئری تخصیص‌های ارزیابی به کاربران سازمان جاری.</summary>
+    private IQueryable<AssessmentAssignment> ScopeAssignments(IQueryable<AssessmentAssignment> query) =>
+        query.Where(a => _context.VisibleOrganizationUserIds(_tenant).Contains(a.UserId));
 
     public async Task<AssessmentFormDto> CreateFormAsync(CreateAssessmentFormDto dto)
     {
@@ -267,12 +280,12 @@ public class AssessmentService : IAssessmentService
         if (form == null) throw new Exception("Form not found");
 
         // Check for existing submission
-        var existingSubmission = await _context.AssessmentSubmissions
+        var existingSubmission = await ScopeSubmissions(_context.AssessmentSubmissions)
             .Where(s => s.UserId == userId && s.FormId == dto.FormId && s.Status == AssessmentSubmissionStatus.Submitted)
             .AnyAsync();
 
         // Allow resubmission if the user has an active assignment (Pending/InProgress)
-        var hasActiveAssignment = await _context.AssessmentAssignments
+        var hasActiveAssignment = await ScopeAssignments(_context.AssessmentAssignments)
             .AnyAsync(a => a.UserId == userId && a.FormId == dto.FormId && !a.IsDeleted &&
                           (a.Status == AssessmentAssignmentStatus.Pending || a.Status == AssessmentAssignmentStatus.InProgress));
 
@@ -284,8 +297,7 @@ public class AssessmentService : IAssessmentService
         AssessmentSubmission submission;
         if (dto.SubmissionId.HasValue)
         {
-            submission = await _context.AssessmentSubmissions
-                .Include(s => s.Answers)
+            submission = await ScopeSubmissions(_context.AssessmentSubmissions.Include(s => s.Answers))
                 .FirstOrDefaultAsync(s => s.Id == dto.SubmissionId.Value && s.UserId == userId)
                 ?? throw new InvalidOperationException("پیش‌نویس فرم یافت نشد.");
 
@@ -392,7 +404,7 @@ public class AssessmentService : IAssessmentService
         // Update the related assignment status to Completed (if not a draft)
         if (!dto.SaveAsDraft)
         {
-            var assignment = await _context.AssessmentAssignments
+            var assignment = await ScopeAssignments(_context.AssessmentAssignments)
                 .FirstOrDefaultAsync(a => a.UserId == userId &&
                                           a.FormId == dto.FormId &&
                                           !a.IsDeleted &&
@@ -413,7 +425,7 @@ public class AssessmentService : IAssessmentService
 
     public async Task<UserProfileDto?> GetUserProfileAsync(string userId)
     {
-        var submission = await _context.AssessmentSubmissions
+        var submission = await ScopeSubmissions(_context.AssessmentSubmissions)
             .Where(s => s.UserId == userId)
             .OrderByDescending(s => s.SubmittedAt)
             .FirstOrDefaultAsync();
@@ -472,7 +484,7 @@ public class AssessmentService : IAssessmentService
         var userRoleList = userRoles?.ToList() ?? new List<AssessmentType>();
 
         // 1. Get IDs of assessments the user has already submitted
-        var submittedFormIds = await _context.AssessmentSubmissions
+        var submittedFormIds = await ScopeSubmissions(_context.AssessmentSubmissions)
             .Where(s => s.UserId == userId)
             .Select(s => s.FormId)
             .ToListAsync();
@@ -489,7 +501,7 @@ public class AssessmentService : IAssessmentService
             .ToList();
 
         // 3. Get assigned assessments specifically for this user that are not completed
-        var assignedFormIds = await _context.AssessmentAssignments
+        var assignedFormIds = await ScopeAssignments(_context.AssessmentAssignments)
             .Where(a => a.UserId == userId && !a.IsDeleted &&
                        (a.Status == AssessmentAssignmentStatus.Pending || a.Status == AssessmentAssignmentStatus.InProgress))
             .Select(a => a.FormId)

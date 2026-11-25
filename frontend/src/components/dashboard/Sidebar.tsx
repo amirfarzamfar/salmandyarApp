@@ -11,127 +11,139 @@ import {
   HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate, Image as ImageIcon, Share2,
   Megaphone, Send, HeartPulse, HeartHandshake, Building2, Palette, Boxes, ReceiptText, Activity
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { authService } from '@/services/auth.service';
+import { organizationSidebarService } from '@/services/multi-tenancy';
 import { useUser } from '@/components/auth/UserContext';
 
 type NavItem = {
   name: string;
   href: string;
   icon: typeof LayoutDashboard;
-  subItems?: { name: string; href: string; icon?: typeof LayoutDashboard }[];
+  /** کلید آیتم در رجیستری ماژول‌های سازمان (SidebarItems) برای کنترل فعال/غیرفعال. */
+  key?: string;
+  subItems?: { name: string; href: string; icon?: typeof LayoutDashboard; key?: string }[];
 };
 
 const navigation: NavItem[] = [
-  { name: 'داشبورد', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'مدیریت بیماران', href: '/dashboard/patients', icon: Users },
-  { name: 'مدیریت خدمات', href: '/dashboard/services', icon: ClipboardList },
-  { name: 'درخواست‌های Home Care', href: '/dashboard/admin/home-care-requests', icon: MessageSquareMore },
-  { name: 'درخواست‌های بدون ثبت‌نام', href: '/dashboard/admin/guest-requests', icon: Sparkles },
-  { name: 'مدیریت کاربران', href: '/dashboard/admin/users', icon: Users },
-  { name: 'دسترسی ثبت اطلاعات', href: '/dashboard/admin/users?selfService=1', icon: ShieldCheck },
-  { name: 'مدیریت شیفت‌ها', href: '/dashboard/admin/shifts', icon: Clock },
-  { name: 'مدیریت آزمایش‌ها', href: '/dashboard/admin/lab-catalog', icon: FlaskConical },
-  { name: 'مدیریت خدمات بیماران', href: '/dashboard/admin/patient-services', icon: HandHeart },
-  { name: 'پایش مصرف دارو', href: '/dashboard/admin/medication-administration', icon: BarChart2 },
+  { key: 'dashboard', name: 'داشبورد', href: '/dashboard', icon: LayoutDashboard },
+  { key: 'patients', name: 'مدیریت بیماران', href: '/dashboard/patients', icon: Users },
+  { key: 'services', name: 'مدیریت خدمات', href: '/dashboard/services', icon: ClipboardList },
+  { key: 'home-care-requests', name: 'درخواست‌های Home Care', href: '/dashboard/admin/home-care-requests', icon: MessageSquareMore },
+  { key: 'guest-requests', name: 'درخواست‌های بدون ثبت‌نام', href: '/dashboard/admin/guest-requests', icon: Sparkles },
+  { key: 'users', name: 'مدیریت کاربران', href: '/dashboard/admin/users', icon: Users },
+  { key: 'self-service-access', name: 'دسترسی ثبت اطلاعات', href: '/dashboard/admin/users?selfService=1', icon: ShieldCheck },
+  { key: 'shifts', name: 'مدیریت شیفت‌ها', href: '/dashboard/admin/shifts', icon: Clock },
+  { key: 'lab-catalog', name: 'مدیریت آزمایش‌ها', href: '/dashboard/admin/lab-catalog', icon: FlaskConical },
+  { key: 'patient-services', name: 'مدیریت خدمات بیماران', href: '/dashboard/admin/patient-services', icon: HandHeart },
+  { key: 'medication-administration', name: 'پایش مصرف دارو', href: '/dashboard/admin/medication-administration', icon: BarChart2 },
   {
+    key: 'care-plans',
     name: 'برنامه مراقبتی',
     href: '/dashboard/admin/care-plans',
     icon: HeartPulse,
     subItems: [
-      { name: 'لیست برنامه‌ها', href: '/dashboard/admin/care-plans', icon: List },
-      { name: 'ایجاد برنامه جدید', href: '/dashboard/admin/care-plans/new', icon: Plus },
-      { name: 'داشبورد اجرای روز', href: '/dashboard/admin/care-plans/board', icon: HeartHandshake }
+      { key: 'care-plans.list', name: 'لیست برنامه‌ها', href: '/dashboard/admin/care-plans', icon: List },
+      { key: 'care-plans.new', name: 'ایجاد برنامه جدید', href: '/dashboard/admin/care-plans/new', icon: Plus },
+      { key: 'care-plans.board', name: 'داشبورد اجرای روز', href: '/dashboard/admin/care-plans/board', icon: HeartHandshake }
     ]
   },
-  { name: 'پیکربندی گزارشات', href: '/dashboard/admin/report-config', icon: Settings },
+  { key: 'report-config', name: 'پیکربندی گزارشات', href: '/dashboard/admin/report-config', icon: Settings },
   {
+    key: 'assessments',
     name: 'مدیریت آزمون‌ها',
     href: '#',
     icon: ClipboardList,
     subItems: [
-      { name: 'لیست آزمون‌ها', href: '/dashboard/admin/assessments', icon: List },
-      { name: 'مدیریت آزمون کاربران', href: '/dashboard/admin/assessments/user-assignments', icon: UserCheck },
-      { name: 'ایجاد آزمون', href: '/dashboard/admin/assessments/create', icon: FileText },
-      { name: 'تطبیق هوشمند', href: '/dashboard/admin/matching', icon: Brain },
-      { name: 'گزارش آزمون‌ها', href: '/dashboard/admin/assessments/reports', icon: BarChart2 }
+      { key: 'assessments.list', name: 'لیست آزمون‌ها', href: '/dashboard/admin/assessments', icon: List },
+      { key: 'assessments.user-assignments', name: 'مدیریت آزمون کاربران', href: '/dashboard/admin/assessments/user-assignments', icon: UserCheck },
+      { key: 'assessments.create', name: 'ایجاد آزمون', href: '/dashboard/admin/assessments/create', icon: FileText },
+      { key: 'assessments.matching', name: 'تطبیق هوشمند', href: '/dashboard/admin/matching', icon: Brain },
+      { key: 'assessments.reports', name: 'گزارش آزمون‌ها', href: '/dashboard/admin/assessments/reports', icon: BarChart2 }
     ]
   },
   {
+    key: 'user-evaluations',
     name: 'مدیریت ارزیابی کاربران',
     href: '/dashboard/admin/user-evaluations',
     icon: UserCheck,
     subItems: [
-      { name: 'لیست فرم‌های ارزیابی', href: '/dashboard/admin/user-evaluations', icon: List },
-      { name: 'مدیریت ارزیابی کاربران', href: '/dashboard/admin/user-evaluations/user-assignments', icon: UserCheck },
-      { name: 'ایجاد فرم ارزیابی', href: '/dashboard/admin/user-evaluations/create', icon: FileText }
+      { key: 'user-evaluations.list', name: 'لیست فرم‌های ارزیابی', href: '/dashboard/admin/user-evaluations', icon: List },
+      { key: 'user-evaluations.user-assignments', name: 'مدیریت ارزیابی کاربران', href: '/dashboard/admin/user-evaluations/user-assignments', icon: UserCheck },
+      { key: 'user-evaluations.create', name: 'ایجاد فرم ارزیابی', href: '/dashboard/admin/user-evaluations/create', icon: FileText }
     ]
   },
   {
+    key: 'contracts',
     name: 'مدیریت قراردادها',
     href: '/dashboard/admin/contracts',
     icon: HandCoins,
     subItems: [
-      { name: 'لیست شابلون‌ها', href: '/dashboard/admin/contracts', icon: List },
-      { name: 'تخصیص‌های قرارداد', href: '/dashboard/admin/contracts/assignments', icon: UserCheck },
-      { name: 'ایجاد شابلون قرارداد', href: '/dashboard/admin/contracts/templates/create', icon: FileText }
+      { key: 'contracts.list', name: 'لیست شابلون‌ها', href: '/dashboard/admin/contracts', icon: List },
+      { key: 'contracts.assignments', name: 'تخصیص‌های قرارداد', href: '/dashboard/admin/contracts/assignments', icon: UserCheck },
+      { key: 'contracts.templates-create', name: 'ایجاد شابلون قرارداد', href: '/dashboard/admin/contracts/templates/create', icon: FileText }
     ]
   },
-  { name: 'مدیریت پرسنل', href: '/dashboard/personnel', icon: UserCog },
+  { key: 'personnel', name: 'مدیریت پرسنل', href: '/dashboard/personnel', icon: UserCog },
   {
+    key: 'academy',
     name: 'آکادمی سالمندیار',
     href: '/dashboard/admin/academy',
     icon: GraduationCap,
     subItems: [
-      { name: 'لیست آموزش‌ها', href: '/dashboard/admin/academy', icon: List },
-      { name: 'ایجاد آموزش جدید', href: '/dashboard/admin/academy/create', icon: Plus },
-      { name: 'دسته‌بندی‌ها', href: '/dashboard/admin/academy/categories', icon: Tag },
-      { name: 'گزارش‌ها و آمار', href: '/dashboard/admin/academy/reports', icon: BarChart2 }
+      { key: 'academy.list', name: 'لیست آموزش‌ها', href: '/dashboard/admin/academy', icon: List },
+      { key: 'academy.create', name: 'ایجاد آموزش جدید', href: '/dashboard/admin/academy/create', icon: Plus },
+      { key: 'academy.categories', name: 'دسته‌بندی‌ها', href: '/dashboard/admin/academy/categories', icon: Tag },
+      { key: 'academy.reports', name: 'گزارش‌ها و آمار', href: '/dashboard/admin/academy/reports', icon: BarChart2 }
     ]
   },
   {
+    key: 'cms',
     name: 'مدیریت محتوا (CMS)',
     href: '#',
     icon: BookOpen,
     subItems: [
-      { name: 'مقالات', href: '/dashboard/admin/content/articles', icon: FileText },
-      { name: 'نوشتن مقاله جدید', href: '/dashboard/admin/content/articles/create', icon: Plus },
-      { name: 'بیماری‌ها', href: '/dashboard/admin/content/diseases', icon: Stethoscope },
-      { name: 'شهرها', href: '/dashboard/admin/content/cities', icon: MapPin },
-      { name: 'راهنماها', href: '/dashboard/admin/content/guides', icon: GraduationCap },
-      { name: 'ابزارهای سلامت', href: '/dashboard/admin/content/tools', icon: Calculator },
-      { name: 'نویسندگان و پزشکان', href: '/dashboard/admin/content/authors', icon: UserPen },
-      { name: 'لندینگ خدمات (SEO)', href: '/dashboard/admin/content/services', icon: Layers },
-      { name: 'لندینگ', href: '/dashboard/admin/content/landings', icon: LayoutTemplate },
-      { name: 'دسته‌بندی‌ها و تگ‌ها', href: '/dashboard/admin/content/taxonomy', icon: Tag },
-      { name: 'مدیریت رسانه‌ها', href: '/dashboard/admin/content/media', icon: ImageIcon },
+      { key: 'cms.articles', name: 'مقالات', href: '/dashboard/admin/content/articles', icon: FileText },
+      { key: 'cms.articles-create', name: 'نوشتن مقاله جدید', href: '/dashboard/admin/content/articles/create', icon: Plus },
+      { key: 'cms.diseases', name: 'بیماری‌ها', href: '/dashboard/admin/content/diseases', icon: Stethoscope },
+      { key: 'cms.cities', name: 'شهرها', href: '/dashboard/admin/content/cities', icon: MapPin },
+      { key: 'cms.guides', name: 'راهنماها', href: '/dashboard/admin/content/guides', icon: GraduationCap },
+      { key: 'cms.tools', name: 'ابزارهای سلامت', href: '/dashboard/admin/content/tools', icon: Calculator },
+      { key: 'cms.authors', name: 'نویسندگان و پزشکان', href: '/dashboard/admin/content/authors', icon: UserPen },
+      { key: 'cms.services', name: 'لندینگ خدمات (SEO)', href: '/dashboard/admin/content/services', icon: Layers },
+      { key: 'cms.landings', name: 'لندینگ', href: '/dashboard/admin/content/landings', icon: LayoutTemplate },
+      { key: 'cms.taxonomy', name: 'دسته‌بندی‌ها و تگ‌ها', href: '/dashboard/admin/content/taxonomy', icon: Tag },
+      { key: 'cms.media', name: 'مدیریت رسانه‌ها', href: '/dashboard/admin/content/media', icon: ImageIcon },
     ]
   },
-  { name: 'مدیریت اعلان‌های پیامکی', href: '/dashboard/admin/sms-notifications', icon: MessageSquareText },
+  { key: 'sms-notifications', name: 'مدیریت اعلان‌های پیامکی', href: '/dashboard/admin/sms-notifications', icon: MessageSquareText },
   {
+    key: 'ads',
     name: 'نیازمندی‌ها',
     href: '/dashboard/admin/ads',
     icon: Megaphone,
     subItems: [
-      { name: 'داشبورد و آمار', href: '/dashboard/admin/ads', icon: BarChart2 },
-      { name: 'لیست آگهی‌ها', href: '/dashboard/admin/ads/listings', icon: List },
-      { name: 'ثبت آگهی جدید', href: '/dashboard/admin/ads/listings/create', icon: Plus },
-      { name: 'دسته‌بندی‌ها', href: '/dashboard/admin/ads/categories', icon: Tag },
-      { name: 'درخواست‌های ارتباط', href: '/dashboard/admin/ads/contact-requests', icon: MessageSquareMore },
-      { name: 'انتشار بله', href: '/dashboard/admin/ads/publications', icon: Send },
-      { name: 'تنظیمات و قالب‌ها', href: '/dashboard/admin/ads/settings', icon: Settings },
+      { key: 'ads.dashboard', name: 'داشبورد و آمار', href: '/dashboard/admin/ads', icon: BarChart2 },
+      { key: 'ads.listings', name: 'لیست آگهی‌ها', href: '/dashboard/admin/ads/listings', icon: List },
+      { key: 'ads.listings-create', name: 'ثبت آگهی جدید', href: '/dashboard/admin/ads/listings/create', icon: Plus },
+      { key: 'ads.categories', name: 'دسته‌بندی‌ها', href: '/dashboard/admin/ads/categories', icon: Tag },
+      { key: 'ads.contact-requests', name: 'درخواست‌های ارتباط', href: '/dashboard/admin/ads/contact-requests', icon: MessageSquareMore },
+      { key: 'ads.publications', name: 'انتشار بله', href: '/dashboard/admin/ads/publications', icon: Send },
+      { key: 'ads.settings', name: 'تنظیمات و قالب‌ها', href: '/dashboard/admin/ads/settings', icon: Settings },
     ]
   },
-  { name: 'مدیریت منوها', href: '/dashboard/admin/menus', icon: Menu },
+  { key: 'menus', name: 'مدیریت منوها', href: '/dashboard/admin/menus', icon: Menu },
   {
+    key: 'settings',
     name: 'تنظیمات',
     href: '#',
     icon: Settings,
     subItems: [
-      { name: 'تنظیمات پیام', href: '/dashboard/admin/settings/notifications', icon: Bell },
-      { name: 'ورود با رمز یکبار مصرف', href: '/dashboard/admin/settings/auth-otp', icon: ShieldCheck },
-      { name: 'بازیابی رمز عبور', href: '/dashboard/admin/settings/password-reset', icon: KeyRound },
-      { name: 'تنظیم پیام هشدار دارو', href: '/dashboard/admin/settings/medication-alerts', icon: Bell },
-      { name: 'شبکه‌های اجتماعی', href: '/dashboard/admin/settings/social-links', icon: Share2 }
+      { key: 'settings.notifications', name: 'تنظیمات پیام', href: '/dashboard/admin/settings/notifications', icon: Bell },
+      { key: 'settings.auth-otp', name: 'ورود با رمز یکبار مصرف', href: '/dashboard/admin/settings/auth-otp', icon: ShieldCheck },
+      { key: 'settings.password-reset', name: 'بازیابی رمز عبور', href: '/dashboard/admin/settings/password-reset', icon: KeyRound },
+      { key: 'settings.medication-alerts', name: 'تنظیم پیام هشدار دارو', href: '/dashboard/admin/settings/medication-alerts', icon: Bell },
+      { key: 'settings.social-links', name: 'شبکه‌های اجتماعی', href: '/dashboard/admin/settings/social-links', icon: Share2 }
     ]
   },
 ];
@@ -171,6 +183,32 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const isSuperAdmin = user?.role === 'SuperAdmin';
   const hasOrganization = Boolean(user?.organizationId);
+
+  // آیتم‌های نوار ابزار فعال برای سازمان جاری (کنترل‌شده توسط Super Admin).
+  const sidebarQuery = useQuery({
+    queryKey: ['tenant', 'sidebar'],
+    queryFn: () => organizationSidebarService.getMySidebar(),
+    enabled: !isSuperAdmin,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // اگر فهرست کلیدهای فعال دریافت شده باشد، فقط همان‌ها نمایش داده می‌شوند.
+  // در صورت خطا یا نبود داده، همه موارد بدون محدودیت نمایش داده می‌شوند (Fail-open).
+  const enabledKeys = sidebarQuery.data;
+  const hasEntitlement = !isSuperAdmin && Array.isArray(enabledKeys);
+  const isKeyEnabled = (key?: string) => !key || !hasEntitlement || (enabledKeys as string[]).includes(key);
+
+  const visibleNavigation = navigation
+    .filter((item) => isKeyEnabled(item.key))
+    .map((item) => {
+      if (!item.subItems) return item;
+      const subItems = item.subItems.filter((sub) => isKeyEnabled(sub.key));
+      // اگر همه زیرمنوها غیرفعال شده‌اند: آیتم‌های گروهی (بدون مسیر مستقیم) پنهان می‌شوند،
+      // و آیتم‌های دارای مسیر مستقیم به‌صورت لینک ساده نمایش داده می‌شوند.
+      if (subItems.length > 0) return { ...item, subItems };
+      return item.href === '#' ? null : { ...item, subItems: undefined };
+    })
+    .filter((item): item is NavItem => item !== null);
 
   const toggleSubMenu = (name: string) => {
     setOpenSubMenus(prev => ({ ...prev, [name]: !prev[name] }));
@@ -312,7 +350,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             </>
           )}
 
-          {navigation.map(renderNavItem)}
+          {visibleNavigation.map(renderNavItem)}
         </nav>
       </div>
       <div className="p-4 border-t border-slate-800">

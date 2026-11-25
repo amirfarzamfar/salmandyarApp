@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Medications;
 using Salmandyar.Application.Services.Medications;
 using Salmandyar.Application.Services.Notifications;
@@ -9,6 +10,7 @@ using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Medications;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.Medications;
@@ -22,6 +24,7 @@ public class MedicationService : IMedicationService
     private readonly IMedicationAlertSettingsService _medicationAlertSettingsService;
     private readonly INotificationSettingsService _notificationSettingsService;
     private readonly IMedicationNotificationDispatcher _medicationNotificationDispatcher;
+    private readonly ITenantContext _tenant;
 
     private static readonly JsonSerializerOptions NotificationJsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -32,7 +35,8 @@ public class MedicationService : IMedicationService
         IPatientSelfServiceAccessService patientSelfServiceAccessService,
         IMedicationAlertSettingsService medicationAlertSettingsService,
         INotificationSettingsService notificationSettingsService,
-        IMedicationNotificationDispatcher medicationNotificationDispatcher)
+        IMedicationNotificationDispatcher medicationNotificationDispatcher,
+        ITenantContext tenant)
     {
         _context = context;
         _notificationService = notificationService;
@@ -41,7 +45,16 @@ public class MedicationService : IMedicationService
         _medicationAlertSettingsService = medicationAlertSettingsService;
         _notificationSettingsService = notificationSettingsService;
         _medicationNotificationDispatcher = medicationNotificationDispatcher;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری داروها به بیماران قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<PatientMedication> ScopedMedications() =>
+        _context.PatientMedications.Where(m => _context.VisibleCareRecipientIds(_tenant).Contains(m.CareRecipientId));
+
+    /// <summary>محدودکردن کوئری دوزها به بیماران قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<MedicationDose> ScopedDoses() =>
+        _context.MedicationDoses.Where(d => _context.VisibleCareRecipientIds(_tenant).Contains(d.PatientMedication.CareRecipientId));
 
     public async Task<MedicationDto> AddMedicationAsync(CreateMedicationDto dto)
     {
@@ -110,7 +123,7 @@ public class MedicationService : IMedicationService
 
     public async Task<MedicationDto?> GetMedicationByIdAsync(int id)
     {
-        var medication = await _context.PatientMedications
+        var medication = await ScopedMedications()
             .FirstOrDefaultAsync(m => m.Id == id);
 
         return medication == null ? null : MapToDto(medication);
@@ -118,7 +131,7 @@ public class MedicationService : IMedicationService
 
     public async Task<MedicationDto> UpdateMedicationAsync(int id, UpdateMedicationDto dto)
     {
-        var medication = await _context.PatientMedications
+        var medication = await ScopedMedications()
             .Include(m => m.Doses)
             .Include(m => m.CareRecipient)
                 .ThenInclude(cr => cr.User)
@@ -215,7 +228,7 @@ public class MedicationService : IMedicationService
 
     public async Task DeleteMedicationAsync(int id)
     {
-        var medication = await _context.PatientMedications
+        var medication = await ScopedMedications()
             .Include(m => m.Doses)
             .FirstOrDefaultAsync(m => m.Id == id);
 
@@ -238,7 +251,7 @@ public class MedicationService : IMedicationService
         var startOfTodayLocal = new DateTime(todayLocal.Year, todayLocal.Month, todayLocal.Day, 0, 0, 0, DateTimeKind.Unspecified);
         var startOfTodayUtc = TimeZoneInfo.ConvertTimeToUtc(startOfTodayLocal, tz);
 
-        var medications = await _context.PatientMedications
+        var medications = await ScopedMedications()
             .Where(m => m.CareRecipientId == patientId && (m.EndDate == null || m.EndDate >= startOfTodayUtc))
             .OrderByDescending(m => m.CreatedAt)
             .ToListAsync();
@@ -256,7 +269,7 @@ public class MedicationService : IMedicationService
         var startOfDayUtc = TimeZoneInfo.ConvertTimeToUtc(startOfDayLocal, tz);
         var endOfDayUtc = TimeZoneInfo.ConvertTimeToUtc(endOfDayLocal, tz);
 
-        var activeMedications = await _context.PatientMedications
+        var activeMedications = await ScopedMedications()
             .Where(m => m.CareRecipientId == patientId &&
                         m.StartDate <= endOfDayUtc &&
                         (m.EndDate == null || m.EndDate >= startOfDayUtc) &&
@@ -283,7 +296,7 @@ public class MedicationService : IMedicationService
 
         await _context.SaveChangesAsync();
 
-        var doses = await _context.MedicationDoses
+        var doses = await ScopedDoses()
             .Include(d => d.PatientMedication)
             .Include(d => d.TakenByUser)
             .Include(d => d.RecordedByUser)
@@ -320,7 +333,7 @@ public class MedicationService : IMedicationService
         var startOfDayUtc = TimeZoneInfo.ConvertTimeToUtc(startOfDayLocal, tz);
         var endOfDayUtc = TimeZoneInfo.ConvertTimeToUtc(endOfDayLocal, tz);
 
-        var query = _context.MedicationDoses
+        var query = ScopedDoses()
             .Include(d => d.PatientMedication)
             .Include(d => d.TakenByUser)
             .Include(d => d.RecordedByUser)
@@ -369,7 +382,7 @@ public class MedicationService : IMedicationService
 
     public async Task<MedicationDoseDto?> GetDoseForPatientAsync(int patientId, int doseId)
     {
-        var dose = await _context.MedicationDoses
+        var dose = await ScopedDoses()
             .Include(d => d.PatientMedication)
             .Include(d => d.TakenByUser)
             .Include(d => d.RecordedByUser)
@@ -390,7 +403,7 @@ public class MedicationService : IMedicationService
         var startOfDayUtc = TimeZoneInfo.ConvertTimeToUtc(startOfDayLocal, tz);
         var endOfDayUtc = TimeZoneInfo.ConvertTimeToUtc(endOfDayLocal, tz);
 
-        var query = _context.MedicationDoses
+        var query = ScopedDoses()
             .Include(d => d.PatientMedication)
                 .ThenInclude(m => m.CareRecipient)
             .Include(d => d.TakenByUser)
@@ -444,7 +457,9 @@ public class MedicationService : IMedicationService
     {
         var histories = await _context.MedicationDoseStatusHistories
             .Include(x => x.ChangedByUser)
-            .Where(x => x.MedicationDoseId == doseId)
+            .Where(x => x.MedicationDoseId == doseId &&
+                        _context.MedicationDoses.Any(d => d.Id == x.MedicationDoseId &&
+                            _context.VisibleCareRecipientIds(_tenant).Contains(d.PatientMedication.CareRecipientId)))
             .OrderByDescending(x => x.ChangedAtUtc)
             .ToListAsync();
 
@@ -744,7 +759,7 @@ public class MedicationService : IMedicationService
 
     public async Task<int?> GetDoseCareRecipientIdAsync(int doseId)
     {
-        return await _context.MedicationDoses
+        return await ScopedDoses()
             .Where(d => d.Id == doseId)
             .Select(d => (int?)d.PatientMedication.CareRecipientId)
             .FirstOrDefaultAsync();
@@ -1108,7 +1123,8 @@ public class MedicationService : IMedicationService
     {
         var transactions = await _context.MedicationInventoryTransactions
             .Include(t => t.PerformedByUser)
-            .Where(t => t.PatientMedicationId == medicationId)
+            .Where(t => t.PatientMedicationId == medicationId &&
+                        ScopedMedications().Any(m => m.Id == t.PatientMedicationId))
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
@@ -1131,7 +1147,8 @@ public class MedicationService : IMedicationService
         var histories = await _context.MedicationAlertHistories
             .Include(h => h.PatientMedication)
                 .ThenInclude(m => m.CareRecipient)
-            .Where(h => h.PatientMedicationId == medicationId)
+            .Where(h => h.PatientMedicationId == medicationId &&
+                        ScopedMedications().Any(m => m.Id == h.PatientMedicationId))
             .OrderByDescending(h => h.CreatedAt)
             .ToListAsync();
 
@@ -1155,7 +1172,7 @@ public class MedicationService : IMedicationService
 
     public async Task<MedicationDto> UpdateInventoryAsync(int medicationId, UpdateMedicationInventoryDto dto, string userId)
     {
-        var medication = await _context.PatientMedications
+        var medication = await ScopedMedications()
             .Include(m => m.CareRecipient)
                 .ThenInclude(cr => cr.User)
             .Include(m => m.CareRecipient)
@@ -1524,7 +1541,7 @@ public class MedicationService : IMedicationService
 
     public async Task GenerateDosesAsync(int medicationId, DateTime from, DateTime to)
     {
-        var medication = await _context.PatientMedications.FindAsync(medicationId);
+        var medication = await ScopedMedications().FirstOrDefaultAsync(m => m.Id == medicationId);
         if (medication == null) return;
 
         var tz = GetIranTimeZone();
@@ -1643,7 +1660,7 @@ public class MedicationService : IMedicationService
 
     private async Task<MedicationDose?> GetDoseForRecordingAsync(int doseId)
     {
-        return await _context.MedicationDoses
+        return await ScopedDoses()
             .Include(d => d.PatientMedication)
                 .ThenInclude(m => m.CareRecipient)
                     .ThenInclude(cr => cr.User)
@@ -2337,7 +2354,7 @@ public class MedicationService : IMedicationService
             return;
         }
 
-        var loaded = await _context.PatientMedications
+        var loaded = await ScopedMedications()
             .Include(m => m.CareRecipient)
                 .ThenInclude(cr => cr.User)
             .Include(m => m.CareRecipient)
@@ -2423,7 +2440,7 @@ public class MedicationService : IMedicationService
 
     private IQueryable<MedicationDose> BuildAdministrationReportQuery(DateTime fromUtc, DateTime toUtc, int? patientId, int? medicationId, ShiftSlot? shiftSlot, string? recordedByUserId, string? search)
     {
-        var query = _context.MedicationDoses
+        var query = ScopedDoses()
             .Include(d => d.PatientMedication)
                 .ThenInclude(m => m.CareRecipient)
             .Include(d => d.RecordedByUser)

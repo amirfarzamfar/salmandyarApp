@@ -83,6 +83,14 @@ internal static class MultiTenancyModelConfiguration
         moduleOverride.Property(x => x.ModuleKey).HasMaxLength(128).IsRequired();
         moduleOverride.HasOne(x => x.Organization).WithMany(x => x.ModuleOverrides).HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
 
+        // ---------- OrganizationSidebarOverride ----------
+        var sidebarOverride = builder.Entity<OrganizationSidebarOverride>();
+        sidebarOverride.ToTable("OrganizationSidebarOverrides");
+        sidebarOverride.HasIndex(x => new { x.OrganizationId, x.ItemKey }).IsUnique();
+        sidebarOverride.Property(x => x.ItemKey).HasMaxLength(128).IsRequired();
+        sidebarOverride.Property(x => x.UpdatedByUserId).HasMaxLength(450);
+        sidebarOverride.HasOne(x => x.Organization).WithMany(x => x.SidebarOverrides).HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+
         // ---------- SubscriptionPlan ----------
         var plan = builder.Entity<SubscriptionPlan>();
         plan.ToTable("SubscriptionPlans");

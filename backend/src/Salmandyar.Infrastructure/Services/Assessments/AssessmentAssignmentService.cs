@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.Services.Assessments;
 using Salmandyar.Application.Services.Notifications;
@@ -7,6 +8,7 @@ using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.Assessments;
@@ -16,13 +18,19 @@ public class AssessmentAssignmentService : IAssessmentAssignmentService
     private readonly ApplicationDbContext _context;
     private readonly IUserNotificationService _notificationService;
     private readonly UserManager<User> _userManager;
+    private readonly ITenantContext _tenant;
 
-    public AssessmentAssignmentService(ApplicationDbContext context, IUserNotificationService notificationService, UserManager<User> userManager)
+    public AssessmentAssignmentService(ApplicationDbContext context, IUserNotificationService notificationService, UserManager<User> userManager, ITenantContext tenant)
     {
         _context = context;
         _notificationService = notificationService;
         _userManager = userManager;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری تخصیص‌های ارزیابی به کاربران سازمان جاری.</summary>
+    private IQueryable<AssessmentAssignment> ScopeAssignments(IQueryable<AssessmentAssignment> query) =>
+        query.Where(a => _context.VisibleOrganizationUserIds(_tenant).Contains(a.UserId));
 
     public async Task<AssessmentAssignmentDto> AssignAssessmentAsync(CreateAssessmentAssignmentDto dto)
     {
@@ -164,7 +172,7 @@ public class AssessmentAssignmentService : IAssessmentAssignmentService
 
     public async Task<List<AssessmentAssignmentDto>> GetUserAssignmentsAsync(string userId)
     {
-        var assignments = await _context.AssessmentAssignments
+        var assignments = await ScopeAssignments(_context.AssessmentAssignments)
             .Include(a => a.User)
             .Include(a => a.Form)
             .Include(a => a.Submission)
@@ -177,7 +185,9 @@ public class AssessmentAssignmentService : IAssessmentAssignmentService
 
     public async Task<List<UserAssessmentSummaryDto>> GetUserAssessmentSummariesAsync(string? role = null, bool? isActive = null, AssessmentType? formType = null, bool excludeExams = false)
     {
-        var query = _context.Users.AsQueryable();
+        var query = _context.Users
+            .Where(u => _context.VisibleOrganizationUserIds(_tenant).Contains(u.Id))
+            .AsQueryable();
 
         if (isActive.HasValue)
         {
@@ -201,7 +211,7 @@ public class AssessmentAssignmentService : IAssessmentAssignmentService
 
         var userIds = users.Select(u => u.Id).ToList();
         
-        var assignmentsQuery = _context.AssessmentAssignments
+        var assignmentsQuery = ScopeAssignments(_context.AssessmentAssignments)
             .Include(a => a.Form)
             .Where(a => userIds.Contains(a.UserId));
 
@@ -244,7 +254,7 @@ public class AssessmentAssignmentService : IAssessmentAssignmentService
 
     public async Task<AssessmentAssignmentDto?> GetAssignmentByIdAsync(int id)
     {
-        var assignment = await _context.AssessmentAssignments
+        var assignment = await ScopeAssignments(_context.AssessmentAssignments)
             .Include(a => a.User)
             .Include(a => a.Form)
             .Include(a => a.Submission)

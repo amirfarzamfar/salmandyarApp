@@ -77,6 +77,20 @@ public interface IModuleEntitlementService
     Task InvalidateCacheAsync(int organizationId);
 }
 
+/// <summary>کنترل فعال/غیرفعال بودن آیتم‌های نوار ابزار کناری (سایدبار) پنل ادمین برای هر سازمان.</summary>
+public interface ISidebarEntitlementService
+{
+    /// <summary>فهرست کامل آیتم‌های سایدبار به همراه وضعیت مؤثر برای سازمان.</summary>
+    Task<IReadOnlyList<OrganizationSidebarItemStateDto>> GetOrganizationSidebarAsync(int organizationId);
+
+    /// <summary>فهرست کلید آیتم‌های فعال سازمان (مورد استفاده سایدبار فرانت‌اند).</summary>
+    Task<IReadOnlyList<string>> GetEnabledSidebarKeysAsync(int organizationId, CancellationToken cancellationToken = default);
+
+    Task<OrganizationSidebarItemStateDto> SetSidebarItemStateAsync(int organizationId, string itemKey, SetSidebarItemStateDto dto, string actorUserId);
+
+    Task InvalidateCacheAsync(int organizationId);
+}
+
 /// <summary>مدیریت پلن‌های اشتراک.</summary>
 public interface ISubscriptionPlanService
 {

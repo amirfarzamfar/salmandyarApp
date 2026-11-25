@@ -7991,6 +7991,43 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("OrganizationSettings", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationSidebarOverride", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ItemKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "ItemKey")
+                        .IsUnique();
+
+                    b.ToTable("OrganizationSidebarOverrides", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationStorageUsage", b =>
                 {
                     b.Property<int>("Id")
@@ -12166,6 +12203,17 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("Organization");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationSidebarOverride", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.MultiTenancy.Organization", "Organization")
+                        .WithMany("SidebarOverrides")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationStorageUsage", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.MultiTenancy.Organization", "Organization")
@@ -13062,6 +13110,8 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("Roles");
 
                     b.Navigation("Settings");
+
+                    b.Navigation("SidebarOverrides");
 
                     b.Navigation("Subscriptions");
                 });

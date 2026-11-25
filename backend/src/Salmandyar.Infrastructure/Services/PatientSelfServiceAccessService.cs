@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
 using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services;
@@ -15,20 +17,27 @@ public class PatientSelfServiceAccessService : IPatientSelfServiceAccessService
     private readonly ApplicationDbContext _context;
     private readonly UserManager<User> _userManager;
     private readonly IAuditLogService _auditLogService;
+    private readonly ITenantContext _tenant;
 
     public PatientSelfServiceAccessService(
         ApplicationDbContext context,
         UserManager<User> userManager,
-        IAuditLogService auditLogService)
+        IAuditLogService auditLogService,
+        ITenantContext tenant)
     {
         _context = context;
         _userManager = userManager;
         _auditLogService = auditLogService;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری بیماران به بیماران قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<CareRecipient> ScopedCareRecipients() =>
+        _context.CareRecipients.Where(cr => _context.VisibleCareRecipientIds(_tenant).Contains(cr.Id));
 
     public async Task<PatientSelfServiceAccessSummaryDto> GetPatientSummaryAsync(int careRecipientId, string currentUserId)
     {
-        var careRecipient = await _context.CareRecipients
+        var careRecipient = await ScopedCareRecipients()
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == careRecipientId);
 
@@ -53,7 +62,7 @@ public class PatientSelfServiceAccessService : IPatientSelfServiceAccessService
 
     public async Task<PatientSelfServiceAccessSummaryDto?> GetAdminSummaryByUserIdAsync(string userId)
     {
-        var careRecipient = await _context.CareRecipients
+        var careRecipient = await ScopedCareRecipients()
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.UserId == userId);
 
@@ -73,7 +82,7 @@ public class PatientSelfServiceAccessService : IPatientSelfServiceAccessService
 
     public async Task<PatientSelfServiceAccessSummaryDto?> UpdateByUserIdAsync(string userId, UpdatePatientSelfServiceAccessDto dto, string adminUserId)
     {
-        var careRecipient = await _context.CareRecipients
+        var careRecipient = await ScopedCareRecipients()
             .Include(x => x.SelfServiceAccessPolicy)
                 .ThenInclude(x => x!.FeatureGrants)
             .FirstOrDefaultAsync(x => x.UserId == userId);
@@ -179,7 +188,7 @@ public class PatientSelfServiceAccessService : IPatientSelfServiceAccessService
 
     public async Task<List<PatientSelfServiceAccessAuditDto>> GetAuditTrailByUserIdAsync(string userId)
     {
-        var careRecipient = await _context.CareRecipients
+        var careRecipient = await ScopedCareRecipients()
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.UserId == userId);
 
@@ -226,7 +235,7 @@ public class PatientSelfServiceAccessService : IPatientSelfServiceAccessService
             return;
         }
 
-        var careRecipient = await _context.CareRecipients
+        var careRecipient = await ScopedCareRecipients()
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == careRecipientId);
 
@@ -260,7 +269,7 @@ public class PatientSelfServiceAccessService : IPatientSelfServiceAccessService
             return;
         }
 
-        var careRecipient = await _context.CareRecipients
+        var careRecipient = await ScopedCareRecipients()
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == careRecipientId);
 
@@ -275,7 +284,8 @@ public class PatientSelfServiceAccessService : IPatientSelfServiceAccessService
         return await _context.Set<PatientSelfServiceAccessPolicy>()
             .AsNoTracking()
             .Include(x => x.FeatureGrants)
-            .FirstOrDefaultAsync(x => x.CareRecipientId == careRecipientId);
+            .FirstOrDefaultAsync(x => x.CareRecipientId == careRecipientId
+                && _context.VisibleCareRecipientIds(_tenant).Contains(x.CareRecipientId));
     }
 
     private static PatientSelfServiceAccessSummaryDto CreateEmptySummary(int careRecipientId, string message)

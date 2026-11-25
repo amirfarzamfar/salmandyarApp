@@ -1,18 +1,23 @@
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CarePlans;
 
 public class CarePlanDashboardService : CarePlanServiceBase, ICarePlanDashboardService
 {
-    public CarePlanDashboardService(ApplicationDbContext context, IPatientService patientService)
-        : base(context, patientService)
+    private readonly ITenantContext _tenant;
+
+    public CarePlanDashboardService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant)
+        : base(context, patientService, tenant)
     {
+        _tenant = tenant;
     }
 
     public async Task<CarePlanDashboardSummaryDto> GetSummaryAsync(CarePlanDashboardQueryDto query, CarePlanActor actor, CancellationToken ct = default)
@@ -118,7 +123,8 @@ public class CarePlanDashboardService : CarePlanServiceBase, ICarePlanDashboardS
         var end = day.AddDays(1);
 
         var q = Context.CareTaskOccurrences.AsNoTracking()
-            .Where(x => x.ScheduledForUtc >= start && x.ScheduledForUtc < end);
+            .Where(x => x.ScheduledForUtc >= start && x.ScheduledForUtc < end)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.Task.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)));
 
         if (query.PatientId.HasValue) q = q.Where(x => x.Task.CarePlan.CareRecipientId == query.PatientId.Value);
         if (query.CategoryId.HasValue) q = q.Where(x => x.Task.CategoryId == query.CategoryId.Value);

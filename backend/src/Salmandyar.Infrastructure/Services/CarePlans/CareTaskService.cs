@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CarePlans;
@@ -12,10 +14,12 @@ namespace Salmandyar.Infrastructure.Services.CarePlans;
 public class CareTaskService : CarePlanServiceBase, ICareTaskService
 {
     private readonly ICarePlanRealtimeDispatcher? _realtime;
+    private readonly ITenantContext _tenant;
 
-    public CareTaskService(ApplicationDbContext context, IPatientService patientService, ICarePlanRealtimeDispatcher? realtime = null)
-        : base(context, patientService)
+    public CareTaskService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant, ICarePlanRealtimeDispatcher? realtime = null)
+        : base(context, patientService, tenant)
     {
+        _tenant = tenant;
         _realtime = realtime;
     }
 
@@ -52,6 +56,7 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
         }
 
         var q = Context.CareTasks.AsNoTracking().AsQueryable();
+        q = q.Where(t => Context.CarePlans.Any(p => p.Id == t.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)));
         if (query.PlanId.HasValue) q = q.Where(x => x.CarePlanId == query.PlanId.Value);
         if (query.CategoryId.HasValue) q = q.Where(x => x.CategoryId == query.CategoryId.Value);
         if (!string.IsNullOrWhiteSpace(query.AssignedTo)) q = q.Where(x => x.AssignedToUserId == query.AssignedTo);
@@ -63,7 +68,9 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
 
     public async Task<CareTaskDto> GetTaskByIdAsync(int id, CarePlanActor actor, CancellationToken ct = default)
     {
-        var task = await Context.CareTasks.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct)
+        var task = await Context.CareTasks.AsNoTracking()
+            .Where(t => Context.CarePlans.Any(p => p.Id == t.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("وظیفه یافت نشد.");
         await RequirePlanReadAsync(task.CarePlanId, actor, ct);
         var list = await MapTasksAsync(new List<CareTask> { task }, ct);
@@ -79,7 +86,9 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
 
         if (dto.IsMedicationTask && dto.MedicationItemId.HasValue)
         {
-            var ok = await Context.CarePlanMedicationItems.AnyAsync(x => x.Id == dto.MedicationItemId.Value && x.CarePlanId == dto.CarePlanId, ct);
+            var ok = await Context.CarePlanMedicationItems.AnyAsync(
+                x => x.Id == dto.MedicationItemId.Value && x.CarePlanId == dto.CarePlanId
+                     && Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)), ct);
             if (!ok) throw CarePlanException.BadRequest("قلم دارویی انتخاب‌شده متعلق به این برنامه نیست.");
         }
 
@@ -127,7 +136,9 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
 
     public async Task<CareTaskDto> UpdateTaskAsync(int id, UpdateCareTaskDto dto, CarePlanActor actor, CancellationToken ct = default)
     {
-        var task = await Context.CareTasks.FirstOrDefaultAsync(x => x.Id == id, ct)
+        var task = await Context.CareTasks
+            .Where(t => Context.CarePlans.Any(p => p.Id == t.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("وظیفه یافت نشد.");
         await RequirePlanWriteAsync(task.CarePlanId, actor, ct);
 
@@ -175,7 +186,9 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
 
     public async Task DeactivateTaskAsync(int id, CarePlanActor actor, CancellationToken ct = default)
     {
-        var task = await Context.CareTasks.FirstOrDefaultAsync(x => x.Id == id, ct)
+        var task = await Context.CareTasks
+            .Where(t => Context.CarePlans.Any(p => p.Id == t.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("وظیفه یافت نشد.");
         await RequirePlanWriteAsync(task.CarePlanId, actor, ct);
 
@@ -195,6 +208,7 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
     public async Task<List<CareTaskOccurrenceDto>> GetOccurrencesAsync(CareTaskOccurrenceQueryDto query, CarePlanActor actor, CancellationToken ct = default)
     {
         var q = Context.CareTaskOccurrences.AsNoTracking().AsQueryable();
+        q = q.Where(o => Context.CarePlans.Any(p => p.Id == o.Task.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)));
 
         if (query.PlanId.HasValue)
         {
@@ -450,10 +464,12 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
 
         var tasks = await Context.CareTasks.AsNoTracking()
             .Where(x => x.CarePlanId == carePlanId && x.IsActive)
+            .Where(t => Context.CarePlans.Any(p => p.Id == t.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .ToListAsync(ct);
 
         var existing = await Context.CareTaskOccurrences.AsNoTracking()
             .Where(x => x.Task.CarePlanId == carePlanId && x.ScheduledForUtc >= fromUtc && x.ScheduledForUtc <= toUtc)
+            .Where(o => Context.CarePlans.Any(p => p.Id == o.Task.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .Select(x => new { x.CareTaskId, x.ScheduledForUtc })
             .ToListAsync(ct);
         var existingSet = existing.Select(x => (x.CareTaskId, x.ScheduledForUtc)).ToHashSet();
@@ -496,6 +512,7 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
             .Include(x => x.Task).ThenInclude(t => t.CarePlan).ThenInclude(p => p.CareRecipient)
             .Include(x => x.Task).ThenInclude(t => t.Category)
             .Include(x => x.Results)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.Task.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("اجرای وظیفه یافت نشد.");
     }

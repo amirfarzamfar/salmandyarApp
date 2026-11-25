@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.PatientProfile;
 using Salmandyar.Domain.Entities.PatientProfile;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services;
@@ -14,12 +15,18 @@ namespace Salmandyar.Infrastructure.Services;
 public class PatientProfileService : IPatientProfileService
 {
     private readonly ApplicationDbContext _context;
+    private readonly ITenantContext _tenant;
     private static readonly JsonSerializerOptions EquipmentJsonOptions = new(JsonSerializerDefaults.Web);
 
-    public PatientProfileService(ApplicationDbContext context)
+    public PatientProfileService(ApplicationDbContext context, ITenantContext tenant)
     {
         _context = context;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری پروفایل بیماران به کاربران عضو/پرسنل سازمان جاری.</summary>
+    private IQueryable<PatientProfile> ScopedProfiles() =>
+        _context.PatientProfiles.Where(p => _context.VisibleOrganizationUserIds(_tenant).Contains(p.UserId));
 
     private static List<string> DeserializeEquipmentList(string? json)
     {
@@ -62,7 +69,7 @@ public class PatientProfileService : IPatientProfileService
 
     public async Task<PatientProfileDto?> GetProfileByUserIdAsync(string userId)
     {
-        var profile = await _context.PatientProfiles
+        var profile = await ScopedProfiles()
             .Include(p => p.User)
             .Include(p => p.Address)
             .Include(p => p.EmergencyContact)
@@ -90,7 +97,7 @@ public class PatientProfileService : IPatientProfileService
 
     public async Task<bool> HasIncompleteProfileAsync(string userId)
     {
-        var profile = await _context.PatientProfiles
+        var profile = await ScopedProfiles()
             .FirstOrDefaultAsync(p => p.UserId == userId);
         
         return profile == null || !profile.IsCompleted;
@@ -98,7 +105,7 @@ public class PatientProfileService : IPatientProfileService
 
     public async Task<PatientProfileDto> UpdateProfileAsync(string userId, UpdatePatientProfileDto dto, string? editorUserId = null, string? editorName = null)
     {
-        var profile = await _context.PatientProfiles
+        var profile = await ScopedProfiles()
             .Include(p => p.User)
             .Include(p => p.Address)
             .Include(p => p.EmergencyContact)
@@ -297,7 +304,7 @@ public class PatientProfileService : IPatientProfileService
 
     public async Task<PatientProfileDto> CompleteProfileAsync(string userId)
     {
-        var profile = await _context.PatientProfiles
+        var profile = await ScopedProfiles()
             .Include(p => p.Address)
             .Include(p => p.EmergencyContact)
             .Include(p => p.MedicalHistory)

@@ -210,6 +210,44 @@ public class SetModuleStateDto
     public string? Notes { get; set; }
 }
 
+/// <summary>وضعیت یک زیرآیتم (زیرمنو) نوار ابزار کناری برای یک سازمان.</summary>
+public class OrganizationSidebarSubItemStateDto
+{
+    public string Key { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+
+    /// <summary>وضعیت مؤثر فعلی (با اعمال بازنویسی سازمان در صورت وجود).</summary>
+    public bool IsEnabled { get; set; }
+
+    /// <summary>مقدار پیش‌فرض سیستم برای این زیرآیتم.</summary>
+    public bool IsDefaultEnabled { get; set; }
+}
+
+/// <summary>وضعیت یک آیتم نوار ابزار کناری (ماژول) به همراه زیرمنوهای آن برای یک سازمان.</summary>
+public class OrganizationSidebarItemStateDto
+{
+    public string Key { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string Group { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+
+    /// <summary>وضعیت مؤثر فعلی (با اعمال بازنویسی سازمان در صورت وجود).</summary>
+    public bool IsEnabled { get; set; }
+
+    /// <summary>مقدار پیش‌فرض سیستم برای این آیتم.</summary>
+    public bool IsDefaultEnabled { get; set; }
+
+    /// <summary>زیرمنوهای این ماژول.</summary>
+    public IReadOnlyList<OrganizationSidebarSubItemStateDto> SubItems { get; set; } = Array.Empty<OrganizationSidebarSubItemStateDto>();
+}
+
+/// <summary>درخواست تغییر وضعیت یک آیتم نوار ابزار کناری.</summary>
+public class SetSidebarItemStateDto
+{
+    public bool IsEnabled { get; set; }
+}
+
 // ===================== Branding / Tenant bootstrap =====================
 
 public class TenantBrandingDto

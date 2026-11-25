@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CaregiverProfiles;
 using Salmandyar.Application.DTOs.Users;
 using Salmandyar.Application.Services.CaregiverProfiles;
@@ -9,6 +10,7 @@ using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CaregiverProfiles;
@@ -45,28 +47,60 @@ public class CaregiverProfileService : ICaregiverProfileService
     private readonly UserManager<User> _userManager;
     private readonly IAuditLogService _auditLogService;
     private readonly IUserNotificationService _userNotificationService;
+    private readonly ITenantContext _tenant;
 
     public CaregiverProfileService(
         ApplicationDbContext context,
         UserManager<User> userManager,
         IAuditLogService auditLogService,
-        IUserNotificationService userNotificationService)
+        IUserNotificationService userNotificationService,
+        ITenantContext tenant)
     {
         _context = context;
         _userManager = userManager;
         _auditLogService = auditLogService;
         _userNotificationService = userNotificationService;
+        _tenant = tenant;
+    }
+
+    /// <summary>
+    /// پروفایل‌های استخدامی متعلق به کاربران سازمان جاری (ایزوله‌سازی چندسازمانی)
+    /// به‌همراه پروفایل خودِ کاربر جاری تا دسترسی پرسنل به پروفایل خودش حفظ شود.
+    /// </summary>
+    private IQueryable<CaregiverProfile> VisibleCaregiverProfiles()
+    {
+        var visibleUserIds = _context.VisibleOrganizationUserIds(_tenant);
+        return _context.CaregiverProfiles.Where(p =>
+            visibleUserIds.Contains(p.UserId) ||
+            (_tenant.UserId != null && p.UserId == _tenant.UserId));
+    }
+
+    /// <summary>کاربر جاری یا یکی از کاربران تحت سازمان جاری بودنِ کاربر مقصد را بررسی می‌کند.</summary>
+    private Task<bool> IsCaregiverUserVisibleAsync(string userId)
+    {
+        if (userId == _tenant.UserId)
+        {
+            return Task.FromResult(true);
+        }
+
+        return _context.VisibleOrganizationUserIds(_tenant).AnyAsync(id => id == userId);
     }
 
     public async Task<CaregiverProfileDto?> GetProfileByUserIdAsync(string userId)
     {
-        var profile = await _context.CaregiverProfiles
+        var profile = await VisibleCaregiverProfiles()
             .Include(x => x.User)
             .Include(x => x.Documents)
             .FirstOrDefaultAsync(x => x.UserId == userId);
 
         if (profile == null)
         {
+            // ایزوله‌سازی چندسازمانی: فقط پروفایل خودِ کاربر یا کاربران تحت سازمان جاری قابل مشاهده است.
+            if (!await IsCaregiverUserVisibleAsync(userId))
+            {
+                return null;
+            }
+
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
             {
@@ -88,7 +122,7 @@ public class CaregiverProfileService : ICaregiverProfileService
 
     public async Task<CaregiverProfileStatusDto> GetProfileStatusAsync(string userId)
     {
-        var profile = await _context.CaregiverProfiles
+        var profile = await VisibleCaregiverProfiles()
             .Include(x => x.Documents)
             .FirstOrDefaultAsync(x => x.UserId == userId);
 
@@ -123,7 +157,7 @@ public class CaregiverProfileService : ICaregiverProfileService
 
     public async Task<CaregiverDashboardDto> GetDashboardAsync(string userId)
     {
-        var profile = await _context.CaregiverProfiles
+        var profile = await VisibleCaregiverProfiles()
             .AsNoTracking()
             .Include(x => x.Documents)
             .FirstOrDefaultAsync(x => x.UserId == userId);
@@ -443,7 +477,7 @@ public class CaregiverProfileService : ICaregiverProfileService
             throw new InvalidOperationException("برای رد کردن یا نیاز به اصلاح مدرک، وارد کردن دلیل الزامی است.");
         }
 
-        var profile = await _context.CaregiverProfiles
+        var profile = await VisibleCaregiverProfiles()
             .Include(x => x.User)
             .Include(x => x.Documents)
             .FirstOrDefaultAsync(x => x.UserId == userId)
@@ -520,7 +554,7 @@ public class CaregiverProfileService : ICaregiverProfileService
             throw new InvalidOperationException("برای بازگشایی پروفایل، وارد کردن دلیل الزامی است.");
         }
 
-        var profile = await _context.CaregiverProfiles
+        var profile = await VisibleCaregiverProfiles()
             .Include(x => x.User)
             .Include(x => x.Documents)
             .FirstOrDefaultAsync(x => x.UserId == userId)
@@ -558,7 +592,7 @@ public class CaregiverProfileService : ICaregiverProfileService
 
     private async Task<CaregiverProfile> GetOrCreateProfileAsync(string userId)
     {
-        var profile = await _context.CaregiverProfiles
+        var profile = await VisibleCaregiverProfiles()
             .Include(x => x.User)
             .Include(x => x.Documents)
             .FirstOrDefaultAsync(x => x.UserId == userId);
@@ -568,6 +602,12 @@ public class CaregiverProfileService : ICaregiverProfileService
             profile.MobileNumber = profile.User.PhoneNumber;
             profile.RegisteredRole ??= await ResolveCaregiverRoleAsync(profile.User);
             return profile;
+        }
+
+        // ایزوله‌سازی چندسازمانی: امکان ایجاد/ویرایش پروفایل فقط برای خودِ کاربر یا کاربران تحت سازمان جاری.
+        if (!await IsCaregiverUserVisibleAsync(userId))
+        {
+            throw new KeyNotFoundException("کاربر یافت نشد.");
         }
 
         var user = await _userManager.FindByIdAsync(userId)

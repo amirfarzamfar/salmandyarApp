@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Notifications;
@@ -9,6 +10,7 @@ using Salmandyar.Application.Services.PatientServices;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.PatientServices;
@@ -21,6 +23,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
     private readonly INotificationService _externalNotificationService;
     private readonly IServiceNotificationDispatcher _serviceNotificationDispatcher;
     private readonly ILogger<PatientServiceManagementService> _logger;
+    private readonly ITenantContext _tenant;
 
     public PatientServiceManagementService(
         ApplicationDbContext context,
@@ -28,7 +31,8 @@ public class PatientServiceManagementService : IPatientServiceManagementService
         IUserNotificationService notificationService,
         INotificationService externalNotificationService,
         IServiceNotificationDispatcher serviceNotificationDispatcher,
-        ILogger<PatientServiceManagementService> logger)
+        ILogger<PatientServiceManagementService> logger,
+        ITenantContext tenant)
     {
         _context = context;
         _userManager = userManager;
@@ -36,7 +40,20 @@ public class PatientServiceManagementService : IPatientServiceManagementService
         _externalNotificationService = externalNotificationService;
         _serviceNotificationDispatcher = serviceNotificationDispatcher;
         _logger = logger;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری خدمات بیماران به بیماران قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<CareService> ScopeServices(IQueryable<CareService> query) =>
+        query.Where(s => _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId));
+
+    /// <summary>دریافت یک خدمت با رعایت ایزوله‌سازی سازمانی.</summary>
+    private Task<CareService?> FindScopedServiceAsync(int id) =>
+        _context.CareServices.FirstOrDefaultAsync(s => s.Id == id && _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId));
+
+    /// <summary>دریافت یک برنامه زمان‌بندی با رعایت ایزوله‌سازی سازمانی.</summary>
+    private Task<ServiceSchedule?> FindScopedScheduleAsync(int id) =>
+        _context.ServiceSchedules.FirstOrDefaultAsync(s => s.Id == id && _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId));
 
     private static TimeZoneInfo IranTz()
     {
@@ -171,12 +188,12 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<PagedResponse<PatientServiceListItemDto>> GetPagedServicesAsync(PatientServiceQueryFilters filters)
     {
-        var baseQuery = _context.CareServices
+        var baseQuery = ScopeServices(_context.CareServices
             .Include(s => s.CareRecipient)
             .Include(s => s.ServiceDefinition)
             .Include(s => s.Performer)
             .Include(s => s.CreatedBy)
-            .AsNoTracking();
+            .AsNoTracking());
 
         var filtered = ApplyFilters(baseQuery, filters);
 
@@ -255,6 +272,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             .Include(sv => sv.Notifications).ThenInclude(n => n.RecipientUser)
             .Include(sv => sv.Notifications).ThenInclude(n => n.CreatedBy)
             .AsNoTracking()
+            .Where(sv => _context.VisibleCareRecipientIds(_tenant).Contains(sv.CareRecipientId))
             .FirstOrDefaultAsync(sv => sv.Id == id);
 
         if (s == null) return null;
@@ -693,7 +711,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<PatientServiceDto?> UpdateServiceAsync(int id, UpdatePatientServiceDto dto, string currentUserId)
     {
-        var entity = await _context.CareServices.FindAsync(id);
+        var entity = await FindScopedServiceAsync(id);
         if (entity == null) return null;
 
         var (userName, userRole) = await GetUserInfoAsync(currentUserId);
@@ -842,7 +860,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<bool> CancelServiceAsync(int id, string reason, string currentUserId)
     {
-        var entity = await _context.CareServices.FindAsync(id);
+        var entity = await FindScopedServiceAsync(id);
         if (entity == null) return false;
 
         var (userName, userRole) = await GetUserInfoAsync(currentUserId);
@@ -866,7 +884,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<bool> DeleteServiceAsync(int id, string currentUserId)
     {
-        var entity = await _context.CareServices.FindAsync(id);
+        var entity = await FindScopedServiceAsync(id);
         if (entity == null) return false;
 
         var notifications = await _context.ServiceNotificationRecords
@@ -884,7 +902,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<PatientServiceDto?> AssignProviderAsync(int serviceId, AssignServiceProviderDto dto, string currentUserId)
     {
-        var entity = await _context.CareServices.FindAsync(serviceId);
+        var entity = await FindScopedServiceAsync(serviceId);
         if (entity == null) return null;
 
         var (userName, userRole) = await GetUserInfoAsync(currentUserId);
@@ -968,7 +986,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<PatientServiceDto?> ChangeStatusAsync(int serviceId, ChangeServiceStatusDto dto, string currentUserId)
     {
-        var entity = await _context.CareServices.FindAsync(serviceId);
+        var entity = await FindScopedServiceAsync(serviceId);
         if (entity == null) return null;
 
         if (!IsValidStatusTransition(entity.Status, dto.NewStatus))
@@ -1039,7 +1057,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<PatientServiceStatisticsDto> GetStatisticsAsync(PatientServiceQueryFilters? filters = null)
     {
-        var baseQuery = _context.CareServices.AsNoTracking();
+        var baseQuery = ScopeServices(_context.CareServices.AsNoTracking());
         if (filters != null) baseQuery = ApplyFilters(baseQuery, filters);
 
         var list = await baseQuery.Select(s => new
@@ -1073,7 +1091,8 @@ public class PatientServiceManagementService : IPatientServiceManagementService
     public async Task<List<ServiceActivityLogDto>> GetServiceTimelineAsync(int serviceId)
     {
         return await _context.ServiceActivityLogs
-            .Where(a => a.CareServiceId == serviceId)
+            .Where(a => a.CareServiceId == serviceId &&
+                _context.CareServices.Any(cs => cs.Id == a.CareServiceId && _context.VisibleCareRecipientIds(_tenant).Contains(cs.CareRecipientId)))
             .OrderByDescending(a => a.CreatedAtUtc)
             .Select(a => new ServiceActivityLogDto
             {
@@ -1094,7 +1113,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<ServiceNotificationRecordDto> CreateNotificationAsync(CreateServiceNotificationDto dto, string currentUserId)
     {
-        var service = await _context.CareServices.FindAsync(dto.CareServiceId);
+        var service = await FindScopedServiceAsync(dto.CareServiceId);
         if (service == null) throw new InvalidOperationException("خدمت یافت نشد.");
 
         var (creatorName, _) = await GetUserInfoAsync(currentUserId);
@@ -1257,7 +1276,8 @@ public class PatientServiceManagementService : IPatientServiceManagementService
     public async Task<List<ServiceNotificationRecordDto>> GetServiceNotificationsAsync(int serviceId)
     {
         return await _context.ServiceNotificationRecords
-            .Where(n => n.CareServiceId == serviceId)
+            .Where(n => n.CareServiceId == serviceId &&
+                _context.CareServices.Any(cs => cs.Id == n.CareServiceId && _context.VisibleCareRecipientIds(_tenant).Contains(cs.CareRecipientId)))
             .OrderByDescending(n => n.CreatedAtUtc)
             .Select(n => new ServiceNotificationRecordDto
             {
@@ -1446,7 +1466,8 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             .Include(s => s.CareRecipient)
             .Include(s => s.ServiceDefinition)
             .Include(s => s.CreatedBy)
-            .AsNoTracking();
+            .AsNoTracking()
+            .Where(s => _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId));
 
         if (careRecipientId.HasValue)
             query = query.Where(s => s.CareRecipientId == careRecipientId.Value);
@@ -1485,7 +1506,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<bool> ToggleScheduleActiveAsync(int scheduleId, bool isActive, string currentUserId)
     {
-        var schedule = await _context.ServiceSchedules.FindAsync(scheduleId);
+        var schedule = await FindScopedScheduleAsync(scheduleId);
         if (schedule == null) return false;
         schedule.IsActive = isActive;
         schedule.UpdatedById = currentUserId;
@@ -1496,7 +1517,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
     public async Task<List<PatientServiceDto>> GenerateServicesFromScheduleAsync(int scheduleId, string currentUserId)
     {
-        var schedule = await _context.ServiceSchedules.FindAsync(scheduleId);
+        var schedule = await FindScopedScheduleAsync(scheduleId);
         if (schedule == null) return new List<PatientServiceDto>();
 
         var generated = GenerateScheduleOccurrences(schedule, schedule.OccurrencesCount ?? 30);
@@ -1546,6 +1567,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
 
         var todayServicesByProvider = await _context.CareServices
             .Where(s =>
+                _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId) &&
                 s.PerformerId != null &&
                 uniqueProviderIds.Contains(s.PerformerId) &&
                 s.ScheduledDate >= startOfDay &&
@@ -1713,7 +1735,7 @@ public class PatientServiceManagementService : IPatientServiceManagementService
         {
             try
             {
-                var svc = await _context.CareServices.FindAsync(sid);
+                var svc = await FindScopedServiceAsync(sid);
                 if (svc == null) throw new InvalidOperationException("خدمت یافت نشد.");
                 if (dto.NewScheduledDate.HasValue) svc.ScheduledDate = dto.NewScheduledDate.Value.ToUniversalTime();
                 if (dto.NewScheduledTime.HasValue) svc.ScheduledStartTime = dto.NewScheduledTime.Value;
@@ -1743,7 +1765,8 @@ public class PatientServiceManagementService : IPatientServiceManagementService
             .Include(s => s.ServiceDefinition)
             .Include(s => s.Performer)
             .AsNoTracking()
-            .Where(s => s.ScheduledDate >= fromDate && s.ScheduledDate <= toDate);
+            .Where(s => s.ScheduledDate >= fromDate && s.ScheduledDate <= toDate)
+            .Where(s => _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId));
 
         if (filters != null) baseQuery = ApplyFilters(baseQuery, filters);
 

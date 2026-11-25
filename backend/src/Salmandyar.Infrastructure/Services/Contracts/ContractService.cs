@@ -2,12 +2,14 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.DTOs.Contracts;
 using Salmandyar.Application.Services.Contracts;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Contracts;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.Contracts;
@@ -18,17 +20,33 @@ public class ContractService : IContractService
     private readonly UserManager<User> _userManager;
     private readonly IContractPlaceholderRenderer _renderer;
     private readonly IContractContentHasher _hasher;
+    private readonly ITenantContext _tenant;
 
     public ContractService(
         ApplicationDbContext db,
         UserManager<User> userManager,
         IContractPlaceholderRenderer renderer,
-        IContractContentHasher hasher)
+        IContractContentHasher hasher,
+        ITenantContext tenant)
     {
         _db = db;
         _userManager = userManager;
         _renderer = renderer;
         _hasher = hasher;
+        _tenant = tenant;
+    }
+
+    /// <summary>
+    /// تخصیص‌های قرارداد قابل مشاهده برای سازمان جاری (ایزوله‌سازی چندسازمانی)
+    /// به‌همراه تخصیص‌های مربوط به خودِ کاربر جاری تا دسترسی پرسنل به قرارداد خودش حفظ شود.
+    /// </summary>
+    private IQueryable<ContractAssignment> VisibleContractAssignments()
+    {
+        var visibleUserIds = _db.VisibleOrganizationUserIds(_tenant);
+        return _db.ContractAssignments.Where(a =>
+            visibleUserIds.Contains(a.UserId) ||
+            (a.EmployerUserId != null && visibleUserIds.Contains(a.EmployerUserId)) ||
+            (_tenant.UserId != null && a.UserId == _tenant.UserId));
     }
 
     #region Helpers
@@ -269,7 +287,7 @@ public class ContractService : IContractService
             .ToListAsync(ct);
 
         var ids = items.Select(t => t.Id).ToList();
-        var stats = await _db.ContractAssignments
+        var stats = await VisibleContractAssignments()
             .AsNoTracking()
             .Where(a => ids.Contains(a.ContractTemplateId))
             .GroupBy(a => a.ContractTemplateId)
@@ -382,7 +400,7 @@ public class ContractService : IContractService
         if (tpl == null)
             throw new KeyNotFoundException($"شابلون قرارداد با شناسه {id} یافت نشد.");
 
-        var hasSignedAssignments = await _db.ContractAssignments
+        var hasSignedAssignments = await VisibleContractAssignments()
             .AsNoTracking()
             .AnyAsync(a => a.ContractTemplateId == id &&
                            (a.Status == ContractStatus.Signed ||
@@ -487,7 +505,7 @@ public class ContractService : IContractService
 
         if (assignmentId.HasValue)
         {
-            assignment = await _db.ContractAssignments
+            assignment = await VisibleContractAssignments()
                 .AsNoTracking()
                 .Include(a => a.FieldValues)
                 .Include(a => a.User)
@@ -522,7 +540,7 @@ public class ContractService : IContractService
         if (u == null)
             throw new KeyNotFoundException("کاربر یافت نشد.");
 
-        var existing = await _db.ContractAssignments
+        var existing = await VisibleContractAssignments()
             .AsNoTracking()
             .AnyAsync(a => a.ContractTemplateId == dto.ContractTemplateId &&
                            a.UserId == dto.UserId &&
@@ -566,7 +584,7 @@ public class ContractService : IContractService
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var query = _db.ContractAssignments
+        var query = VisibleContractAssignments()
             .AsNoTracking()
             .Include(a => a.User)
             .Include(a => a.ContractTemplate)
@@ -607,7 +625,7 @@ public class ContractService : IContractService
 
     public async Task<ContractAssignmentDto?> GetAssignmentAsync(int id, CancellationToken ct = default)
     {
-        var a = await _db.ContractAssignments
+        var a = await VisibleContractAssignments()
             .AsNoTracking()
             .Include(x => x.FieldValues)
             .Include(x => x.User)
@@ -618,7 +636,7 @@ public class ContractService : IContractService
 
     public async Task<List<UserContractAssignmentSummaryDto>> GetUserAssignmentsAsync(string userId, CancellationToken ct = default)
     {
-        var items = await _db.ContractAssignments
+        var items = await VisibleContractAssignments()
             .AsNoTracking()
             .Include(a => a.ContractTemplate)
             .Where(a => a.UserId == userId)
@@ -645,7 +663,7 @@ public class ContractService : IContractService
         var (u, cp) = await LoadUserContextAsync(userId, ct);
         // 1) Return ANY not-terminated/expired assignment for this user (priority: Signed first, then newest AssignedAt).
         //    This ensures Admin manual-assignments (even if the template is currently unpublished) are visible in nurse portal.
-        var activeAssignment = await _db.ContractAssignments
+        var activeAssignment = await VisibleContractAssignments()
             .AsNoTracking()
             .Include(a => a.FieldValues)
             .Include(a => a.User)
@@ -728,7 +746,7 @@ public class ContractService : IContractService
 
     public async Task<ContractAssignmentDto> SaveMyFieldValuesAsync(SaveContractFieldValuesDto dto, string caregiverUserId, CancellationToken ct = default)
     {
-        var assignment = await _db.ContractAssignments
+        var assignment = await VisibleContractAssignments()
             .Include(a => a.FieldValues)
             .Include(a => a.ContractTemplate)
             .ThenInclude(t => t.Fields)
@@ -800,7 +818,7 @@ public class ContractService : IContractService
         string authMethod = "Jwt",
         CancellationToken ct = default)
     {
-        var assignment = await _db.ContractAssignments
+        var assignment = await VisibleContractAssignments()
             .Include(a => a.FieldValues)
             .Include(a => a.ContractTemplate)
             .ThenInclude(t => t.Fields)
@@ -885,7 +903,7 @@ public class ContractService : IContractService
         ContractAssignment? assignment;
         if (assignmentId.HasValue)
         {
-            assignment = await _db.ContractAssignments
+            assignment = await VisibleContractAssignments()
                 .Include(a => a.FieldValues)
                 .Include(a => a.ContractTemplate)
                 .Include(a => a.User)
@@ -895,7 +913,7 @@ public class ContractService : IContractService
         }
         else
         {
-            assignment = await _db.ContractAssignments
+            assignment = await VisibleContractAssignments()
                 .Include(a => a.FieldValues)
                 .Include(a => a.ContractTemplate)
                 .Include(a => a.User)
@@ -912,7 +930,7 @@ public class ContractService : IContractService
 
     public async Task<ContractDocumentDto> GetAssignmentDocumentAsync(int assignmentId, CancellationToken ct = default)
     {
-        var assignment = await _db.ContractAssignments
+        var assignment = await VisibleContractAssignments()
             .Include(a => a.FieldValues)
             .Include(a => a.ContractTemplate)
             .Include(a => a.User)
@@ -967,7 +985,8 @@ public class ContractService : IContractService
         var logs = await _db.ContractSigningAuditLogs
             .AsNoTracking()
             .Include(l => l.User)
-            .Where(l => l.AssignmentId == assignmentId)
+            .Where(l => l.AssignmentId == assignmentId &&
+                        VisibleContractAssignments().Any(a => a.Id == l.AssignmentId))
             .OrderBy(l => l.PerformedAt)
             .ToListAsync(ct);
 

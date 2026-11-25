@@ -48,6 +48,7 @@ public class Organization
     public virtual ICollection<OrganizationRole> Roles { get; set; } = new List<OrganizationRole>();
     public virtual ICollection<OrganizationInvitation> Invitations { get; set; } = new List<OrganizationInvitation>();
     public virtual ICollection<OrganizationModuleOverride> ModuleOverrides { get; set; } = new List<OrganizationModuleOverride>();
+    public virtual ICollection<OrganizationSidebarOverride> SidebarOverrides { get; set; } = new List<OrganizationSidebarOverride>();
     public virtual ICollection<OrganizationSubscription> Subscriptions { get; set; } = new List<OrganizationSubscription>();
     public virtual ICollection<PatientOrganization> PatientLinks { get; set; } = new List<PatientOrganization>();
     public virtual ICollection<EmployeeOrganization> EmployeeLinks { get; set; } = new List<EmployeeOrganization>();

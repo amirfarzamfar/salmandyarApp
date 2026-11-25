@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assessments.Reports;
 using Salmandyar.Application.Services.Assessments;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.Assessments;
@@ -14,19 +16,26 @@ namespace Salmandyar.Infrastructure.Services.Assessments;
 public class AssessmentReportService : IAssessmentReportService
 {
     private readonly ApplicationDbContext _context;
+    private readonly ITenantContext _tenant;
 
-    public AssessmentReportService(ApplicationDbContext context)
+    public AssessmentReportService(ApplicationDbContext context, ITenantContext tenant)
     {
         _context = context;
+        _tenant = tenant;
     }
+
+    /// <summary>محدودکردن کوئری ارسال‌های ارزیابی به داده‌های قابل‌مشاهده سازمان جاری.</summary>
+    private IQueryable<AssessmentSubmission> ScopeSubmissions(IQueryable<AssessmentSubmission> query) =>
+        query.Where(s => (s.CareRecipientId != null && _context.VisibleCareRecipientIds(_tenant).Contains(s.CareRecipientId.Value))
+            || (s.UserId != null && _context.VisibleOrganizationUserIds(_tenant).Contains(s.UserId)));
 
     public async Task<List<ExamStatisticsDto>> GetExamStatisticsAsync(ReportFilterDto filter)
     {
         filter ??= new ReportFilterDto();
 
-        var submissionsQuery = _context.AssessmentSubmissions
+        var submissionsQuery = ScopeSubmissions(_context.AssessmentSubmissions
             .AsNoTracking()
-            .AsQueryable();
+            .AsQueryable());
 
         if (!string.IsNullOrEmpty(filter.UserId))
         {
@@ -98,13 +107,13 @@ public class AssessmentReportService : IAssessmentReportService
             .AsNoTracking()
             .CountAsync(q => q.FormId == examId);
 
-        var query = _context.AssessmentSubmissions
+        var query = ScopeSubmissions(_context.AssessmentSubmissions
             .AsNoTracking()
             .Include(s => s.User)
             .Include(s => s.Answers)
                 .ThenInclude(a => a.Question)
                     .ThenInclude(q => q.Options)
-            .Where(s => s.FormId == examId);
+            .Where(s => s.FormId == examId));
 
         if (!string.IsNullOrEmpty(filter.UserId))
         {
@@ -181,7 +190,7 @@ public class AssessmentReportService : IAssessmentReportService
 
     public async Task<UserAttemptDetailDto?> GetUserAttemptDetailAsync(int submissionId)
     {
-        var submission = await _context.AssessmentSubmissions
+        var submission = await ScopeSubmissions(_context.AssessmentSubmissions
             .AsNoTracking()
             .Include(s => s.User)
             .Include(s => s.Form)
@@ -189,7 +198,7 @@ public class AssessmentReportService : IAssessmentReportService
                 .ThenInclude(a => a.Question)
                     .ThenInclude(q => q.Options)
             .Include(s => s.Answers)
-                .ThenInclude(a => a.SelectedOption)
+                .ThenInclude(a => a.SelectedOption))
             .FirstOrDefaultAsync(s => s.Id == submissionId);
 
         if (submission == null) return null;
@@ -246,8 +255,8 @@ public class AssessmentReportService : IAssessmentReportService
 
         // We need to aggregate answers.
         // Fetch all answers for this form.
-        var answers = await _context.AssessmentSubmissions
-            .Where(s => s.FormId == examId)
+        var answers = await ScopeSubmissions(_context.AssessmentSubmissions
+            .Where(s => s.FormId == examId))
             .SelectMany(s => s.Answers)
             .ToListAsync();
 

@@ -18,9 +18,8 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Lock,
 } from 'lucide-react';
-import { organizationMemberService, organizationModuleService, organizationRoleService, organizationService, subscriptionPlanService } from '@/services/multi-tenancy';
+import { organizationMemberService, organizationRoleService, organizationService, organizationSidebarService, subscriptionPlanService } from '@/services/multi-tenancy';
 import {
   ORGANIZATION_STATUS_TITLES,
   ORGANIZATION_TYPE_TITLES,
@@ -31,7 +30,7 @@ import {
   type OrganizationBrandingDto,
   type OrganizationDetailDto,
   type OrganizationListItemDto,
-  type OrganizationModuleStateDto,
+  type OrganizationSidebarItemStateDto,
   type OrganizationRoleDto,
   type OrganizationSettingsDto,
   type UpdateOrganizationDto,
@@ -162,18 +161,18 @@ export default function PlatformOrganizationsPage() {
     enabled: !!adminOrg,
   });
 
-  const detailModulesQuery = useQuery({
-    queryKey: ['platform', 'organizations', detail?.id, 'modules'],
-    queryFn: () => organizationModuleService.getModules(detail!.id),
+  const detailSidebarQuery = useQuery({
+    queryKey: ['platform', 'organizations', detail?.id, 'sidebar'],
+    queryFn: () => organizationSidebarService.getSidebar(detail!.id),
     enabled: !!detail && detailTab === 'modules',
   });
 
-  const modulesMutation = useMutation({
+  const sidebarMutation = useMutation({
     mutationFn: ({ key, isEnabled }: { key: string; isEnabled: boolean }) =>
-      organizationModuleService.setModuleState(detail!.id, key, { isEnabled, notes: null }),
+      organizationSidebarService.setItemState(detail!.id, key, { isEnabled }),
     onSuccess: async () => {
       toast.success('وضعیت ماژول به‌روزرسانی شد.');
-      await queryClient.invalidateQueries({ queryKey: ['platform', 'organizations', detail?.id, 'modules'] });
+      await queryClient.invalidateQueries({ queryKey: ['platform', 'organizations', detail?.id, 'sidebar'] });
     },
     onError: (error) => toast.error(extractApiError(error)),
   });
@@ -767,7 +766,7 @@ export default function PlatformOrganizationsPage() {
             {(
               [
                 ['overview', 'اطلاعات و مصرف'],
-                ['modules', 'ماژول‌ها'],
+                ['modules', 'مدیریت ماژول‌ها'],
                 ['branding', 'برندینگ'],
                 ['settings', 'تنظیمات'],
               ] as const
@@ -833,52 +832,65 @@ export default function PlatformOrganizationsPage() {
 
           {detail && detailTab === 'modules' ? (
             <StateBlock
-              loading={detailModulesQuery.isLoading}
-              error={detailModulesQuery.error ? extractApiError(detailModulesQuery.error) : null}
-              onRetry={() => detailModulesQuery.refetch()}
-              empty={(detailModulesQuery.data ?? []).length === 0}
+              loading={detailSidebarQuery.isLoading}
+              error={detailSidebarQuery.error ? extractApiError(detailSidebarQuery.error) : null}
+              onRetry={() => detailSidebarQuery.refetch()}
+              empty={(detailSidebarQuery.data ?? []).length === 0}
               emptyText="ماژولی در دسترس نیست."
             >
-              <div className="grid max-h-[60vh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
-                {(detailModulesQuery.data ?? []).map((module: OrganizationModuleStateDto) => {
-                  const canToggle = !module.isLocked && !module.isCore;
-                  return (
-                    <div
-                      key={module.key}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3"
-                    >
-                      <div className="flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-sm font-medium text-slate-800">{module.displayName}</h4>
-                          {module.isCore ? <Badge tone="muted">هسته</Badge> : null}
-                          {!module.includedInPlan ? <Badge tone="warning">خارج از پلن</Badge> : null}
-                          {module.isLocked ? (
-                            <Badge tone="danger">
-                              <Lock className="h-3 w-3" />
-                              قفل‌شده
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <p className="mt-1 text-xs text-slate-500">{module.description}</p>
-                        <div className="mt-2">
-                          <Badge tone={module.isEffective ? 'success' : 'muted'}>
-                            {module.isEffective ? 'در دسترس کاربر' : 'در دسترس نیست'}
-                          </Badge>
-                        </div>
+              <p className="mb-2 text-xs text-slate-500">
+                ماژول‌های اکوسیستم ادمین (منوها و زیرمنوها) را برای این سازمان فعال یا غیرفعال کنید. با غیرفعال‌کردن
+                هر مورد، آن منو/زیرمنو برای سازمان و مالک آن نمایش داده نمی‌شود.
+              </p>
+              <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+                {(detailSidebarQuery.data ?? []).map((item: OrganizationSidebarItemStateDto) => (
+                  <div key={item.key} className="rounded-xl border border-slate-200 p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-1 flex-wrap items-center gap-2">
+                        <h4 className="text-sm font-medium text-slate-800">{item.displayName}</h4>
+                        <Badge tone="muted">{item.group}</Badge>
+                        {item.isEnabled ? (
+                          <Badge tone="success">فعال</Badge>
+                        ) : (
+                          <Badge tone="warning">غیرفعال</Badge>
+                        )}
                       </div>
                       <Button
-                        variant={module.enabledForOrganization ? 'outline' : 'primary'}
+                        variant={item.isEnabled ? 'outline' : 'primary'}
                         size="sm"
-                        disabled={!canToggle || modulesMutation.isPending}
-                        onClick={() =>
-                          modulesMutation.mutate({ key: module.key, isEnabled: !module.enabledForOrganization })
-                        }
+                        disabled={sidebarMutation.isPending}
+                        onClick={() => sidebarMutation.mutate({ key: item.key, isEnabled: !item.isEnabled })}
                       >
-                        {module.enabledForOrganization ? 'غیرفعال' : 'فعال'}
+                        {item.isEnabled ? 'غیرفعال' : 'فعال'}
                       </Button>
                     </div>
-                  );
-                })}
+
+                    {item.subItems.length > 0 ? (
+                      <div className="mt-2 space-y-1 border-t border-slate-100 pt-2">
+                        {item.subItems.map((sub) => (
+                          <div key={sub.key} className="flex items-center justify-between gap-3 pr-4">
+                            <div className="flex flex-1 items-center gap-2">
+                              <span className="text-xs text-slate-600">{sub.displayName}</span>
+                              {sub.isEnabled ? (
+                                <Badge tone="success">فعال</Badge>
+                              ) : (
+                                <Badge tone="warning">غیرفعال</Badge>
+                              )}
+                            </div>
+                            <Button
+                              variant={sub.isEnabled ? 'outline' : 'primary'}
+                              size="sm"
+                              disabled={sidebarMutation.isPending}
+                              onClick={() => sidebarMutation.mutate({ key: sub.key, isEnabled: !sub.isEnabled })}
+                            >
+                              {sub.isEnabled ? 'غیرفعال' : 'فعال'}
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
               </div>
             </StateBlock>
           ) : null}

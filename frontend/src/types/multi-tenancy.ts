@@ -347,6 +347,30 @@ export interface SetModuleStateDto {
   notes?: string | null;
 }
 
+/// وضعیت یک زیرآیتم (زیرمنو) ماژول برای یک سازمان.
+export interface OrganizationSidebarSubItemStateDto {
+  key: string;
+  displayName: string;
+  sortOrder: number;
+  isEnabled: boolean;
+  isDefaultEnabled: boolean;
+}
+
+/// وضعیت یک ماژول (آیتم نوار ابزار کناری) به همراه زیرمنوهای آن برای یک سازمان.
+export interface OrganizationSidebarItemStateDto {
+  key: string;
+  displayName: string;
+  group: string;
+  sortOrder: number;
+  isEnabled: boolean;
+  isDefaultEnabled: boolean;
+  subItems: OrganizationSidebarSubItemStateDto[];
+}
+
+export interface SetSidebarItemStateDto {
+  isEnabled: boolean;
+}
+
 // ===================== Tenant / Branding =====================
 
 export interface TenantBrandingDto {

@@ -1,19 +1,24 @@
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Entities.Medications;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CarePlans;
 
 public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicationService
 {
-    public CarePlanMedicationService(ApplicationDbContext context, IPatientService patientService)
-        : base(context, patientService)
+    private readonly ITenantContext _tenant;
+
+    public CarePlanMedicationService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant)
+        : base(context, patientService, tenant)
     {
+        _tenant = tenant;
     }
 
     public async Task<List<CarePlanMedicationDto>> GetMedicationsAsync(int carePlanId, CarePlanActor actor, CancellationToken ct = default)
@@ -24,7 +29,9 @@ public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicatio
 
     public async Task<CarePlanMedicationDto> GetMedicationByIdAsync(int id, CarePlanActor actor, CancellationToken ct = default)
     {
-        var item = await Context.CarePlanMedicationItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct)
+        var item = await Context.CarePlanMedicationItems.AsNoTracking()
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("قلم دارویی یافت نشد.");
         await RequirePlanReadAsync(item.CarePlanId, actor, ct);
         return await MapOneAsync(id, ct);
@@ -77,7 +84,9 @@ public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicatio
 
     public async Task<CarePlanMedicationDto> UpdateMedicationAsync(int id, UpdateCarePlanMedicationItemDto dto, CarePlanActor actor, CancellationToken ct = default)
     {
-        var item = await Context.CarePlanMedicationItems.FirstOrDefaultAsync(x => x.Id == id, ct)
+        var item = await Context.CarePlanMedicationItems
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("قلم دارویی یافت نشد.");
         var plan = await RequirePlanWriteAsync(item.CarePlanId, actor, ct);
 
@@ -123,7 +132,9 @@ public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicatio
 
     public async Task DeactivateMedicationAsync(int id, CarePlanActor actor, CancellationToken ct = default)
     {
-        var item = await Context.CarePlanMedicationItems.FirstOrDefaultAsync(x => x.Id == id, ct)
+        var item = await Context.CarePlanMedicationItems
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("قلم دارویی یافت نشد.");
         await RequirePlanWriteAsync(item.CarePlanId, actor, ct);
 
@@ -138,7 +149,9 @@ public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicatio
 
     public async Task<CarePlanMedicationDto> ConfirmMedicationAsync(int id, ConfirmCarePlanMedicationDto dto, CarePlanActor actor, CancellationToken ct = default)
     {
-        var item = await Context.CarePlanMedicationItems.FirstOrDefaultAsync(x => x.Id == id, ct)
+        var item = await Context.CarePlanMedicationItems
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("قلم دارویی یافت نشد.");
         var plan = await RequirePlanWriteAsync(item.CarePlanId, actor, ct);
 
@@ -175,7 +188,9 @@ public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicatio
 
     public async Task<CarePlanMedicationDto> LinkToPatientMedicationAsync(int id, LinkCarePlanMedicationDto dto, CarePlanActor actor, CancellationToken ct = default)
     {
-        var item = await Context.CarePlanMedicationItems.FirstOrDefaultAsync(x => x.Id == id, ct)
+        var item = await Context.CarePlanMedicationItems
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("قلم دارویی یافت نشد.");
         var plan = await RequirePlanWriteAsync(item.CarePlanId, actor, ct);
 
@@ -235,6 +250,7 @@ public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicatio
     {
         var items = await Context.CarePlanMedicationItems.AsNoTracking()
             .Where(x => x.CarePlanId == carePlanId)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.Id)
             .ToListAsync(ct);
 
@@ -250,7 +266,9 @@ public class CarePlanMedicationService : CarePlanServiceBase, ICarePlanMedicatio
 
     private async Task<CarePlanMedicationDto> MapOneAsync(int id, CancellationToken ct)
     {
-        var item = await Context.CarePlanMedicationItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct)
+        var item = await Context.CarePlanMedicationItems.AsNoTracking()
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
+            .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw CarePlanException.NotFound("قلم دارویی یافت نشد.");
         var name = await GetUserNameAsync(item.ConfirmedByUserId, ct);
         return MapEntity(item, name);

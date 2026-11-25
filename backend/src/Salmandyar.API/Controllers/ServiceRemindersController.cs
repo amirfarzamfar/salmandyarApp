@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Reminders;
 using Salmandyar.Domain.Entities;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 using Microsoft.AspNetCore.SignalR;
 using Salmandyar.API.Hubs;
@@ -16,11 +18,13 @@ namespace Salmandyar.API.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IHubContext<ServiceHub> _hubContext;
+        private readonly ITenantContext _tenant;
 
-        public ServiceRemindersController(ApplicationDbContext context, IHubContext<ServiceHub> hubContext)
+        public ServiceRemindersController(ApplicationDbContext context, IHubContext<ServiceHub> hubContext, ITenantContext tenant)
         {
             _context = context;
             _hubContext = hubContext;
+            _tenant = tenant;
         }
 
         [HttpGet("{patientId}")]
@@ -28,7 +32,8 @@ namespace Salmandyar.API.Controllers
         {
             var reminders = await _context.ServiceReminders
                 .Include(r => r.ServiceDefinition)
-                .Where(r => r.CareRecipientId == patientId)
+                .Where(r => r.CareRecipientId == patientId &&
+                    _context.VisibleCareRecipientIds(_tenant).Contains(r.CareRecipientId))
                 .OrderBy(r => r.ScheduledTime)
                 .Select(r => new ServiceReminderDto
                 {
@@ -75,7 +80,8 @@ namespace Salmandyar.API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, UpdateServiceReminderDto dto)
         {
-            var reminder = await _context.ServiceReminders.FindAsync(id);
+            var reminder = await _context.ServiceReminders
+                .FirstOrDefaultAsync(r => r.Id == id && _context.VisibleCareRecipientIds(_tenant).Contains(r.CareRecipientId));
             if (reminder == null) return NotFound();
 
             var oldScheduledTime = reminder.ScheduledTime;
@@ -103,7 +109,8 @@ namespace Salmandyar.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var reminder = await _context.ServiceReminders.FindAsync(id);
+            var reminder = await _context.ServiceReminders
+                .FirstOrDefaultAsync(r => r.Id == id && _context.VisibleCareRecipientIds(_tenant).Contains(r.CareRecipientId));
             if (reminder == null) return NotFound();
 
             var patientId = reminder.CareRecipientId;

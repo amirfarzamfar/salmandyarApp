@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Users;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
+using Salmandyar.Domain.Entities.MultiTenancy;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
 
@@ -95,6 +97,7 @@ public class UserManagementService : IUserManagementService
     private readonly ApplicationDbContext _context;
     private readonly IPatientService _patientService;
     private readonly IUserPresenceTracker _presenceTracker;
+    private readonly ITenantContext _tenant;
 
     public UserManagementService(
         UserManager<User> userManager,
@@ -102,7 +105,8 @@ public class UserManagementService : IUserManagementService
         IAuditLogService auditLogService,
         ApplicationDbContext context,
         IPatientService patientService,
-        IUserPresenceTracker presenceTracker)
+        IUserPresenceTracker presenceTracker,
+        ITenantContext tenant)
     {
         _userManager = userManager;
         _roleManager = roleManager;
@@ -110,6 +114,97 @@ public class UserManagementService : IUserManagementService
         _context = context;
         _patientService = patientService;
         _presenceTracker = presenceTracker;
+        _tenant = tenant;
+    }
+
+    /// <summary>
+    /// آیا کاربر جاری دسترسی سراسری (Super Admin) دارد؟ فقط Super Admin می‌تواند کاربران همه سازمان‌ها را ببیند.
+    /// </summary>
+    // دسترسی سراسری فقط برای Super Admin واقعی (نه در حالت ورود مدیریتی به یک سازمان خاص).
+    private bool HasGlobalUserAccess => _tenant.IsSuperAdmin && !_tenant.IsImpersonating;
+
+    /// <summary>سازمان فعال کاربر جاری (null یعنی دسترسی سراسری).</summary>
+    private int? ScopedOrganizationId => HasGlobalUserAccess ? null : _tenant.OrganizationId is > 0 ? _tenant.OrganizationId : null;
+
+    /// <summary>
+    /// محدودکردن کوئری کاربران به سازمان فعال. ادمین‌های سازمانی فقط اعضای سازمان خود را می‌بینند.
+    /// </summary>
+    private IQueryable<User> ApplyOrganizationScope(IQueryable<User> query)
+    {
+        if (HasGlobalUserAccess)
+        {
+            return query;
+        }
+
+        if (ScopedOrganizationId is not int organizationId)
+        {
+            // بدون سازمان فعال، هیچ کاربری برای ادمین سازمانی قابل مشاهده نیست.
+            return query.Where(_ => false);
+        }
+
+        return query.Where(user =>
+            _context.OrganizationMembers.Any(m => m.OrganizationId == organizationId && m.UserId == user.Id && m.RemovedAt == null) ||
+            _context.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == user.Id && e.LeftAt == null));
+    }
+
+    /// <summary>
+    /// آیا کاربر هدف متعلق به سازمان فعالِ ادمین جاری است؟ ادمین‌های سازمانی فقط به اعضای سازمان خود دسترسی دارند.
+    /// </summary>
+    private async Task<bool> CanAccessUserAsync(string userId)
+    {
+        if (HasGlobalUserAccess)
+        {
+            return true;
+        }
+
+        if (ScopedOrganizationId is not int organizationId)
+        {
+            return false;
+        }
+
+        if (await _context.OrganizationMembers
+            .AnyAsync(m => m.OrganizationId == organizationId && m.UserId == userId && m.RemovedAt == null))
+        {
+            return true;
+        }
+
+        return await _context.EmployeeOrganizations
+            .AnyAsync(e => e.OrganizationId == organizationId && e.UserId == userId && e.LeftAt == null);
+    }
+
+    /// <summary>اتصال کاربر تازه‌ساخته‌شده به سازمان فعال تا در فهرست سازمان ظاهر شود.</summary>
+    private async Task EnsureUserLinkedToActiveOrganizationAsync(string userId)
+    {
+        if (ScopedOrganizationId is not int organizationId)
+        {
+            return;
+        }
+
+        var alreadyLinked = await _context.OrganizationMembers
+            .AnyAsync(m => m.OrganizationId == organizationId && m.UserId == userId && m.RemovedAt == null);
+        if (alreadyLinked)
+        {
+            return;
+        }
+
+        var defaultRoleId = await _context.OrganizationRoles
+            .Where(r => r.OrganizationId == organizationId && r.IsDefault)
+            .Select(r => (int?)r.Id)
+            .FirstOrDefaultAsync();
+
+        _context.OrganizationMembers.Add(new OrganizationMember
+        {
+            OrganizationId = organizationId,
+            UserId = userId,
+            OrganizationRoleId = defaultRoleId,
+            Status = OrganizationMemberStatus.Active,
+            IsOwner = false,
+            IsDefault = false,
+            JoinedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
     }
 
     public async Task<PaginatedResult<UserListDto>> GetUsersAsync(UserFilterDto filter)
@@ -117,7 +212,7 @@ public class UserManagementService : IUserManagementService
         var pageNumber = filter.PageNumber <= 0 ? 1 : filter.PageNumber;
         var pageSize = Math.Clamp(filter.PageSize <= 0 ? 10 : filter.PageSize, 1, 100);
         var now = DateTimeOffset.UtcNow;
-        IQueryable<User> query = _userManager.Users.AsNoTracking();
+        IQueryable<User> query = ApplyOrganizationScope(_userManager.Users.AsNoTracking());
 
         if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
         {
@@ -196,6 +291,11 @@ public class UserManagementService : IUserManagementService
 
     public async Task<UserDetailDto?> GetUserByIdAsync(string userId)
     {
+        if (!await CanAccessUserAsync(userId))
+        {
+            return null;
+        }
+
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
         {
@@ -256,6 +356,7 @@ public class UserManagementService : IUserManagementService
         EnsureIdentitySucceeded(updateResult, "ذخیره اطلاعات کاربر");
 
         await EnsurePatientRecordForRolesAsync(user, roles);
+        await EnsureUserLinkedToActiveOrganizationAsync(user.Id);
         await _auditLogService.LogAsync(adminId, "CreateUser", "User", user.Id, $"کاربر '{user.FirstName} {user.LastName}'. نقش‌ها: {string.Join(", ", roles)}", null);
 
         return await GetUserByIdAsync(user.Id) ?? throw new InvalidOperationException("دریافت کاربر ایجادشده ممکن نشد.");
@@ -264,6 +365,11 @@ public class UserManagementService : IUserManagementService
     public async Task<UserDetailDto> UpdateUserAsync(string userId, UpdateAdminUserDto dto, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+        if (!await CanAccessUserAsync(userId))
+        {
+            throw new KeyNotFoundException("کاربر یافت نشد.");
+        }
+
         var normalizedRoles = NormalizeRoles(dto.Roles);
         if (normalizedRoles.Count == 0)
         {
@@ -318,6 +424,10 @@ public class UserManagementService : IUserManagementService
     public async Task DeleteUserAsync(string userId, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+        if (!await CanAccessUserAsync(userId))
+        {
+            throw new KeyNotFoundException("کاربر یافت نشد.");
+        }
 
         var hasLinkedPatient = await _context.CareRecipients.AnyAsync(x => x.UserId == userId);
         var hasLinkedAssignments = await _context.CareAssignments.AnyAsync(x => x.CaregiverId == userId);
@@ -335,6 +445,10 @@ public class UserManagementService : IUserManagementService
     public async Task ForceDeleteUserAsync(string userId, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+        if (!await CanAccessUserAsync(userId))
+        {
+            throw new KeyNotFoundException("کاربر یافت نشد.");
+        }
 
         var strategy = _context.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
@@ -389,6 +503,10 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> AddUserToPatientsListAsync(string userId, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+        if (!await CanAccessUserAsync(userId))
+        {
+            throw new KeyNotFoundException("کاربر یافت نشد.");
+        }
 
         await _patientService.AddUserToPatientsListAsync(user.Id, user.FirstName, user.LastName);
 
@@ -406,7 +524,7 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> ChangeUserStatusAsync(string userId, ChangeUserStatusDto dto, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+        if (user == null || !await CanAccessUserAsync(userId))
         {
             return false;
         }
@@ -440,7 +558,7 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> ChangeUserRolesAsync(string userId, UpdateUserRolesDto dto, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+        if (user == null || !await CanAccessUserAsync(userId))
         {
             return false;
         }
@@ -463,7 +581,7 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> ResetPasswordAsync(string userId, string newPassword, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+        if (user == null || !await CanAccessUserAsync(userId))
         {
             return false;
         }
@@ -480,7 +598,7 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> ForceLogoutAsync(string userId, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+        if (user == null || !await CanAccessUserAsync(userId))
         {
             return false;
         }
@@ -495,7 +613,7 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> SetUserLockAsync(string userId, SetUserLockDto dto, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+        if (user == null || !await CanAccessUserAsync(userId))
         {
             return false;
         }
@@ -511,7 +629,7 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> UpdateUserContactVerificationAsync(string userId, UpdateUserContactVerificationDto dto, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+        if (user == null || !await CanAccessUserAsync(userId))
         {
             return false;
         }
@@ -536,7 +654,7 @@ public class UserManagementService : IUserManagementService
     public async Task<bool> UpdateUserPermissionsAsync(string userId, UpdateUserPermissionsDto dto, string adminId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+        if (user == null || !await CanAccessUserAsync(userId))
         {
             return false;
         }

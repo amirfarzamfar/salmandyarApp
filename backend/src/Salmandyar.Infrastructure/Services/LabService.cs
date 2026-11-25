@@ -1,14 +1,16 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.Services;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services;
 
-public class LabService(ApplicationDbContext db, IPatientService patients) : ILabService
+public class LabService(ApplicationDbContext db, IPatientService patients, ITenantContext tenant) : ILabService
 {
     private static bool IsAdmin(LabActor actor) => actor.Roles.Contains(Roles.Admin) || actor.Roles.Contains(Roles.SuperAdmin);
     private static bool IsPatient(LabActor actor) => actor.Roles.Contains(Roles.Patient) || actor.Roles.Contains(Roles.Elderly);
@@ -27,7 +29,7 @@ public class LabService(ApplicationDbContext db, IPatientService patients) : ILa
         if (string.IsNullOrWhiteSpace(actor.UserId)) throw new LabException(401, "ورود به حساب الزامی است.");
         if (IsAdmin(actor))
         {
-            if (!await db.CareRecipients.AnyAsync(x => x.Id == patientId, ct)) throw Missing();
+            if (!await db.CareRecipients.AnyAsync(x => x.Id == patientId && db.VisibleCareRecipientIds(tenant).Contains(x.Id), ct)) throw Missing();
             return;
         }
         // Self-service is strictly ownership based, never a patient ID supplied by the client.
@@ -143,7 +145,7 @@ public class LabService(ApplicationDbContext db, IPatientService patients) : ILa
         await Save(ct);
     }
     private IQueryable<PatientLabReport> Reports(int patientId) => db.PatientLabReports
-        .Where(x => x.PatientId == patientId && !x.IsDeleted).Include(x => x.Category).Include(x => x.Results);
+        .Where(x => x.PatientId == patientId && !x.IsDeleted && db.VisibleCareRecipientIds(tenant).Contains(x.PatientId)).Include(x => x.Category).Include(x => x.Results);
     private static LabReportDto Map(LabActor actor, PatientLabReport r) => new(r.Id, r.PatientId, r.CategoryId,
         r.Category.Name, r.PerformedAt, r.ReportTitle, r.LaboratoryName, r.Notes,
         r.FileUrl == null ? null : $"/labs/patients/{r.PatientId}/reports/{r.Id}/file", r.FileType,
@@ -236,6 +238,7 @@ public class LabService(ApplicationDbContext db, IPatientService patients) : ILa
         await Access(actor, patientId, ct);
         return await db.PatientLabResults.AsNoTracking()
             .Where(x => x.Report.PatientId == patientId && !x.Report.IsDeleted &&
+                db.VisibleCareRecipientIds(tenant).Contains(x.Report.PatientId) &&
                 x.LabTestDefinitionId == definitionId && x.NumericValue != null)
             .OrderByDescending(x => x.Report.PerformedAt).ThenBy(x => x.Id).Take(500)
             .Select(x => new LabTrendPoint(x.PatientLabReportId, x.Report.PerformedAt, x.NumericValue!.Value, x.Unit,

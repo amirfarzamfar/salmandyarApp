@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Assessments;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.DTOs.GuestRequests;
@@ -12,6 +13,7 @@ using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Assessments;
 using Salmandyar.Domain.Entities.GuestRequests;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.GuestRequests;
@@ -22,17 +24,35 @@ public class GuestServiceRequestService : IGuestServiceRequestService
     private readonly INotificationService _notificationService;
     private readonly IPatientService _patientService;
     private readonly ISmsNotificationDispatcher _smsNotificationDispatcher;
+    private readonly ITenantContext _tenant;
 
     public GuestServiceRequestService(
         ApplicationDbContext context,
         INotificationService notificationService,
         IPatientService patientService,
-        ISmsNotificationDispatcher smsNotificationDispatcher)
+        ISmsNotificationDispatcher smsNotificationDispatcher,
+        ITenantContext tenant)
     {
         _context = context;
         _notificationService = notificationService;
         _patientService = patientService;
         _smsNotificationDispatcher = smsNotificationDispatcher;
+        _tenant = tenant;
+    }
+
+    /// <summary>
+    /// درخواست‌های مهمان قابل مشاهده برای سازمان جاری (ایزوله‌سازی چند‌سازمانی).
+    /// درخواست وقتی دیده می‌شود که کارشناس/نیروی اختصاص‌یافته عضو سازمان باشد یا به بیمار تبدیل‌شده‌ی سازمان مرتبط باشد.
+    /// </summary>
+    private IQueryable<GuestServiceRequest> VisibleGuestRequests()
+    {
+        var careRecipientIds = _context.VisibleCareRecipientIds(_tenant);
+        var organizationUserIds = _context.VisibleOrganizationUserIds(_tenant);
+
+        return _context.GuestServiceRequests.Where(r =>
+            (r.AssignedSupervisorId != null && organizationUserIds.Contains(r.AssignedSupervisorId)) ||
+            (r.AssignedCaregiverId != null && organizationUserIds.Contains(r.AssignedCaregiverId)) ||
+            (r.ConvertedCareRecipientId != null && careRecipientIds.Contains(r.ConvertedCareRecipientId.Value)));
     }
 
     public async Task<GuestServiceRequestDetailsDto> SubmitRequestAsync(CreateGuestServiceRequestDto dto)
@@ -135,7 +155,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
         var weekStart = todayStart.AddDays(-7);
         var threeDaysAgo = utcNow.AddDays(-3);
 
-        var all = _context.GuestServiceRequests.AsNoTracking();
+        var all = VisibleGuestRequests().AsNoTracking();
 
         return new GuestRequestDashboardStatsDto
         {
@@ -176,7 +196,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<PagedResponse<GuestServiceRequestListItemDto>> GetPagedRequestsAsync(GuestRequestQueryDto query)
     {
-        var q = _context.GuestServiceRequests.AsNoTracking();
+        var q = VisibleGuestRequests().AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(query.SearchQuery))
         {
@@ -269,7 +289,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<List<GuestServiceRequestListItemDto>> GetAllRequestsAsync()
     {
-        return await _context.GuestServiceRequests
+        return await VisibleGuestRequests()
             .AsNoTracking()
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new GuestServiceRequestListItemDto
@@ -428,7 +448,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> UpdateStatusAsync(Guid id, UpdateGuestServiceRequestStatusDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -479,7 +499,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> UpdatePriorityAsync(Guid id, UpdateGuestServiceRequestPriorityDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -504,7 +524,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> AssignSupervisorAsync(Guid id, AssignGuestServiceRequestSupervisorDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -535,7 +555,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> AssignCaregiverAsync(Guid id, AssignGuestServiceRequestCaregiverDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -559,7 +579,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> AddNoteAsync(Guid id, AddGuestServiceRequestNoteDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -587,7 +607,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> SendSmsAsync(Guid id, SendGuestServiceRequestSmsDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -693,7 +713,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
     {
         return await _context.GuestContactLogs
             .AsNoTracking()
-            .Where(c => c.RequestId == requestId)
+            .Where(c => c.RequestId == requestId && VisibleGuestRequests().Any(r => r.Id == c.RequestId))
             .OrderByDescending(c => c.ContactedAt)
             .Select(c => new GuestContactLogDto
             {
@@ -715,7 +735,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> CreateContactLogAsync(Guid requestId, CreateGuestContactLogDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == requestId)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -774,7 +794,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
     {
         return await _context.GuestFollowUps
             .AsNoTracking()
-            .Where(f => f.RequestId == requestId)
+            .Where(f => f.RequestId == requestId && VisibleGuestRequests().Any(r => r.Id == f.RequestId))
             .Select(f => new GuestFollowUpDto
             {
                 Id = f.Id,
@@ -797,7 +817,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> CreateFollowUpAsync(Guid requestId, CreateGuestFollowUpDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == requestId)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -852,7 +872,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
     {
         var followUp = await _context.GuestFollowUps
             .Include(f => f.Request)
-            .FirstOrDefaultAsync(f => f.Id == followUpId)
+            .FirstOrDefaultAsync(f => f.Id == followUpId && VisibleGuestRequests().Any(r => r.Id == f.RequestId))
             ?? throw new KeyNotFoundException("پیگیری یافت نشد.");
 
         var request = followUp.Request;
@@ -932,7 +952,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<List<DuplicatePatientCandidateDto>> SearchDuplicatePatientsAsync(Guid requestId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == requestId)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
@@ -945,8 +965,10 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
         if (!string.IsNullOrWhiteSpace(mobile))
         {
+            var visibleRecipientIds = _context.VisibleCareRecipientIds(_tenant);
             var byMobile = await _context.CareRecipients
                 .AsNoTracking()
+                .Where(cr => visibleRecipientIds.Contains(cr.Id))
                 .ToListAsync();
 
             foreach (var cr in byMobile)
@@ -1000,7 +1022,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> ConvertToPatientAsync(Guid id, ConvertGuestServiceRequestToPatientDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 
@@ -1084,7 +1106,7 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
     public async Task<GuestServiceRequestDetailsDto> RejectRequestAsync(Guid id, RejectGuestRequestDto dto, string actorUserId)
     {
-        var request = await _context.GuestServiceRequests
+        var request = await VisibleGuestRequests()
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new KeyNotFoundException("درخواست یافت نشد.");
 

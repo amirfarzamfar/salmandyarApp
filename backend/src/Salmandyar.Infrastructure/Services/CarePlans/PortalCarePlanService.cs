@@ -1,17 +1,22 @@
 using Microsoft.EntityFrameworkCore;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Domain.Enums;
+using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.Services.CarePlans;
 
 public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
 {
-    public PortalCarePlanService(ApplicationDbContext context, IPatientService patientService)
-        : base(context, patientService)
+    private readonly ITenantContext _tenant;
+
+    public PortalCarePlanService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant)
+        : base(context, patientService, tenant)
     {
+        _tenant = tenant;
     }
 
     public async Task<PortalCarePlanDto?> GetActiveAsync(CarePlanActor actor, CancellationToken ct = default)
@@ -21,6 +26,7 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
         var plan = await Context.CarePlans.AsNoTracking()
             .Include(x => x.PrimaryCaregiver)
             .Where(x => x.CareRecipientId == recipientId && x.Status == CarePlanStatus.Active)
+            .Where(x => Context.VisibleCareRecipientIds(_tenant).Contains(x.CareRecipientId))
             .OrderByDescending(x => x.PublishedAtUtc ?? x.UpdatedAtUtc ?? x.CreatedAtUtc)
             .FirstOrDefaultAsync(ct);
 
@@ -42,6 +48,7 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
 
         dto.Goals = await Context.CareGoals.AsNoTracking()
             .Where(x => x.CarePlanId == plan.Id)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.OrderIndex)
             .Select(x => new PortalCareGoalDto
             {
@@ -60,6 +67,7 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
 
         var todayOccurrences = await Context.CareTaskOccurrences.AsNoTracking()
             .Where(x => x.Task.CarePlanId == plan.Id && x.ScheduledForUtc >= today && x.ScheduledForUtc < today.AddDays(1))
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.Task.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .Select(x => x.Status)
             .ToListAsync(ct);
         dto.ProgressPercent = ComputeProgress(todayOccurrences);
@@ -73,6 +81,7 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
 
         var planId = await Context.CarePlans.AsNoTracking()
             .Where(x => x.CareRecipientId == recipientId && x.Status == CarePlanStatus.Active)
+            .Where(x => Context.VisibleCareRecipientIds(_tenant).Contains(x.CareRecipientId))
             .OrderByDescending(x => x.PublishedAtUtc ?? x.UpdatedAtUtc ?? x.CreatedAtUtc)
             .Select(x => (int?)x.Id)
             .FirstOrDefaultAsync(ct);
@@ -102,6 +111,7 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
 
         var planIds = await Context.CarePlans.AsNoTracking()
             .Where(x => x.CareRecipientId == recipientId && x.Status == CarePlanStatus.Active)
+            .Where(x => Context.VisibleCareRecipientIds(_tenant).Contains(x.CareRecipientId))
             .Select(x => x.Id)
             .ToListAsync(ct);
 
@@ -112,6 +122,7 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
                         && x.IsActive
                         && x.IsVisibleToPatient
                         && x.Instructions != string.Empty)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.OrderIndex)
             .Select(x => new PortalAdviceDto
             {
@@ -132,6 +143,7 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
             .Where(x => x.Task.CarePlanId == planId
                         && x.Task.IsVisibleToPatient
                         && x.ScheduledForUtc >= day && x.ScheduledForUtc < end)
+            .Where(x => Context.CarePlans.Any(p => p.Id == x.Task.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.ScheduledForUtc)
             .Select(x => new PortalCareTaskDto
             {
