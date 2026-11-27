@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FileText, Loader2, Pencil, Plus, Save, Trash2, Wifi } from 'lucide-react';
+import { CheckCircle2, FileText, Loader2, Pencil, Plus, Radar, Save, Send, Trash2, Wifi, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { AdTypeBadge } from '@/components/admin/ads/AdBadges';
 import { adAdminService } from '@/services/ad-admin.service';
 import {
+  AdBaleDiscoveredChatDto,
   AdBaleSettingsDto,
   AdBaleTemplateDto,
+  AdBaleTestSendResultDto,
   AdCategoryDto,
   AdType,
   AdTypeLabels,
@@ -106,6 +108,11 @@ export default function AdsSettingsPage() {
   const [sendFeaturedImage, setSendFeaturedImage] = useState(false);
   const [publicSiteBaseUrl, setPublicSiteBaseUrl] = useState('');
   const [dryRun, setDryRun] = useState(false);
+  const [discoveringChats, setDiscoveringChats] = useState(false);
+  const [discoveredChats, setDiscoveredChats] = useState<AdBaleDiscoveredChatDto[] | null>(null);
+  const [discoverError, setDiscoverError] = useState<string | null>(null);
+  const [sendingTest, setSendingTest] = useState(false);
+  const [testResult, setTestResult] = useState<AdBaleTestSendResultDto | null>(null);
 
   const loadSettings = useCallback(async () => {
     setLoadingSettings(true);
@@ -182,6 +189,60 @@ export default function AdsSettingsPage() {
       showError(e);
     } finally {
       setTesting(false);
+    }
+  };
+
+  const discoverChats = async () => {
+    setDiscoveringChats(true);
+    setDiscoverError(null);
+    try {
+      const res = await adAdminService.discoverBaleChats();
+      if (!res.success) {
+        setDiscoveredChats([]);
+        setDiscoverError(res.error || 'دریافت مقاصد بله ناموفق بود');
+        toast.error(res.error || 'دریافت مقاصد بله ناموفق بود');
+        return;
+      }
+      setDiscoveredChats(res.chats);
+      toast.success(res.chats.length ? `${res.chats.length} مقصد یافت شد` : 'مقصدی یافت نشد');
+    } catch (e) {
+      console.error(e);
+      showError(e);
+    } finally {
+      setDiscoveringChats(false);
+    }
+  };
+
+  const applyDiscoveredChat = (chat: AdBaleDiscoveredChatDto) => {
+    if (chat.type === 'channel') {
+      setChannelId(chat.chatId);
+      setChannelEnabled(true);
+    } else {
+      setGroupId(chat.chatId);
+      setGroupEnabled(true);
+    }
+    toast.success('شناسه انتخاب شد؛ برای اعمال، تنظیمات را ذخیره کنید');
+  };
+
+  const sendTest = async () => {
+    setSendingTest(true);
+    try {
+      const res = await adAdminService.sendBaleTest();
+      setTestResult(res);
+      if (res.error) {
+        toast.error(res.error);
+      } else if (res.successCount > 0 && res.failureCount === 0) {
+        toast.success(`پیام آزمایشی به ${res.successCount} مقصد ارسال شد`);
+      } else if (res.successCount > 0) {
+        toast.error(`${res.successCount} موفق و ${res.failureCount} ناموفق`);
+      } else {
+        toast.error('ارسال پیام آزمایشی ناموفق بود');
+      }
+    } catch (e) {
+      console.error(e);
+      showError(e);
+    } finally {
+      setSendingTest(false);
     }
   };
 
@@ -349,7 +410,8 @@ export default function AdsSettingsPage() {
                 <input
                   value={channelId}
                   onChange={(e) => setChannelId(e.target.value)}
-                  placeholder="@channel"
+                  placeholder="-100123456789"
+                  dir="ltr"
                   className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-teal-400 focus:outline-none"
                 />
               </div>
@@ -358,11 +420,68 @@ export default function AdsSettingsPage() {
                 <input
                   value={groupId}
                   onChange={(e) => setGroupId(e.target.value)}
-                  placeholder="@group"
+                  placeholder="-100123456789"
+                  dir="ltr"
                   className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-teal-400 focus:outline-none"
                 />
               </div>
             </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-800">
+              برای ارسال، <span className="font-bold">شناسه عددی</span> چت را وارد کنید (مثل <span dir="ltr">-100123456789</span>)؛
+              بله <span dir="ltr">@username</span> را رد می‌کند و خطای <span dir="ltr">no such group or user</span> می‌دهد.
+              کانال/گروه <span className="font-bold">خصوصی</span> یوزرنیم ندارد؛ ربات را <span className="font-bold">ادمین</span> کنید،
+              سپس <span className="font-bold">حداقل یک پیام</span> بفرستید (بدون پیام هیچ به‌روزرسانی نمی‌رسد) و «کشف شناسه‌ها» را بزنید.
+              اگر شناسه مثبت باشد، سامانه شکل‌های <span dir="ltr">-100&lt;id&gt;</span> و <span dir="ltr">-&lt;id&gt;</span> را هم خودکار آزمایش می‌کند.
+              <div className="mt-2">
+                <Button variant="outline" size="sm" onClick={discoverChats} disabled={discoveringChats}>
+                  {discoveringChats ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
+                  کشف شناسه‌ها
+                </Button>
+              </div>
+            </div>
+
+            {discoveredChats !== null && (
+              <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-sm font-bold text-sky-800">مقاصد یافت‌شده</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDiscoveredChats(null);
+                      setDiscoverError(null);
+                    }}
+                    className="text-xs font-medium text-sky-700 hover:underline"
+                  >
+                    بستن
+                  </button>
+                </div>
+                {discoverError ? (
+                  <p className="text-xs text-red-600">{discoverError}</p>
+                ) : discoveredChats.length === 0 ? (
+                  <p className="text-xs text-slate-600">
+                    مقصدی یافت نشد. مطمئن شوید ربات را به گروه/کانال اضافه کرده و در آن پیامی فرستاده‌اید.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {discoveredChats.map((chat) => (
+                      <button
+                        key={chat.chatId}
+                        type="button"
+                        onClick={() => applyDiscoveredChat(chat)}
+                        className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs text-slate-700 hover:border-sky-400 hover:bg-sky-50"
+                        title={chat.chatId}
+                      >
+                        <span className="font-medium">{chat.title || chat.username || chat.chatId}</span>
+                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+                          {chat.type === 'channel' ? 'کانال' : chat.type === 'private' ? 'شخصی' : 'گروه'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div>
               <label className="mb-1 block text-sm text-slate-600">امضای پیام</label>
@@ -463,10 +582,14 @@ export default function AdsSettingsPage() {
               ) : (
                 <span />
               )}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button variant="outline" size="sm" onClick={testConnection} disabled={testing}>
                   {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
                   تست اتصال
+                </Button>
+                <Button variant="outline" size="sm" onClick={sendTest} disabled={sendingTest}>
+                  {sendingTest ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  ارسال تست
                 </Button>
                 <Button variant="primary" size="sm" onClick={saveSettings} disabled={savingSettings}>
                   {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -474,6 +597,57 @@ export default function AdsSettingsPage() {
                 </Button>
               </div>
             </div>
+
+            {testResult && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                    <Send className="h-4 w-4 text-emerald-600" />
+                    نتیجه ارسال پیام آزمایشی
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTestResult(null)}
+                    className="text-xs font-medium text-slate-500 hover:underline"
+                  >
+                    پاک کردن
+                  </button>
+                </div>
+                {testResult.error ? (
+                  <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{testResult.error}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {testResult.results.map((item, index) => (
+                      <div
+                        key={`${item.destination}-${index}`}
+                        className="flex items-start justify-between gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-slate-100"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-700">
+                            {item.destination === 0 ? 'کانال بله' : 'گروه بله'}
+                          </p>
+                          {item.chatId && <p dir="ltr" className="truncate text-[11px] text-slate-400">{item.chatId}</p>}
+                          {!item.success && item.error && (
+                            <p className="mt-0.5 text-[11px] text-red-600">{item.error}</p>
+                          )}
+                        </div>
+                        {item.success ? (
+                          <span className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-medium text-emerald-600">
+                            <CheckCircle2 className="h-4 w-4" />
+                            موفق
+                          </span>
+                        ) : (
+                          <span className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-medium text-red-600">
+                            <XCircle className="h-4 w-4" />
+                            ناموفق
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

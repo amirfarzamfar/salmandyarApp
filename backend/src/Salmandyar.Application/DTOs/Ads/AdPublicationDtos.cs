@@ -150,3 +150,46 @@ public class AdBaleTestResultDto
     public string? BotUsername { get; set; }
     public string? Error { get; set; }
 }
+
+/// <summary>یک مقصد کشف‌شده بله (گروه/کانال/چت) به‌همراه شناسه عددی قابل استفاده.</summary>
+public class AdBaleDiscoveredChatDto
+{
+    public string ChatId { get; set; } = string.Empty;
+    public string? Title { get; set; }
+    public string? Username { get; set; }
+    public string? Type { get; set; }
+}
+
+/// <summary>نتیجه کشف مقاصد بله از پیام‌های دریافتی ربات.</summary>
+public class AdBaleDiscoverChatsResultDto
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public List<AdBaleDiscoveredChatDto> Chats { get; set; } = new();
+}
+
+/// <summary>نتیجه ارسال پیام آزمایشی به یک مقصد انتشار.</summary>
+public class AdBaleDestinationTestResultDto
+{
+    public AdPublicationDestination Destination { get; set; }
+    public string? ChatId { get; set; }
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+}
+
+/// <summary>نتیجه ارسال پیام آزمایشی به مقاصد فعال بخش آگهی‌ها.</summary>
+public class AdBaleTestSendResultDto
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public int SuccessCount { get; set; }
+    public int FailureCount { get; set; }
+    public List<AdBaleDestinationTestResultDto> Results { get; set; } = new();
+}
+
+/// <summary>درخواست ارسال پیام آزمایشی بله؛ در صورت خالی بودن متن، متن پیش‌فرض استفاده می‌شود.</summary>
+public class SendAdBaleTestMessageDto
+{
+    public string? Message { get; set; }
+}

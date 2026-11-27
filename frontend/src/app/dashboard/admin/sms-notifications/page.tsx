@@ -6,25 +6,31 @@ import toast from 'react-hot-toast';
 import {
   Bell,
   Bot,
+  CheckCircle2,
   Clock,
   History,
   Loader2,
   MessageSquare,
   Plus,
+  Radar,
   RefreshCw,
   Save,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Trash2,
   Users,
   Wifi,
+  XCircle,
 } from 'lucide-react';
 import RecipientPicker, { RecipientValue } from '@/components/admin/sms-notifications/RecipientPicker';
 import PersianDatePicker from '@/components/admin/content/PersianDatePicker';
 import { formatJalaliDateTime } from '@/lib/utils';
 import {
   BaleDestinationType,
+  BaleDiscoveredChat,
   BaleNotificationSettings,
+  BaleTestSendResult,
   SmsDeliveryLog,
   SmsDeliveryStatus,
   SmsNotificationMetadata,
@@ -87,6 +93,11 @@ export default function SmsNotificationsPage() {
   const [clearBotToken, setClearBotToken] = useState(false);
   const [baleDryRun, setBaleDryRun] = useState(false);
   const [destinations, setDestinations] = useState<UpdateBaleNotificationDestination[]>([]);
+  const [sendingBaleTest, setSendingBaleTest] = useState(false);
+  const [baleTestResult, setBaleTestResult] = useState<BaleTestSendResult | null>(null);
+  const [discoveringBale, setDiscoveringBale] = useState(false);
+  const [baleDiscoveredChats, setBaleDiscoveredChats] = useState<BaleDiscoveredChat[] | null>(null);
+  const [baleDiscoverError, setBaleDiscoverError] = useState<string | null>(null);
 
   // گزارش جداگانه ارسال به بله
   const [baleLogs, setBaleLogs] = useState<SmsDeliveryLog[]>([]);
@@ -381,6 +392,65 @@ export default function SmsNotificationsPage() {
     } finally {
       setTestingBale(false);
     }
+  };
+
+  const handleSendBaleTest = async () => {
+    setSendingBaleTest(true);
+    try {
+      const result = await smsNotificationsService.sendBaleTest();
+      setBaleTestResult(result);
+      if (result.error) {
+        toast.error(result.error);
+      } else if (result.successCount > 0 && result.failureCount === 0) {
+        toast.success(`پیام آزمایشی به ${result.successCount} مقصد ارسال شد.`);
+      } else if (result.successCount > 0) {
+        toast.error(`${result.successCount} مقصد موفق و ${result.failureCount} مقصد ناموفق بود.`);
+      } else {
+        toast.error('ارسال پیام آزمایشی به هیچ مقصدی موفق نبود.');
+      }
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'ارسال پیام آزمایشی بله انجام نشد.'));
+    } finally {
+      setSendingBaleTest(false);
+    }
+  };
+
+  const handleDiscoverBaleChats = async () => {
+    setDiscoveringBale(true);
+    setBaleDiscoverError(null);
+    try {
+      const result = await smsNotificationsService.discoverBaleChats();
+      if (!result.success) {
+        setBaleDiscoveredChats([]);
+        setBaleDiscoverError(result.error || 'دریافت مقاصد بله ناموفق بود.');
+        toast.error(result.error || 'دریافت مقاصد بله ناموفق بود.');
+        return;
+      }
+      setBaleDiscoveredChats(result.chats);
+      if (result.chats.length === 0) {
+        toast('مقصدی یافت نشد. ربات را به گروه/کانال اضافه کنید و یک پیام بفرستید.', { icon: 'ℹ️' });
+      } else {
+        toast.success(`${result.chats.length} مقصد یافت شد.`);
+      }
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'دریافت مقاصد بله انجام نشد.'));
+    } finally {
+      setDiscoveringBale(false);
+    }
+  };
+
+  const handleUseDiscoveredChat = (chat: BaleDiscoveredChat) => {
+    setDestinations((prev) => [
+      ...prev,
+      {
+        id: 0,
+        title: (chat.title || '').trim() || chat.username || chat.chatId,
+        chatId: chat.chatId,
+        type: chat.type === 'channel' ? 0 : 1,
+        isEnabled: true,
+      },
+    ]);
+    toast.success('مقصد افزوده شد؛ برای اعمال، تنظیمات را ذخیره کنید.');
   };
 
   if (loading) {
@@ -826,7 +896,7 @@ export default function SmsNotificationsPage() {
               ارسال اعلان‌های فعال به گروه‌ها و کانال‌های بله. توکن ربات فقط در سرور نگه‌داری می‌شود.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleTestBale}
@@ -835,6 +905,15 @@ export default function SmsNotificationsPage() {
             >
               {testingBale ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
               تست اتصال
+            </button>
+            <button
+              type="button"
+              onClick={handleSendBaleTest}
+              disabled={sendingBaleTest}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-60"
+            >
+              {sendingBaleTest ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              ارسال تست
             </button>
             <button
               type="button"
@@ -900,17 +979,80 @@ export default function SmsNotificationsPage() {
               </div>
 
               <div>
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-base font-bold text-gray-800">گروه‌ها و کانال‌های بله</h3>
-                  <button
-                    type="button"
-                    onClick={addDestination}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100"
-                  >
-                    <Plus className="h-4 w-4" />
-                    افزودن مقصد
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDiscoverBaleChats}
+                      disabled={discoveringBale}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-60"
+                    >
+                      {discoveringBale ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
+                      کشف مقاصد بله
+                    </button>
+                    <button
+                      type="button"
+                      onClick={addDestination}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100"
+                    >
+                      <Plus className="h-4 w-4" />
+                      افزودن مقصد
+                    </button>
+                  </div>
                 </div>
+
+                <p className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
+                  برای ارسال، حتماً <span className="font-bold">شناسه عددی</span> چت را وارد کنید (مثل <span dir="ltr">-100123456789</span>)؛
+                  بله <span dir="ltr">@username</span> را رد می‌کند و خطای <span dir="ltr">no such group or user</span> می‌دهد.
+                  کانال‌ها و گروه‌های <span className="font-bold">خصوصی</span> یوزرنیم ندارند؛ ربات را <span className="font-bold">ادمین</span> کنید،
+                  سپس <span className="font-bold">حداقل یک پیام</span> در آن بفرستید (بدون پیام هیچ به‌روزرسانی از بله نمی‌رسد) و روی «کشف مقاصد بله» بزنید.
+                  اگر شناسه مثبت باشد، سامانه شکل‌های <span dir="ltr">-100&lt;id&gt;</span> و <span dir="ltr">-&lt;id&gt;</span> را هم خودکار آزمایش می‌کند.
+                </p>
+
+                {baleDiscoveredChats !== null && (
+                  <div className="mb-3 rounded-2xl border border-sky-200 bg-sky-50/60 p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-sm font-bold text-sky-800">مقاصد یافت‌شده</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBaleDiscoveredChats(null);
+                          setBaleDiscoverError(null);
+                        }}
+                        className="text-xs font-medium text-sky-700 hover:underline"
+                      >
+                        بستن
+                      </button>
+                    </div>
+                    {baleDiscoverError ? (
+                      <p className="text-xs text-red-600">{baleDiscoverError}</p>
+                    ) : baleDiscoveredChats.length === 0 ? (
+                      <p className="text-xs text-gray-600">
+                        مقصدی یافت نشد. مطمئن شوید ربات را به گروه/کانال اضافه کرده و در آن پیامی فرستاده‌اید.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {baleDiscoveredChats.map((chat) => (
+                          <button
+                            key={chat.chatId}
+                            type="button"
+                            onClick={() => handleUseDiscoveredChat(chat)}
+                            className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs text-gray-700 hover:border-sky-400 hover:bg-sky-50"
+                            title={chat.chatId}
+                          >
+                            <Plus className="h-3.5 w-3.5 text-sky-600" />
+                            <span className="font-medium">{chat.title || chat.username || chat.chatId}</span>
+                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+                              {chat.type === 'channel' ? 'کانال' : chat.type === 'private' ? 'شخصی' : 'گروه'}
+                            </span>
+                            <span dir="ltr" className="text-[10px] text-slate-400">{chat.chatId}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {destinations.length === 0 ? (
                   <p className="rounded-2xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
                     هنوز مقصدی اضافه نشده است. با «افزودن مقصد» گروه یا کانال بله را مشخص کنید.
@@ -982,6 +1124,58 @@ export default function SmsNotificationsPage() {
                   </div>
                 )}
               </div>
+
+              {baleTestResult && (
+                <div className="rounded-2xl border border-gray-200 bg-slate-50/70 p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                      <Send className="h-4 w-4 text-emerald-600" />
+                      نتیجه ارسال پیام آزمایشی
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setBaleTestResult(null)}
+                      className="text-xs font-medium text-slate-500 hover:underline"
+                    >
+                      پاک کردن
+                    </button>
+                  </div>
+                  {baleTestResult.error ? (
+                    <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{baleTestResult.error}</p>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-xs text-gray-500">
+                        متن ارسالی: <span className="text-gray-700">{baleTestResult.message}</span>
+                      </p>
+                      {baleTestResult.results.map((item, index) => (
+                        <div
+                          key={`${item.chatId}-${index}`}
+                          className="flex items-start justify-between gap-3 rounded-xl bg-white px-3 py-2 ring-1 ring-gray-100"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-gray-700">{item.title || item.chatId}</p>
+                            <p dir="ltr" className="truncate text-[11px] text-gray-400">{item.chatId}</p>
+                            {!item.success && item.error && (
+                              <p className="mt-0.5 text-[11px] text-red-600">{item.error}</p>
+                            )}
+                          </div>
+                          {item.success ? (
+                            <span className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-medium text-emerald-600">
+                              <CheckCircle2 className="h-4 w-4" />
+                              موفق
+                            </span>
+                          ) : (
+                            <span className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-medium text-red-600">
+                              <XCircle className="h-4 w-4" />
+                              ناموفق
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

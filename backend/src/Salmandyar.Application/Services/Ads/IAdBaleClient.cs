@@ -20,6 +20,25 @@ public class AdBaleBotInfo
     public string? Error { get; set; }
 }
 
+/// <summary>یک مقصد (گروه/کانال/چت خصوصی) که ربات بله آن را دیده است.</summary>
+public class AdBaleDiscoveredChat
+{
+    /// <summary>شناسه عددی چت؛ مقدار معتبر برای پارامتر chat_id در ارسال.</summary>
+    public string ChatId { get; set; } = string.Empty;
+    public string? Title { get; set; }
+    public string? Username { get; set; }
+    /// <summary>نوع چت: private / group / supergroup / channel</summary>
+    public string? Type { get; set; }
+}
+
+/// <summary>نتیجه کشف مقاصد بله از طریق getUpdates.</summary>
+public class AdBaleChatsResult
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public List<AdBaleDiscoveredChat> Chats { get; set; } = new();
+}
+
 /// <summary>
 /// کلاینت سطح پایین ارتباط با Bot API بله. نقطه دسترسی پیش‌فرض: https://tapi.bale.ai/bot{token}/METHOD
 /// </summary>
@@ -39,4 +58,10 @@ public interface IAdBaleClient
         string photoUrl,
         string? caption,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// کشف مقاصدی که ربات بله دیده است (getUpdates). خروجی شامل شناسه عددی چت است
+    /// تا برای کانال‌ها و گروه‌های خصوصی که یوزرنیم ندارند نیز قابل استفاده باشد.
+    /// </summary>
+    Task<AdBaleChatsResult> GetRecentChatsAsync(string botToken, CancellationToken cancellationToken = default);
 }

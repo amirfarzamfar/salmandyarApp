@@ -1,8 +1,10 @@
 import api from '@/lib/axios';
 import { PagedResponse } from '@/types/guest-request';
 import {
+  AdBaleDiscoverChatsResultDto,
   AdBaleSettingsDto,
   AdBaleTemplateDto,
+  AdBaleTestSendResultDto,
   AdCategoryDto,
   AdCategoryOptionDto,
   AdContactRequestDto,
@@ -235,6 +237,16 @@ export const adAdminService = {
     const response = await api.post<{ success: boolean; botName?: string | null; botUsername?: string | null; error?: string | null }>(
       '/admin/ads/bale-settings/test',
     );
+    return response.data;
+  },
+
+  discoverBaleChats: async () => {
+    const response = await api.post<AdBaleDiscoverChatsResultDto>('/admin/ads/bale-settings/discover-chats');
+    return response.data;
+  },
+
+  sendBaleTest: async (message?: string) => {
+    const response = await api.post<AdBaleTestSendResultDto>('/admin/ads/bale-settings/send-test', { message });
     return response.data;
   },
 

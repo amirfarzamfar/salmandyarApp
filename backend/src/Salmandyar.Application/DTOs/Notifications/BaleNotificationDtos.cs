@@ -55,6 +55,49 @@ public class BaleNotificationTestResultDto
     public string? Error { get; set; }
 }
 
+/// <summary>یک مقصد کشف‌شده بله (گروه/کانال/چت) به‌همراه شناسه عددی آن.</summary>
+public class BaleDiscoveredChatDto
+{
+    public string ChatId { get; set; } = string.Empty;
+    public string? Title { get; set; }
+    public string? Username { get; set; }
+    public string? Type { get; set; }
+}
+
+/// <summary>نتیجه کشف مقاصد بله از پیام‌های دریافتی ربات.</summary>
+public class BaleDiscoverChatsResultDto
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public List<BaleDiscoveredChatDto> Chats { get; set; } = new();
+}
+
+/// <summary>نتیجه ارسال پیام آزمایشی به یک مقصد بله.</summary>
+public class BaleDestinationTestResultDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string ChatId { get; set; } = string.Empty;
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+}
+
+/// <summary>نتیجه ارسال پیام آزمایشی به تمام مقاصد فعال بله.</summary>
+public class BaleTestSendResultDto
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public int SuccessCount { get; set; }
+    public int FailureCount { get; set; }
+    public List<BaleDestinationTestResultDto> Results { get; set; } = new();
+}
+
+/// <summary>درخواست ارسال پیام آزمایشی بله؛ در صورت خالی بودن متن، متن پیش‌فرض استفاده می‌شود.</summary>
+public class SendBaleTestMessageDto
+{
+    public string? Message { get; set; }
+}
+
 /// <summary>پیام رویدادی که باید به مقاصد بله ارسال شود.</summary>
 public class BaleNotificationMessage
 {

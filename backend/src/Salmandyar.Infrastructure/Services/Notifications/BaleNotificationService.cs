@@ -19,6 +19,7 @@ public class BaleNotificationService : IBaleNotificationService
 {
     private const string ProviderName = "Bale";
     private const string DryRunProviderName = "Bale(DryRun)";
+    private const string DefaultTestMessage = "✅ پیام آزمایشی از پنل مدیریت سالمندیار — اتصال بله با موفقیت برقرار است.";
 
     private readonly ApplicationDbContext _context;
     private readonly IAdBaleClient _baleClient;
@@ -130,6 +131,84 @@ public class BaleNotificationService : IBaleNotificationService
             BotUsername = info.Username,
             Error = info.Error
         };
+    }
+
+    public async Task<BaleDiscoverChatsResultDto> DiscoverChatsAsync()
+    {
+        var settings = await GetOrCreateSettingsAsync();
+
+        if (string.IsNullOrWhiteSpace(settings.BotToken))
+        {
+            return new BaleDiscoverChatsResultDto
+            {
+                Success = false,
+                Error = "توکن ربات بله تنظیم نشده است."
+            };
+        }
+
+        var result = await _baleClient.GetRecentChatsAsync(settings.BotToken!);
+
+        return new BaleDiscoverChatsResultDto
+        {
+            Success = result.Success,
+            Error = result.Error,
+            Chats = result.Chats.Select(c => new BaleDiscoveredChatDto
+            {
+                ChatId = c.ChatId,
+                Title = c.Title,
+                Username = c.Username,
+                Type = c.Type
+            }).ToList()
+        };
+    }
+
+    public async Task<BaleTestSendResultDto> SendTestAsync(SendBaleTestMessageDto dto)
+    {
+        var text = string.IsNullOrWhiteSpace(dto?.Message) ? DefaultTestMessage : dto!.Message!.Trim();
+        var result = new BaleTestSendResultDto { Message = text };
+
+        var settings = await GetOrCreateSettingsAsync();
+        var destinations = (await GetDestinationsAsync()).Where(d => d.IsEnabled).ToList();
+
+        if (destinations.Count == 0)
+        {
+            result.Error = "هیچ مقصد فعالی برای ارسال در بله تعریف نشده است.";
+            return result;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.BotToken) && !settings.DryRun)
+        {
+            result.Error = "توکن ربات بله تنظیم نشده است.";
+            return result;
+        }
+
+        foreach (var destination in destinations)
+        {
+            if (settings.DryRun)
+            {
+                result.Results.Add(new BaleDestinationTestResultDto
+                {
+                    Title = destination.Title,
+                    ChatId = destination.ChatId,
+                    Success = true
+                });
+                continue;
+            }
+
+            var send = await _baleClient.SendMessageAsync(settings.BotToken!, destination.ChatId, text);
+            result.Results.Add(new BaleDestinationTestResultDto
+            {
+                Title = destination.Title,
+                ChatId = destination.ChatId,
+                Success = send.Success,
+                Error = send.Success ? null : (send.Error ?? "ارسال ناموفق بود")
+            });
+        }
+
+        result.SuccessCount = result.Results.Count(r => r.Success);
+        result.FailureCount = result.Results.Count - result.SuccessCount;
+        result.Success = result.SuccessCount > 0 && result.FailureCount == 0;
+        return result;
     }
 
     public async Task<int> SendEventMessageAsync(BaleNotificationMessage message, CancellationToken cancellationToken = default)

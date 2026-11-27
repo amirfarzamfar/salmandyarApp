@@ -18,7 +18,7 @@ services:
       start_period: 20s
 
   migrations:
-    image: ghcr.io/amirfarzamfar/salmandyar-backend:latest
+    image: ghcr.nju.edu.cn/amirfarzamfar/salmandyar-backend:latest
     depends_on:
       postgres:
         condition: service_healthy
@@ -38,7 +38,7 @@ services:
       - tools
 
   backend:
-    image: ghcr.io/amirfarzamfar/salmandyar-backend:latest
+    image: ghcr.nju.edu.cn/amirfarzamfar/salmandyar-backend:latest
     restart: unless-stopped
     depends_on:
       postgres:
@@ -72,7 +72,7 @@ services:
       start_period: 30s
 
   frontend:
-    image: ghcr.io/amirfarzamfar/salmandyar-frontend:latest
+    image: ghcr.nju.edu.cn/amirfarzamfar/salmandyar-frontend:latest
     environment:
       API_INTERNAL_ORIGIN: http://backend:8080
       API_FALLBACK_ORIGIN: http://backend:8080

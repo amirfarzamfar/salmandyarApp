@@ -90,6 +90,36 @@ export interface BaleNotificationTestResult {
     error?: string | null;
 }
 
+/** مقصد کشف‌شده بله به‌همراه شناسه عددی معتبر. */
+export interface BaleDiscoveredChat {
+    chatId: string;
+    title?: string | null;
+    username?: string | null;
+    type?: string | null;
+}
+
+export interface BaleDiscoverChatsResult {
+    success: boolean;
+    error?: string | null;
+    chats: BaleDiscoveredChat[];
+}
+
+export interface BaleDestinationTestResult {
+    title: string;
+    chatId: string;
+    success: boolean;
+    error?: string | null;
+}
+
+export interface BaleTestSendResult {
+    success: boolean;
+    error?: string | null;
+    message: string;
+    successCount: number;
+    failureCount: number;
+    results: BaleDestinationTestResult[];
+}
+
 export interface SmsNotificationMetadata {
     recipientRoleOptions: SmsRoleOption[];
     registrationRoleOptions: SmsRoleOption[];
@@ -210,6 +240,16 @@ export const smsNotificationsService = {
 
     testBaleConnection: async (): Promise<BaleNotificationTestResult> => {
         const response = await axios.post('/admin/sms-notifications/bale-settings/test');
+        return response.data;
+    },
+
+    discoverBaleChats: async (): Promise<BaleDiscoverChatsResult> => {
+        const response = await axios.post('/admin/sms-notifications/bale-settings/discover-chats');
+        return response.data;
+    },
+
+    sendBaleTest: async (message?: string): Promise<BaleTestSendResult> => {
+        const response = await axios.post('/admin/sms-notifications/bale-settings/send-test', { message });
         return response.data;
     },
 

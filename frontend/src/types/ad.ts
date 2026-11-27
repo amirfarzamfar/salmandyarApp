@@ -916,6 +916,36 @@ export interface AdBaleTestResultDto {
   error?: string | null;
 }
 
+/** مقصد کشف‌شده بله به‌همراه شناسه عددی معتبر. */
+export interface AdBaleDiscoveredChatDto {
+  chatId: string;
+  title?: string | null;
+  username?: string | null;
+  type?: string | null;
+}
+
+export interface AdBaleDiscoverChatsResultDto {
+  success: boolean;
+  error?: string | null;
+  chats: AdBaleDiscoveredChatDto[];
+}
+
+export interface AdBaleDestinationTestResultDto {
+  destination: AdPublicationDestination;
+  chatId?: string | null;
+  success: boolean;
+  error?: string | null;
+}
+
+export interface AdBaleTestSendResultDto {
+  success: boolean;
+  error?: string | null;
+  message: string;
+  successCount: number;
+  failureCount: number;
+  results: AdBaleDestinationTestResultDto[];
+}
+
 /* ============================ Dashboard ============================ */
 
 export interface AdDashboardCategoryStatDto {

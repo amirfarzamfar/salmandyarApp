@@ -70,6 +70,22 @@ public class AdSettingsController : ControllerBase
         return Ok(await _settingsService.TestConnectionAsync());
     }
 
+    /// <summary>کشف شناسه عددی گروه‌ها/کانال‌ها (شامل کانال‌های خصوصی بدون یوزرنیم).</summary>
+    [HttpPost("bale-settings/discover-chats")]
+    public async Task<IActionResult> DiscoverBaleChats()
+    {
+        if (!HasPermission(Permissions.Ads.SettingsManage)) return Forbid();
+        return Ok(await _settingsService.DiscoverChatsAsync());
+    }
+
+    /// <summary>ارسال پیام آزمایشی به مقاصد فعال بله و گزارش نتیجه هر مقصد.</summary>
+    [HttpPost("bale-settings/send-test")]
+    public async Task<IActionResult> SendBaleTest([FromBody] SendAdBaleTestMessageDto? dto)
+    {
+        if (!HasPermission(Permissions.Ads.SettingsManage)) return Forbid();
+        return Ok(await _settingsService.SendTestAsync(dto ?? new SendAdBaleTestMessageDto()));
+    }
+
     #endregion
 
     #region Bale Templates

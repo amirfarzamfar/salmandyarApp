@@ -145,6 +145,20 @@ namespace Salmandyar.API.Controllers
             return Ok(await _baleService.TestConnectionAsync());
         }
 
+        /// <summary>کشف شناسه عددی گروه‌ها/کانال‌ها (شامل کانال‌های خصوصی بدون یوزرنیم).</summary>
+        [HttpPost("bale-settings/discover-chats")]
+        public async Task<ActionResult<BaleDiscoverChatsResultDto>> DiscoverBaleChats()
+        {
+            return Ok(await _baleService.DiscoverChatsAsync());
+        }
+
+        /// <summary>ارسال پیام آزمایشی به مقاصد فعال بله و گزارش نتیجه هر مقصد.</summary>
+        [HttpPost("bale-settings/send-test")]
+        public async Task<ActionResult<BaleTestSendResultDto>> SendBaleTest([FromBody] SendBaleTestMessageDto? dto)
+        {
+            return Ok(await _baleService.SendTestAsync(dto ?? new SendBaleTestMessageDto()));
+        }
+
         [HttpGet("bale-logs")]
         public async Task<ActionResult<PaginatedResult<SmsDeliveryLogDto>>> GetBaleLogs([FromQuery] SmsDeliveryLogFilterDto filter)
         {
