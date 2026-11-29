@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Salmandyar.Application.DTOs.MultiTenancy;
 using Salmandyar.Application.Services.MultiTenancy;
+using Salmandyar.Domain.Constants;
 
 namespace Salmandyar.API.Controllers.MultiTenancy;
 
 /// <summary>داشبورد مدیریتی سراسری پلتفرم (فقط Super Admin).</summary>
 [Route("api/admin/dashboard")]
 [ApiController]
-[Authorize]
+[Authorize(Roles = Roles.SuperAdmin)]
 public class SuperAdminDashboardController : ControllerBase
 {
     private readonly IOrganizationService _organizations;

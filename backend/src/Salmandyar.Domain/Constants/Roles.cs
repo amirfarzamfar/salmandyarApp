@@ -47,6 +47,20 @@ public static class Roles
     /// <summary>مجوزدهی مدیریت کاربران و تنظیمات سطح سازمان.</summary>
     public const string OrganizationAdministrationRoles = $"{SuperAdmin},{Admin},{OrganizationOwner},{OrganizationAdmin}";
 
+    /// <summary>
+    /// نقش‌های سطح پلتفرم و نقش‌های هویتی مالک/مدیر سازمان که مدیران سازمانی
+    /// مجاز به مشاهده یا تخصیص آن‌ها به کاربران نیستند. تنها نقش مدیریتی مجاز
+    /// برای سازمان‌ها <see cref="Supervisor"/> است.
+    /// </summary>
+    public static readonly IReadOnlySet<string> OrganizationForbiddenRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        SuperAdmin, Admin, Manager, OrganizationOwner, OrganizationAdmin
+    };
+
+    /// <summary>آیا این نقش برای مدیران سازمانی قابل مشاهده/تخصیص است؟</summary>
+    public static bool IsAssignableByOrganization(string? roleName) =>
+        !string.IsNullOrWhiteSpace(roleName) && !OrganizationForbiddenRoles.Contains(roleName);
+
     /// <summary>نقش‌های هویتی مدیریتی پلتفرم که به پنل اصلی (/dashboard) دسترسی کامل دارند.</summary>
     public static readonly IReadOnlySet<string> ManagementRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {

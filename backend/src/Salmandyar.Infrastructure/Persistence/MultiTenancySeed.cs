@@ -180,6 +180,16 @@ public static class MultiTenancySeed
             .ToListAsync();
         var memberUserIds = new HashSet<string>(existingMemberUserIds, StringComparer.Ordinal);
 
+        // شناسه کاربرانی که در هر سازمانی (شامل همین سازمان پیش‌فرض) عضو هستند.
+        // کاربری که فقط عضو سازمان دیگری است نباید به‌صورت خودکار به سازمان پیش‌فرض اضافه شود؛
+        // در غیر این صورت مالک/مدیر یک سازمان تازه، عضوِ سازمان اصلی پلتفرم هم می‌شود و
+        // می‌تواند از انتخاب‌گر «سازمان‌های شما» وارد آن شود.
+        var usersAssignedToAnyOrganization = await context.OrganizationMembers
+            .Select(m => m.UserId)
+            .Distinct()
+            .ToListAsync();
+        var assignedUserIds = new HashSet<string>(usersAssignedToAnyOrganization, StringComparer.Ordinal);
+
         var existingEmployeeUserIds = await context.EmployeeOrganizations
             .Where(e => e.OrganizationId == organizationId)
             .Select(e => e.UserId)
@@ -196,6 +206,14 @@ public static class MultiTenancySeed
             identityRoles ??= new List<string>();
 
             if (IsPortalOnlyUser(identityRoles))
+            {
+                continue;
+            }
+
+            // کاربری که عضو سازمان دیگری است و هنوز عضو این سازمان پیش‌فرض نشده، نباید
+            // به‌صورت خودکار به سازمان پیش‌فرض اضافه شود؛ در غیر این صورت دسترسی بین‌سازمانی
+            // ناخواسته ایجاد می‌شود و می‌توان از انتخاب‌گر سازمان وارد سازمان اصلی پلتفرم شد.
+            if (!memberUserIds.Contains(user.Id) && assignedUserIds.Contains(user.Id))
             {
                 continue;
             }

@@ -58,6 +58,10 @@ import {
 
 const caregiverRoles = ['Nurse', 'AssistantNurse', 'Physiotherapist', 'ElderlyCareAssistant'];
 
+// نقش‌هایی که مدیران سازمانی مجاز به مشاهده/تخصیص آن‌ها نیستند (سطح پلتفرم و هویت مالک/مدیر سازمان).
+// تنها نقش مدیریتی مجاز برای سازمان‌ها «Supervisor» است.
+const organizationForbiddenRoles = ['SuperAdmin', 'Admin', 'Manager', 'OrganizationOwner', 'OrganizationAdmin'];
+
 type UserFormState = CreateAdminUserDto;
 type RoleFormState = { name: string; permissions: string[] };
 type PermissionGroup = { key: string; title: string; permissions: PermissionDefinitionDto[] };
@@ -219,8 +223,9 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
     () =>
       roleCatalog.roles
         .map((role) => role.name)
-        .filter((role) => (isPersonnelMode ? caregiverRoles.includes(role) : true)),
-    [isPersonnelMode, roleCatalog.roles]
+        .filter((role) => (isPersonnelMode ? caregiverRoles.includes(role) : true))
+        .filter((role) => isSuperAdmin || !organizationForbiddenRoles.includes(role)),
+    [isPersonnelMode, roleCatalog.roles, isSuperAdmin]
   );
   const eligibleUsers = useMemo(() => users.filter(canManageSelfService), [users]);
   const permissionDefinitionMap = useMemo(
@@ -830,7 +835,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!isPersonnelMode && (
+          {!isPersonnelMode && isSuperAdmin && (
             <button
               type="button"
               onClick={openRoleDialogForCreate}

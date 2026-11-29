@@ -4,16 +4,22 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import { useUser } from '@/components/auth/UserContext';
+import { getStoredToken } from '@/lib/auth-session';
+import { getJwtRoles } from '@/lib/auth-jwt';
 
 /**
  * محافظ مسیرهای پنل پلتفرم.
  * فقط Super Admin اجازه مشاهده صفحات مدیریت کل اکوسیستم را دارد.
+ * تشخیص بر مبنای تمام نقش‌های توکن (منبع معتبر سمت سرور) انجام می‌شود، نه صرفاً نقش اصلی؛
+ * بنابراین کاربران سازمانی (مثل مالک سازمان) هرگز به این بخش راه نمی‌یابند.
  * این محافظ مکمل کنترل سمت سرور است؛ مجوز واقعی در Backend بررسی می‌شود.
  */
 export default function PlatformLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useUser();
   const router = useRouter();
-  const isSuperAdmin = user?.role === 'SuperAdmin';
+
+  const jwtRoles = getJwtRoles(getStoredToken());
+  const isSuperAdmin = jwtRoles.length > 0 ? jwtRoles.includes('SuperAdmin') : user?.role === 'SuperAdmin';
 
   useEffect(() => {
     if (!loading && user && !isSuperAdmin) {

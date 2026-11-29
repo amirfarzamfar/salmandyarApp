@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Salmandyar.Application.DTOs.MultiTenancy;
 using Salmandyar.Application.Services.MultiTenancy;
+using Salmandyar.Domain.Constants;
 
 namespace Salmandyar.API.Controllers.MultiTenancy;
 
@@ -22,7 +23,10 @@ public class OrganizationsController : ControllerBase
     public async Task<ActionResult> GetPaged([FromQuery] OrganizationQueryFilter filter)
         => Ok(await _organizations.GetPagedAsync(filter));
 
+    // فهرست کل سازمان‌ها تنها برای Super Admin؛ در غیر این صورت هر کاربر احراز هویت‌شده
+    // می‌توانست همه سازمان‌های پلتفرم را شمارش کند.
     [HttpGet("lookup")]
+    [Authorize(Roles = Roles.SuperAdmin)]
     public async Task<ActionResult> Lookup()
         => Ok(await _organizations.GetLookupAsync());
 

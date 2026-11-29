@@ -145,8 +145,11 @@ public class UserManagementService : IUserManagementService
         }
 
         return query.Where(user =>
-            _context.OrganizationMembers.Any(m => m.OrganizationId == organizationId && m.UserId == user.Id && m.RemovedAt == null) ||
-            _context.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == user.Id && e.LeftAt == null));
+            // کاربران سطح پلتفرم (Super Admin) هرگز در فهرست سازمانی نمایش داده نمی‌شوند.
+            !_context.UserRoles.Any(ur => ur.UserId == user.Id &&
+                _context.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.SuperAdmin)) &&
+            (_context.OrganizationMembers.Any(m => m.OrganizationId == organizationId && m.UserId == user.Id && m.RemovedAt == null) ||
+             _context.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == user.Id && e.LeftAt == null)));
     }
 
     /// <summary>
@@ -324,6 +327,7 @@ public class UserManagementService : IUserManagementService
             throw new InvalidOperationException("حداقل یک نقش برای کاربر الزامی است.");
         }
 
+        EnsureRolesAssignableByCurrentUser(roles);
         await EnsureRolesExistAsync(roles);
         await EnsureUniqueContactAsync(dto.Email, dto.PhoneNumber, null);
 
@@ -378,6 +382,7 @@ public class UserManagementService : IUserManagementService
             throw new InvalidOperationException("حداقل یک نقش برای کاربر الزامی است.");
         }
 
+        EnsureRolesAssignableByCurrentUser(normalizedRoles);
         await EnsureRolesExistAsync(normalizedRoles);
         await EnsureUniqueContactAsync(dto.Email, dto.PhoneNumber, userId);
 
@@ -572,6 +577,7 @@ public class UserManagementService : IUserManagementService
         }
 
         var previousRoles = await _userManager.GetRolesAsync(user);
+        EnsureRolesAssignableByCurrentUser(roles);
         await EnsureRolesExistAsync(roles);
         await SyncRolesAsync(user, roles);
         await EnsurePatientRecordForRolesAsync(user, roles);
@@ -685,6 +691,14 @@ public class UserManagementService : IUserManagementService
     public async Task<RoleCatalogDto> GetRoleCatalogAsync()
     {
         var roles = await _roleManager.Roles.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+
+        // مدیران سازمانی فقط نقش‌های قابل‌تخصیص در سطح سازمان را می‌بینند؛
+        // نقش‌های سطح پلتفرم و نقش‌های هویتی مالک/مدیر سازمان برای آن‌ها پنهان است.
+        if (!HasGlobalUserAccess)
+        {
+            roles = roles.Where(r => Roles.IsAssignableByOrganization(r.Name)).ToList();
+        }
+
         var roleIds = roles.Select(x => x.Id).ToList();
 
         var userCounts = await _context.UserRoles
@@ -1142,6 +1156,29 @@ public class UserManagementService : IUserManagementService
         }
 
         await _userManager.UpdateSecurityStampAsync(user);
+    }
+
+    /// <summary>
+    /// جلوگیری از تخصیص نقش‌های سطح پلتفرم/هویتی مدیریتی توسط مدیران سازمانی.
+    /// تنها نقش مدیریتی مجاز برای سازمان‌ها «سوپروایزر» است.
+    /// </summary>
+    private void EnsureRolesAssignableByCurrentUser(IEnumerable<string> roles)
+    {
+        if (HasGlobalUserAccess)
+        {
+            return;
+        }
+
+        var forbiddenRoles = roles
+            .Where(role => !Roles.IsAssignableByOrganization(role))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (forbiddenRoles.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"شما مجاز به تخصیص این نقش‌ها نیستید: {string.Join(", ", forbiddenRoles)}");
+        }
     }
 
     private static List<string> NormalizeRoles(IEnumerable<string> roles)

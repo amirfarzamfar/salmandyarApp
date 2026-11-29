@@ -171,8 +171,6 @@ const platformModuleKeys = new Set(['academy', 'cms', 'ads', 'menus', 'settings'
 // منوی مدیریت سازمان — برای مدیران سازمان
 const organizationNavigation: NavItem[] = [
   { name: 'پنل سازمان', href: '/dashboard/organization', icon: Building2 },
-  { name: 'اعضای سازمان', href: '/dashboard/organization/members', icon: Users },
-  { name: 'نقش‌ها و دسترسی‌ها', href: '/dashboard/organization/roles', icon: ShieldCheck },
   { name: 'ماژول‌ها', href: '/dashboard/organization/modules', icon: Boxes },
   { name: 'اشتراک و ظرفیت', href: '/dashboard/organization/subscription', icon: ReceiptText },
   { name: 'پلن‌های اشتراک', href: '/dashboard/organization/plans', icon: Layers },

@@ -5,6 +5,8 @@ import { Building2, Check, ChevronsUpDown, ShieldAlert } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useUser } from '@/components/auth/UserContext';
 import { useTenant } from '@/providers/tenant-provider';
+import { getStoredToken } from '@/lib/auth-session';
+import { getJwtRoles } from '@/lib/auth-jwt';
 import { ORGANIZATION_TYPE_TITLES } from '@/types/multi-tenancy';
 
 /**
@@ -19,7 +21,10 @@ export function OrganizationSwitcher() {
   const [isSwitching, setIsSwitching] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const isSuperAdmin = user?.role === 'SuperAdmin';
+  // نقش «مدیر ارشد» از تمام نقش‌های توکن خوانده می‌شود (نه فقط نقش اصلی) تا با
+  // لایه‌های محافظ سمت سرور (middleware و layout پنل پلتفرم) کاملاً هم‌راستا باشد.
+  const jwtRoles = getJwtRoles(getStoredToken());
+  const isSuperAdmin = jwtRoles.length > 0 ? jwtRoles.includes('SuperAdmin') : user?.role === 'SuperAdmin';
   const current =
     myOrganizations.find((org) => org.organizationId === currentOrganizationId) ?? null;
   const currentName = current?.name ?? user?.organizationName ?? user?.organizationSlug ?? null;
@@ -46,6 +51,19 @@ export function OrganizationSwitcher() {
 
     const target = myOrganizations.find((org) => org.organizationId === organizationId);
     const isMember = Boolean(target);
+
+    // کاربر غیرمدیر ارشد فقط مجاز است بین سازمان‌هایی که واقعاً عضو آن‌هاست جابه‌جا شود؛
+    // ورود مدیریتی (Impersonation) به سازمانی که عضو آن نیست برای او مسدود است.
+    if (!isMember && !isSuperAdmin) {
+      setIsOpen(false);
+      await Swal.fire({
+        icon: 'error',
+        title: 'دسترسی مجاز نیست',
+        text: 'شما عضو این سازمان نیستید و امکان ورود به آن را ندارید.',
+        confirmButtonText: 'باشه',
+      });
+      return;
+    }
 
     setIsSwitching(true);
     try {

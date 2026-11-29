@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getPrimaryJwtRole, isJwtExpired } from '@/lib/auth-jwt';
+import { getJwtRoles, getPrimaryJwtRole, isJwtExpired } from '@/lib/auth-jwt';
 import { resolveRoleHomePath } from '@/utils/role-routing';
 
 const authCookieName = 'salmandyar_auth_token';
 const protectedPrefixes = ['/dashboard', '/nurse-portal', '/portal'];
+
+// بخش «خط قرمز» پلتفرم: فقط Super Admin مجاز است (مستقل از نقش اصلی توکن).
+const superAdminOnlyPrefixes = ['/dashboard/platform'];
 
 const routeRoles: Record<string, Set<string>> = {
   '/dashboard': new Set(['Admin', 'Supervisor', 'SuperAdmin', 'Manager', 'OrganizationOwner', 'OrganizationAdmin']),
@@ -80,6 +83,16 @@ export function middleware(request: NextRequest) {
 
   if (!role || (allowedRoles && !allowedRoles.has(role))) {
     return applyNoCacheHeaders(NextResponse.redirect(new URL(role ? resolveRoleHomePath(role) : '/login', request.url)));
+  }
+
+  // مسیرهای پلتفرم فقط برای Super Admin؛ بررسی روی تمام نقش‌های توکن (نه فقط نقش اصلی)
+  // تا حتی اگر SuperAdmin نقش اول نباشد، رفتار درست حفظ شود و کاربران سازمانی هرگز وارد نشوند.
+  const isSuperAdminOnlyRoute = superAdminOnlyPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+
+  if (isSuperAdminOnlyRoute && !getJwtRoles(token).includes('SuperAdmin')) {
+    return applyNoCacheHeaders(NextResponse.redirect(new URL(resolveRoleHomePath(role), request.url)));
   }
 
   return applyNoCacheHeaders(NextResponse.next());
