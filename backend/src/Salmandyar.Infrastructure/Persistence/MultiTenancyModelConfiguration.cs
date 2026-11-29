@@ -109,6 +109,16 @@ internal static class MultiTenancyModelConfiguration
         subscription.HasOne(x => x.Organization).WithMany(x => x.Subscriptions).HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
         subscription.HasOne(x => x.SubscriptionPlan).WithMany(x => x.Subscriptions).HasForeignKey(x => x.SubscriptionPlanId).OnDelete(DeleteBehavior.Restrict);
 
+        // ---------- OrganizationSubscriptionRequest ----------
+        var request = builder.Entity<OrganizationSubscriptionRequest>();
+        request.ToTable("OrganizationSubscriptionRequests");
+        request.HasIndex(x => new { x.OrganizationId, x.Status });
+        request.HasIndex(x => x.SubscriptionPlanId);
+        request.Property(x => x.RequestedByUserId).HasMaxLength(450).IsRequired();
+        request.Property(x => x.ReviewedByUserId).HasMaxLength(450);
+        request.HasOne(x => x.Organization).WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        request.HasOne(x => x.SubscriptionPlan).WithMany().HasForeignKey(x => x.SubscriptionPlanId).OnDelete(DeleteBehavior.Restrict);
+
         // ---------- SubscriptionPayment ----------
         var payment = builder.Entity<SubscriptionPayment>();
         payment.ToTable("SubscriptionPayments");

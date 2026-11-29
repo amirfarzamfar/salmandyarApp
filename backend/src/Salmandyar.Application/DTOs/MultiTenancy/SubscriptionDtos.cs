@@ -101,6 +101,51 @@ public class CreateOrganizationSubscriptionDto
     public bool AutoRenew { get; set; }
 }
 
+// ===================== Organization Subscription Requests =====================
+
+public class SubscriptionRequestDto
+{
+    public int Id { get; set; }
+    public int OrganizationId { get; set; }
+    public string OrganizationName { get; set; } = string.Empty;
+    public int SubscriptionPlanId { get; set; }
+    public string PlanName { get; set; } = string.Empty;
+    public SubscriptionRequestStatus Status { get; set; }
+    public string StatusTitle { get; set; } = string.Empty;
+    public string RequestedByUserId { get; set; } = string.Empty;
+    public string? RequestedByName { get; set; }
+    public string? Note { get; set; }
+    public string? ReviewNote { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class CreateSubscriptionRequestDto
+{
+    public int SubscriptionPlanId { get; set; }
+    public string? Note { get; set; }
+}
+
+public class SubscriptionRequestQueryFilter
+{
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+    public int? OrganizationId { get; set; }
+    public SubscriptionRequestStatus? Status { get; set; }
+}
+
+public class ReviewSubscriptionRequestDto
+{
+    /// <summary>یادداشت بررسی‌کننده.</summary>
+    public string? ReviewNote { get; set; }
+
+    /// <summary>در صورت تأیید، آیا اشتراک به‌صورت فوری فعال‌سازی شود؟</summary>
+    public bool ActivateSubscription { get; set; } = true;
+
+    /// <summary>در صورت فعال‌سازی، آیا با دوره آزمایشی شروع شود؟</summary>
+    public bool StartWithTrial { get; set; }
+}
+
 public class RenewSubscriptionDto
 {
     public int? BillingPeriod { get; set; }

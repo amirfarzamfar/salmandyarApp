@@ -252,6 +252,16 @@ public class ResetOrganizationManagerPasswordDto
     public string NewPassword { get; set; } = string.Empty;
 }
 
+/// <summary>ویرایش اطلاعات پایه پرونده مدیر سازمان توسط Super Admin.</summary>
+public class UpdateOrganizationManagerProfileDto
+{
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string? NationalCode { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? Email { get; set; }
+}
+
 /// <summary>ویرایش دسترسی سازمانی یک مدیر (نقش، مالکیت و مجوزهای مستقیم) در یک سازمان.</summary>
 public class UpdateOrganizationManagerAccessDto
 {

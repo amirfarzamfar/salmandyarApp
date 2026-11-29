@@ -8089,6 +8089,56 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("OrganizationSubscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationSubscriptionRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SubscriptionPlanId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionPlanId");
+
+                    b.HasIndex("OrganizationId", "Status");
+
+                    b.ToTable("OrganizationSubscriptionRequests", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationTransaction", b =>
                 {
                     b.Property<long>("Id")
@@ -12182,6 +12232,25 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.HasOne("Salmandyar.Domain.Entities.MultiTenancy.SubscriptionPlan", "SubscriptionPlan")
                         .WithMany("Subscriptions")
+                        .HasForeignKey("SubscriptionPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("SubscriptionPlan");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.OrganizationSubscriptionRequest", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.MultiTenancy.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.MultiTenancy.SubscriptionPlan", "SubscriptionPlan")
+                        .WithMany()
                         .HasForeignKey("SubscriptionPlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

@@ -48,6 +48,14 @@ public class OrganizationsController : ControllerBase
         return Ok(await _organizations.UpdateAsync(id, dto, actorId));
     }
 
+    [HttpDelete("{id:int}")]
+    public async Task<ActionResult> Delete(int id)
+    {
+        var actorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        var message = await _organizations.DeleteAsync(id, actorId);
+        return Ok(new { message });
+    }
+
     [HttpPost("{id:int}/approve")]
     public async Task<ActionResult<OrganizationDetailDto>> Approve(int id)
     {

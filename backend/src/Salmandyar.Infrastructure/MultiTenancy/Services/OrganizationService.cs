@@ -404,6 +404,42 @@ public sealed class OrganizationService : IOrganizationService
         return (await GetByIdAsync(id))!;
     }
 
+    public async Task<string> DeleteAsync(int id, string actorUserId)
+    {
+        var org = await RequireOrganizationAsync(id, requireSuperAdmin: true);
+
+        // سوابق مالی (پرداخت/تراکنش) با محدودیت Restrict به سازمان متصل‌اند؛ در صورت وجود،
+        // برای حفظ سوابق مالی، سازمان بایگانی (غیرفعال) می‌شود نه حذف فیزیکی.
+        var hasFinancialHistory = await _db.SubscriptionPayments.AnyAsync(p => p.OrganizationId == id)
+            || await _db.OrganizationTransactions.AnyAsync(t => t.OrganizationId == id);
+
+        if (hasFinancialHistory)
+        {
+            org.Status = OrganizationStatus.Inactive;
+            org.IsActive = false;
+            org.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            await _audit.LogAsync(id, "Archive", "Organization", id.ToString(),
+                $"بایگانی سازمان «{org.Name}» به‌دلیل وجود سوابق مالی؛ مدیریت سازمان غیرفعال شد و بیماران و پرسنل حفظ شدند.",
+                userId: actorUserId);
+
+            return "سازمان به‌دلیل وجود سوابق مالی بایگانی (غیرفعال) شد. بیماران و پرسنل آن حفظ شدند.";
+        }
+
+        var name = org.Name;
+
+        // حذف کامل سازمان به‌همراه مدیریت آن (اعضا/نقش‌ها/دعوت‌ها/پیوندها/اشتراک/درخواست‌ها/کمیسیون/مصرف/بایگانی‌نما).
+        // پرونده بیمار (CareRecipient) و کاربران پرسنل (User) حفظ می‌شوند و فقط پیوند آنان با سازمان حذف می‌گردد.
+        _db.Organizations.Remove(org);
+        await _db.SaveChangesAsync();
+
+        await _audit.LogAsync(null, "Delete", "Organization", id.ToString(),
+            $"حذف سازمان «{name}»؛ بیماران و پرسنل آن حفظ شدند.", userId: actorUserId);
+
+        return "سازمان حذف شد. بیماران و پرسنل آن حفظ شدند.";
+    }
+
     public async Task<OrganizationPerformanceDto> GetPerformanceAsync(int id)
     {
         await _guard.EnsureAccessAsync(id);

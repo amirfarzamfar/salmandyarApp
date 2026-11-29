@@ -202,6 +202,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
     public DbSet<SubscriptionPlanModule> SubscriptionPlanModules { get; set; }
     public DbSet<OrganizationSubscription> OrganizationSubscriptions { get; set; }
+    public DbSet<OrganizationSubscriptionRequest> OrganizationSubscriptionRequests { get; set; }
     public DbSet<SubscriptionPayment> SubscriptionPayments { get; set; }
     public DbSet<OrganizationTransaction> OrganizationTransactions { get; set; }
     public DbSet<OrganizationCommission> OrganizationCommissions { get; set; }

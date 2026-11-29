@@ -36,6 +36,10 @@ export const organizationService = {
     const response = await api.put<OrganizationDetailDto>(`/admin/organizations/${id}`, dto);
     return response.data;
   },
+  remove: async (id: number) => {
+    const response = await api.delete<{ message: string }>(`/admin/organizations/${id}`);
+    return response.data;
+  },
   approve: async (id: number) => {
     const response = await api.post<OrganizationDetailDto>(`/admin/organizations/${id}/approve`);
     return response.data;

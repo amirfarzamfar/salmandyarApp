@@ -70,6 +70,13 @@ export enum SubscriptionPaymentStatus {
   Refunded = 3,
 }
 
+export enum SubscriptionRequestStatus {
+  Pending = 0,
+  Approved = 1,
+  Rejected = 2,
+  Cancelled = 3,
+}
+
 export enum CommissionSettlementStatus {
   Unsettled = 0,
   PartiallySettled = 1,
@@ -166,6 +173,13 @@ export const SETTLEMENT_STATUS_TITLES: Record<number, string> = {
   0: 'تسویه‌نشده',
   1: 'تسویه جزئی',
   2: 'تسویه‌شده',
+};
+
+export const SUBSCRIPTION_REQUEST_STATUS_TITLES: Record<number, string> = {
+  0: 'در انتظار بررسی',
+  1: 'تأییدشده',
+  2: 'ردشده',
+  3: 'لغو‌شده',
 };
 
 // ===================== Organization =====================
@@ -660,6 +674,42 @@ export interface RenewSubscriptionDto {
   notes?: string | null;
 }
 
+// ===================== Organization Subscription Requests =====================
+
+export interface SubscriptionRequestDto {
+  id: number;
+  organizationId: number;
+  organizationName: string;
+  subscriptionPlanId: number;
+  planName: string;
+  status: SubscriptionRequestStatus;
+  statusTitle: string;
+  requestedByUserId: string;
+  requestedByName?: string | null;
+  note?: string | null;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+}
+
+export interface CreateSubscriptionRequestDto {
+  subscriptionPlanId: number;
+  note?: string | null;
+}
+
+export interface SubscriptionRequestQueryFilter {
+  pageNumber?: number;
+  pageSize?: number;
+  organizationId?: number;
+  status?: SubscriptionRequestStatus;
+}
+
+export interface ReviewSubscriptionRequestDto {
+  reviewNote?: string | null;
+  activateSubscription: boolean;
+  startWithTrial: boolean;
+}
+
 export interface ChangeSubscriptionPlanDto {
   newPlanId: number;
   prorate?: boolean;
@@ -970,6 +1020,14 @@ export type OrganizationManagerDetailDto = OrganizationManagerListItemDto;
 export interface UpdateOrganizationManagerAccountDto {
   isActive: boolean;
   reason?: string | null;
+}
+
+export interface UpdateOrganizationManagerProfileDto {
+  firstName: string;
+  lastName: string;
+  nationalCode?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
 }
 
 export interface ResetOrganizationManagerPasswordDto {

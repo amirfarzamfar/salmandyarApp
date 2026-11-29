@@ -18,8 +18,17 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  CreditCard,
+  Trash2,
 } from 'lucide-react';
-import { organizationMemberService, organizationRoleService, organizationService, organizationSidebarService, subscriptionPlanService } from '@/services/multi-tenancy';
+import {
+  organizationMemberService,
+  organizationRoleService,
+  organizationService,
+  organizationSidebarService,
+  organizationSubscriptionService,
+  subscriptionPlanService,
+} from '@/services/multi-tenancy';
 import {
   ORGANIZATION_STATUS_TITLES,
   ORGANIZATION_TYPE_TITLES,
@@ -27,6 +36,7 @@ import {
   OrganizationType,
   type AddOrganizationMemberDto,
   type CreateOrganizationDto,
+  type CreateOrganizationSubscriptionDto,
   type OrganizationBrandingDto,
   type OrganizationDetailDto,
   type OrganizationListItemDto,
@@ -121,6 +131,24 @@ const emptyAdminForm: AdminUserFormState = {
   isOwner: false,
 };
 
+type AssignPlanFormState = {
+  subscriptionPlanId: string;
+  startWithTrial: boolean;
+  discountPercent: number;
+  couponCode: string;
+  priceOverride: string;
+  autoRenew: boolean;
+};
+
+const emptyAssignPlanForm: AssignPlanFormState = {
+  subscriptionPlanId: '',
+  startWithTrial: false,
+  discountPercent: 0,
+  couponCode: '',
+  priceOverride: '',
+  autoRenew: true,
+};
+
 export default function PlatformOrganizationsPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -137,6 +165,8 @@ export default function PlatformOrganizationsPage() {
   const [adminOrg, setAdminOrg] = useState<OrganizationListItemDto | null>(null);
   const [adminForm, setAdminForm] = useState<AdminUserFormState>(emptyAdminForm);
   const [showPassword, setShowPassword] = useState(false);
+  const [assignOrg, setAssignOrg] = useState<OrganizationListItemDto | null>(null);
+  const [assignForm, setAssignForm] = useState<AssignPlanFormState>(emptyAssignPlanForm);
 
   const listQuery = useQuery({
     queryKey: ['platform', 'organizations', page, name, type, status],
@@ -276,6 +306,56 @@ export default function PlatformOrganizationsPage() {
     setAdminForm(emptyAdminForm);
     setShowPassword(false);
     setAdminOrg(org);
+  };
+
+  const assignPlanMutation = useMutation({
+    mutationFn: async () => {
+      if (!assignOrg) throw new Error('سازمان انتخاب نشده است.');
+      if (!assignForm.subscriptionPlanId) throw new Error('پلن اشتراک را انتخاب کنید.');
+      const dto: CreateOrganizationSubscriptionDto = {
+        subscriptionPlanId: Number(assignForm.subscriptionPlanId),
+        startWithTrial: assignForm.startWithTrial,
+        discountPercent: Number(assignForm.discountPercent) || 0,
+        couponCode: assignForm.couponCode.trim() || null,
+        priceOverride: assignForm.priceOverride.trim() ? Number(assignForm.priceOverride) : null,
+        autoRenew: assignForm.autoRenew,
+      };
+      return organizationSubscriptionService.create(assignOrg.id, dto);
+    },
+    onSuccess: async () => {
+      toast.success('پلن اشتراک با موفقیت تخصیص یافت.');
+      setAssignOrg(null);
+      setAssignForm(emptyAssignPlanForm);
+      await invalidate();
+    },
+    onError: (error) => toast.error(extractApiError(error)),
+  });
+
+  const deleteOrgMutation = useMutation({
+    mutationFn: async (org: OrganizationListItemDto) => {
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'حذف سازمان',
+        html: `آیا از حذف سازمان <b>«${org.name}»</b> مطمئن هستید؟<br/><span style="font-size:12px;color:#64748b">سازمان، مدیران و اشتراک آن حذف می‌شود؛ اما بیماران و پرسنل حفظ می‌شوند. در صورت وجود سوابق مالی، سازمان بایگانی (غیرفعال) می‌شود.</span>`,
+        showCancelButton: true,
+        confirmButtonText: 'حذف سازمان',
+        cancelButtonText: 'انصراف',
+        confirmButtonColor: '#dc2626',
+      });
+      if (!result.isConfirmed) return null;
+      return organizationService.remove(org.id);
+    },
+    onSuccess: async (result) => {
+      if (!result) return;
+      toast.success(result.message || 'سازمان حذف شد.');
+      await invalidate();
+    },
+    onError: (error) => toast.error(extractApiError(error)),
+  });
+
+  const openAssignDialog = (org: OrganizationListItemDto) => {
+    setAssignForm(emptyAssignPlanForm);
+    setAssignOrg(org);
   };
 
   const openCreate = () => {
@@ -429,6 +509,14 @@ export default function PlatformOrganizationsPage() {
       >
         <Pencil className="h-4 w-4" />
       </button>
+      <button
+        type="button"
+        title="تخصیص پلن اشتراک"
+        className="rounded-md p-1.5 text-teal-600 transition-colors hover:bg-teal-50"
+        onClick={() => openAssignDialog(org)}
+      >
+        <CreditCard className="h-4 w-4" />
+      </button>
       {org.status === OrganizationStatus.PendingApproval ? (
         <>
           <button
@@ -483,6 +571,15 @@ export default function PlatformOrganizationsPage() {
         onClick={() => openDetail(org.id)}
       >
         <ShieldCheck className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        title="حذف سازمان"
+        className="rounded-md p-1.5 text-rose-600 transition-colors hover:bg-rose-50"
+        disabled={deleteOrgMutation.isPending}
+        onClick={() => deleteOrgMutation.mutate(org)}
+      >
+        <Trash2 className="h-4 w-4" />
       </button>
     </>
   );
@@ -1113,6 +1210,127 @@ export default function PlatformOrganizationsPage() {
             >
               <KeyRound className="h-4 w-4" />
               {createAdminMutation.isPending ? 'در حال ایجاد…' : 'ایجاد کاربر ادمین'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!assignOrg} onOpenChange={(open) => !open && setAssignOrg(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+                <CreditCard className="h-4 w-4" />
+              </span>
+              تخصیص پلن اشتراک
+            </DialogTitle>
+            <DialogDescription>
+              یک پلن اشتراک برای سازمان
+              {assignOrg ? <span className="font-semibold text-slate-600"> «{assignOrg.name}»</span> : null} تخصیص دهید.
+            </DialogDescription>
+          </DialogHeader>
+
+          {(() => {
+            const selectedPlan = (plansQuery.data ?? []).find(
+              (plan) => String(plan.id) === assignForm.subscriptionPlanId
+            );
+            return (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="text-sm sm:col-span-2">
+                  پلن اشتراک *
+                  <select
+                    className={inputClass}
+                    value={assignForm.subscriptionPlanId}
+                    onChange={(e) => setAssignForm({ ...assignForm, subscriptionPlanId: e.target.value })}
+                  >
+                    <option value="">انتخاب پلن…</option>
+                    {(plansQuery.data ?? []).map((plan) => (
+                      <option key={plan.id} value={plan.id}>
+                        {plan.name} — {numberFormat.format(plan.price)} تومان / {plan.billingPeriodTitle}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {selectedPlan ? (
+                  <div className="rounded-xl border border-teal-100 bg-teal-50/50 p-3 text-xs text-teal-800 sm:col-span-2">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span>دوره: {selectedPlan.billingPeriodTitle}</span>
+                      <span>
+                        بیماران: {selectedPlan.maxPatients < 0 ? 'بی‌نهایت' : numberFormat.format(selectedPlan.maxPatients)}
+                      </span>
+                      <span>
+                        پرسنل: {selectedPlan.maxEmployees < 0 ? 'بی‌نهایت' : numberFormat.format(selectedPlan.maxEmployees)}
+                      </span>
+                      <span>
+                        مدیران: {selectedPlan.maxManagers < 0 ? 'بی‌نهایت' : numberFormat.format(selectedPlan.maxManagers)}
+                      </span>
+                      {selectedPlan.trialDays > 0 ? <span>دوره آزمایشی: {numberFormat.format(selectedPlan.trialDays)} روز</span> : null}
+                    </div>
+                  </div>
+                ) : null}
+
+                <label className="text-sm">
+                  درصد تخفیف
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    className={inputClass}
+                    value={assignForm.discountPercent}
+                    onChange={(e) => setAssignForm({ ...assignForm, discountPercent: Number(e.target.value) })}
+                  />
+                </label>
+                <label className="text-sm">
+                  کد تخفیف (اختیاری)
+                  <input
+                    className={inputClass}
+                    value={assignForm.couponCode}
+                    onChange={(e) => setAssignForm({ ...assignForm, couponCode: e.target.value })}
+                  />
+                </label>
+                <label className="text-sm sm:col-span-2">
+                  قیمت سفارشی (اختیاری) — تومان
+                  <input
+                    type="number"
+                    min={0}
+                    className={inputClass}
+                    value={assignForm.priceOverride}
+                    onChange={(e) => setAssignForm({ ...assignForm, priceOverride: e.target.value })}
+                    placeholder="در صورت خالی بودن، قیمت پلن اعمال می‌شود"
+                  />
+                </label>
+
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={assignForm.startWithTrial}
+                    onChange={(e) => setAssignForm({ ...assignForm, startWithTrial: e.target.checked })}
+                  />
+                  شروع با دوره آزمایشی
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={assignForm.autoRenew}
+                    onChange={(e) => setAssignForm({ ...assignForm, autoRenew: e.target.checked })}
+                  />
+                  تمدید خودکار
+                </label>
+              </div>
+            );
+          })()}
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setAssignOrg(null)}>
+              انصراف
+            </Button>
+            <Button
+              onClick={() => assignPlanMutation.mutate()}
+              disabled={assignPlanMutation.isPending || !assignForm.subscriptionPlanId}
+            >
+              <CreditCard className="h-4 w-4" />
+              {assignPlanMutation.isPending ? 'در حال تخصیص…' : 'تخصیص پلن'}
             </Button>
           </DialogFooter>
         </DialogContent>

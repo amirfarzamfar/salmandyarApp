@@ -133,7 +133,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#0f766e" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f766e" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -141,7 +141,7 @@ export const viewport: Viewport = {
   minimumScale: 1,
   userScalable: true,
   viewportFit: "cover",
-  colorScheme: "light dark",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -152,15 +152,15 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <body
-        className={`${vazirmatn.className} antialiased bg-neutral-warm-50 dark:bg-gray-900 transition-colors duration-300`}
+        className={`${vazirmatn.className} antialiased bg-white dark:bg-gray-900 transition-colors duration-300`}
         suppressHydrationWarning
       >
         <OrganizationSchema />
         <WebApplicationSchema />
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <PWAProvider>

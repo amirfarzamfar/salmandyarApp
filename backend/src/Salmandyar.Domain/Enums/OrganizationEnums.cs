@@ -72,6 +72,15 @@ public enum SubscriptionPaymentStatus
     Refunded = 3
 }
 
+/// <summary>وضعیت درخواست اشتراک ثبت‌شده توسط سازمان.</summary>
+public enum SubscriptionRequestStatus
+{
+    Pending = 0,   // در انتظار بررسی
+    Approved = 1,  // تأییدشده
+    Rejected = 2,  // ردشده
+    Cancelled = 3  // لغوشده توسط سازمان
+}
+
 /// <summary>وضعیت تسویه کمیسیون سالمندیار.</summary>
 public enum CommissionSettlementStatus
 {

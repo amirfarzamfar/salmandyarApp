@@ -7,6 +7,7 @@ import {
   ResetOrganizationManagerPasswordDto,
   UpdateOrganizationManagerAccessDto,
   UpdateOrganizationManagerAccountDto,
+  UpdateOrganizationManagerProfileDto,
 } from '@/types/multi-tenancy';
 import { buildQuery } from './subscription.service';
 
@@ -33,6 +34,16 @@ export const organizationManagerService = {
       dto
     );
     return response.data;
+  },
+  updateProfile: async (userId: string, dto: UpdateOrganizationManagerProfileDto) => {
+    const response = await api.put<OrganizationManagerDetailDto>(
+      `/admin/organization-managers/${encodeURIComponent(userId)}`,
+      dto
+    );
+    return response.data;
+  },
+  remove: async (userId: string) => {
+    await api.delete(`/admin/organization-managers/${encodeURIComponent(userId)}`);
   },
   resetPassword: async (userId: string, dto: ResetOrganizationManagerPasswordDto) => {
     await api.post(`/admin/organization-managers/${encodeURIComponent(userId)}/reset-password`, dto);

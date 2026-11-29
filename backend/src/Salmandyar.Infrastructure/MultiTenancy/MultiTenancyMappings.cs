@@ -76,6 +76,15 @@ internal static class MultiTenancyMappings
         _ => "نامشخص"
     };
 
+    public static string SubscriptionRequestStatusTitle(SubscriptionRequestStatus status) => status switch
+    {
+        SubscriptionRequestStatus.Pending => "در انتظار بررسی",
+        SubscriptionRequestStatus.Approved => "تأییدشده",
+        SubscriptionRequestStatus.Rejected => "ردشده",
+        SubscriptionRequestStatus.Cancelled => "لغوشده",
+        _ => "نامشخص"
+    };
+
     public static string TransactionTypeTitle(OrganizationTransactionType type) => type switch
     {
         OrganizationTransactionType.SubscriptionPayment => "پرداخت اشتراک",

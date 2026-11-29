@@ -15,6 +15,13 @@ public interface IOrganizationService
     Task<OrganizationDetailDto> RejectAsync(int id, string reason, string actorUserId);
     Task<OrganizationDetailDto> SuspendAsync(int id, string reason, string actorUserId);
     Task<OrganizationDetailDto> ActivateAsync(int id, string actorUserId);
+
+    /// <summary>
+    /// حذف سازمان توسط Super Admin. مدیریت سازمان حذف می‌شود اما داده بیماران و پرسنل حفظ می‌گردد.
+    /// در صورت وجود سوابق مالی، سازمان بایگانی (غیرفعال) می‌شود تا سابقه مالی آسیب نبیند.
+    /// </summary>
+    Task<string> DeleteAsync(int id, string actorUserId);
+
     Task<OrganizationPerformanceDto> GetPerformanceAsync(int id);
 
     Task<OrganizationBrandingDto> GetBrandingAsync(int organizationId);
@@ -80,6 +87,10 @@ public interface ISidebarEntitlementService
 public interface ISubscriptionPlanService
 {
     Task<IReadOnlyList<SubscriptionPlanDto>> GetAllAsync(bool includeInactive = false);
+
+    /// <summary>پلن‌های فعال قابل انتخاب برای درخواست اشتراک (بدون نیاز به دسترسی Super Admin).</summary>
+    Task<IReadOnlyList<SubscriptionPlanDto>> GetActivePlansAsync();
+
     Task<SubscriptionPlanDto?> GetByIdAsync(int id);
     Task<SubscriptionPlanDto> CreateAsync(UpsertSubscriptionPlanDto dto, string actorUserId);
     Task<SubscriptionPlanDto> UpdateAsync(int id, UpsertSubscriptionPlanDto dto, string actorUserId);
@@ -108,6 +119,27 @@ public interface IOrganizationSubscriptionService
 
     /// <summary>پردازش اشتراک‌های منقضی‌شده و ورود به دوره مهلت تمدید.</summary>
     Task<int> ProcessExpirationsAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// درخواست اشتراک سازمان‌ها. سازمان‌ها فقط می‌توانند پلن‌های فعال را مشاهده و درخواست ثبت/لغو کنند؛
+/// بررسی و تأیید/رد درخواست‌ها در اختیار Super Admin است.
+/// </summary>
+public interface IOrganizationSubscriptionRequestService
+{
+    /// <summary>پلن‌های فعال قابل انتخاب برای درخواست (برای اعضای سازمان و Super Admin).</summary>
+    Task<IReadOnlyList<SubscriptionPlanDto>> GetRequestablePlansAsync();
+
+    /// <summary>فهرست درخواست‌ها. در صورت تعیین OrganizationId فقط همان سازمان؛ در غیر این صورت همه (Super Admin).</summary>
+    Task<PagedResponse<SubscriptionRequestDto>> GetRequestsAsync(SubscriptionRequestQueryFilter filter);
+
+    Task<SubscriptionRequestDto> CreateAsync(int organizationId, CreateSubscriptionRequestDto dto, string actorUserId);
+
+    Task<SubscriptionRequestDto> CancelAsync(int organizationId, int requestId, string actorUserId);
+
+    Task<SubscriptionRequestDto> ApproveAsync(int requestId, ReviewSubscriptionRequestDto dto, string actorUserId);
+
+    Task<SubscriptionRequestDto> RejectAsync(int requestId, ReviewSubscriptionRequestDto dto, string actorUserId);
 }
 
 /// <summary>مدیریت مالی و کمیسیون.</summary>
@@ -151,10 +183,14 @@ public interface IOrganizationManagerDirectoryService
 {
     Task<PagedResponse<OrganizationManagerListItemDto>> GetManagersAsync(OrganizationManagerQueryFilter filter);
     Task<OrganizationManagerDetailDto?> GetManagerAsync(string userId);
+    Task<OrganizationManagerDetailDto> UpdateManagerAsync(string userId, UpdateOrganizationManagerProfileDto dto, string actorUserId);
     Task<OrganizationManagerDetailDto> UpdateAccountStatusAsync(string userId, UpdateOrganizationManagerAccountDto dto, string actorUserId);
     Task ResetPasswordAsync(string userId, ResetOrganizationManagerPasswordDto dto, string actorUserId);
     Task ForceLogoutAsync(string userId, string actorUserId);
     Task<OrganizationManagerDetailDto> UpdateOrganizationAccessAsync(string userId, int organizationId, UpdateOrganizationManagerAccessDto dto, string actorUserId);
+
+    /// <summary>حذف کامل کاربر مدیر سازمان توسط Super Admin.</summary>
+    Task DeleteManagerAsync(string userId, string actorUserId);
 }
 
 /// <summary>Context سازمان و برندینگ برای پنل سازمانی.</summary>

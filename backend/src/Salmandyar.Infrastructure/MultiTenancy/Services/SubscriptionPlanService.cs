@@ -88,6 +88,19 @@ public sealed class SubscriptionPlanService : ISubscriptionPlanService
         }).ToList();
     }
 
+    public async Task<IReadOnlyList<SubscriptionPlanDto>> GetActivePlansAsync()
+    {
+        var plans = await _db.SubscriptionPlans
+            .AsNoTracking()
+            .Include(p => p.Modules)
+            .Where(p => p.IsActive)
+            .OrderBy(p => p.SortOrder)
+            .ThenBy(p => p.Id)
+            .ToListAsync();
+
+        return plans.Select(MapPlan).ToList();
+    }
+
     public async Task<SubscriptionPlanDto?> GetByIdAsync(int id)
     {
         if (!_tenant.IsSuperAdmin)

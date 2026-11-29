@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* حالت تاریک به‌صورت کلاس‌محور (مطابق next-themes با attribute="class").
+   پیش‌فرض Tailwind کلاس `dark:` را بر اساس تنظیم سیستم‌عامل اعمال می‌کند که با
+   تم کلاس‌محور برنامه ناسازگار است و روی سیستم‌های دارای حالت تاریک، پس‌زمینه و
+   کنترل‌های فرم (مانند select) را سیاه می‌کرد. با این تعریف، صرفاً حضور کلاس
+   `dark` روی <html> حالت تاریک را فعال می‌کند. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -7,6 +14,7 @@
   --sar: env(safe-area-inset-right);
   --sab: env(safe-area-inset-bottom);
   --sal: env(safe-area-inset-left);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -16,11 +24,12 @@
   --font-mono: var(--font-geist-mans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* حالت تاریک فقط زمانی اعمال می‌شود که کلاس `dark` روی ریشه قرار گیرد
+   (توسط next-themes)، نه بر اساس تنظیم سیستم‌عامل. */
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  color-scheme: dark;
 }
 
 /* Accessibility: reduced motion */

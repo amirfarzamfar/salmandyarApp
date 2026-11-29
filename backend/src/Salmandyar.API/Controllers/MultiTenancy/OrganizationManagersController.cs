@@ -37,6 +37,18 @@ public class OrganizationManagersController : ControllerBase
         [FromBody] UpdateOrganizationManagerAccountDto dto)
         => Ok(await _managers.UpdateAccountStatusAsync(userId, dto, CurrentUserId));
 
+    [HttpPut("{userId}")]
+    public async Task<ActionResult<OrganizationManagerDetailDto>> UpdateManager(string userId,
+        [FromBody] UpdateOrganizationManagerProfileDto dto)
+        => Ok(await _managers.UpdateManagerAsync(userId, dto, CurrentUserId));
+
+    [HttpDelete("{userId}")]
+    public async Task<IActionResult> DeleteManager(string userId)
+    {
+        await _managers.DeleteManagerAsync(userId, CurrentUserId);
+        return NoContent();
+    }
+
     [HttpPost("{userId}/reset-password")]
     public async Task<IActionResult> ResetPassword(string userId, [FromBody] ResetOrganizationManagerPasswordDto dto)
     {

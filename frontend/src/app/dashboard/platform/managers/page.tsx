@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import Swal from 'sweetalert2';
-import { KeyRound, LogOut, Power, Search, ShieldCheck, UserCog } from 'lucide-react';
+import { KeyRound, LogOut, Pencil, Power, Search, ShieldCheck, Trash2, UserCog } from 'lucide-react';
 import {
   organizationManagerService,
   organizationRoleService,
@@ -15,6 +15,7 @@ import {
   type OrganizationManagerDetailDto,
   type OrganizationManagerLinkDto,
   type OrganizationManagerListItemDto,
+  type UpdateOrganizationManagerProfileDto,
 } from '@/types/multi-tenancy';
 import {
   Badge,
@@ -57,6 +58,14 @@ export default function PlatformManagersPage() {
   const [onlyOwners, setOnlyOwners] = useState(false);
   const [detail, setDetail] = useState<OrganizationManagerDetailDto | null>(null);
   const [accessLink, setAccessLink] = useState<OrganizationManagerLinkDto | null>(null);
+  const [editManager, setEditManager] = useState<OrganizationManagerListItemDto | null>(null);
+  const [editForm, setEditForm] = useState({
+    firstName: '',
+    lastName: '',
+    nationalCode: '',
+    phoneNumber: '',
+    email: '',
+  });
 
   const orgsQuery = useQuery({
     queryKey: ['platform', 'organizations', 'lookup'],
@@ -142,6 +151,63 @@ export default function PlatformManagersPage() {
     } catch (error) {
       toast.error(extractApiError(error));
     }
+  };
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async () => {
+      if (!editManager) throw new Error('مدیر انتخاب نشده است.');
+      const dto: UpdateOrganizationManagerProfileDto = {
+        firstName: editForm.firstName.trim(),
+        lastName: editForm.lastName.trim(),
+        nationalCode: editForm.nationalCode.trim() || null,
+        phoneNumber: editForm.phoneNumber.trim() || null,
+        email: editForm.email.trim() || null,
+      };
+      return organizationManagerService.updateProfile(editManager.userId, dto);
+    },
+    onSuccess: async (result) => {
+      toast.success('اطلاعات مدیر به‌روزرسانی شد.');
+      setEditManager(null);
+      if (detail?.userId === result.userId) setDetail(result);
+      await queryClient.invalidateQueries({ queryKey: ['platform', 'organization-managers'] });
+    },
+    onError: (error) => toast.error(extractApiError(error)),
+  });
+
+  const deleteManagerMutation = useMutation({
+    mutationFn: async (manager: OrganizationManagerListItemDto) => {
+      const confirmed = await Swal.fire({
+        title: 'حذف کامل کاربر',
+        html: `آیا از حذف کامل کاربر <b>«${manager.fullName}»</b> مطمئن هستید؟<br/><span style="font-size:12px;color:#64748b">این کاربر و دسترسی‌های سازمانی او به‌طور کامل حذف می‌شود و قابل بازگشت نیست.</span>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'حذف کاربر',
+        cancelButtonText: 'انصراف',
+        confirmButtonColor: '#dc2626',
+      });
+      if (!confirmed.isConfirmed) return false;
+      await organizationManagerService.remove(manager.userId);
+      return true;
+    },
+    onSuccess: async (removed, manager) => {
+      if (!removed) return;
+      toast.success('کاربر حذف شد.');
+      if (detail?.userId === manager.userId) setDetail(null);
+      await queryClient.invalidateQueries({ queryKey: ['platform', 'organization-managers'] });
+    },
+    onError: (error) => toast.error(extractApiError(error)),
+  });
+
+  const openEditManager = (manager: OrganizationManagerListItemDto) => {
+    const [firstName, ...rest] = (manager.fullName ?? '').trim().split(' ');
+    setEditForm({
+      firstName: firstName ?? '',
+      lastName: rest.join(' '),
+      nationalCode: manager.nationalCode ?? '',
+      phoneNumber: manager.phoneNumber ?? '',
+      email: manager.email ?? '',
+    });
+    setEditManager(manager);
   };
 
   const handleToggleAccount = async (manager: OrganizationManagerListItemDto) => {
@@ -373,8 +439,23 @@ export default function PlatformManagersPage() {
                   <Power className="h-3.5 w-3.5" />
                   {manager.isActive ? 'غیرفعال' : 'فعال‌سازی'}
                 </Button>
+                <Button variant="ghost" size="sm" onClick={() => openEditManager(manager)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  ویرایش
+                </Button>
                 <Button variant="ghost" size="sm" onClick={() => openDetail(manager)}>
+                  <ShieldCheck className="h-3.5 w-3.5" />
                   جزئیات
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-rose-600 hover:bg-rose-50"
+                  onClick={() => deleteManagerMutation.mutate(manager)}
+                  disabled={deleteManagerMutation.isPending}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  حذف
                 </Button>
               </>
             )}
@@ -497,6 +578,80 @@ export default function PlatformManagersPage() {
           }
         />
       ) : null}
+
+      {/* دیالوگ ویرایش اطلاعات مدیر */}
+      <Dialog open={!!editManager} onOpenChange={(open) => !open && setEditManager(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                <Pencil className="h-4 w-4" />
+              </span>
+              ویرایش اطلاعات مدیر
+            </DialogTitle>
+            <DialogDescription>
+              اطلاعات پروفایل کاربر
+              {editManager ? <span className="font-semibold text-slate-600"> «{editManager.fullName}»</span> : null} را
+              به‌روزرسانی کنید.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="text-sm">
+              نام *
+              <input
+                className={inputClass}
+                value={editForm.firstName}
+                onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
+              />
+            </label>
+            <label className="text-sm">
+              نام خانوادگی *
+              <input
+                className={inputClass}
+                value={editForm.lastName}
+                onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
+              />
+            </label>
+            <label className="text-sm">
+              کد ملی
+              <input
+                className={inputClass}
+                value={editForm.nationalCode}
+                onChange={(e) => setEditForm({ ...editForm, nationalCode: e.target.value })}
+              />
+            </label>
+            <label className="text-sm">
+              شماره موبایل
+              <input
+                className={inputClass}
+                value={editForm.phoneNumber}
+                onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })}
+              />
+            </label>
+            <label className="text-sm sm:col-span-2">
+              ایمیل
+              <input
+                className={inputClass}
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+              />
+            </label>
+          </div>
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setEditManager(null)} disabled={updateProfileMutation.isPending}>
+              انصراف
+            </Button>
+            <Button
+              onClick={() => updateProfileMutation.mutate()}
+              disabled={updateProfileMutation.isPending || !editForm.firstName.trim()}
+            >
+              {updateProfileMutation.isPending ? 'در حال ذخیره…' : 'ذخیره تغییرات'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

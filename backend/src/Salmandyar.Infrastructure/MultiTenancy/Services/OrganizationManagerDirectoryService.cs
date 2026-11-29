@@ -314,6 +314,89 @@ public sealed class OrganizationManagerDirectoryService : IOrganizationManagerDi
         return (await GetManagerAsync(userId))!;
     }
 
+    public async Task<OrganizationManagerDetailDto> UpdateManagerAsync(string userId,
+        UpdateOrganizationManagerProfileDto dto, string actorUserId)
+    {
+        EnsureSuperAdmin("ویرایش مدیران سازمان‌ها فقط برای مدیر ارشد سامانه مجاز است.");
+
+        var user = await _userManager.FindByIdAsync(userId)
+            ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+
+        await EnsureIsManagerAsync(userId);
+
+        var firstName = (dto.FirstName ?? string.Empty).Trim();
+        var lastName = (dto.LastName ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
+        {
+            throw new InvalidOperationException("نام و نام خانوادگی الزامی است.");
+        }
+
+        var email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email!.Trim();
+        var phone = string.IsNullOrWhiteSpace(dto.PhoneNumber) ? null : dto.PhoneNumber!.Trim();
+        var nationalCode = string.IsNullOrWhiteSpace(dto.NationalCode) ? null : dto.NationalCode!.Trim();
+
+        if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+        {
+            EnsureIdentitySucceeded(await _userManager.SetEmailAsync(user, email), "به‌روزرسانی ایمیل");
+        }
+
+        if (!string.Equals(user.PhoneNumber, phone, StringComparison.Ordinal))
+        {
+            EnsureIdentitySucceeded(await _userManager.SetPhoneNumberAsync(user, phone), "به‌روزرسانی شماره تماس");
+        }
+
+        user.FirstName = firstName;
+        user.LastName = lastName;
+        user.NationalCode = nationalCode;
+        EnsureIdentitySucceeded(await _userManager.UpdateAsync(user), "ویرایش اطلاعات مدیر");
+
+        await _audit.LogAsync(null, "UpdateManagerProfile", "User", userId,
+            $"ویرایش اطلاعات مدیر «{firstName} {lastName}»", userId: actorUserId);
+
+        return (await GetManagerAsync(userId))!;
+    }
+
+    public async Task DeleteManagerAsync(string userId, string actorUserId)
+    {
+        EnsureSuperAdmin("حذف مدیران سازمان‌ها فقط برای مدیر ارشد سامانه مجاز است.");
+
+        if (string.Equals(userId, actorUserId, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("حذف حساب کاربری جاری مجاز نیست.");
+        }
+
+        var user = await _userManager.FindByIdAsync(userId)
+            ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+
+        await EnsureIsManagerAsync(userId);
+
+        // مالکیت سازمان با محدودیت Restrict به کاربر وابسته است؛ پیش از حذف باید مالکیت منتقل شود.
+        var ownedOrganizations = await _db.Organizations
+            .Where(o => o.OwnerUserId == userId)
+            .Select(o => o.Name)
+            .ToListAsync();
+
+        if (ownedOrganizations.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"این کاربر مالک {ownedOrganizations.Count} سازمان است. ابتدا مالکیت سازمان «{string.Join("، ", ownedOrganizations)}» را منتقل کنید.");
+        }
+
+        var displayName = $"{user.FirstName} {user.LastName}".Trim();
+
+        try
+        {
+            EnsureIdentitySucceeded(await _userManager.DeleteAsync(user), "حذف کاربر");
+        }
+        catch (DbUpdateException)
+        {
+            throw new InvalidOperationException("حذف این کاربر به‌دلیل وابستگی‌های موجود امکان‌پذیر نیست. ابتدا وابستگی‌های او را رفع کنید.");
+        }
+
+        await _audit.LogAsync(null, "DeleteManager", "User", userId,
+            $"حذف کامل کاربر مدیر «{displayName}» توسط مدیر پلتفرم", userId: actorUserId);
+    }
+
     private IQueryable<OrganizationMember> BuildManagerMemberQuery(OrganizationManagerQueryFilter filter)
     {
         var query = _db.OrganizationMembers

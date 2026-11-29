@@ -100,6 +100,7 @@ public static class DependencyInjection
         services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
         services.AddScoped<IOrganizationFinanceService, OrganizationFinanceService>();
         services.AddScoped<IOrganizationSubscriptionService, OrganizationSubscriptionService>();
+        services.AddScoped<IOrganizationSubscriptionRequestService, OrganizationSubscriptionRequestService>();
         services.AddScoped<IGlobalDirectoryService, GlobalDirectoryService>();
         services.AddScoped<IOrganizationManagerDirectoryService, OrganizationManagerDirectoryService>();
         services.AddScoped<ITenantService, TenantService>();

@@ -6,13 +6,17 @@ import {
   CapacityCheckResultDto,
   ChangeSubscriptionPlanDto,
   CreateOrganizationSubscriptionDto,
+  CreateSubscriptionRequestDto,
   OrganizationSubscriptionDto,
   OrganizationSubscriptionSummaryDto,
   OrganizationUsageSummaryDto,
   PagedResponse,
   RecordSubscriptionPaymentDto,
   RenewSubscriptionDto,
+  ReviewSubscriptionRequestDto,
   SubscriptionPaymentDto,
+  SubscriptionRequestDto,
+  SubscriptionRequestQueryFilter,
   UpsertSubscriptionPlanDto,
   SubscriptionPlanDto,
   SubscriptionPlanModuleDto,
@@ -138,3 +142,51 @@ export const subscriptionPlanService = {
 
 export { buildQuery };
 export type { PagedResponse };
+
+// ===================== درخواست‌های اشتراک (Super Admin) =====================
+
+export const subscriptionRequestService = {
+  getAll: async (filter: SubscriptionRequestQueryFilter = {}) => {
+    const response = await api.get<PagedResponse<SubscriptionRequestDto>>(
+      `/admin/subscription-requests${buildQuery({ ...filter })}`
+    );
+    return response.data;
+  },
+  approve: async (id: number, dto: ReviewSubscriptionRequestDto) => {
+    const response = await api.post<SubscriptionRequestDto>(
+      `/admin/subscription-requests/${id}/approve`,
+      dto
+    );
+    return response.data;
+  },
+  reject: async (id: number, dto: ReviewSubscriptionRequestDto) => {
+    const response = await api.post<SubscriptionRequestDto>(
+      `/admin/subscription-requests/${id}/reject`,
+      dto
+    );
+    return response.data;
+  },
+};
+
+// ===================== درخواست اشتراک در پنل سازمان =====================
+
+export const tenantSubscriptionService = {
+  getRequestablePlans: async () => {
+    const response = await api.get<SubscriptionPlanDto[]>('/tenant/subscription-requests/plans');
+    return response.data;
+  },
+  getRequests: async (filter: SubscriptionRequestQueryFilter = {}) => {
+    const response = await api.get<PagedResponse<SubscriptionRequestDto>>(
+      `/tenant/subscription-requests${buildQuery({ ...filter })}`
+    );
+    return response.data;
+  },
+  create: async (dto: CreateSubscriptionRequestDto) => {
+    const response = await api.post<SubscriptionRequestDto>('/tenant/subscription-requests', dto);
+    return response.data;
+  },
+  cancel: async (id: number) => {
+    const response = await api.delete<SubscriptionRequestDto>(`/tenant/subscription-requests/${id}`);
+    return response.data;
+  },
+};
