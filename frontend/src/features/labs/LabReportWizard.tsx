@@ -9,7 +9,8 @@ import { PortalButton } from '@/components/portal/ui/portal-button';
 import LabDatePicker from './LabDatePicker';
 import { safeParseDate } from '@/lib/assignment-status';
 import {
-  labApi, labError, LabCategory, LabDataType, LabDefinition, LabReport, LabReportInput, LabReportSaveResult,
+  labApi, labError, LabCategory, LabDefinition, LabReport, LabReportInput, LabReportSaveResult,
+  labTypeLabel, normalizeDataType,
 } from './lab-api';
 import { LabDrawer, LabError, LabField, LabLoading, LabStatus, labInput, labIsValidPerformedDate, labRange } from './LabShared';
 
@@ -84,7 +85,7 @@ export function LabReportWizard({ patientId, open, initialReport, onClose, onSav
   });
   const historical = useMemo(() => (initialReport?.results || []).map((r) => ({
     id: r.labTestDefinitionId, categoryId: initialReport?.categoryId ?? 0, name: r.name, code: '__hist__', englishName: r.name,
-    dataType: r.dataType as LabDataType, unit: r.unit, referenceMin: r.referenceMin ?? null, referenceMax: r.referenceMax ?? null,
+    dataType: normalizeDataType(r.dataType), unit: r.unit, referenceMin: r.referenceMin ?? null, referenceMax: r.referenceMax ?? null,
     criticalMin: null, criticalMax: null, description: '', sortOrder: 0, isActive: true,
   } satisfies LabDefinition)), [initialReport]);
   const items: LabDefinition[] = useMemo(() => {
@@ -140,17 +141,18 @@ export function LabReportWizard({ patientId, open, initialReport, onClose, onSav
   function buildResults(): LabReportInput['results'] {
     const results: LabReportInput['results'] = [];
     items.forEach((item) => {
+      const type = normalizeDataType(item.dataType);
       const v = values[item.id];
       const n = (resultNotes[item.id] ?? '').trim() || undefined;
       if (v === '' || v == null) {
         if (n) results.push({ labTestDefinitionId: item.id, numericValue: null, textValue: null, booleanValue: null, notes: n });
         return;
       }
-      if (item.dataType === 'Number') {
+      if (type === 'Number') {
         const num = Number(v);
         if (!Number.isFinite(num)) return;
         results.push({ labTestDefinitionId: item.id, numericValue: num, textValue: null, booleanValue: null, notes: n });
-      } else if (item.dataType === 'Boolean') {
+      } else if (type === 'Boolean' || type === 'PositiveNegative') {
         const b = String(v).toLowerCase() === 'true' ? true : String(v).toLowerCase() === 'false' ? false : null;
         if (b == null) return;
         results.push({ labTestDefinitionId: item.id, numericValue: null, textValue: null, booleanValue: b, notes: n });
@@ -336,7 +338,12 @@ export function LabReportWizard({ patientId, open, initialReport, onClose, onSav
                   {items.map((item) => {
                     const value = values[item.id] ?? '';
                     const n = resultNotes[item.id] ?? '';
-                    const abnormal = item.dataType === 'Number' && value !== '' && Number.isFinite(Number(value)) &&
+                    const type = normalizeDataType(item.dataType);
+                    const isNumber = type === 'Number';
+                    const isBoolean = type === 'Boolean' || type === 'PositiveNegative';
+                    const yesLabel = type === 'PositiveNegative' ? 'مثبت' : 'بله';
+                    const noLabel = type === 'PositiveNegative' ? 'منفی' : 'خیر';
+                    const abnormal = isNumber && value !== '' && Number.isFinite(Number(value)) &&
                       ((item.referenceMin != null && Number(value) < item.referenceMin) || (item.referenceMax != null && Number(value) > item.referenceMax));
                     return (
                       <li key={item.id} className="space-y-2 rounded-[24px] border border-slate-200 bg-white p-4 ring-1 ring-slate-100">
@@ -346,11 +353,11 @@ export function LabReportWizard({ patientId, open, initialReport, onClose, onSav
                             {item.englishName && item.englishName !== item.name && <div className="text-xs text-slate-500" dir="ltr">{item.englishName} · Code: {item.code}</div>}
                           </div>
                           <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                            item.dataType === 'Number' ? 'bg-teal-50 text-teal-700' : item.dataType === 'Boolean' ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700'
-                          }`}>{item.dataType}</span>
+                            isNumber ? 'bg-teal-50 text-teal-700' : isBoolean ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700'
+                          }`}>{labTypeLabel(type)}</span>
                         </div>
                         <LabField label={`مقدار نتیجه${item.unit ? ` (${item.unit})` : ''}`} htmlFor={`lab-result-${item.id}`} error={errors[`value-${item.id}`]}>
-                          {item.dataType === 'Boolean' ? (
+                          {isBoolean ? (
                             <select
                               id={`lab-result-${item.id}`}
                               className={labInput}
@@ -358,14 +365,31 @@ export function LabReportWizard({ patientId, open, initialReport, onClose, onSav
                               onChange={(e) => setValues({ ...values, [item.id]: e.target.value })}
                             >
                               <option value="">ثبت نشده</option>
-                              <option value="true">مثبت / بله</option>
-                              <option value="false">منفی / خیر</option>
+                              <option value="true">{yesLabel}</option>
+                              <option value="false">{noLabel}</option>
                             </select>
+                          ) : type === 'Qualitative' ? (
+                            <>
+                              <input
+                                id={`lab-result-${item.id}`}
+                                dir="auto"
+                                type="text"
+                                list={`lab-qual-${item.id}`}
+                                maxLength={2000}
+                                className={labInput}
+                                value={value}
+                                onChange={(e) => setValues({ ...values, [item.id]: e.target.value })}
+                                placeholder="مثال: Trace ، +1 ، +2 ، +3 ، Negative"
+                              />
+                              <datalist id={`lab-qual-${item.id}`}>
+                                {['Negative', 'Trace', '1+', '2+', '3+', '4+', 'Positive'].map((opt) => <option key={opt} value={opt} />)}
+                              </datalist>
+                            </>
                           ) : (
                             <input
                               id={`lab-result-${item.id}`}
-                              dir={item.dataType === 'Number' ? 'ltr' : 'auto'}
-                              type={item.dataType === 'Number' ? 'number' : 'text'}
+                              dir={isNumber ? 'ltr' : 'auto'}
+                              type={isNumber ? 'number' : 'text'}
                               step="any"
                               maxLength={2000}
                               className={labInput}
@@ -374,7 +398,7 @@ export function LabReportWizard({ patientId, open, initialReport, onClose, onSav
                             />
                           )}
                         </LabField>
-                        {item.dataType === 'Number' && (item.referenceMin != null || item.referenceMax != null) && (
+                        {isNumber && (item.referenceMin != null || item.referenceMax != null) && (
                           <p className="text-xs text-slate-600">
                             محدوده مرجع: <bdi>{labRange(item.referenceMin, item.referenceMax)}</bdi>{item.unit ? ` ${item.unit}` : ''}
                           </p>

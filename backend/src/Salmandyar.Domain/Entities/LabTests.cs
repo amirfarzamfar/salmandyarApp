@@ -1,8 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Salmandyar.Domain.Entities;
 
-public enum LabDataType { Number, Text, Boolean }
+// Serialized as a string to keep API contracts stable and self-describing.
+// Members are only appended so existing stored integer values keep their meaning.
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum LabDataType { Number, Text, Boolean, Qualitative, PositiveNegative, Structured }
 
 public class LabTestCategory
 {

@@ -51,6 +51,21 @@ public record LabReportDto(Guid Id, int PatientId, int CategoryId, string Catego
 public record LabPage<T>(List<T> Items, int Total, int Page, int PageSize);
 public record LabTrendPoint(Guid ReportId, DateTime PerformedAt, decimal Value, string? Unit,
     decimal? ReferenceMin, decimal? ReferenceMax);
+public record LabDefinitionInfoDto(int Id, string Name, string? EnglishName, string? Code, string? Unit,
+    LabDataType DataType, decimal? ReferenceMin, decimal? ReferenceMax, decimal? CriticalMin, decimal? CriticalMax);
+public record LabHistoryPointDto(Guid ReportId, DateTime PerformedAt, LabDataType DataType,
+    decimal? NumericValue, string? TextValue, bool? BooleanValue, string? Unit,
+    decimal? ReferenceMin, decimal? ReferenceMax, decimal? CriticalMin, decimal? CriticalMax,
+    string Status, string? Notes);
+public record LabChangeDto(decimal Delta, decimal? Percent);
+public record LabHistoryDto(LabDefinitionInfoDto Definition, List<LabHistoryPointDto> Points,
+    LabHistoryPointDto? Latest, LabHistoryPointDto? Previous, LabChangeDto? Change,
+    string Trend, string CurrentStatus, int NumericCount, int TotalCount);
+public record LabAnalysisDto(int DefinitionId, string DefinitionName, string DataType, string DataTypeLabel,
+    string Status, string StatusLabel, bool HasData, bool HasEnoughData, bool IsCritical,
+    string Trend, string TrendLabel, string? LatestValueText, string? PreviousValueText,
+    string? ChangeText, string? ReferenceText, string? CriticalText,
+    string Summary, string Interpretation, string FollowUp, string Disclaimer);
 public record LabFile(string Key, string ContentType);
 public class LabException(int status, string message) : Exception(message)
 {
@@ -70,6 +85,8 @@ public interface ILabService
     Task<LabReportDto> SaveReportAsync(LabActor actor, int patientId, Guid? id, LabReportInput input, CancellationToken ct);
     Task DeleteReportAsync(LabActor actor, int patientId, Guid id, Guid version, CancellationToken ct);
     Task<List<LabTrendPoint>> GetTrendAsync(LabActor actor, int patientId, int definitionId, CancellationToken ct);
+    Task<LabHistoryDto> GetHistoryAsync(LabActor actor, int patientId, int definitionId, CancellationToken ct);
+    Task<LabAnalysisDto> GetAnalysisAsync(LabActor actor, int patientId, int definitionId, CancellationToken ct);
     Task EnsureFileWriteAsync(LabActor actor, int patientId, Guid id, Guid version, CancellationToken ct);
     Task<LabFile?> SetFileAsync(LabActor actor, int patientId, Guid id, Guid version, LabFile? file, CancellationToken ct);
     Task<LabFile> GetFileAsync(LabActor actor, int patientId, Guid id, CancellationToken ct);

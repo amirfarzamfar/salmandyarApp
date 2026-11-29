@@ -1,122 +1,122 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, ResponsiveContainer } from 'recharts';
-import { FlaskConical, TrendingUp } from 'lucide-react';
-import { labApi, labError, LabTrendPoint } from './lab-api';
-import { LabDrawer, LabError, LabLoading, LabEmpty } from './LabShared';
-import { safeFormatJalali, safeParseDate } from '@/lib/assignment-status';
+import { useMemo } from 'react';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceArea,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { labPointValueText, LabHistoryPoint, labStatusLabel, labStatusTone, normalizeDataType } from './lab-api';
+import { labDate, labRange } from './LabShared';
 
-export function LabTrendChart({ patientId, definitionId, definitionName, onClose }: {
-  patientId: number; definitionId: number; definitionName: string; onClose: () => void;
+type ChartDatum = LabHistoryPoint & { label: string };
+
+/**
+ * Numeric lab trend. Renders a line chart with the reference range as a shaded band,
+ * critical thresholds as dashed lines and a compact tooltip. Works with a single point.
+ */
+export function LabTrendChart({ points, unit, definitionName, referenceMin, referenceMax, criticalMin, criticalMax, className = '' }: {
+  points: LabHistoryPoint[];
+  unit?: string | null;
+  definitionName: string;
+  referenceMin?: number | null;
+  referenceMax?: number | null;
+  criticalMin?: number | null;
+  criticalMax?: number | null;
+  className?: string;
 }) {
-  const [raw, setRaw] = useState(false);
-  const trend = useQuery({
-    queryKey: ['labs', 'trend', patientId, definitionId],
-    queryFn: () => labApi.trend(patientId, definitionId),
-  });
-  const points = useMemo(() => (trend.data || []).slice().sort((a, b) => (safeParseDate(a.performedAt)?.getTime() ?? 0) - (safeParseDate(b.performedAt)?.getTime() ?? 0)), [trend.data]);
-  const refMin = points.find((p) => p.referenceMin != null)?.referenceMin;
-  const refMax = points.find((p) => p.referenceMax != null)?.referenceMax;
-  const unit = points.find((p) => p.unit)?.unit || '';
-  const chartData = points.map((p) => ({
-    ...p,
-    label: safeFormatJalali(safeParseDate(p.performedAt), 'yy/MM/dd', '—'),
-  }));
+  const numeric = useMemo(
+    () => points.filter((p) => normalizeDataType(p.dataType) === 'Number' && p.numericValue != null),
+    [points],
+  );
+
+  const chartData: ChartDatum[] = useMemo(
+    () => numeric.map((p) => ({ ...p, label: labDate(p.performedAt) })),
+    [numeric],
+  );
+
+  const effectiveUnit = unit || numeric.find((p) => p.unit)?.unit || '';
+  const bandMin = referenceMin ?? numeric.find((p) => p.referenceMin != null)?.referenceMin ?? null;
+  const bandMax = referenceMax ?? numeric.find((p) => p.referenceMax != null)?.referenceMax ?? null;
+  const critMin = criticalMin ?? numeric.find((p) => p.criticalMin != null)?.criticalMin ?? null;
+  const critMax = criticalMax ?? numeric.find((p) => p.criticalMax != null)?.criticalMax ?? null;
+
+  const { yMin, yMax } = useMemo(() => {
+    const values = numeric.map((p) => p.numericValue as number);
+    [bandMin, bandMax, critMin, critMax].forEach((v) => { if (v != null) values.push(v); });
+    if (values.length === 0) return { yMin: 0, yMax: 1 };
+    let lo = Math.min(...values);
+    let hi = Math.max(...values);
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.12;
+    return { yMin: lo - pad, yMax: hi + pad };
+  }, [numeric, bandMin, bandMax, critMin, critMax]);
 
   function renderTooltip({ active, payload }: { active?: unknown; payload?: unknown }) {
     if (!active || !Array.isArray(payload) || !payload.length) return null;
-    const first = (payload as Array<{ payload: LabTrendPoint & { label: string } }>)[0];
-    if (!first) return null;
-    const p = first.payload;
-    const abnormal = (p.referenceMin != null && p.value < p.referenceMin) || (p.referenceMax != null && p.value > p.referenceMax);
+    const datum = (payload as Array<{ payload: ChartDatum }>)[0]?.payload;
+    if (!datum) return null;
+    const tone = labStatusTone(datum.status);
+    const toneText = tone === 'normal' ? 'text-emerald-700' : tone === 'danger' ? 'text-rose-700' : tone === 'warn' ? 'text-amber-700' : 'text-slate-700';
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 text-sm shadow-lg">
-        <div className="mb-1 font-bold text-slate-800">{p.label}</div>
-        <div className={`font-black ${abnormal ? 'text-amber-700' : 'text-teal-700'}`}>
-          مقدار: <bdi>{p.value.toLocaleString('fa-IR')}</bdi>{unit ? ` ${unit}` : ''}
+      <div dir="rtl" className="rounded-2xl border border-slate-200 bg-white p-3 text-right text-sm shadow-lg">
+        <div className="mb-1 font-bold text-slate-800">{datum.label}</div>
+        <div className={`font-black ${toneText}`}>
+          مقدار: <bdi>{labPointValueText(datum)}</bdi>
         </div>
-        {(p.referenceMin != null || p.referenceMax != null) && (
+        {(datum.referenceMin != null || datum.referenceMax != null) && (
           <div className="mt-1 text-xs text-slate-600">
-            مرجع: <bdi>{p.referenceMin ?? '...'} تا {p.referenceMax ?? '...'}</bdi>
+            مرجع: <bdi>{labRange(datum.referenceMin, datum.referenceMax)}</bdi>
           </div>
         )}
-        {abnormal && <div className="mt-1 text-xs text-amber-800">خارج از محدوده مرجع</div>}
+        <div className="mt-1 text-xs text-slate-500">{labStatusLabel(datum.status)}</div>
       </div>
     );
   }
 
+  if (chartData.length === 0) {
+    return <div className={`rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500 ${className}`}>مقدار عددی برای نمایش نمودار ثبت نشده است.</div>;
+  }
+
   return (
-    <LabDrawer title={`روند «${definitionName}» در زمان`} description="تغییرات مقدار آزمایش در گزارش‌های گذشته را مقایسه کنید." onClose={onClose}>
-      <div className="space-y-4">
-        <div className={`rounded-2xl border px-3 py-2 text-xs ${raw ? 'bg-slate-100 text-slate-700' : 'bg-white border-slate-200 text-slate-600'}`}>
-          {points.length.toLocaleString('fa-IR')} گزارش ثبت‌شده.
-          {(refMin != null || refMax != null) && <span className="mr-3"> محدوده مرجع: <bdi>{refMin ?? '...'} تا {refMax ?? '...'}{unit ? ` ${unit}` : ''}</bdi></span>}
-          <label className="mr-4 inline-flex items-center gap-2">
-            <input type="checkbox" className="accent-teal-600" checked={raw} onChange={(e) => setRaw(e.target.checked)} aria-label="نمایش مقادیر خام" />
-            نمایش جدول مقادیر
-          </label>
+    <div className={className}>
+      <div className="w-full min-w-0 overflow-x-auto rounded-[28px] border border-slate-200 bg-white p-3 shadow-sm ring-1 ring-slate-100 sm:p-4">
+        <div className="h-72 w-full sm:h-80" style={{ minWidth: Math.max(320, chartData.length * 64) }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData} margin={{ top: 24, right: 16, left: 0, bottom: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="label" stroke="#475569" tick={{ fill: '#334155', fontSize: 11 }} angle={-16} textAnchor="end" height={54} interval="preserveStartEnd" />
+              <YAxis domain={[yMin, yMax]} stroke="#475569" tick={{ fill: '#334155', fontSize: 11 }} width={62} label={{ value: effectiveUnit || definitionName, angle: -90, position: 'insideLeft', fill: '#0f766e', style: { fontSize: 11, fontWeight: 700 } }} />
+              <Tooltip content={renderTooltip} cursor={{ stroke: '#0f766e', strokeWidth: 1 }} />
+              {(bandMin != null || bandMax != null) && (
+                <ReferenceArea y1={bandMin ?? yMin} y2={bandMax ?? yMax} fill="#10b981" fillOpacity={0.12} ifOverflow="extendDomain" />
+              )}
+              {critMax != null && <ReferenceLine y={critMax} stroke="#e11d48" strokeDasharray="5 5" label={{ value: 'حد خطر بالا', fill: '#be123c', position: 'insideTopRight', fontSize: 10 }} />}
+              {critMin != null && <ReferenceLine y={critMin} stroke="#e11d48" strokeDasharray="5 5" label={{ value: 'حد خطر پایین', fill: '#be123c', position: 'insideBottomRight', fontSize: 10 }} />}
+              <Line
+                type="monotone"
+                dataKey="numericValue"
+                stroke="#0f766e"
+                strokeWidth={3}
+                connectNulls
+                dot={{ r: 5, fill: '#0f766e', strokeWidth: 2, stroke: '#ffffff' }}
+                activeDot={{ r: 8, fill: '#0d9488', stroke: '#ffffff', strokeWidth: 3 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
-
-        {trend.isPending && <LabLoading />}
-        {trend.isError && <LabError message={labError(trend.error)} retry={() => void trend.refetch()} />}
-
-        {!trend.isPending && !trend.isError && points.length < 2 && (
-          <LabEmpty text="حداقل ۲ گزارش ثبت‌شده برای رسم نمودار نیاز است. بعد از ثبت گزارش‌های بیشتر اینجا روند را مشاهده می‌کنید." />
-        )}
-
-        {!trend.isPending && !trend.isError && points.length >= 2 && !raw && (
-            <div className="h-80 w-full min-w-0 overflow-x-auto rounded-[28px] border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-100">
-            <ResponsiveContainer width="100%" height="100%" minWidth={Math.max(520, points.length * 70)}>
-              <LineChart data={chartData} margin={{ top: 20, right: 24, left: 0, bottom: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="label" stroke="#475569" tick={{ fill: '#334155', fontSize: 12 }} angle={-18} textAnchor="end" height={60} />
-                <YAxis stroke="#475569" tick={{ fill: '#334155', fontSize: 12 }} width={60} label={{ value: unit || definitionName, angle: -90, position: 'insideLeft', fill: '#0f766e', style: { fontSize: 12, fontWeight: 700 } }} />
-                <Tooltip content={renderTooltip} cursor={{ stroke: '#0f766e', strokeWidth: 1 }} />
-                {refMin != null && <ReferenceLine y={refMin} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: `Min مرجع ${refMin}`, fill: '#b45309', position: 'insideTopRight', fontSize: 11 }} />}
-                {refMax != null && <ReferenceLine y={refMax} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: `Max مرجع ${refMax}`, fill: '#b45309', position: 'insideBottomRight', fontSize: 11 }} />}
-                <Line type="monotone" dataKey="value" stroke="#0f766e" strokeWidth={3} dot={{ r: 5, fill: '#0f766e', strokeWidth: 2, stroke: '#ffffff' }} activeDot={{ r: 8, fill: '#0d9488', stroke: '#ffffff', strokeWidth: 3 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-
-        {!trend.isPending && !trend.isError && points.length >= 1 && raw && (
-          <div className="overflow-x-auto rounded-[28px] border border-slate-200 bg-white shadow-sm ring-1 ring-slate-100">
-            <table className="w-full min-w-[480px] border-collapse text-sm">
-              <thead>
-                <tr className="bg-slate-50 text-slate-700">
-                  <th className="px-4 py-3 text-right font-bold">تاریخ انجام</th>
-                  <th className="px-4 py-3 text-right font-bold">مقدار</th>
-                  <th className="px-4 py-3 text-right font-bold">واحد</th>
-                  <th className="px-4 py-3 text-right font-bold">محدوده مرجع</th>
-                  <th className="px-4 py-3 text-right font-bold">وضعیت</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chartData.slice().reverse().map((p, idx) => {
-                  const abnormal = (p.referenceMin != null && p.value < p.referenceMin) || (p.referenceMax != null && p.value > p.referenceMax);
-                  return (
-                    <tr key={String(p.reportId) + idx} className="border-t border-slate-100 hover:bg-teal-50/50">
-                      <td className="px-4 py-3">{p.label}</td>
-                      <td className={`px-4 py-3 font-bold ${abnormal ? 'text-amber-700' : 'text-teal-700'}`}><bdi>{p.value.toLocaleString('fa-IR')}</bdi></td>
-                      <td className="px-4 py-3 text-slate-600">{p.unit || '—'}</td>
-                      <td className="px-4 py-3 text-slate-600"><bdi>{p.referenceMin ?? '...'} تا {p.referenceMax ?? '...'}</bdi></td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${abnormal ? 'bg-amber-100 text-amber-900' : 'bg-teal-100 text-teal-900'}`}>
-                          {abnormal ? <TrendingUp className="h-3.5 w-3.5" /> : <FlaskConical className="h-3.5 w-3.5" />}
-                          {abnormal ? 'خارج از محدوده' : 'در محدوده'}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
-    </LabDrawer>
+      {chartData.length === 1 && (
+        <p className="mt-3 rounded-2xl bg-sky-50 p-3 text-xs leading-6 text-sky-800 ring-1 ring-sky-200">
+          تنها یک نتیجه ثبت شده است؛ نمودار به‌صورت تک‌نقطه‌ای نمایش داده می‌شود. با ثبت نتایج بعدی، روند تغییرات به‌صورت خطی نمایش داده خواهد شد.
+        </p>
+      )}
+    </div>
   );
 }

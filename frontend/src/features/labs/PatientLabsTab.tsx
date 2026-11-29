@@ -84,6 +84,7 @@ export function PatientLabsTab({ patientId, canManage }: { patientId: number; ca
     void queryClient.invalidateQueries({ queryKey: ['labs', 'reports', patientId] });
     void queryClient.invalidateQueries({ queryKey: ['labs', 'report', patientId] });
     void queryClient.invalidateQueries({ queryKey: ['labs', 'trend', patientId] });
+    void queryClient.invalidateQueries({ queryKey: ['labs', 'trend-view', patientId] });
   }
 
   const pageData: LabPage | null = reports.data ?? null;

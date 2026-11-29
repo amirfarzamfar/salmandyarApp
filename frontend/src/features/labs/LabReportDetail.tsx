@@ -5,16 +5,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   Download, Trash2, Edit3, FlaskConical, AlertTriangle, ExternalLink, FileImage, FileText,
-  TrendingUp, ShieldCheck, Loader2, AlertCircle
+  ShieldCheck, Loader2, AlertCircle
 } from 'lucide-react';
 import axios from 'axios';
 import { labApi, labError, LabReport } from './lab-api';
-import { LabDrawer, LabError, LabLoading, LabStatus, labDate, labRange } from './LabShared';
+import { LabDrawer, LabError, LabLoading, labDate } from './LabShared';
+import { LabResultCard } from './LabResultCard';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { PortalButton } from '@/components/portal/ui/portal-button';
 
-const LabTrendChart = lazy(() =>
-  import('./LabTrendChart').then((m) => ({ default: m.LabTrendChart }))
+const LabTrendDrawer = lazy(() =>
+  import('./LabTrendDrawer').then((m) => ({ default: m.LabTrendDrawer }))
 );
 
 export function LabReportDetail({ patientId, reportId, canEdit, onClose, onEdited, onEditRequested }: {
@@ -198,54 +199,13 @@ export function LabReportDetail({ patientId, reportId, canEdit, onClose, onEdite
                   </div>
                 ) : (
                   <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {report.data.results.map((r) => {
-                      const isNumeric = r.dataType === 'Number';
-                      return (
-                        <li key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-100">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <div className="font-bold text-slate-800">{r.name}</div>
-                                {r.dataType !== 'Number' && (
-                                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">{r.dataType}</span>
-                                )}
-                                {isNumeric && <LabStatus abnormal={r.isAbnormal} hasRange={r.referenceMin != null || r.referenceMax != null} />}
-                              </div>
-                              <div className="mt-2 flex flex-wrap items-baseline gap-3 text-sm text-slate-700">
-                                {isNumeric ? (
-                                  <span className={`text-lg font-black ${r.isAbnormal ? 'text-amber-700' : 'text-teal-700'}`}>
-                                    <bdi>{r.numericValue?.toLocaleString('fa-IR') ?? '—'}</bdi>
-                                    {r.unit ? <span className="ml-1 text-sm font-medium text-slate-500">{r.unit}</span> : null}
-                                  </span>
-                                ) : r.dataType === 'Boolean' ? (
-                                  <span className={`font-bold ${r.booleanValue ? 'text-emerald-700' : 'text-slate-700'}`}>
-                                    {r.booleanValue ? 'مثبت / بله' : 'منفی / خیر'}
-                                  </span>
-                                ) : (
-                                  <span className="whitespace-pre-wrap break-words font-medium leading-7 text-slate-800">{r.textValue || '—'}</span>
-                                )}
-                                {isNumeric && (r.referenceMin != null || r.referenceMax != null) && (
-                                  <span className="text-xs text-slate-500">
-                                    مرجع: <bdi>{labRange(r.referenceMin, r.referenceMax)}</bdi>{r.unit ? ` ${r.unit}` : ''}
-                                  </span>
-                                )}
-                              </div>
-                              {r.notes && <div className="mt-2 rounded-xl bg-slate-50 p-2.5 text-xs text-slate-600 ring-1 ring-slate-100">{r.notes}</div>}
-                            </div>
-                            {isNumeric && (
-                              <button
-                                type="button"
-                                onClick={() => setTrend({ id: r.labTestDefinitionId, name: r.name })}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-400 ring-1 ring-slate-200"
-                                aria-label={`نمایش روند ${r.name}`}
-                              >
-                                <TrendingUp className="h-3.5 w-3.5" /> روند
-                              </button>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
+                    {report.data.results.map((r) => (
+                      <LabResultCard
+                        key={r.id}
+                        result={r}
+                        onTrend={() => setTrend({ id: r.labTestDefinitionId, name: r.name })}
+                      />
+                    ))}
                   </ul>
                 )}
               </section>
@@ -266,7 +226,7 @@ export function LabReportDetail({ patientId, reportId, canEdit, onClose, onEdite
 
       {trend && (
         <Suspense fallback={<div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-50/60"><Loader2 className="h-7 w-7 animate-spin text-teal-700" /></div>}>
-          <LabTrendChart patientId={patientId} definitionId={trend.id} definitionName={trend.name} onClose={() => setTrend(null)} />
+          <LabTrendDrawer patientId={patientId} definitionId={trend.id} definitionName={trend.name} onClose={() => setTrend(null)} />
         </Suspense>
       )}
 

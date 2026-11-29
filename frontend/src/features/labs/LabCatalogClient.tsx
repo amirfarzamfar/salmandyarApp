@@ -12,7 +12,7 @@ import { PortalButton } from '@/components/portal/ui/portal-button';
 import { PageHeader } from '@/components/navigation/PageHeader';
 import { getPanelNavigation } from '@/components/navigation/panel-navigation';
 import { usePathname } from 'next/navigation';
-import { labApi, labError, LabCategory, LabDefinition, LabDataType } from './lab-api';
+import { labApi, labError, LabCategory, LabDefinition, LabDataType, labTypeLabel } from './lab-api';
 import { LabDrawer, LabEmpty, LabError, LabField, LabLoading, labInput } from './LabShared';
 
 const CODE_REGEX = /^[A-Za-z0-9_.-]{1,50}$/;
@@ -361,8 +361,8 @@ export function LabCatalogClient() {
                         <td className="px-4 py-3 text-slate-700">{d.unit || '—'}</td>
                         <td className="px-4 py-3">
                           <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                            d.dataType === 'Number' ? 'bg-teal-50 text-teal-700' : d.dataType === 'Boolean' ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700'
-                          }`}>{d.dataType}</span>
+                            d.dataType === 'Number' ? 'bg-teal-50 text-teal-700' : d.dataType === 'Boolean' || d.dataType === 'PositiveNegative' ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700'
+                          }`}>{labTypeLabel(d.dataType)}</span>
                         </td>
                         <td className="px-4 py-3 text-slate-700">
                           {d.dataType === 'Number'
@@ -643,6 +643,9 @@ function DefinitionDrawer({ categories, edit, onClose, onSubmit, submitting }: {
               <option value="Number">عددی (Number)</option>
               <option value="Text">متنی (Text)</option>
               <option value="Boolean">بله/خیر (Boolean)</option>
+              <option value="Qualitative">کیفی (Qualitative)</option>
+              <option value="PositiveNegative">مثبت/منفی (PositiveNegative)</option>
+              <option value="Structured">ساختاریافته (Structured)</option>
             </select>
           </LabField>
         </div>
@@ -672,7 +675,7 @@ function DefinitionDrawer({ categories, edit, onClose, onSubmit, submitting }: {
             <div>
               <div className="font-black text-slate-800">محدوده‌های مرجع و خطر</div>
               <div className="text-xs text-slate-600">
-                {numeric ? 'این محدوده‌ها برای تشخیص نرمال/غیرطبیعی و روند استفاده می‌شوند. مقدار null یعنی «نامشخص» است.' : 'این فیلدها فقط برای نوع داده «عددی» معنی‌دار هستند. برای متنی یا بولی، این بخش نادیده گرفته می‌شود.'}
+                {numeric ? 'این محدوده‌ها برای تشخیص نرمال/غیرطبیعی و روند استفاده می‌شوند. مقدار null یعنی «نامشخص» است.' : 'این فیلدها فقط برای نوع داده «عددی» معنی‌دار هستند. برای سایر انواع داده (متنی، کیفی، مثبت/منفی و ساختاریافته) این بخش نادیده گرفته می‌شود.'}
               </div>
             </div>
           </div>

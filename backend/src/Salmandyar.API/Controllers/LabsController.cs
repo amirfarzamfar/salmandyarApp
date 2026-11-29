@@ -95,6 +95,14 @@ public class LabsController(ILabService labs, IWebHostEnvironment environment, I
     public async Task<IActionResult> Trend(int patientId, int definitionId, CancellationToken ct) =>
         Ok(await labs.GetTrendAsync(Actor, patientId, definitionId, ct));
 
+    [HttpGet("patients/{patientId:int}/history/{definitionId:int}")]
+    public async Task<IActionResult> History(int patientId, int definitionId, CancellationToken ct) =>
+        Ok(await labs.GetHistoryAsync(Actor, patientId, definitionId, ct));
+
+    [HttpGet("patients/{patientId:int}/analysis/{definitionId:int}")]
+    public async Task<IActionResult> Analysis(int patientId, int definitionId, CancellationToken ct) =>
+        Ok(await labs.GetAnalysisAsync(Actor, patientId, definitionId, ct));
+
     [HttpPost("patients/{patientId:int}/reports/{id:guid}/file")]
     [RequestSizeLimit(PatientProfileDocumentStorage.MaxLabUploadBytes + 65536)]
     [RequestFormLimits(MultipartBodyLengthLimit = PatientProfileDocumentStorage.MaxLabUploadBytes + 65536)]

@@ -204,6 +204,9 @@ public class LabService(ApplicationDbContext db, IPatientService patients, ITena
                 LabDataType.Number => value.NumericValue.HasValue && value.TextValue == null && value.BooleanValue == null,
                 LabDataType.Text => !string.IsNullOrWhiteSpace(value.TextValue) && value.NumericValue == null && value.BooleanValue == null,
                 LabDataType.Boolean => value.BooleanValue.HasValue && value.NumericValue == null && value.TextValue == null,
+                LabDataType.Qualitative => !string.IsNullOrWhiteSpace(value.TextValue) && value.NumericValue == null && value.BooleanValue == null,
+                LabDataType.PositiveNegative => value.BooleanValue.HasValue && value.NumericValue == null && value.TextValue == null,
+                LabDataType.Structured => !string.IsNullOrWhiteSpace(value.TextValue) && value.NumericValue == null && value.BooleanValue == null,
                 _ => false
             };
             if (!valid) throw new LabException(400, $"نوع مقدار برای {result.Name} معتبر نیست.");
@@ -243,6 +246,92 @@ public class LabService(ApplicationDbContext db, IPatientService patients, ITena
             .OrderByDescending(x => x.Report.PerformedAt).ThenBy(x => x.Id).Take(500)
             .Select(x => new LabTrendPoint(x.PatientLabReportId, x.Report.PerformedAt, x.NumericValue!.Value, x.Unit,
                 x.ReferenceMin, x.ReferenceMax)).ToListAsync(ct);
+    }
+    // Loads the definition plus every recorded result (any data type) for one test, oldest first.
+    // This is the single source of truth shared by the chart, the timeline and the analysis.
+    // The definition is authoritative for the data type and reference range; this also repairs
+    // legacy rows that stored a numeric value as text while the definition is numeric.
+    private async Task<(LabDefinitionInfoDto Definition, List<LabHistoryPointDto> Points)> LoadSeriesAsync(
+        int patientId, int definitionId, CancellationToken ct)
+    {
+        var definition = await db.LabTestDefinitions.AsNoTracking()
+            .Where(x => x.Id == definitionId)
+            .Select(x => new LabDefinitionInfoDto(x.Id, x.Name, x.EnglishName, x.Code, x.Unit, x.DataType,
+                x.ReferenceMin, x.ReferenceMax, x.CriticalMin, x.CriticalMax))
+            .FirstOrDefaultAsync(ct);
+        if (definition == null) throw Missing();
+
+        var rows = await db.PatientLabResults.AsNoTracking()
+            .Where(x => x.LabTestDefinitionId == definitionId && !x.Report.IsDeleted &&
+                x.Report.PatientId == patientId && db.VisibleCareRecipientIds(tenant).Contains(x.Report.PatientId))
+            .OrderBy(x => x.Report.PerformedAt).ThenBy(x => x.Id).Take(1000)
+            .Select(x => new
+            {
+                x.PatientLabReportId, x.Report.PerformedAt, x.NumericValue, x.TextValue,
+                x.BooleanValue, x.Unit, x.ReferenceMin, x.ReferenceMax, x.CriticalMin, x.CriticalMax, x.Notes
+            }).ToListAsync(ct);
+
+        if (string.IsNullOrWhiteSpace(definition.Unit))
+        {
+            var fallbackUnit = rows.Select(r => r.Unit).LastOrDefault(u => !string.IsNullOrWhiteSpace(u));
+            if (!string.IsNullOrWhiteSpace(fallbackUnit)) definition = definition with { Unit = fallbackUnit };
+        }
+
+        var isBooleanType = definition.DataType is LabDataType.Boolean or LabDataType.PositiveNegative;
+        var points = rows.Select(r =>
+        {
+            var type = definition.DataType;
+            decimal? numeric = null;
+            bool? boolean = null;
+            var text = r.TextValue;
+
+            if (definition.DataType == LabDataType.Number)
+            {
+                numeric = r.NumericValue ?? LabInsights.TryParseNumber(r.TextValue);
+                if (numeric.HasValue) text = null; else type = LabDataType.Text;
+            }
+            else if (isBooleanType)
+            {
+                boolean = r.BooleanValue ?? LabInsights.TryParseBoolean(r.TextValue);
+                if (!boolean.HasValue) type = LabDataType.Text;
+            }
+            else if (string.IsNullOrWhiteSpace(text) && r.NumericValue.HasValue)
+            {
+                text = r.NumericValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            var refMin = definition.ReferenceMin ?? r.ReferenceMin;
+            var refMax = definition.ReferenceMax ?? r.ReferenceMax;
+            var critMin = definition.CriticalMin ?? r.CriticalMin;
+            var critMax = definition.CriticalMax ?? r.CriticalMax;
+
+            return new LabHistoryPointDto(r.PatientLabReportId, r.PerformedAt, type,
+                numeric, text, boolean, definition.Unit ?? r.Unit, refMin, refMax, critMin, critMax,
+                LabInsights.StatusOf(type, numeric, boolean, text, refMin, refMax, critMin, critMax), r.Notes);
+        }).ToList();
+
+        return (definition, points);
+    }
+    public async Task<LabHistoryDto> GetHistoryAsync(LabActor actor, int patientId, int definitionId, CancellationToken ct)
+    {
+        await Access(actor, patientId, ct);
+        var (definition, points) = await LoadSeriesAsync(patientId, definitionId, ct);
+        var numeric = points.Where(p => p.DataType == LabDataType.Number && p.NumericValue.HasValue)
+            .Select(p => p.NumericValue!.Value).ToList();
+        var latest = points.Count > 0 ? points[^1] : null;
+        var previous = points.Count > 1 ? points[^2] : null;
+        LabChangeDto? change = null;
+        if (latest?.NumericValue is { } lastValue && previous?.NumericValue is { } previousValue)
+            change = new LabChangeDto(lastValue - previousValue,
+                previousValue == 0 ? null : Math.Round((lastValue - previousValue) / previousValue * 100m, 1));
+        return new LabHistoryDto(definition, points, latest, previous, change,
+            LabInsights.TrendOf(numeric), latest?.Status ?? "unknown", numeric.Count, points.Count);
+    }
+    public async Task<LabAnalysisDto> GetAnalysisAsync(LabActor actor, int patientId, int definitionId, CancellationToken ct)
+    {
+        await Access(actor, patientId, ct);
+        var (definition, points) = await LoadSeriesAsync(patientId, definitionId, ct);
+        return LabInsights.Build(definition, points);
     }
     public async Task EnsureFileWriteAsync(LabActor actor, int patientId, Guid id, Guid version, CancellationToken ct)
     {

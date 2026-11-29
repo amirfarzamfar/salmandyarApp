@@ -1,7 +1,75 @@
 import api from '@/lib/axios';
 import { isAxiosError } from 'axios';
 
-export type LabDataType = 'Number' | 'Text' | 'Boolean';
+export type LabDataType = 'Number' | 'Text' | 'Boolean' | 'Qualitative' | 'PositiveNegative' | 'Structured';
+
+export type LabStatusKind =
+  | 'normal' | 'high' | 'low' | 'critical-high' | 'critical-low' | 'positive' | 'negative' | 'info' | 'unknown';
+
+const DATA_TYPE_BY_NAME: Record<string, LabDataType> = {
+  number: 'Number', text: 'Text', boolean: 'Boolean', qualitative: 'Qualitative',
+  positivenegative: 'PositiveNegative', 'positive-negative': 'PositiveNegative', structured: 'Structured',
+};
+const DATA_TYPE_BY_INDEX: LabDataType[] = ['Number', 'Text', 'Boolean', 'Qualitative', 'PositiveNegative', 'Structured'];
+
+/**
+ * The API returns the lab data type as a name. This normaliser also accepts the legacy
+ * numeric enum value so every panel keeps working on the same contract.
+ */
+export function normalizeDataType(raw: unknown): LabDataType {
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < DATA_TYPE_BY_INDEX.length) return DATA_TYPE_BY_INDEX[raw];
+  if (typeof raw === 'string') return DATA_TYPE_BY_NAME[raw.trim().toLowerCase()] ?? 'Text';
+  return 'Text';
+}
+
+export const LAB_DATA_TYPE_LABEL: Record<LabDataType, string> = {
+  Number: 'عددی', Text: 'متنی', Boolean: 'بله/خیر', Qualitative: 'کیفی', PositiveNegative: 'مثبت/منفی', Structured: 'ساختاریافته',
+};
+
+export const LAB_STATUS_LABEL: Record<string, string> = {
+  normal: 'طبیعی', high: 'بالاتر از محدوده', low: 'پایین‌تر از محدوده',
+  'critical-high': 'بحرانی · بالاتر از حد خطر', 'critical-low': 'بحرانی · پایین‌تر از حد خطر',
+  positive: 'مثبت', negative: 'منفی', info: 'ثبت‌شده', unknown: 'نامشخص',
+};
+
+export const LAB_TREND_LABEL: Record<string, string> = {
+  up: 'افزایشی', down: 'کاهشی', stable: 'بدون تغییر معنادار', unknown: 'نامشخص',
+};
+
+export function labTypeLabel(raw: unknown): string {
+  return LAB_DATA_TYPE_LABEL[normalizeDataType(raw)] ?? 'نامشخص';
+}
+export function labStatusLabel(status: string): string {
+  return LAB_STATUS_LABEL[status] ?? 'نامشخص';
+}
+export type LabStatusTone = 'normal' | 'warn' | 'danger' | 'info';
+export function labStatusTone(status: string): LabStatusTone {
+  switch (status) {
+    case 'normal': case 'negative': return 'normal';
+    case 'high': case 'low': case 'positive': return 'warn';
+    case 'critical-high': case 'critical-low': return 'danger';
+    default: return 'info';
+  }
+}
+/** Derives a display status for a stored report result (which only carries isAbnormal). */
+export function labResultStatus(result: Pick<LabResult, 'dataType' | 'numericValue' | 'booleanValue' | 'isAbnormal' | 'referenceMin' | 'referenceMax'>): LabStatusKind {
+  const type = normalizeDataType(result.dataType);
+  if (type === 'Number') {
+    if (result.numericValue == null) return 'unknown';
+    if (result.isAbnormal) {
+      if (result.referenceMin != null && result.numericValue < result.referenceMin) return 'low';
+      if (result.referenceMax != null && result.numericValue > result.referenceMax) return 'high';
+      return 'high';
+    }
+    return result.referenceMin == null && result.referenceMax == null ? 'unknown' : 'normal';
+  }
+  if (type === 'Boolean' || type === 'PositiveNegative') {
+    if (result.booleanValue == null) return 'unknown';
+    return result.booleanValue ? 'positive' : 'negative';
+  }
+  return 'info';
+}
+
 export interface LabCategory {
   id: number; name: string; description?: string; isActive: boolean; sortOrder: number; definitionCount: number;
 }
@@ -31,6 +99,44 @@ export interface LabReportSaveResult {
 }
 export interface LabTrendPoint {
   reportId: string; performedAt: string; value: number; unit?: string; referenceMin?: number; referenceMax?: number;
+}
+export interface LabDefinitionInfo {
+  id: number; name: string; englishName?: string | null; code?: string | null; unit?: string | null;
+  dataType: LabDataType; referenceMin?: number | null; referenceMax?: number | null;
+  criticalMin?: number | null; criticalMax?: number | null;
+}
+export interface LabHistoryPoint {
+  reportId: string; performedAt: string; dataType: LabDataType;
+  numericValue?: number | null; textValue?: string | null; booleanValue?: boolean | null;
+  unit?: string | null; referenceMin?: number | null; referenceMax?: number | null;
+  criticalMin?: number | null; criticalMax?: number | null; status: LabStatusKind; notes?: string | null;
+}
+export interface LabChange { delta: number; percent?: number | null; }
+export interface LabHistory {
+  definition: LabDefinitionInfo;
+  points: LabHistoryPoint[];
+  latest?: LabHistoryPoint | null;
+  previous?: LabHistoryPoint | null;
+  change?: LabChange | null;
+  trend: 'up' | 'down' | 'stable' | 'unknown';
+  currentStatus: LabStatusKind;
+  numericCount: number;
+  totalCount: number;
+}
+export interface LabAnalysis {
+  definitionId: number; definitionName: string; dataType: LabDataType; dataTypeLabel: string;
+  status: LabStatusKind; statusLabel: string; hasData: boolean; hasEnoughData: boolean; isCritical: boolean;
+  trend: string; trendLabel: string;
+  latestValueText?: string | null; previousValueText?: string | null; changeText?: string | null;
+  referenceText?: string | null; criticalText?: string | null;
+  summary: string; interpretation: string; followUp: string; disclaimer: string;
+}
+/** Formats a single history point the same way in every panel. */
+export function labPointValueText(point: Pick<LabHistoryPoint, 'dataType' | 'numericValue' | 'textValue' | 'booleanValue' | 'unit'>): string {
+  const type = normalizeDataType(point.dataType);
+  if (type === 'Number') return point.numericValue == null ? '—' : `${point.numericValue.toLocaleString('fa-IR')}${point.unit ? ` ${point.unit}` : ''}`;
+  if (type === 'Boolean' || type === 'PositiveNegative') return point.booleanValue == null ? '—' : point.booleanValue ? 'مثبت' : 'منفی';
+  return point.textValue?.trim() ? point.textValue : '—';
 }
 export interface LabPage {
   items: LabReport[];
@@ -101,6 +207,10 @@ export const labApi = {
       } satisfies LabTrendPoint;
     });
   },
+  history: async (patientId: number, definitionId: number) =>
+    (await api.get<LabHistory>(`${patientPath(patientId)}/history/${definitionId}`)).data,
+  analysis: async (patientId: number, definitionId: number) =>
+    (await api.get<LabAnalysis>(`${patientPath(patientId)}/analysis/${definitionId}`)).data,
   upload: async (report: LabReport, file: File, progress: (value: number) => void) => {
     const form = new FormData();
     form.append('file', file); form.append('version', report.version);
