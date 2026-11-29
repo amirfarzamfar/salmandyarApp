@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Archive, Copy, Loader2, Pause, Pencil, Play, Send, SquareCheck } from "lucide-react";
+import { Archive, Copy, Loader2, Pause, Pencil, Play, Send, SquareCheck, LayoutDashboard, ClipboardCheck, Target, ListChecks, Pill, Activity, Tags, History } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { carePlanService } from "@/services/care-plan.service";
 import { CarePlanStatus } from "@/types/care-plan";
@@ -21,14 +21,14 @@ import { CareCategoriesPanel } from "./care-categories-panel";
 import { CareHistoryPanel } from "./care-history-panel";
 
 const TABS = [
-  { id: "overview", label: "مرور کلی" },
-  { id: "assessment", label: "ارزیابی" },
-  { id: "goals", label: "اهداف" },
-  { id: "tasks", label: "وظایف" },
-  { id: "medications", label: "داروها" },
-  { id: "monitors", label: "پایش" },
-  { id: "categories", label: "دسته‌بندی" },
-  { id: "history", label: "تاریخچه" },
+  { id: "overview", label: "مرور کلی", icon: LayoutDashboard },
+  { id: "assessment", label: "ارزیابی", icon: ClipboardCheck },
+  { id: "goals", label: "اهداف", icon: Target },
+  { id: "tasks", label: "وظایف", icon: ListChecks },
+  { id: "medications", label: "داروها", icon: Pill },
+  { id: "monitors", label: "پایش", icon: Activity },
+  { id: "categories", label: "دسته‌بندی", icon: Tags },
+  { id: "history", label: "تاریخچه", icon: History },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -167,20 +167,33 @@ export function CarePlanDetailClient({
         )}
       </header>
 
-      <nav className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-100 bg-white p-1">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={cn(
-              "whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition",
-              tab === t.id ? "bg-teal-600 text-white" : "text-slate-500 hover:bg-slate-50",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      <nav
+        role="tablist"
+        aria-label="بخش‌های برنامه مراقبت"
+        className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-100 bg-white p-1.5"
+      >
+        {TABS.map((t) => {
+          const isActive = tab === t.id;
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              type="button"
+              aria-selected={isActive}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition-colors",
+                isActive
+                  ? "bg-teal-600 text-white shadow-sm"
+                  : "text-slate-500 hover:bg-slate-50",
+              )}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {t.label}
+            </button>
+          );
+        })}
       </nav>
 
       {tab === "overview" && (

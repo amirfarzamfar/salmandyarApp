@@ -1,233 +1,309 @@
 "use client";
 
 import { useState, useEffect, use } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  AlertCircle,
+  Calendar,
+  ChevronLeft,
+  FlaskConical,
+  FileText,
+  Info,
+  ListChecks,
+  MapPin,
+  Pill,
+  Stethoscope,
+  User,
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { patientService } from "@/services/patient.service";
+import { CareLevel, Patient } from "@/types/patient";
+import { toast } from "react-hot-toast";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { VitalsManager } from "@/components/nurse-portal/vitals-manager";
 import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import { ServiceTracker } from "@/components/nurse-portal/service-tracker";
 import { MedicationTracker } from "@/components/nurse-portal/medication-tracker";
-import { PortalButton } from "@/components/portal/ui/portal-button";
-import { User, Phone, Activity, FileText, Calendar, AlertCircle, Loader2, Pill, FlaskConical, ListChecks } from "lucide-react";
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { patientService } from "@/services/patient.service";
-import { Patient } from "@/types/patient";
-import { toast } from "react-hot-toast";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { PageHeader } from "@/components/navigation/PageHeader";
-import { getPanelNavigation } from "@/components/navigation/panel-navigation";
-import { usePathname } from "next/navigation";
 import { PatientLabsTab } from "@/features/labs/PatientLabsTab";
 import { PatientCareTasksTab } from "@/components/nurse-portal/patient-care-tasks-tab";
 import { PatientCarePlanTab } from "@/components/nurse-portal/patient-care-plan-tab";
-import { formatPatientAge, formatPatientDateOfBirth } from "@/utils/patient-display";
+import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
+import { ClinicalStatusBadge } from "@/components/nurse-portal/ui/clinical-status-badge";
+import { ClinicalEmptyState, ClinicalErrorState, ClinicalSkeleton } from "@/components/nurse-portal/ui/clinical-states";
+import { formatPatientAge } from "@/utils/patient-display";
+import { cn } from "@/lib/utils";
+
+type PatientTab = "vitals" | "meds" | "reports" | "services" | "labs" | "care";
+
+const TABS: { id: PatientTab; label: string; icon: typeof Activity }[] = [
+  { id: "vitals", label: "علائم حیاتی", icon: Activity },
+  { id: "meds", label: "داروها", icon: Pill },
+  { id: "reports", label: "گزارش", icon: FileText },
+  { id: "services", label: "خدمات", icon: Calendar },
+  { id: "labs", label: "آزمایش‌ها", icon: FlaskConical },
+  { id: "care", label: "برنامه مراقبتی", icon: ListChecks },
+];
+
+const CARE_LEVEL_LABELS: Record<number, string> = {
+  [CareLevel.Level1]: "سطح ۱ — مراقبت ویژه",
+  [CareLevel.Level2]: "سطح ۲ — مراقبت گسترده",
+  [CareLevel.Level3]: "سطح ۳ — مراقبت متوسط",
+  [CareLevel.Level4]: "سطح ۴ — مراقبت پایه",
+  [CareLevel.Level5]: "سطح ۵ — مراقبت حداقل",
+};
 
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const pathname = usePathname();
-  const nav = getPanelNavigation("nurse", pathname);
-  const [activeTab, setActiveTab] = useState<'vitals' | 'reports' | 'services' | 'meds' | 'labs' | 'care'>('vitals');
-  const [careView, setCareView] = useState<'plans' | 'tasks'>('plans');
+  const [activeTab, setActiveTab] = useState<PatientTab>("vitals");
+  const [careView, setCareView] = useState<"plans" | "tasks">("plans");
   const [patient, setPatient] = useState<Patient | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let isActive = true;
     const fetchPatient = async () => {
       try {
         setIsLoading(true);
+        setHasError(false);
         const data = await patientService.getById(parseInt(id));
-        setPatient(data);
+        if (isActive) setPatient(data);
       } catch (error) {
         console.error(error);
-        toast.error("خطا در دریافت اطلاعات بیمار");
+        if (isActive) {
+          setHasError(true);
+          toast.error("خطا در دریافت اطلاعات بیمار");
+        }
       } finally {
-        setIsLoading(false);
+        if (isActive) setIsLoading(false);
       }
     };
     fetchPatient();
-  }, [id]);
+    return () => {
+      isActive = false;
+    };
+  }, [id, reloadKey]);
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-neutral-warm-50 dark:bg-gray-900">
-        <Loader2 className="w-10 h-10 animate-spin text-medical-500" />
-        <p className="text-sm font-black text-gray-400">در حال دریافت پرونده بیمار...</p>
+      <div className="space-y-4">
+        <ClinicalSkeleton className="h-24 w-full rounded-[1.75rem]" />
+        <ClinicalSkeleton className="h-40 w-full rounded-[1.75rem]" />
+        <ClinicalSkeleton className="h-12 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <div className="clinical-panel p-4">
+        <ClinicalErrorState
+          title="پرونده بیمار دریافت نشد"
+          description="ارتباط با سرور برای دریافت این پرونده برقرار نشد."
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       </div>
     );
   }
 
   if (!patient) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-neutral-warm-50 dark:bg-gray-900 px-6 text-center">
-        <div className="w-20 h-20 bg-red-50 dark:bg-red-900/20 rounded-full flex items-center justify-center text-red-500">
-          <AlertCircle className="w-10 h-10" />
-        </div>
-        <div>
-          <h2 className="text-xl font-black text-gray-800 dark:text-gray-100 mb-2">بیمار یافت نشد</h2>
-          <p className="text-sm text-gray-400 font-medium leading-relaxed">متأسفانه اطلاعاتی برای این شناسه یافت نشد یا دسترسی شما محدود شده است.</p>
-        </div>
-        <Link href="/nurse-portal">
-          <PortalButton variant="outline">بازگشت به لیست</PortalButton>
-        </Link>
+      <div className="clinical-panel">
+        <ClinicalEmptyState
+          icon={AlertCircle}
+          title="بیمار یافت نشد"
+          description="اطلاعاتی برای این شناسه یافت نشد یا دسترسی شما محدود شده است."
+          action={
+            <Link
+              href="/nurse-portal/patient-management"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-clinical-line bg-white px-4 text-sm font-black text-clinical-muted"
+            >
+              بازگشت به لیست بیماران
+            </Link>
+          }
+        />
       </div>
     );
   }
 
+  const isStable = patient.currentStatus === "Stable";
+  const careLevelLabel = CARE_LEVEL_LABELS[patient.careLevel] ?? `سطح ${patient.careLevel}`;
+
   return (
-    <div className="pb-32 px-4 md:px-0">
-      <PageHeader
-        title={`${patient.firstName} ${patient.lastName}`}
-        description={patient.primaryDiagnosis}
-        backHref={nav.backHref || "/nurse-portal/patient-management"}
-        backLabel="بازگشت به مدیریت بیماران"
-        breadcrumbs={nav.breadcrumbs}
-        badge={
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-gray-500 dark:text-gray-400">
-            <span className="rounded-lg bg-medical-50 px-2 py-1 text-medical-700 dark:bg-medical-900/30 dark:text-medical-300">ID: {patient.id}</span>
-            <span className="rounded-lg bg-white px-2 py-1 dark:bg-gray-800">{patient.currentStatus}</span>
-          </div>
-        }
-        actions={
-          <>
-            <ThemeToggle />
-            <a
-              href={`tel:${patient.id}`}
-              aria-label="تماس با بیمار"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-calm-green-500 text-white shadow-glow-medical transition-transform active:scale-95"
-            >
-              <Phone className="w-5 h-5" />
-            </a>
-          </>
-        }
-      />
-
-      {/* Premium Info Summary Card */}
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="relative overflow-hidden bg-white dark:bg-gray-800 p-6 rounded-[2.5rem] shadow-soft-xl border border-white dark:border-gray-700 mb-8"
+    <div className="space-y-4">
+      {/* Back navigation */}
+      <Link
+        href="/nurse-portal/patient-management"
+        className="inline-flex items-center gap-1 text-xs font-black text-clinical-muted transition-colors hover:text-medical-600"
       >
-        <div className="absolute top-0 right-0 p-4">
-          <div className="bg-medical-50 dark:bg-medical-900/30 text-medical-500 dark:text-medical-400 px-3 py-1 rounded-xl text-[10px] font-black flex items-center gap-1 border border-medical-100 dark:border-medical-800 uppercase tracking-wider">
-            <Activity className="w-3 h-3" />
-            سطح مراقبت: {patient.careLevel}
-          </div>
-        </div>
+        <ChevronLeft className="h-4 w-4 rotate-180" aria-hidden="true" />
+        مدیریت بیماران
+      </Link>
 
-        <div className="flex items-center gap-4 mb-6">
-          <div className="w-16 h-16 rounded-[1.5rem] bg-gradient-to-br from-medical-50 to-medical-100 dark:from-medical-900 dark:to-medical-800 flex items-center justify-center text-medical-600 dark:text-medical-400 shadow-inner">
-            <User className="w-8 h-8" />
-          </div>
-          <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">پرونده پزشکی</div>
-            <div className="text-sm font-bold text-gray-700 dark:text-gray-200 leading-relaxed max-w-[200px]">{patient.primaryDiagnosis}</div>
-          </div>
-        </div>
+      {/* Patient identity header */}
+      <header className="clinical-panel p-4">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "grid h-14 w-14 shrink-0 place-items-center rounded-2xl border text-xl font-black",
+              isStable
+                ? "border-emerald-100 bg-emerald-50 text-emerald-600"
+                : "border-rose-100 bg-rose-50 text-rose-600"
+            )}
+            aria-hidden="true"
+          >
+            {patient.firstName?.charAt(0) ?? <User className="h-6 w-6" />}
+          </span>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-neutral-warm-50/50 dark:bg-gray-700/50 p-4 rounded-2xl border border-gray-50 dark:border-gray-600">
-            <div className="flex items-center gap-2 text-gray-400 mb-1">
-              <Calendar className="w-3.5 h-3.5" />
-              <span className="text-[10px] font-bold">سن</span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-black text-clinical-ink">
+              {patient.firstName} {patient.lastName}
+            </h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <ClinicalStatusBadge tone={isStable ? "normal" : "critical"} size="sm">
+                {isStable ? "پایدار" : "نیازمند توجه"}
+              </ClinicalStatusBadge>
+              <span className="inline-flex items-center gap-1 rounded-full border border-clinical-line bg-clinical-surface-muted px-2 py-0.5 text-[11px] font-bold text-clinical-muted">
+                پرونده #{patient.id}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-medical-100 bg-medical-50 px-2 py-0.5 text-[11px] font-bold text-medical-700">
+                <Activity className="h-3 w-3" aria-hidden="true" />
+                {careLevelLabel}
+              </span>
             </div>
-            <div className="text-lg font-black text-gray-800 dark:text-gray-100">{formatPatientAge(undefined, patient?.dateOfBirth)} <span className="text-xs font-medium text-gray-400">سال</span></div>
           </div>
-          <div className="bg-neutral-warm-50/50 dark:bg-gray-700/50 p-4 rounded-2xl border border-gray-50 dark:border-gray-600">
-            <div className="flex items-center gap-2 text-gray-400 mb-1">
-              <Activity className="w-3.5 h-3.5" />
-              <span className="text-[10px] font-bold">گروه خونی</span>
-            </div>
-            <div className="text-lg font-black text-gray-800 dark:text-gray-100">O+</div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle />
           </div>
         </div>
-      </motion.div>
 
-      {/* Premium Tab Navigation */}
-      <div className="flex p-1.5 bg-white/50 dark:bg-gray-800/50 backdrop-blur-md rounded-[2rem] mb-6 border border-white/60 dark:border-gray-700 shadow-sm sticky top-4 z-30 mx-2 md:mx-0 overflow-x-auto">
-        <TabButton 
-          id="vitals" 
-          label="علائم" 
-          icon={Activity} 
-          active={activeTab === 'vitals'} 
-          onClick={() => setActiveTab('vitals')} 
-        />
-        <TabButton 
-          id="meds" 
-          label="داروها" 
-          icon={Pill} 
-          active={activeTab === 'meds'} 
-          onClick={() => setActiveTab('meds')} 
-        />
-        <TabButton 
-          id="reports" 
-          label="گزارش" 
-          icon={FileText} 
-          active={activeTab === 'reports'} 
-          onClick={() => setActiveTab('reports')} 
-        />
-        <TabButton 
-          id="services" 
-          label="خدمات" 
-          icon={Calendar} 
-          active={activeTab === 'services'} 
-          onClick={() => setActiveTab('services')} 
-        />
-        <TabButton 
-          id="labs" 
-          label="آزمایش‌ها" 
-          icon={FlaskConical} 
-          active={activeTab === 'labs'} 
-          onClick={() => setActiveTab('labs')} 
-        />
-        <TabButton 
-          id="care" 
-          label="برنامه مراقبتی" 
-          icon={ListChecks} 
-          active={activeTab === 'care'} 
-          onClick={() => setActiveTab('care')} 
-        />
+        {patient.isProfileCompleted === false ? (
+          <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold leading-5 text-amber-800">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            پرونده این بیمار هنوز تکمیل نشده است؛ برخی اطلاعات بالینی ممکن است ثبت نشده باشد.
+          </p>
+        ) : null}
+      </header>
+
+      {/* Clinical summary — only real, recorded fields */}
+      <ClinicalPanel title="خلاصه بالینی" icon={Stethoscope}>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <InfoField
+            icon={Stethoscope}
+            label="تشخیص اصلی"
+            value={patient.primaryDiagnosis}
+            full
+          />
+          <InfoField
+            icon={Calendar}
+            label="سن"
+            value={formatPatientAge(patient.age, patient.dateOfBirth)}
+          />
+          <InfoField
+            icon={User}
+            label="پرستار مسئول"
+            value={patient.responsibleNurseName}
+          />
+          <InfoField
+            icon={FileText}
+            label="سابقه پزشکی"
+            value={patient.medicalHistory}
+            full
+          />
+          <InfoField
+            icon={Activity}
+            label="نیازها"
+            value={patient.needs}
+            full
+          />
+          <InfoField
+            icon={MapPin}
+            label="نشانی"
+            value={patient.address}
+            full
+          />
+        </dl>
+      </ClinicalPanel>
+
+      {/* Clinical tabs */}
+      <div
+        role="tablist"
+        aria-label="بخش‌های پرونده بیمار"
+        className="sticky top-[4.5rem] z-20 flex gap-1.5 overflow-x-auto rounded-2xl border border-clinical-line bg-white/85 p-1.5 shadow-soft-sm backdrop-blur-md scrollbar-hide"
+      >
+        {TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              role="tab"
+              type="button"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-black transition-colors",
+                isActive
+                  ? "bg-medical-600 text-white shadow-glow-medical"
+                  : "text-clinical-muted hover:bg-clinical-surface-muted"
+              )}
+            >
+              <tab.icon className="h-4 w-4" aria-hidden="true" />
+              <span className="whitespace-nowrap">{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab Content with Animation */}
       <AnimatePresence mode="wait">
         <motion.div
           key={activeTab}
-          initial={{ opacity: 0, y: 10 }}
+          role="tabpanel"
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.2 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.18 }}
         >
-          {activeTab === 'vitals' && <VitalsManager patientId={patient.id} />}
-          {activeTab === 'meds' && <MedicationTracker patientId={patient.id} />}
-          {activeTab === 'reports' && <ReportWriter patientId={patient.id} />}
-          {activeTab === 'services' && <ServiceTracker patientId={patient.id} />}
-          {activeTab === 'labs' && <PatientLabsTab patientId={patient.id} canManage={true} />}
-          {activeTab === 'care' && (
+          {activeTab === "vitals" && (
+            <VitalsManager patientId={patient.id} careLevel={patient.careLevel as CareLevel} />
+          )}
+          {activeTab === "meds" && <MedicationTracker patientId={patient.id} />}
+          {activeTab === "reports" && <ReportWriter patientId={patient.id} />}
+          {activeTab === "services" && <ServiceTracker patientId={patient.id} />}
+          {activeTab === "labs" && <PatientLabsTab patientId={patient.id} canManage={true} />}
+          {activeTab === "care" && (
             <div className="space-y-4">
-              <div className="flex gap-1.5 rounded-2xl border border-white/60 bg-white/60 p-1.5 shadow-sm backdrop-blur-md dark:border-gray-700 dark:bg-gray-800/60">
+              <div className="flex gap-1.5 rounded-2xl border border-clinical-line bg-clinical-surface-muted p-1.5">
                 <button
                   type="button"
-                  onClick={() => setCareView('plans')}
-                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-black transition ${
-                    careView === 'plans'
-                      ? 'bg-medical-600 text-white shadow-soft-md'
-                      : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                  }`}
+                  onClick={() => setCareView("plans")}
+                  aria-pressed={careView === "plans"}
+                  className={cn(
+                    "min-h-10 flex-1 rounded-xl px-3 text-xs font-black transition-colors",
+                    careView === "plans"
+                      ? "bg-medical-600 text-white shadow-soft-md"
+                      : "text-clinical-muted"
+                  )}
                 >
                   برنامه‌های مراقبتی
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCareView('tasks')}
-                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-black transition ${
-                    careView === 'tasks'
-                      ? 'bg-medical-600 text-white shadow-soft-md'
-                      : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                  }`}
+                  onClick={() => setCareView("tasks")}
+                  aria-pressed={careView === "tasks"}
+                  className={cn(
+                    "min-h-10 flex-1 rounded-xl px-3 text-xs font-black transition-colors",
+                    careView === "tasks"
+                      ? "bg-medical-600 text-white shadow-soft-md"
+                      : "text-clinical-muted"
+                  )}
                 >
                   اجرای وظایف
                 </button>
               </div>
-              {careView === 'plans' ? (
+              {careView === "plans" ? (
                 <PatientCarePlanTab patientId={patient.id} />
               ) : (
                 <PatientCareTasksTab patientId={patient.id} />
@@ -240,18 +316,33 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   );
 }
 
-function TabButton({ id, label, icon: Icon, active, onClick }: any) {
+function InfoField({
+  icon: Icon,
+  label,
+  value,
+  full = false,
+}: {
+  icon: typeof Activity;
+  label: string;
+  value?: string | null;
+  full?: boolean;
+}) {
   return (
-    <button
-      onClick={onClick}
-      className={`flex-1 min-w-[80px] flex items-center justify-center gap-2 py-3.5 rounded-[1.5rem] transition-all duration-300 ${
-        active 
-          ? 'bg-medical-600 dark:bg-medical-500 text-white shadow-soft-md scale-[1.02]' 
-          : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-700/50'
-      }`}
+    <div
+      className={cn(
+        "rounded-2xl border border-clinical-line bg-clinical-surface-muted p-3",
+        full ? "sm:col-span-2" : undefined
+      )}
     >
-      <Icon className={`w-4 h-4 ${active ? 'stroke-[2.5px]' : 'stroke-2'}`} />
-      <span className="text-xs font-black tracking-wide">{label}</span>
-    </button>
+      <dt className="flex items-center gap-1.5 text-[11px] font-black text-clinical-muted">
+        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className="mt-1 text-sm font-bold leading-6 text-clinical-ink">
+        {value && value.trim().length > 0 ? value : (
+          <span className="text-clinical-muted-soft">ثبت نشده</span>
+        )}
+      </dd>
+    </div>
   );
 }

@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import "../portal/portal.css"; // Reuse the premium portal theme
+import "../portal/portal.css"; // Reuse the premium portal theme + clinical workspace layer
 import { NurseBottomNav } from "@/components/nurse-portal/bottom-nav";
 import { NurseSidebar } from "@/components/nurse-portal/sidebar";
-import { NurseMobileDrawer } from "@/components/nurse-portal/mobile-drawer";
-import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { NurseDrawerProvider } from "@/components/nurse-portal/mobile-drawer";
+import { NurseWorkspaceHeader } from "@/components/nurse-portal/workspace-header";
 import { MedicationAlertBanner } from "@/components/portal/medication-alert-banner";
 import { CaregiverProfileGuard } from "@/components/caregiver-profile/CaregiverProfileGuard";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { PanelPageNav } from "@/components/navigation/PanelPageNav";
-import { PublicSiteLink } from "@/components/navigation/PublicSiteLink";
 
 export const metadata: Metadata = {
   title: "پنل پرستار | سالمندیار",
@@ -24,48 +23,28 @@ export default function NursePortalLayout({
 }>) {
   return (
     <ProtectedRoute allowedRoles={caregiverRoles}>
-      <div className="min-h-screen bg-neutral-warm-50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 font-sans selection:bg-medical-200 selection:text-medical-900 pb-24 md:pb-0 md:pr-64">
-        {/* Desktop Sidebar */}
-        <NurseSidebar />
-        <NurseMobileDrawer />
+      <NurseDrawerProvider>
+        <div className="clinical-workspace min-h-screen font-sans md:pr-64">
+          <NurseSidebar />
+          <NurseWorkspaceHeader />
 
-        {/* Mobile Top Header */}
-        <div className="md:hidden flex items-center justify-between pl-4 pr-20 py-4 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-medical-500 to-medical-600 flex items-center justify-center text-white shadow-glow-medical">
-              <span className="text-sm font-black leading-none">س</span>
+          <main className="mx-auto w-full max-w-md px-4 py-4 transition-all duration-300 md:max-w-none md:px-8 md:py-8">
+            <div className="mb-4">
+              <CaregiverProfileGuard />
             </div>
-            <span className="font-black text-gray-900 dark:text-white">سالمندیار</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <PublicSiteLink className="h-10 w-10 rounded-xl px-0" />
-            <NotificationCenter appearance="dashboard" />
-          </div>
+
+            <div className="mb-4">
+              <MedicationAlertBanner />
+            </div>
+
+            <PanelPageNav panel="nurse" className="mt-2" />
+
+            {children}
+          </main>
+
+          <NurseBottomNav />
         </div>
-        
-        <main className="w-full max-w-md mx-auto md:max-w-none md:mx-0 md:px-8 md:py-8 min-h-screen transition-all duration-300 relative">
-          {/* Desktop Notification Center */}
-          <div className="mb-6 hidden md:flex md:items-center md:justify-end md:gap-3">
-            <PublicSiteLink />
-            <NotificationCenter appearance="dashboard" />
-          </div>
-
-          <div className="mb-6">
-            <CaregiverProfileGuard />
-          </div>
-        
-          <div className="mb-6">
-            <MedicationAlertBanner />
-          </div>
-
-          <PanelPageNav panel="nurse" />
-      
-          {children}
-        </main>
-
-        {/* Mobile Bottom Navigation for Nurses - Ultra Premium Glassmorphism */}
-        <NurseBottomNav />
-      </div>
+      </NurseDrawerProvider>
     </ProtectedRoute>
   );
 }

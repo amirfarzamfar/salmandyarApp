@@ -1,23 +1,74 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { PortalCard } from "@/components/portal/ui/portal-card";
-import { FileText, Search, User, Clock, ChevronLeft, Loader2, Quote, Plus, X, Calendar } from "lucide-react";
-// import { motion } from "framer-motion"; // Temporarily removed to debug visibility issues
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  Calendar,
+  ChevronLeft,
+  Clock,
+  FileText,
+  Quote,
+  Search,
+  User,
+  Users,
+  X,
+} from "lucide-react";
+import { toast } from "react-hot-toast";
 import { nursePortalService } from "@/services/nurse-portal.service";
 import { NursingReport } from "@/types/patient";
-import { toast } from "react-hot-toast";
 import { PatientSelector } from "@/components/nurse-portal/PatientSelector";
 import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import NursingReportForm from "@/components/patients/NursingReportForm";
-import { useSearchParams } from "next/navigation";
+import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
+import { ClinicalStatTile } from "@/components/nurse-portal/ui/clinical-stat-tile";
+import {
+  ClinicalEmptyState,
+  ClinicalErrorState,
+  ClinicalListSkeleton,
+} from "@/components/nurse-portal/ui/clinical-states";
+import { cn } from "@/lib/utils";
+
+type ShiftFilter = "all" | "Morning" | "Evening" | "Night";
+
+const SHIFT_FILTERS: ShiftFilter[] = ["all", "Morning", "Evening", "Night"];
+
+const SHIFT_LABELS: Record<string, string> = {
+  Morning: "صبح",
+  Evening: "عصر",
+  Night: "شب",
+};
+
+function shiftLabel(shift?: string): string {
+  if (!shift) return "—";
+  return SHIFT_LABELS[shift] ?? shift;
+}
+
+function formatReportDate(iso?: string): string {
+  if (!iso) return "تاریخ نامعتبر";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "تاریخ نامعتبر";
+  return d.toLocaleDateString("fa-IR");
+}
+
+function formatReportTime(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+}
 
 export default function NurseReportsPage() {
   const searchParams = useSearchParams();
   const [reports, setReports] = useState<NursingReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
-  const [isPatientSelectorOpen, setIsPatientSelectorOpen] = useState(searchParams.get("new") === "1");
+  const [shiftFilter, setShiftFilter] = useState<ShiftFilter>("all");
+  const [patientFilter, setPatientFilter] = useState<number | "all">("all");
+  const [isPatientSelectorOpen, setIsPatientSelectorOpen] = useState(
+    searchParams.get("new") === "1"
+  );
   const [selectedPatientForReport, setSelectedPatientForReport] = useState<number | null>(null);
   const [viewingReport, setViewingReport] = useState<NursingReport | null>(null);
   const [editingReportId, setEditingReportId] = useState<number | null>(null);
@@ -31,15 +82,15 @@ export default function NurseReportsPage() {
     createdAt: r.createdAt || r.CreatedAt || new Date().toISOString(),
     careRecipientId: r.careRecipientId || r.CareRecipientId || r.patientId || 0,
     authorName: r.authorName || r.AuthorName,
-    canEdit: r.canEdit ?? r.CanEdit ?? false
+    canEdit: r.canEdit ?? r.CanEdit ?? false,
   });
 
-  const fetchAllReports = async () => {
+  const fetchAllReports = useCallback(async () => {
     try {
       setIsLoading(true);
+      setHasError(false);
       const response = await nursePortalService.getAllMyReports();
-      console.log("Raw fetched reports:", response);
-      
+
       // Handle various response structures (array, { data: [] }, { items: [] })
       let reportsData: any[] = [];
       if (Array.isArray(response)) {
@@ -52,153 +103,207 @@ export default function NurseReportsPage() {
         reportsData = response.value;
       }
 
-      console.log("Extracted reports array:", reportsData);
-
-      const mappedReports = reportsData.map(normalizeReport);
-      console.log("Mapped reports:", mappedReports);
-
-      setReports(mappedReports);
+      setReports(reportsData.map(normalizeReport));
     } catch (error) {
       console.error("Error fetching reports:", error);
-      toast.error("خطا در دریافت گزارش‌ها");
+      setHasError(true);
       setReports([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchAllReports();
-  }, []);
+  }, [fetchAllReports, reloadKey]);
 
-  // Robust filtering
-  const filteredReports = reports.filter(r => {
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+  const todayReports = useMemo(
+    () => reports.filter((r) => r.createdAt?.slice(0, 10) === today).length,
+    [reports, today]
+  );
+
+  const patientOptions = useMemo(() => {
+    const map = new Map<number, string>();
+    reports.forEach((r) => {
+      if (!map.has(r.careRecipientId)) map.set(r.careRecipientId, r.patientName);
+    });
+    return Array.from(map, ([id, name]) => ({ id, name }));
+  }, [reports]);
+
+  const filteredReports = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
-    if (!term) return true;
-    
-    const content = (r.content || "").toLowerCase();
-    const name = (r.patientName || "").toLowerCase();
-    
-    return content.includes(term) || name.includes(term);
-  });
+    return reports.filter((r) => {
+      const matchesTerm =
+        term.length === 0 ||
+        (r.content || "").toLowerCase().includes(term) ||
+        (r.patientName || "").toLowerCase().includes(term) ||
+        (r.authorName || "").toLowerCase().includes(term);
+      const matchesShift = shiftFilter === "all" || r.shift === shiftFilter;
+      const matchesPatient = patientFilter === "all" || r.careRecipientId === patientFilter;
+      return matchesTerm && matchesShift && matchesPatient;
+    });
+  }, [reports, searchTerm, shiftFilter, patientFilter]);
+
+  const hasActiveFilters =
+    searchTerm.trim().length > 0 || shiftFilter !== "all" || patientFilter !== "all";
+
+  const openReportForNew = () => setIsPatientSelectorOpen(true);
 
   return (
-    <div className="space-y-8 px-4 md:px-0 pb-24">
-      <header className="flex justify-between items-center pt-6">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">تاریخچه گزارش‌ها</h1>
-          <p className="text-sm font-medium text-gray-400 dark:text-gray-500 mt-1">آرشیو تمامی گزارش‌های ثبت شده</p>
-        </div>
-        <div className="w-12 h-12 rounded-2xl bg-white dark:bg-gray-800 shadow-soft-md flex items-center justify-center text-medical-600 dark:text-medical-400 border border-gray-50 dark:border-gray-700">
-          <FileText className="w-6 h-6" />
+    <div className="space-y-5 pb-24">
+      {/* Page header */}
+      <header className="clinical-panel p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg font-black text-clinical-ink">گزارش‌های پرستاری</h1>
+            <p className="mt-1 text-xs font-medium text-clinical-muted">
+              آرشیو کامل گزارش‌های ثبت‌شده در شیفت‌های شما
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openReportForNew}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-medical-600 px-4 text-xs font-black text-white shadow-glow-medical transition-colors hover:bg-medical-700"
+          >
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            گزارش جدید
+          </button>
         </div>
       </header>
 
-      {/* Search Bar */}
-      <div className="relative">
-        <div className="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-medical-400" />
-        </div>
-        <input
-          type="text"
-          className="block w-full pr-14 pl-6 py-5 bg-white/70 dark:bg-gray-800/70 backdrop-blur-md border border-white/50 dark:border-gray-700/50 rounded-[2rem] shadow-soft-md focus:ring-2 focus:ring-medical-200 dark:focus:ring-medical-800 focus:bg-white dark:focus:bg-gray-800 transition-all text-gray-700 dark:text-gray-200 placeholder-gray-400 font-medium"
-          placeholder="جستجو در متن گزارش یا نام بیمار..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
+      {/* Summary — derived from real report data only */}
+      <section className="grid grid-cols-3 gap-3">
+        <ClinicalStatTile icon={FileText} label="کل گزارش‌ها" value={reports.length} tone="neutral" />
+        <ClinicalStatTile icon={Calendar} label="گزارش‌های امروز" value={todayReports} tone="info" />
+        <ClinicalStatTile icon={Users} label="بیماران گزارش‌شده" value={patientOptions.length} tone="neutral" />
+      </section>
 
-      {/* Reports List - Removed framer-motion to ensure visibility */}
-      <div className="space-y-6">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500">
-            <Loader2 className="w-10 h-10 animate-spin mb-4 text-medical-500" />
-            <p className="text-sm font-black">در حال دریافت گزارش‌ها...</p>
-          </div>
-        ) : filteredReports.length === 0 ? (
-          <div className="text-center py-20 bg-white dark:bg-gray-800 rounded-[2.5rem] border border-dashed border-gray-300 dark:border-gray-700 shadow-sm">
-            <FileText className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
-            <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 mb-1">گزارشی یافت نشد</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mb-6">
-              {searchTerm ? "موردی مطابق با جستجوی شما یافت نشد." : "هنوز گزارشی ثبت نشده است."}
-            </p>
-            {!searchTerm && (
-              <button 
-                onClick={() => setIsPatientSelectorOpen(true)}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-medical-500 hover:bg-medical-600 text-white rounded-xl font-bold transition-all shadow-lg shadow-medical-500/20"
-              >
-                <Plus size={20} />
-                ثبت اولین گزارش
-              </button>
-            )}
-          </div>
-        ) : (
-          filteredReports.map((report) => (
-            <div key={report.id} className="block">
-              <PortalCard className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-soft-lg hover:shadow-soft-xl dark:shadow-none transition-all duration-300 overflow-hidden relative" noPadding>
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-medical-50 dark:bg-medical-900/20 flex items-center justify-center text-medical-600 dark:text-medical-400 shadow-sm border border-medical-100 dark:border-medical-800/30">
-                        <User className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 mb-0.5">{report.patientName}</h3>
-                        <div className="flex items-center gap-2 text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                          <Clock className="w-3.5 h-3.5 text-medical-500" />
-                          <span>شیفت {report.shift === 'Morning' ? 'صبح' : report.shift === 'Evening' ? 'عصر' : 'شب'}</span>
-                          <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600" />
-                          <span>
-                            {report.createdAt && !isNaN(new Date(report.createdAt).getTime()) 
-                              ? new Date(report.createdAt).toLocaleDateString('fa-IR') 
-                              : 'تاریخ نامعتبر'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="relative bg-gray-50 dark:bg-gray-700/30 p-5 rounded-2xl border border-gray-100 dark:border-gray-700/50 mb-4">
-                    <Quote className="absolute top-4 right-4 w-8 h-8 text-gray-200 dark:text-gray-600 -scale-x-100 pointer-events-none" />
-                    <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed font-medium relative z-10 pr-2">
-                      {report.content}
-                    </p>
-                  </div>
-
-                  <div className="flex justify-between items-center pt-2 border-t border-gray-50 dark:border-gray-700/50">
-                    {report.canEdit ? (
-                      <button
-                        onClick={() => setEditingReportId(report.id)}
-                        className="text-xs font-black text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors flex items-center gap-1 px-3 py-1.5 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-900/20"
-                      >
-                        ویرایش گزارش
-                      </button>
-                    ) : (
-                      <span className="text-[11px] text-gray-400 dark:text-gray-500 px-3 py-1.5">
-                        قابل ویرایش در شیفت فعلی نیست
-                      </span>
-                    )}
-                    <button 
-                      onClick={() => setViewingReport(report)}
-                      className="text-xs font-black text-medical-600 dark:text-medical-400 hover:text-medical-700 dark:hover:text-medical-300 transition-colors flex items-center gap-1 group px-3 py-1.5 rounded-lg hover:bg-medical-50 dark:hover:bg-medical-900/20"
-                    >
-                      جزئیات کامل
-                      <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-                    </button>
-                  </div>
-                </div>
-              </PortalCard>
+      {/* Filters */}
+      <ClinicalPanel title="جستجو و فیلتر" icon={Search} noPadding>
+        <div className="space-y-3 p-4">
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
+              <Search className="h-4 w-4 text-clinical-muted-soft" />
             </div>
-          ))
-        )}
-      </div>
+            <input
+              type="text"
+              className="block min-h-12 w-full rounded-2xl border border-clinical-line bg-clinical-surface-muted py-3 pr-11 pl-4 text-sm font-bold text-clinical-ink placeholder-clinical-muted-soft outline-none transition-colors focus:border-medical-300 focus:bg-white focus:ring-2 focus:ring-medical-100"
+              placeholder="جستجو در متن گزارش، نام بیمار یا ثبت‌کننده..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
 
-      {/* Floating Action Button */}
-      <button
-        onClick={() => setIsPatientSelectorOpen(true)}
-        className="fixed bottom-24 left-6 w-14 h-14 bg-teal-500 text-white rounded-full shadow-lg shadow-teal-500/30 flex items-center justify-center hover:bg-teal-600 hover:scale-110 active:scale-95 transition-all z-40"
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            {SHIFT_FILTERS.map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setShiftFilter(filter)}
+                aria-pressed={shiftFilter === filter}
+                className={cn(
+                  "min-h-9 shrink-0 rounded-xl px-4 text-xs font-black whitespace-nowrap transition-colors",
+                  shiftFilter === filter
+                    ? "bg-medical-500 text-white shadow-glow-medical"
+                    : "border border-clinical-line bg-white text-clinical-muted"
+                )}
+              >
+                {filter === "all" ? "همه شیفت‌ها" : SHIFT_LABELS[filter]}
+              </button>
+            ))}
+
+            {patientOptions.length > 1 ? (
+              <select
+                value={patientFilter}
+                onChange={(e) =>
+                  setPatientFilter(e.target.value === "all" ? "all" : Number(e.target.value))
+                }
+                className="min-h-9 shrink-0 rounded-xl border border-clinical-line bg-white px-3 text-xs font-black text-clinical-muted outline-none focus:border-medical-300"
+                aria-label="فیلتر بر اساس بیمار"
+              >
+                <option value="all">همه بیماران</option>
+                {patientOptions.map((patient) => (
+                  <option key={patient.id} value={patient.id}>
+                    {patient.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+        </div>
+      </ClinicalPanel>
+
+      {/* Reports list */}
+      <ClinicalPanel
+        title="تاریخچه گزارش‌ها"
+        icon={FileText}
+        count={filteredReports.length}
+        subtitle={hasActiveFilters ? "نتایج فیلترشده" : "جدیدترین گزارش‌ها در ابتدا"}
+        noPadding
       >
-        <Plus size={28} />
+        <div className="space-y-3 p-4">
+          {isLoading ? (
+            <ClinicalListSkeleton rows={4} />
+          ) : hasError ? (
+            <ClinicalErrorState onRetry={() => setReloadKey((key) => key + 1)} />
+          ) : filteredReports.length === 0 ? (
+            <ClinicalEmptyState
+              icon={FileText}
+              title={hasActiveFilters ? "گزارشی مطابق فیلتر یافت نشد" : "هنوز گزارشی ثبت نشده است"}
+              description={
+                hasActiveFilters
+                  ? "عبارت جستجو یا فیلترها را تغییر دهید."
+                  : "برای ثبت اولین گزارش، بیمار را انتخاب کنید."
+              }
+              action={
+                hasActiveFilters ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setShiftFilter("all");
+                      setPatientFilter("all");
+                    }}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-clinical-line bg-white px-4 text-sm font-black text-clinical-muted"
+                  >
+                    پاک کردن فیلترها
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={openReportForNew}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-medical-600 px-4 text-sm font-black text-white shadow-glow-medical"
+                  >
+                    ثبت اولین گزارش
+                  </button>
+                )
+              }
+            />
+          ) : (
+            <ul className="space-y-3">
+              {filteredReports.map((report) => (
+                <ReportRow
+                  key={report.id}
+                  report={report}
+                  onView={() => setViewingReport(report)}
+                  onEdit={() => setEditingReportId(report.id)}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      </ClinicalPanel>
+
+      {/* Floating action button (mobile) */}
+      <button
+        type="button"
+        onClick={openReportForNew}
+        aria-label="ثبت گزارش جدید"
+        className="fixed bottom-24 left-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-medical-600 text-white shadow-soft-lg transition-transform hover:scale-105 active:scale-95 md:hidden"
+      >
+        <FileText className="h-6 w-6" aria-hidden="true" />
       </button>
 
       <PatientSelector
@@ -224,89 +329,15 @@ export default function NurseReportsPage() {
         />
       )}
 
-      {/* Report Details Modal */}
-      {viewingReport && (
-        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
-          <div className="w-full max-w-lg bg-white dark:bg-gray-800 rounded-t-[2.5rem] sm:rounded-[2.5rem] p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6 border-b border-gray-100 dark:border-gray-700 pb-4">
-              <h2 className="text-xl font-black text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                <FileText className="w-6 h-6 text-medical-500" />
-                جزئیات گزارش
-              </h2>
-              <button 
-                onClick={() => setViewingReport(null)}
-                className="p-2 bg-gray-100 dark:bg-gray-700 rounded-full text-gray-500 dark:text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      {viewingReport ? (
+        <ReportDetailModal report={viewingReport} onClose={() => setViewingReport(null)} />
+      ) : null}
 
-            <div className="space-y-6">
-              <div className="bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 border border-gray-100 dark:border-gray-700/50 flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-white dark:bg-gray-800 flex items-center justify-center shadow-sm text-medical-600 dark:text-medical-400">
-                  <User className="w-7 h-7" />
-                </div>
-                <div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 font-bold mb-1">نام بیمار</div>
-                  <div className="text-lg font-black text-gray-900 dark:text-gray-100">{viewingReport.patientName}</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 border border-gray-100 dark:border-gray-700/50">
-                  <div className="flex items-center gap-2 mb-2 text-medical-600 dark:text-medical-400">
-                    <Clock className="w-4 h-4" />
-                    <span className="text-xs font-bold uppercase">شیفت</span>
-                  </div>
-                  <div className="font-black text-gray-900 dark:text-gray-100">
-                    {viewingReport.shift === 'Morning' ? 'صبح' : viewingReport.shift === 'Evening' ? 'عصر' : 'شب'}
-                  </div>
-                </div>
-                <div className="bg-gray-50 dark:bg-gray-700/30 rounded-2xl p-4 border border-gray-100 dark:border-gray-700/50">
-                  <div className="flex items-center gap-2 mb-2 text-medical-600 dark:text-medical-400">
-                    <Calendar className="w-4 h-4" />
-                    <span className="text-xs font-bold uppercase">تاریخ ثبت</span>
-                  </div>
-                  <div className="font-black text-gray-900 dark:text-gray-100">
-                    {viewingReport.createdAt && !isNaN(new Date(viewingReport.createdAt).getTime()) 
-                      ? new Date(viewingReport.createdAt).toLocaleDateString('fa-IR') 
-                      : 'نامشخص'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="relative">
-                <div className="absolute -top-3 right-4 bg-white dark:bg-gray-800 px-2 text-xs font-bold text-gray-500 dark:text-gray-400">
-                  متن گزارش
-                </div>
-                <div className="border border-gray-200 dark:border-gray-700 rounded-2xl p-5 text-gray-700 dark:text-gray-300 leading-relaxed text-justify min-h-[150px] whitespace-pre-wrap">
-                  {viewingReport.content}
-                </div>
-              </div>
-
-              {viewingReport.authorName && (
-                <div className="text-right text-xs font-medium text-gray-400 dark:text-gray-500 mt-4">
-                  ثبت شده توسط: {viewingReport.authorName}
-                </div>
-              )}
-
-              <button 
-                onClick={() => setViewingReport(null)}
-                className="w-full py-4 bg-gray-900 dark:bg-gray-700 text-white rounded-2xl font-bold text-lg hover:bg-gray-800 dark:hover:bg-gray-600 transition-all shadow-lg shadow-gray-900/20"
-              >
-                بستن
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Report Overlay */}
-      {editingReportId !== null && (
-        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 overflow-y-auto">
+      {editingReportId !== null ? (
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4">
           <div className="w-full max-w-4xl">
             <NursingReportForm
-              patientId={reports.find(r => r.id === editingReportId)?.careRecipientId ?? 0}
+              patientId={reports.find((r) => r.id === editingReportId)?.careRecipientId ?? 0}
               reportId={editingReportId}
               onSuccess={() => {
                 setEditingReportId(null);
@@ -317,7 +348,178 @@ export default function NurseReportsPage() {
             />
           </div>
         </div>
-      )}
+      ) : null}
+    </div>
+  );
+}
+
+function ReportRow({
+  report,
+  onView,
+  onEdit,
+}: {
+  report: NursingReport;
+  onView: () => void;
+  onEdit: () => void;
+}) {
+  const time = formatReportTime(report.createdAt);
+
+  return (
+    <li>
+      <article className="rounded-2xl border border-clinical-line bg-white p-4 shadow-soft-sm">
+        <div className="flex items-start gap-3">
+          <span
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-medical-100 bg-medical-50 text-base font-black text-medical-600"
+            aria-hidden="true"
+          >
+            {report.patientName?.charAt(0) ?? <User className="h-5 w-5" />}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-sm font-black text-clinical-ink">{report.patientName}</h3>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-clinical-line bg-clinical-surface-muted px-2 py-0.5 text-[11px] font-bold text-clinical-muted">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                شیفت {shiftLabel(report.shift)}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-clinical-line bg-clinical-surface-muted px-2 py-0.5 text-[11px] font-bold text-clinical-muted">
+                <Calendar className="h-3 w-3" aria-hidden="true" />
+                {formatReportDate(report.createdAt)}
+                {time ? ` • ${time}` : ""}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative mt-3 rounded-2xl border border-clinical-line bg-clinical-surface-muted p-4">
+          <Quote
+            className="pointer-events-none absolute left-3 top-3 h-6 w-6 -scale-x-100 text-clinical-line"
+            aria-hidden="true"
+          />
+          <p className="relative z-10 line-clamp-4 pr-1 text-xs font-medium leading-6 text-clinical-ink">
+            {report.content}
+          </p>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-clinical-line pt-3">
+          {report.canEdit ? (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-black text-medical-600 transition-colors hover:bg-medical-50"
+            >
+              ویرایش گزارش
+            </button>
+          ) : (
+            <span className="px-3 text-[11px] font-medium text-clinical-muted-soft">
+              قابل ویرایش در شیفت فعلی نیست
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={onView}
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-black text-medical-600 transition-colors hover:bg-medical-50"
+          >
+            جزئیات کامل
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </article>
+    </li>
+  );
+}
+
+function ReportDetailModal({ report, onClose }: { report: NursingReport; onClose: () => void }) {
+  const time = formatReportTime(report.createdAt);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="جزئیات گزارش"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
+    >
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-soft-lg sm:rounded-[2rem]">
+        <div className="flex items-center justify-between gap-3 border-b border-clinical-line p-4">
+          <h2 className="flex items-center gap-2 text-base font-black text-clinical-ink">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-medical-50 text-medical-600">
+              <FileText className="h-4 w-4" aria-hidden="true" />
+            </span>
+            جزئیات گزارش
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="بستن"
+            className="grid h-9 w-9 place-items-center rounded-full bg-clinical-surface-muted text-clinical-muted transition-colors hover:bg-rose-50 hover:text-rose-600"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-clinical-line bg-clinical-surface-muted p-4">
+            <span
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-medical-100 bg-white text-lg font-black text-medical-600"
+              aria-hidden="true"
+            >
+              {report.patientName?.charAt(0) ?? <User className="h-5 w-5" />}
+            </span>
+            <div className="min-w-0">
+              <div className="text-[11px] font-black text-clinical-muted">نام بیمار</div>
+              <div className="truncate text-base font-black text-clinical-ink">
+                {report.patientName}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-clinical-line bg-clinical-surface-muted p-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-black text-clinical-muted">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                شیفت
+              </div>
+              <div className="mt-1 text-sm font-black text-clinical-ink">
+                {shiftLabel(report.shift)}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-clinical-line bg-clinical-surface-muted p-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-black text-clinical-muted">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                تاریخ ثبت
+              </div>
+              <div className="mt-1 text-sm font-black text-clinical-ink">
+                {formatReportDate(report.createdAt)}
+                {time ? ` • ${time}` : ""}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 text-[11px] font-black text-clinical-muted">متن گزارش</div>
+            <div className="min-h-[150px] whitespace-pre-wrap rounded-2xl border border-clinical-line bg-white p-4 text-sm font-medium leading-7 text-clinical-ink">
+              {report.content}
+            </div>
+          </div>
+
+          {report.authorName ? (
+            <p className="text-[11px] font-bold text-clinical-muted">
+              ثبت‌شده توسط: <span className="text-clinical-ink">{report.authorName}</span>
+            </p>
+          ) : null}
+        </div>
+
+        <div className="border-t border-clinical-line p-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-12 w-full rounded-2xl bg-medical-600 text-sm font-black text-white transition-colors hover:bg-medical-700"
+          >
+            بستن
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

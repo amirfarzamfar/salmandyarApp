@@ -10,6 +10,7 @@ import {
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, "");
 
 const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+const configuredDevApiOrigin = process.env.NEXT_PUBLIC_DEV_API_ORIGIN?.trim();
 const defaultDevelopmentApiBaseUrl = "http://localhost:5100/api";
 const realtimeEnabled = process.env.NEXT_PUBLIC_ENABLE_REALTIME !== "false";
 const signalRTransportMode = (
@@ -26,6 +27,15 @@ const apiBaseUrl = configuredApiBaseUrl
 const apiOrigin = apiBaseUrl.endsWith("/api")
   ? apiBaseUrl.slice(0, -4)
   : apiBaseUrl;
+
+// SignalR hubs are hosted at the API root (/serviceHub, /notificationHub) and are NOT
+// covered by Next.js `/api` rewrites. When the API base is a relative path we must
+// resolve hubs against the real backend origin, otherwise negotiate hits the web origin.
+const realtimeOrigin =
+  apiOrigin ||
+  (process.env.NODE_ENV === "development" && configuredDevApiOrigin
+    ? trimTrailingSlash(configuredDevApiOrigin)
+    : "");
 
 export function getApiBaseUrl() {
   return apiBaseUrl;
@@ -45,7 +55,7 @@ export function resolveApiUrl(path?: string | null) {
 
 export function getHubUrl(hubPath: string) {
   const normalizedHubPath = hubPath.startsWith("/") ? hubPath : `/${hubPath}`;
-  return apiOrigin ? `${apiOrigin}${normalizedHubPath}` : normalizedHubPath;
+  return realtimeOrigin ? `${realtimeOrigin}${normalizedHubPath}` : normalizedHubPath;
 }
 
 export function isRealtimeEnabled() {

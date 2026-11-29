@@ -2,7 +2,7 @@ name: ${COMPOSE_PROJECT_NAME:-salmandyar}
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: docker.arvancloud.ir/library/postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -97,7 +97,7 @@ services:
       start_period: 40s
 
   nginx:
-    image: nginx:1.27-alpine
+    image: docker.arvancloud.ir/library/nginx:1.27-alpine
     restart: unless-stopped
     depends_on:
       frontend:

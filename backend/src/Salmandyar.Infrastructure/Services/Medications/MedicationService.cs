@@ -67,8 +67,8 @@ public class MedicationService : IMedicationService
             Route = dto.Route,
             FrequencyType = dto.FrequencyType,
             FrequencyDetail = dto.FrequencyDetail,
-            StartDate = dto.StartDate,
-            EndDate = dto.EndDate,
+            StartDate = NormalizeUtc(dto.StartDate),
+            EndDate = dto.EndDate.HasValue ? NormalizeUtc(dto.EndDate.Value) : (DateTime?)null,
             IsPRN = dto.IsPRN,
             HighAlert = dto.HighAlert,
             Criticality = dto.Criticality,
@@ -143,9 +143,12 @@ public class MedicationService : IMedicationService
 
         if (medication == null) throw new KeyNotFoundException("Medication not found");
 
+        var normalizedStartDate = NormalizeUtc(dto.StartDate);
+        var normalizedEndDate = dto.EndDate.HasValue ? NormalizeUtc(dto.EndDate.Value) : (DateTime?)null;
+
         var scheduleChanged = medication.FrequencyType != dto.FrequencyType ||
                               medication.FrequencyDetail != dto.FrequencyDetail ||
-                              medication.StartDate != dto.StartDate;
+                              medication.StartDate != normalizedStartDate;
 
         var previousQuantity = medication.TotalQuantity;
         var normalizedQuantity = Math.Max(0, dto.TotalQuantity);
@@ -156,8 +159,8 @@ public class MedicationService : IMedicationService
         medication.Route = dto.Route;
         medication.FrequencyType = dto.FrequencyType;
         medication.FrequencyDetail = dto.FrequencyDetail;
-        medication.StartDate = dto.StartDate;
-        medication.EndDate = dto.EndDate;
+        medication.StartDate = normalizedStartDate;
+        medication.EndDate = normalizedEndDate;
         medication.IsPRN = dto.IsPRN;
         medication.HighAlert = dto.HighAlert;
         medication.Criticality = dto.Criticality;

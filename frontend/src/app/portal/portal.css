@@ -377,3 +377,124 @@
   .portal-bottom-link-active,
   .portal-menu-link-active { outline: 2px solid Highlight; }
 }
+
+/* ============================================================
+   Clinical Workspace layer (nurse portal)
+   An established-world refinement of the shared portal theme:
+   same medical-blue identity, with cooler clinical surfaces,
+   explicit clinical status semantics and mobile-safe layout.
+   Everything here is scoped to .clinical-workspace so the
+   patient portal (.patient-portal) is never affected.
+   ============================================================ */
+
+@theme {
+  /* Clinical surfaces — cooler and higher-contrast than the warm portal canvas */
+  --color-clinical-canvas: #f2f7fb;
+  --color-clinical-surface: #ffffff;
+  --color-clinical-surface-muted: #f7fafc;
+  --color-clinical-line: #e3ecf3;
+  --color-clinical-line-strong: #ccdae6;
+  --color-clinical-ink: #12303f;
+  --color-clinical-muted: #5a7285;
+  --color-clinical-muted-soft: #8aa2b3;
+
+  /* Clinical status semantics — always paired with an icon + label in the UI,
+     never signalled by colour alone. */
+  --color-clinical-normal: #0f9d6e;
+  --color-clinical-normal-soft: #e6f7f0;
+  --color-clinical-warning: #b7791f;
+  --color-clinical-warning-soft: #fdf3e3;
+  --color-clinical-critical: #cf3b4f;
+  --color-clinical-critical-soft: #fdeaed;
+  --color-clinical-info: #0d7bc4;
+  --color-clinical-info-soft: #e7f3fc;
+}
+
+.clinical-workspace {
+  overflow-x: clip;
+  background: var(--color-clinical-canvas);
+  color: var(--color-clinical-ink);
+}
+
+/* Leave room for the floating mobile bottom navigation + device safe area. */
+@media (max-width: 767px) {
+  .clinical-workspace {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.clinical-panel {
+  border-radius: 1.25rem;
+  border: 1px solid var(--color-clinical-line);
+  background: var(--color-clinical-surface);
+  box-shadow: var(--shadow-soft-sm);
+}
+
+.clinical-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--color-clinical-line);
+  background: linear-gradient(180deg, #fbfdff 0%, var(--color-clinical-surface) 100%);
+}
+
+.clinical-count {
+  display: inline-flex;
+  min-width: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-medical-50);
+  color: var(--color-medical-700);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+/* Clinical list row — the mobile-first replacement for wide data tables. */
+.clinical-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.875rem;
+  padding: 0.75rem;
+  transition: background-color 160ms ease-out;
+}
+
+.clinical-row:hover {
+  background: var(--color-clinical-surface-muted);
+}
+
+/* Horizontal scroll container, reserved for genuine tables on desktop only. */
+.clinical-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.clinical-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--color-clinical-line);
+}
+
+.clinical-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 65%), transparent);
+  animation: clinical-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes clinical-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clinical-skeleton::after { animation: none; }
+  .clinical-row { transition: none; }
+}

@@ -2,7 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Clock, ListChecks, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Filter,
+  ListChecks,
+  Users,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/components/auth/UserContext";
 import { careTaskService } from "@/services/care-task.service";
@@ -17,18 +24,36 @@ import {
 import { usePatientOptions } from "@/components/admin/care-plans/care-plan-shared";
 import { CareTaskExecuteDrawer } from "@/components/admin/care-plans/care-task-execute-drawer";
 import JalaliDateInput from "@/components/admin/ads/JalaliDateInput";
+import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
+import { ClinicalStatTile } from "@/components/nurse-portal/ui/clinical-stat-tile";
+import { ClinicalStatusBadge } from "@/components/nurse-portal/ui/clinical-status-badge";
+import {
+  ClinicalEmptyState,
+  ClinicalErrorState,
+  ClinicalListSkeleton,
+} from "@/components/nurse-portal/ui/clinical-states";
+
+type TaskQuickFilter = "all" | "remaining" | "done" | "overdue";
+
+const QUICK_FILTERS: { id: TaskQuickFilter; label: string }[] = [
+  { id: "all", label: "همه" },
+  { id: "remaining", label: "باقی‌مانده" },
+  { id: "done", label: "انجام‌شده" },
+  { id: "overdue", label: "عقب‌افتاده" },
+];
 
 export function NurseCareTasksClient() {
   const { user } = useUser();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [patientId, setPatientId] = useState("");
+  const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const { patients } = usePatientOptions();
 
   const occurrences = useQuery({
-    queryKey: ["care-occurrences", { date, scope, patientId, userId: user?.id }],
+    queryKey: ["care-occurrences", { date, scope, userId: user?.id }],
     queryFn: () =>
       careTaskService.getOccurrences({
         date,
@@ -47,95 +72,206 @@ export function NurseCareTasksClient() {
     return patientId ? items.filter((i) => i.careRecipientId === Number(patientId)) : items;
   }, [occurrences.data, patientId]);
 
+  const summary = useMemo(() => {
+    const total = list.length;
+    const done = list.filter(
+      (i) => i.status === CareTaskStatus.Completed || i.status === CareTaskStatus.Skipped
+    ).length;
+    const remaining = list.filter(
+      (i) => i.status === CareTaskStatus.Pending || i.status === CareTaskStatus.InProgress
+    ).length;
+    const overdue = list.filter(
+      (i) => i.isOverdue && i.status !== CareTaskStatus.Completed && i.status !== CareTaskStatus.Cancelled
+    ).length;
+    return { total, done, remaining, overdue };
+  }, [list]);
+
+  const filtered = useMemo(() => {
+    return list.filter((item) => {
+      if (quickFilter === "remaining") {
+        return item.status === CareTaskStatus.Pending || item.status === CareTaskStatus.InProgress;
+      }
+      if (quickFilter === "done") {
+        return item.status === CareTaskStatus.Completed || item.status === CareTaskStatus.Skipped;
+      }
+      if (quickFilter === "overdue") {
+        return (
+          item.isOverdue &&
+          item.status !== CareTaskStatus.Completed &&
+          item.status !== CareTaskStatus.Cancelled
+        );
+      }
+      return true;
+    });
+  }, [list, quickFilter]);
+
   const grouped = useMemo(() => {
-    const map = new Map<string, typeof list>();
-    for (const item of list) {
+    const map = new Map<string, typeof filtered>();
+    for (const item of filtered) {
       const key = item.careRecipientName || "بدون بیمار";
       map.set(key, [...(map.get(key) ?? []), item]);
     }
     return Array.from(map.entries());
-  }, [list]);
+  }, [filtered]);
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-xl font-black text-gray-900">وظایف مراقبتی</h1>
-        <p className="mt-1 text-xs text-gray-500">اجرای وظایف امروز، ثبت نتیجه و پیگیری موارد عقب‌افتاده</p>
+      <header className="clinical-panel p-4">
+        <h1 className="text-lg font-black text-clinical-ink">وظایف مراقبتی</h1>
+        <p className="mt-1 text-xs font-medium text-clinical-muted">
+          اجرای وظایف شیفت، ثبت نتیجه و پیگیری موارد عقب‌افتاده
+        </p>
       </header>
 
-      <div className="grid gap-3 rounded-3xl border border-gray-100 bg-white p-4 shadow-sm sm:grid-cols-3">
-        <JalaliDateInput value={date} onChange={setDate} />
-        <select
-          className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm outline-none focus:border-medical-400 focus:bg-white"
-          value={scope}
-          onChange={(e) => setScope(e.target.value as "mine" | "all")}
-        >
-          <option value="mine">فقط وظایف من</option>
-          <option value="all">همه وظایف قابل مشاهده</option>
-        </select>
-        <select
-          className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm outline-none focus:border-medical-400 focus:bg-white"
-          value={patientId}
-          onChange={(e) => setPatientId(e.target.value)}
-        >
-          <option value="">همه بیماران</option>
-          {patients.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.firstName} {p.lastName}
-            </option>
-          ))}
-        </select>
+      <ClinicalPanel title="فیلترها" icon={Filter} noPadding>
+        <div className="grid gap-3 p-4 sm:grid-cols-3">
+          <JalaliDateInput value={date} onChange={setDate} />
+          <select
+            aria-label="محدوده وظایف"
+            className="min-h-11 w-full rounded-xl border border-clinical-line bg-clinical-surface-muted px-3 text-sm font-bold text-clinical-ink outline-none focus:border-medical-300 focus:bg-white"
+            value={scope}
+            onChange={(e) => setScope(e.target.value as "mine" | "all")}
+          >
+            <option value="mine">فقط وظایف من</option>
+            <option value="all">همه وظایف قابل مشاهده</option>
+          </select>
+          <select
+            aria-label="فیلتر بر اساس بیمار"
+            className="min-h-11 w-full rounded-xl border border-clinical-line bg-clinical-surface-muted px-3 text-sm font-bold text-clinical-ink outline-none focus:border-medical-300 focus:bg-white"
+            value={patientId}
+            onChange={(e) => setPatientId(e.target.value)}
+          >
+            <option value="">همه بیماران</option>
+            {patients.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.firstName} {p.lastName}
+              </option>
+            ))}
+          </select>
+        </div>
+      </ClinicalPanel>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <ClinicalStatTile icon={ListChecks} label="کل وظایف" value={summary.total} tone="neutral" />
+        <ClinicalStatTile icon={CheckCircle2} label="انجام‌شده" value={summary.done} tone="normal" />
+        <ClinicalStatTile
+          icon={Clock}
+          label="باقی‌مانده"
+          value={summary.remaining}
+          tone={summary.remaining > 0 ? "pending" : "normal"}
+        />
+        <ClinicalStatTile
+          icon={AlertTriangle}
+          label="عقب‌افتاده"
+          value={summary.overdue}
+          tone={summary.overdue > 0 ? "critical" : "normal"}
+        />
+      </section>
+
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        {QUICK_FILTERS.map((filter) => (
+          <button
+            key={filter.id}
+            type="button"
+            onClick={() => setQuickFilter(filter.id)}
+            aria-pressed={quickFilter === filter.id}
+            className={cn(
+              "min-h-9 shrink-0 rounded-xl px-4 text-xs font-black whitespace-nowrap transition-colors",
+              quickFilter === filter.id
+                ? "bg-medical-500 text-white shadow-glow-medical"
+                : "border border-clinical-line bg-white text-clinical-muted"
+            )}
+          >
+            {filter.label}
+          </button>
+        ))}
       </div>
 
       {occurrences.isPending ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-3xl bg-white" />
-          ))}
-        </div>
-      ) : list.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl border border-dashed border-gray-200 bg-white p-10 text-center">
-          <ListChecks className="h-8 w-8 text-gray-300" />
-          <p className="text-sm font-bold text-gray-700">وظیفه‌ای برای این روز ثبت نشده است</p>
-          <p className="text-xs text-gray-400">تاریخ یا فیلترها را تغییر دهید.</p>
+        <ClinicalListSkeleton rows={4} />
+      ) : occurrences.isError ? (
+        <ClinicalErrorState onRetry={() => occurrences.refetch()} />
+      ) : filtered.length === 0 ? (
+        <div className="clinical-panel">
+          <ClinicalEmptyState
+            icon={ListChecks}
+            title="وظیفه‌ای یافت نشد"
+            description="برای این تاریخ یا فیلترها وظیفه‌ای ثبت نشده است."
+          />
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {grouped.map(([patientName, items]) => (
-            <section key={patientName} className="space-y-2">
-              <h2 className="flex items-center gap-1.5 text-xs font-black text-gray-600">
-                <Users className="h-3.5 w-3.5 text-medical-500" /> {patientName}
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-500">{items.length}</span>
-              </h2>
+            <ClinicalPanel
+              key={patientName}
+              title={patientName}
+              icon={Users}
+              count={items.length}
+              bodyClassName="divide-y divide-clinical-line"
+            >
               {items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedId(item.id)}
-                  className="flex w-full flex-wrap items-center justify-between gap-3 rounded-3xl border border-gray-100 bg-white p-3 text-right shadow-sm transition hover:border-medical-200"
+                  className="flex w-full flex-col gap-2 p-4 text-right transition-colors hover:bg-clinical-surface-muted"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-gray-900">{item.taskTitle}</p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
-                      <span>{item.categoryTitle}</span>
-                      <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {formatCareTime(item.scheduledForUtc)}</span>
-                    </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-clinical-ink">{item.taskTitle}</p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-clinical-muted">
+                        {item.categoryTitle ? <span>{item.categoryTitle}</span> : null}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" aria-hidden="true" />
+                          {formatCareTime(item.scheduledForUtc)}
+                        </span>
+                      </p>
+                    </div>
+                    {item.isOverdue &&
+                    item.status !== CareTaskStatus.Completed &&
+                    item.status !== CareTaskStatus.Cancelled ? (
+                      <ClinicalStatusBadge tone="critical" size="sm" icon={AlertTriangle}>
+                        عقب‌افتاده
+                      </ClinicalStatusBadge>
+                    ) : null}
                   </div>
+
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {item.isOverdue && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                        <AlertTriangle className="h-3 w-3" /> عقب‌افتاده
-                      </span>
-                    )}
-                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold", careTaskPriorityClasses[item.priority])}>{careTaskPriorityLabels[item.priority]}</span>
-                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold", careTaskStatusClasses[item.status])}>
-                      {item.status === CareTaskStatus.Completed && <CheckCircle2 className="ml-1 inline h-3 w-3" />}
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                        careTaskPriorityClasses[item.priority]
+                      )}
+                    >
+                      {careTaskPriorityLabels[item.priority]}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                        careTaskStatusClasses[item.status]
+                      )}
+                    >
+                      {item.status === CareTaskStatus.Completed ? (
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      ) : null}
                       {careTaskStatusLabels[item.status]}
                     </span>
+                    {item.assignedToName ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-clinical-line bg-clinical-surface-muted px-2 py-0.5 text-[10px] font-bold text-clinical-muted">
+                        <Users className="h-3 w-3" aria-hidden="true" />
+                        {item.assignedToName}
+                      </span>
+                    ) : null}
                   </div>
+
+                  {item.instructions ? (
+                    <p className="line-clamp-2 text-[11px] font-medium leading-5 text-clinical-muted">
+                      {item.instructions}
+                    </p>
+                  ) : null}
                 </button>
               ))}
-            </section>
+            </ClinicalPanel>
           ))}
         </div>
       )}

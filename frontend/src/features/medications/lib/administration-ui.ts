@@ -76,3 +76,46 @@ export function isDosePendingReview(dose: MedicationDose) {
       dose.administrationOutcome === MedicationAdministrationOutcome.Missed)
   );
 }
+
+/**
+ * Semantic severity of a dose, mirroring `getMedicationDoseStatusPresentation`.
+ * Used by the clinical status badge so colour, icon and label always agree and
+ * colour is never the only signal.
+ */
+export type MedicationDoseTone = 'normal' | 'warning' | 'critical' | 'info' | 'pending';
+
+export function getMedicationDoseStatusTone(dose: MedicationDose): MedicationDoseTone {
+  if (dose.administrationOutcome === MedicationAdministrationOutcome.Missed) {
+    return 'critical';
+  }
+
+  if (dose.administrationOutcome === MedicationAdministrationOutcome.SkippedByPatient) {
+    return 'warning';
+  }
+
+  if (dose.administrationOutcome === MedicationAdministrationOutcome.Taken) {
+    if (dose.verificationStatus === MedicationVerificationStatus.CorrectedByAdmin) {
+      return 'info';
+    }
+
+    if (dose.verificationStatus === MedicationVerificationStatus.ConfirmedByNurse) {
+      return 'normal';
+    }
+
+    if (dose.timingStatus === MedicationTimingStatus.Late || dose.status === DoseStatus.Late) {
+      return 'warning';
+    }
+
+    return 'normal';
+  }
+
+  if (dose.verificationStatus === MedicationVerificationStatus.RejectedByNurse) {
+    return 'critical';
+  }
+
+  if (dose.status === DoseStatus.Due) {
+    return 'warning';
+  }
+
+  return 'pending';
+}

@@ -1,83 +1,170 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { PortalCard } from "@/components/portal/ui/portal-card";
-import { Search, User, ChevronLeft, MapPin, Activity, Heart, Calendar, Loader2, AlertCircle, Filter, Plus, FileText, Phone, Clock, Check } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { nursePortalService } from "@/services/nurse-portal.service";
-import { PatientList } from "@/types/patient";
-import { toast } from "react-hot-toast";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  Clock,
+  FileText,
+  Filter,
+  HeartPulse,
+  ListChecks,
+  Search,
+  User,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { UserProfileModal } from "@/components/common/UserProfileModal";
 import { useUser } from "@/components/auth/UserContext";
+import { nursePortalService } from "@/services/nurse-portal.service";
+import { careTaskService } from "@/services/care-task.service";
+import { CareTaskStatus } from "@/types/care-plan";
+import {
+  careTaskPriorityClasses,
+  careTaskPriorityLabels,
+  careTaskStatusClasses,
+  careTaskStatusLabels,
+  formatCareTime,
+} from "@/lib/care-plan-format";
+import { safeFormatJalali } from "@/lib/assignment-status";
+import { NursingReport, PatientList } from "@/types/patient";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { UserProfileModal } from "@/components/common/UserProfileModal";
 import { PatientSelector } from "@/components/nurse-portal/PatientSelector";
 import { ReportWriter } from "@/components/nurse-portal/report-writer";
 import { ShiftMedicationBoard } from "@/components/nurse-portal/shift-medication-board";
 import { MandatoryAcademyBanner } from "@/components/nurse-portal/MandatoryAcademyBanner";
-import { CaregiverDashboardDto, caregiverProfileService } from "@/services/caregiver-profile.service";
+import {
+  CaregiverDashboardDto,
+  caregiverProfileService,
+} from "@/services/caregiver-profile.service";
 import { translateRole } from "@/utils/role-translation";
 import { formatPatientAge } from "@/utils/patient-display";
+import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
+import { ClinicalStatTile } from "@/components/nurse-portal/ui/clinical-stat-tile";
+import { ClinicalStatusBadge } from "@/components/nurse-portal/ui/clinical-status-badge";
+import {
+  ClinicalErrorState,
+  ClinicalListSkeleton,
+} from "@/components/nurse-portal/ui/clinical-states";
+
+const EMPLOYMENT_FALLBACK: CaregiverDashboardDto = {
+  profileCompletionPercentage: 0,
+  documentVerificationStatus: "ارسال نشده",
+  employmentStatus: "پیش‌نویس",
+  performanceScore: 0,
+  shiftCount: 0,
+  lastActivityAt: undefined,
+};
+
+type PatientFilter = "all" | "stable" | "attention";
+
+const PATIENT_FILTERS: { id: PatientFilter; label: string }[] = [
+  { id: "all", label: "همه" },
+  { id: "stable", label: "پایدار" },
+  { id: "attention", label: "نیازمند توجه" },
+];
 
 export default function NursePortalPage() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeFilter, setActiveFilter] = useState<'all' | 'stable' | 'critical' | 'attention'>('all');
-  const [patients, setPatients] = useState<PatientList[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [stats, setStats] = useState({
-    total: 0,
-    critical: 0,
-    tasks: 12 // Mock
-  });
-  
-  // User Profile State
   const { user } = useUser();
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activeFilter, setActiveFilter] = useState<PatientFilter>("all");
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isPatientSelectorOpen, setIsPatientSelectorOpen] = useState(false);
   const [selectedPatientForReport, setSelectedPatientForReport] = useState<number | null>(null);
-  const [employmentDashboard, setEmploymentDashboard] = useState<CaregiverDashboardDto>({
-    profileCompletionPercentage: 0,
-    documentVerificationStatus: 'ارسال نشده',
-    employmentStatus: 'پیش‌نویس',
-    performanceScore: 0,
-    shiftCount: 0,
-    lastActivityAt: undefined,
+
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const jalaliToday = useMemo(() => safeFormatJalali(new Date(), "yyyy/MM/dd", "—"), []);
+
+  const patientsQuery = useQuery({
+    queryKey: ["nurse-patients"],
+    queryFn: () => nursePortalService.getMyPatients(),
   });
 
-  useEffect(() => {
-    const fetchPatients = async () => {
-      try {
-        setIsLoading(true);
-        const data = await nursePortalService.getMyPatients();
-        const caregiverDashboard = await caregiverProfileService.getMyDashboard().catch(() => null);
-        setPatients(data);
-        setStats(prev => ({
-          ...prev,
-          total: data.length,
-          critical: data.filter(p => p.currentStatus !== 'Stable').length
-        }));
-        if (caregiverDashboard) {
-          setEmploymentDashboard(caregiverDashboard);
-        }
-      } catch (error) {
-        console.error(error);
-        toast.error("خطا در دریافت لیست بیماران");
-      } finally {
-        setIsLoading(false);
-      }
+  const tasksQuery = useQuery({
+    queryKey: ["care-occurrences", { date: today, assignedTo: user?.id }],
+    queryFn: () =>
+      careTaskService.getOccurrences({ date: today, assignedTo: user?.id ?? undefined }),
+    enabled: !!user,
+  });
+
+  const reportsQuery = useQuery({
+    queryKey: ["my-reports"],
+    queryFn: () => nursePortalService.getAllMyReports() as Promise<NursingReport[]>,
+  });
+
+  const employmentQuery = useQuery({
+    queryKey: ["caregiver-dashboard"],
+    queryFn: () => caregiverProfileService.getMyDashboard(),
+    retry: false,
+  });
+
+  const patients = patientsQuery.data ?? [];
+  const tasks = tasksQuery.data ?? [];
+  const reports = reportsQuery.data ?? [];
+  const employment = employmentQuery.data ?? EMPLOYMENT_FALLBACK;
+
+  const criticalPatients = useMemo(
+    () => patients.filter((p) => p.currentStatus !== "Stable"),
+    [patients]
+  );
+
+  const shift = useMemo(() => {
+    const done = tasks.filter(
+      (t) => t.status === CareTaskStatus.Completed || t.status === CareTaskStatus.Skipped
+    ).length;
+    const remaining = tasks.filter(
+      (t) => t.status === CareTaskStatus.Pending || t.status === CareTaskStatus.InProgress
+    ).length;
+    const overdue = tasks.filter(
+      (t) => t.isOverdue && t.status !== CareTaskStatus.Completed && t.status !== CareTaskStatus.Cancelled
+    ).length;
+    return { total: tasks.length, done, remaining, overdue };
+  }, [tasks]);
+
+  const todayReports = useMemo(
+    () => reports.filter((r) => r.createdAt?.slice(0, 10) === today).length,
+    [reports, today]
+  );
+
+  const filteredPatients = useMemo(() => {
+    const term = searchTerm.trim();
+    return patients.filter((p) => {
+      const matchesSearch =
+        term.length === 0 ||
+        `${p.firstName} ${p.lastName}`.includes(term) ||
+        (p.primaryDiagnosis ?? "").includes(term);
+      const matchesFilter =
+        activeFilter === "all"
+          ? true
+          : activeFilter === "stable"
+            ? p.currentStatus === "Stable"
+            : p.currentStatus !== "Stable";
+      return matchesSearch && matchesFilter;
+    });
+  }, [patients, searchTerm, activeFilter]);
+
+  const upcomingTasks = useMemo(() => {
+    const priority: Record<CareTaskStatus, number> = {
+      [CareTaskStatus.Pending]: 0,
+      [CareTaskStatus.InProgress]: 1,
+      [CareTaskStatus.Completed]: 2,
+      [CareTaskStatus.Skipped]: 3,
+      [CareTaskStatus.Cancelled]: 4,
     };
-    fetchPatients();
-  }, []);
+    return [...tasks]
+      .sort((a, b) => {
+        if (a.isOverdue !== b.isOverdue) return a.isOverdue ? -1 : 1;
+        if (priority[a.status] !== priority[b.status]) return priority[a.status] - priority[b.status];
+        return a.scheduledForUtc.localeCompare(b.scheduledForUtc);
+      })
+      .slice(0, 6);
+  }, [tasks]);
 
-  const filteredPatients = patients.filter(p => {
-    const matchesSearch = `${p.firstName} ${p.lastName}`.includes(searchTerm) || p.primaryDiagnosis.includes(searchTerm);
-    const matchesFilter = 
-      activeFilter === 'all' ? true :
-      activeFilter === 'stable' ? p.currentStatus === 'Stable' :
-      activeFilter === 'critical' ? p.currentStatus !== 'Stable' : true;
-    
-    return matchesSearch && matchesFilter;
-  });
+  const userInitial = user?.firstName?.charAt(0) || user?.lastName?.charAt(0) || "U";
 
   const getTimeGreeting = () => {
     const hour = new Date().getHours();
@@ -86,288 +173,330 @@ export default function NursePortalPage() {
     return "شب بخیر";
   };
 
-  const userInitial = user?.firstName?.charAt(0) || user?.lastName?.charAt(0) || 'U';
+  const greetingName = useMemo(() => {
+    if (!user) return "پرستار";
+    const roleFa = translateRole(user.role) || "پرستار";
+    return user.firstName ? `${roleFa} ${user.firstName}` : roleFa;
+  }, [user]);
 
-  const getUserGreetingText = () => {
-    if (!user) return 'پرستار';
-    const roleFa = translateRole(user.role) || 'پرستار';
-    const firstName = user.firstName || '';
-    return firstName ? `${roleFa} ${firstName}` : roleFa;
-  };
+  const shiftProgress = shift.total > 0 ? Math.round((shift.done / shift.total) * 100) : 0;
 
   return (
-    <div className="space-y-6 px-4 md:px-0 pb-24">
-      {/* Header Section */}
-      <header className="flex justify-between items-start pt-6">
-        <div>
-          <div className="flex items-center gap-2 text-medical-600 dark:text-medical-400 text-sm font-bold mb-1">
-            <span className="w-2 h-2 rounded-full bg-medical-500 animate-pulse" />
-            <span>{getTimeGreeting()}، {getUserGreetingText()}</span>
+    <div className="space-y-5">
+      {/* Clinical shift banner — who I am, what day it is, how the shift is going */}
+      <header className="relative overflow-hidden rounded-2xl border border-medical-100 bg-gradient-to-br from-medical-500 to-medical-600 p-4 text-white shadow-glow-medical sm:rounded-[1.75rem] sm:p-5">
+        <div className="absolute -left-8 -top-10 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
+        <div className="relative z-10">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-bold text-white/85">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+                <span>
+                  {getTimeGreeting()}، {greetingName}
+                </span>
+              </div>
+              <h1 className="mt-1 text-xl font-black tracking-tight sm:text-2xl">داشبورد مراقبت</h1>
+              <p className="mt-1 text-xs font-bold text-white/80">امروز {jalaliToday}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={() => user && setIsProfileModalOpen(true)}
+                className="grid h-10 w-10 place-items-center rounded-2xl bg-white/15 text-lg font-black ring-1 ring-white/25 transition-transform hover:scale-105 sm:h-11 sm:w-11"
+                title={user ? "مشاهده پروفایل" : "کاربر یافت نشد"}
+              >
+                {userInitial}
+              </button>
+            </div>
           </div>
-          <h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">داشبورد مراقبت</h1>
-        </div>
-        <div className="flex gap-3 items-center">
-          <ThemeToggle />
-          <div 
-            onClick={() => user && setIsProfileModalOpen(true)}
-            className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-medical-500 to-medical-600 flex items-center justify-center text-white font-black shadow-glow-medical cursor-pointer hover:scale-105 transition-transform"
-            title={user ? "مشاهده پروفایل" : "کاربر یافت نشد"}
-          >
-            {userInitial}
-          </div>
+
+          {shift.total > 0 ? (
+            <div className="mt-4">
+              <div className="flex items-center justify-between text-[11px] font-bold text-white/85">
+                <span>
+                  پیشرفت اقدامات امروز ({shift.done} از {shift.total})
+                </span>
+                <span className="tabular-nums">{shiftProgress}%</span>
+              </div>
+              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/20">
+                <div
+                  className="h-full rounded-full bg-white transition-all duration-500"
+                  style={{ width: `${shiftProgress}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </header>
 
       <MandatoryAcademyBanner />
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <div className="bg-medical-500 text-white p-4 rounded-[1.5rem] shadow-glow-medical relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-2xl" />
-          <div className="relative z-10">
-            <div className="text-3xl font-black mb-1">{stats.total}</div>
-            <div className="text-[10px] font-bold opacity-80 uppercase tracking-wider">کل بیماران</div>
-          </div>
-          <User className="absolute bottom-3 left-3 w-8 h-8 text-white/20" />
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-[1.5rem] shadow-soft-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden">
-          <div className="text-3xl font-black text-rose-500 mb-1">{stats.critical}</div>
-          <div className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">وضعیت حساس</div>
-          <Activity className="absolute bottom-3 left-3 w-8 h-8 text-rose-500/10" />
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-[1.5rem] shadow-soft-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden">
-          <div className="text-3xl font-black text-amber-500 mb-1">{stats.tasks}</div>
-          <div className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">وظایف امروز</div>
-          <Calendar className="absolute bottom-3 left-3 w-8 h-8 text-amber-500/10" />
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-[1.5rem] shadow-soft-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden">
-          <div className="text-3xl font-black text-teal-500 mb-1">{employmentDashboard.profileCompletionPercentage}%</div>
-          <div className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">تکمیل پروفایل</div>
-          <Check className="absolute bottom-3 left-3 w-8 h-8 text-teal-500/10" />
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-[1.5rem] shadow-soft-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden">
-          <div className="text-sm font-black text-indigo-500 mb-1">{employmentDashboard.documentVerificationStatus}</div>
-          <div className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">وضعیت مدارک</div>
-          <FileText className="absolute bottom-3 left-3 w-8 h-8 text-indigo-500/10" />
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-[1.5rem] shadow-soft-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden">
-          <div className="text-3xl font-black text-emerald-500 mb-1">{employmentDashboard.shiftCount}</div>
-          <div className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">تعداد شیفت‌ها</div>
-          <Clock className="absolute bottom-3 left-3 w-8 h-8 text-emerald-500/10" />
-        </div>
-      </div>
-
-      <div className="grid gap-3 lg:grid-cols-3">
-        <div className="rounded-[1.75rem] border border-gray-100 bg-white p-4 shadow-soft-sm dark:border-gray-700 dark:bg-gray-800">
-          <div className="text-xs font-black text-gray-400 dark:text-gray-500">وضعیت استخدام</div>
-          <div className="mt-2 text-lg font-black text-gray-900 dark:text-white">{employmentDashboard.employmentStatus}</div>
-        </div>
-        <div className="rounded-[1.75rem] border border-gray-100 bg-white p-4 shadow-soft-sm dark:border-gray-700 dark:bg-gray-800">
-          <div className="text-xs font-black text-gray-400 dark:text-gray-500">امتیاز عملکرد</div>
-          <div className="mt-2 text-lg font-black text-gray-900 dark:text-white">{employmentDashboard.performanceScore}</div>
-        </div>
-        <Link href="/nurse-portal/employment-profile" className="rounded-[1.75rem] border border-medical-100 bg-gradient-to-br from-medical-50 to-white p-4 shadow-soft-sm dark:border-medical-900/40 dark:from-medical-900/20 dark:to-gray-800">
-          <div className="text-xs font-black text-medical-500">پروفایل استخدامی</div>
-          <div className="mt-2 text-lg font-black text-gray-900 dark:text-white">ادامه یا ویرایش اطلاعات</div>
-          <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            آخرین فعالیت: {employmentDashboard.lastActivityAt ? new Date(employmentDashboard.lastActivityAt).toLocaleString('fa-IR') : 'هنوز فعالیتی ثبت نشده'}
-          </div>
-        </Link>
-      </div>
-
-      {/* Search & Filter */}
-      <div className="space-y-4">
-        <div className="relative">
-          <div className="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none">
-            <Search className="h-5 w-5 text-gray-400" />
-          </div>
-          <input
-            type="text"
-            className="block w-full pr-12 pl-12 py-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-[1.5rem] shadow-soft-sm focus:ring-2 focus:ring-medical-200 dark:focus:ring-medical-800 focus:border-medical-300 transition-all text-gray-700 dark:text-gray-200 placeholder-gray-400 font-bold text-sm"
-            placeholder="جستجوی نام بیمار، کد پرونده..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+      {/* Shift summary — every number comes from a real API response */}
+      <section className="space-y-3">
+        <h2 className="px-1 text-sm font-black text-clinical-ink">خلاصه شیفت</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <ClinicalStatTile
+            icon={User}
+            label="بیماران تحت مراقبت"
+            value={patients.length}
+            tone="neutral"
+            href="/nurse-portal/patient-management"
           />
-          <div className="absolute inset-y-0 left-0 pl-2 flex items-center">
-            <button className="p-2 bg-medical-50 dark:bg-medical-900/20 rounded-xl text-medical-600 dark:text-medical-400 hover:bg-medical-100 dark:hover:bg-medical-900/40 transition-colors">
-              <Filter className="w-4 h-4" />
-            </button>
-          </div>
+          <ClinicalStatTile
+            icon={HeartPulse}
+            label="نیازمند توجه"
+            value={criticalPatients.length}
+            tone={criticalPatients.length > 0 ? "critical" : "normal"}
+            href="/nurse-portal/patient-management"
+          />
+          <ClinicalStatTile
+            icon={ListChecks}
+            label="وظایف امروز"
+            value={shift.total}
+            tone="info"
+            href="/nurse-portal/care-tasks"
+          />
+          <ClinicalStatTile
+            icon={Clock}
+            label="اقدامات باقی‌مانده"
+            value={shift.remaining}
+            tone={shift.remaining > 0 ? "pending" : "normal"}
+            href="/nurse-portal/care-tasks"
+          />
+          <ClinicalStatTile
+            icon={AlertTriangle}
+            label="اقدامات عقب‌افتاده"
+            value={shift.overdue}
+            tone={shift.overdue > 0 ? "critical" : "normal"}
+            href="/nurse-portal/care-tasks"
+          />
+          <ClinicalStatTile
+            icon={FileText}
+            label="گزارش‌های امروز"
+            value={todayReports}
+            tone="info"
+            href="/nurse-portal/reports"
+          />
         </div>
+      </section>
 
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-          {[
-            { id: 'all', label: 'همه بیماران' },
-            { id: 'stable', label: 'وضعیت پایدار' },
-            { id: 'critical', label: 'نیازمند توجه' },
-          ].map((filter) => (
-            <button
-              key={filter.id}
-              onClick={() => setActiveFilter(filter.id as any)}
-              className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black whitespace-nowrap transition-all",
-                activeFilter === filter.id
-                  ? "bg-gray-800 dark:bg-white text-white dark:text-gray-900 shadow-lg scale-[1.02]"
-                  : "bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-700"
-              )}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div>
-        <h3 className="text-sm font-black text-gray-800 dark:text-gray-100 mb-3 px-1">دسترسی سریع</h3>
+      {/* Quick clinical actions — every entry performs a real navigation */}
+      <section className="space-y-3">
+        <h2 className="px-1 text-sm font-black text-clinical-ink">دسترسی سریع</h2>
         <div className="grid grid-cols-3 gap-3">
-          <Link href="/nurse-portal/patient-management" className="flex items-center gap-3 p-4 bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-900/20 dark:to-emerald-800/10 rounded-[1.5rem] border border-emerald-100 dark:border-emerald-800/30 group col-span-1">
-            <div className="w-10 h-10 rounded-xl bg-white dark:bg-emerald-900/30 flex items-center justify-center text-emerald-500 shadow-sm group-hover:scale-110 transition-transform">
+          <Link
+            href="/nurse-portal/patient-management"
+            className="flex flex-col items-center gap-2 rounded-2xl border border-clinical-line bg-white p-3 text-center shadow-soft-sm transition-shadow hover:shadow-soft-md"
+          >
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
               <Activity size={20} />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-black text-gray-800 dark:text-gray-200 truncate">مدیریت بیماران</div>
-              <div className="text-[10px] text-gray-500 dark:text-gray-400 font-bold truncate">لیست و ثبت علائم</div>
-            </div>
+            </span>
+            <span className="text-xs font-black text-clinical-ink">مدیریت بیماران</span>
           </Link>
-          <button onClick={() => setIsPatientSelectorOpen(true)} className="flex items-center gap-3 p-4 bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-900/20 dark:to-blue-800/10 rounded-[1.5rem] border border-blue-100 dark:border-blue-800/30 group">
-            <div className="w-10 h-10 rounded-xl bg-white dark:bg-blue-900/30 flex items-center justify-center text-blue-500 shadow-sm group-hover:scale-110 transition-transform">
+          <button
+            type="button"
+            onClick={() => setIsPatientSelectorOpen(true)}
+            className="flex flex-col items-center gap-2 rounded-2xl border border-clinical-line bg-white p-3 text-center shadow-soft-sm transition-shadow hover:shadow-soft-md"
+          >
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-sky-600">
               <FileText size={20} />
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-black text-gray-800 dark:text-gray-200">گزارش‌نویسی</div>
-              <div className="text-[10px] text-gray-500 dark:text-gray-400 font-bold">ثبت گزارش جدید</div>
-            </div>
+            </span>
+            <span className="text-xs font-black text-clinical-ink">ثبت گزارش</span>
           </button>
-          <button className="flex items-center gap-3 p-4 bg-gradient-to-br from-rose-50 to-rose-100/50 dark:from-rose-900/20 dark:to-rose-800/10 rounded-[1.5rem] border border-rose-100 dark:border-rose-800/30 group">
-            <div className="w-10 h-10 rounded-xl bg-white dark:bg-rose-900/30 flex items-center justify-center text-rose-500 shadow-sm group-hover:scale-110 transition-transform">
-              <Phone size={20} />
-            </div>
-            <div>
-              <div className="text-sm font-black text-gray-800 dark:text-gray-200">تماس فوری</div>
-              <div className="text-[10px] text-gray-500 dark:text-gray-400 font-bold">با سوپروایزر</div>
-            </div>
-          </button>
+          <Link
+            href="/nurse-portal/care-tasks"
+            className="flex flex-col items-center gap-2 rounded-2xl border border-clinical-line bg-white p-3 text-center shadow-soft-sm transition-shadow hover:shadow-soft-md"
+          >
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600">
+              <ListChecks size={20} />
+            </span>
+            <span className="text-xs font-black text-clinical-ink">وظایف مراقبتی</span>
+          </Link>
         </div>
-      </div>
+      </section>
 
-      {/* Patient List */}
-      <div>
-        <div className="flex justify-between items-end mb-4 px-1">
-          <h3 className="text-sm font-black text-gray-800 dark:text-gray-100">لیست بیماران</h3>
-          <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 px-2 py-0.5 rounded-lg">
-            {filteredPatients.length} پرونده
-          </span>
-        </div>
+      {/* Shift tasks — timeline of today's real care-task occurrences */}
+      <ClinicalPanel
+        title="وظایف شیفت"
+        subtitle="اقدامات برنامه‌ریزی‌شده امروز به ترتیب زمان"
+        icon={ListChecks}
+        count={tasks.length}
+        action={
+          <Link
+            href="/nurse-portal/care-tasks"
+            className="text-[11px] font-black text-medical-600 hover:text-medical-700"
+          >
+            مشاهده همه
+          </Link>
+        }
+      >
+        {tasksQuery.isPending ? (
+          <ClinicalListSkeleton rows={4} />
+        ) : tasksQuery.isError ? (
+          <ClinicalErrorState onRetry={() => tasksQuery.refetch()} />
+        ) : upcomingTasks.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+            <p className="text-sm font-bold text-clinical-ink">وظیفه‌ای برای امروز ثبت نشده است</p>
+            <p className="text-xs font-medium text-clinical-muted">برنامه مراقبتی بیماران را بررسی کنید.</p>
+          </div>
+        ) : (
+          <ol className="space-y-2">
+            {upcomingTasks.map((task) => (
+              <li key={task.id} className="clinical-row items-start">
+                <div className="flex flex-col items-center pt-1">
+                  <span className="rounded-lg bg-clinical-surface-muted px-2 py-1 text-[11px] font-black tabular-nums text-clinical-muted">
+                    {formatCareTime(task.scheduledForUtc)}
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-clinical-ink">{task.taskTitle}</p>
+                  <p className="mt-0.5 truncate text-[11px] font-medium text-clinical-muted">
+                    {task.careRecipientName}
+                    {task.categoryTitle ? ` • ${task.categoryTitle}` : ""}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {task.isOverdue && task.status !== CareTaskStatus.Completed ? (
+                      <ClinicalStatusBadge tone="critical" size="sm" icon={AlertTriangle}>
+                        عقب‌افتاده
+                      </ClinicalStatusBadge>
+                    ) : null}
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                        careTaskPriorityClasses[task.priority]
+                      )}
+                    >
+                      {careTaskPriorityLabels[task.priority]}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                        careTaskStatusClasses[task.status]
+                      )}
+                    >
+                      {task.status === CareTaskStatus.Completed ? (
+                        <CheckCircle2 className="h-3 w-3" />
+                      ) : null}
+                      {careTaskStatusLabels[task.status]}
+                    </span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </ClinicalPanel>
 
-        <div className="space-y-4">
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500">
-              <Loader2 className="w-10 h-10 animate-spin mb-4 text-medical-500" />
-              <p className="text-sm font-black">در حال دریافت لیست بیماران...</p>
+      {/* Patients under care */}
+      <ClinicalPanel
+        title="بیماران تحت مراقبت"
+        subtitle="خلاصه بالینی قابل اسکن برای هر بیمار"
+        icon={User}
+        count={filteredPatients.length}
+        noPadding
+      >
+        <div className="space-y-3 p-4">
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
+              <Search className="h-4 w-4 text-clinical-muted-soft" />
             </div>
+            <input
+              type="text"
+              className="block min-h-12 w-full rounded-2xl border border-clinical-line bg-clinical-surface-muted py-3 pr-11 pl-4 text-sm font-bold text-clinical-ink placeholder-clinical-muted-soft outline-none transition-colors focus:border-medical-300 focus:bg-white focus:ring-2 focus:ring-medical-100"
+              placeholder="جستجوی نام بیمار یا تشخیص..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            <Filter className="h-3.5 w-3.5 shrink-0 text-clinical-muted-soft" />
+            {PATIENT_FILTERS.map((filter) => (
+              <button
+                key={filter.id}
+                type="button"
+                onClick={() => setActiveFilter(filter.id)}
+                className={cn(
+                  "min-h-9 shrink-0 rounded-xl px-4 text-xs font-black whitespace-nowrap transition-colors",
+                  activeFilter === filter.id
+                    ? "bg-medical-500 text-white shadow-glow-medical"
+                    : "border border-clinical-line bg-white text-clinical-muted"
+                )}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+
+          {patientsQuery.isPending ? (
+            <ClinicalListSkeleton rows={4} />
+          ) : patientsQuery.isError ? (
+            <ClinicalErrorState onRetry={() => patientsQuery.refetch()} />
           ) : filteredPatients.length === 0 ? (
-            <div className="text-center py-12 bg-gray-50 dark:bg-gray-800/50 rounded-[2rem] border border-dashed border-gray-200 dark:border-gray-700">
-              <User className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-              <h3 className="text-sm font-black text-gray-600 dark:text-gray-400">بیماری یافت نشد</h3>
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-clinical-line py-10 text-center">
+              <User className="h-10 w-10 text-clinical-muted-soft" />
+              <p className="text-sm font-black text-clinical-ink">بیماری یافت نشد</p>
+              <p className="text-xs font-medium text-clinical-muted">عبارت جستجو یا فیلتر را تغییر دهید.</p>
             </div>
           ) : (
-            filteredPatients.map((patient) => (
-              <Link key={patient.id} href={`/nurse-portal/patient/${patient.id}`}>
-                <PortalCard
-                  initial={false}
-                  className={cn(
-                    "group relative overflow-hidden bg-white dark:bg-gray-800 shadow-soft-sm hover:shadow-soft-md transition-all duration-300 active:scale-[0.98] ring-1 ring-inset",
-                    patient.currentStatus === 'Stable'
-                      ? "ring-emerald-200/70 dark:ring-emerald-900/40"
-                      : "ring-rose-200/70 dark:ring-rose-900/40"
-                  )}
-                  noPadding
-                >
-                  <div className={cn(
-                    "absolute top-0 right-0 w-1.5 h-full transition-colors",
-                    patient.currentStatus === 'Stable' ? 'bg-emerald-500' : 'bg-rose-500'
-                  )} />
-
-                  <div className="p-5 pl-4">
-                    <div className="flex items-center gap-4">
-                      <div className="relative">
-                        <div className={cn(
-                          "w-14 h-14 rounded-[1.2rem] flex items-center justify-center transition-colors border",
-                          patient.currentStatus === 'Stable'
-                            ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40"
-                            : "bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-900/40"
-                        )}>
-                          <User className="w-6 h-6" />
-                        </div>
-                        {patient.currentStatus !== 'Stable' && (
-                          <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
-                          </span>
-                        )}
-                      </div>
-                      
-                      <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start">
-                          <h3 className="text-lg font-black text-gray-900 dark:text-gray-100 truncate">
-                            {patient.firstName} {patient.lastName}
-                          </h3>
-                          <span className="text-[10px] font-bold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 px-2 py-1 rounded-lg">
-                            {formatPatientAge(patient.age, (patient as any).dateOfBirth)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className={cn(
-                            "text-[10px] font-black px-2 py-0.5 rounded-md",
-                            patient.currentStatus === 'Stable' 
-                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-900/40" 
-                              : "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300 border border-rose-100 dark:border-rose-900/40"
-                          )}>
-                            {patient.currentStatus === 'Stable' ? 'پایدار' : 'نیازمند توجه'}
-                          </span>
-                          <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600" />
-                          <span className="text-xs text-gray-600 dark:text-gray-300 truncate font-medium">
-                            {patient.primaryDiagnosis}
-                          </span>
-                        </div>
-                      </div>
-
-                      <ChevronLeft className="w-5 h-5 text-gray-300 dark:text-gray-600 transition-colors" />
-                    </div>
-
-                    <div className="mt-4 pt-4 border-t border-gray-50 dark:border-gray-700/50 flex justify-between items-center">
-                      <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
-                        <Clock size={12} />
-                        <span className="text-[10px] font-bold">آخرین ویزیت: امروز ۰۹:۳۰</span>
-                      </div>
-                      <div className="flex -space-x-2 space-x-reverse">
-                        <div className="w-6 h-6 rounded-full bg-blue-50 dark:bg-blue-900/20 border-2 border-white dark:border-gray-800 flex items-center justify-center text-[10px] font-bold text-blue-500">
-                          2
-                        </div>
-                        <div className="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-900/20 border-2 border-white dark:border-gray-800 flex items-center justify-center text-[10px] font-bold text-emerald-500">
-                          <Check size={10} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </PortalCard>
-              </Link>
-            ))
+            <ul className="space-y-2">
+              {filteredPatients.map((patient) => (
+                <PatientRow key={patient.id} patient={patient} />
+              ))}
+            </ul>
           )}
         </div>
-      </div>
+      </ClinicalPanel>
 
       <ShiftMedicationBoard />
 
+      {/* Professional status — real caregiver-profile metrics */}
+      <ClinicalPanel title="وضعیت حرفه‌ای" icon={FileText}>
+        <div className="grid grid-cols-3 gap-3">
+          <MiniMetric label="تکمیل پروفایل" value={`${employment.profileCompletionPercentage}%`} />
+          <MiniMetric label="وضعیت مدارک" value={employment.documentVerificationStatus} />
+          <MiniMetric label="تعداد شیفت‌ها" value={String(employment.shiftCount)} />
+        </div>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-clinical-line bg-clinical-surface-muted p-4">
+            <div className="text-[11px] font-black text-clinical-muted">وضعیت استخدام</div>
+            <div className="mt-1 text-base font-black text-clinical-ink">{employment.employmentStatus}</div>
+          </div>
+          <div className="rounded-2xl border border-clinical-line bg-clinical-surface-muted p-4">
+            <div className="text-[11px] font-black text-clinical-muted">امتیاز عملکرد</div>
+            <div className="mt-1 text-base font-black text-clinical-ink">{employment.performanceScore}</div>
+          </div>
+        </div>
+
+        <Link
+          href="/nurse-portal/employment-profile"
+          className="mt-3 flex items-center justify-between rounded-2xl border border-medical-100 bg-gradient-to-br from-medical-50 to-white p-4 transition-shadow hover:shadow-soft-sm"
+        >
+          <div>
+            <div className="text-xs font-black text-medical-600">پروفایل استخدامی</div>
+            <div className="mt-1 text-sm font-black text-clinical-ink">ادامه یا ویرایش اطلاعات</div>
+            <div className="mt-0.5 text-[11px] font-medium text-clinical-muted">
+              آخرین فعالیت:{" "}
+              {employment.lastActivityAt
+                ? safeFormatJalali(new Date(employment.lastActivityAt), "yyyy/MM/dd - HH:mm", "—")
+                : "هنوز فعالیتی ثبت نشده"}
+            </div>
+          </div>
+          <ChevronLeft className="h-5 w-5 shrink-0 text-medical-400" />
+        </Link>
+      </ClinicalPanel>
+
       {user && (
         <UserProfileModal
-            user={user}
-            isOpen={isProfileModalOpen}
-            onClose={() => setIsProfileModalOpen(false)}
+          user={user}
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
         />
       )}
-      
+
       <PatientSelector
         isOpen={isPatientSelectorOpen}
         onClose={() => setIsPatientSelectorOpen(false)}
@@ -390,4 +519,68 @@ export default function NursePortalPage() {
   );
 }
 
+function MiniMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-clinical-line bg-white p-3 text-center">
+      <div className="truncate text-sm font-black text-clinical-ink">{value}</div>
+      <div className="mt-0.5 truncate text-[10px] font-bold text-clinical-muted">{label}</div>
+    </div>
+  );
+}
 
+function PatientRow({ patient }: { patient: PatientList }) {
+  const isStable = patient.currentStatus === "Stable";
+
+  return (
+    <li>
+      <Link
+        href={`/nurse-portal/patient/${patient.id}`}
+        className={cn(
+          "group flex items-center gap-3 rounded-2xl border bg-white p-3 shadow-soft-sm transition-shadow hover:shadow-soft-md",
+          isStable ? "border-clinical-line" : "border-rose-200"
+        )}
+      >
+        <span
+          className={cn(
+            "grid h-12 w-12 shrink-0 place-items-center rounded-2xl border text-lg font-black",
+            isStable
+              ? "border-emerald-100 bg-emerald-50 text-emerald-600"
+              : "border-rose-100 bg-rose-50 text-rose-600"
+          )}
+        >
+          {patient.firstName?.charAt(0) ?? <User className="h-6 w-6" />}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="truncate text-base font-black text-clinical-ink">
+              {patient.firstName} {patient.lastName}
+            </h3>
+            <span className="shrink-0 rounded-lg border border-clinical-line bg-clinical-surface-muted px-2 py-0.5 text-[10px] font-bold text-clinical-muted">
+              {formatPatientAge(patient.age, (patient as { dateOfBirth?: string }).dateOfBirth)}
+            </span>
+          </div>
+
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <ClinicalStatusBadge tone={isStable ? "normal" : "critical"} size="sm">
+              {isStable ? "پایدار" : "نیازمند توجه"}
+            </ClinicalStatusBadge>
+            {patient.primaryDiagnosis ? (
+              <span className="truncate text-xs font-medium text-clinical-muted">
+                {patient.primaryDiagnosis}
+              </span>
+            ) : null}
+          </div>
+
+          {patient.responsibleNurseName ? (
+            <p className="mt-1 truncate text-[10px] font-bold text-clinical-muted-soft">
+              پرستار مسئول: {patient.responsibleNurseName}
+            </p>
+          ) : null}
+        </div>
+
+        <ChevronLeft className="h-5 w-5 shrink-0 text-clinical-muted-soft transition-colors group-hover:text-medical-500" />
+      </Link>
+    </li>
+  );
+}

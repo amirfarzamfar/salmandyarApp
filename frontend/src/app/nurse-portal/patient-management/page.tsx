@@ -1,156 +1,252 @@
- "use client";
+"use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  ChevronLeft,
+  Filter,
+  HeartPulse,
+  Plus,
+  Search,
+  User,
+  X,
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { nursePortalService } from "@/services/nurse-portal.service";
 import { PatientList } from "@/types/patient";
-import { PortalCard } from "@/components/portal/ui/portal-card";
-import { Search, User, ChevronLeft, Plus, Clock, Loader2, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import Link from "next/link";
 import { NurseVitalSignsForm } from "@/components/nurse-portal/vital-signs-form";
 import { PatientSelector } from "@/components/nurse-portal/PatientSelector";
-import { useSearchParams } from "next/navigation";
+import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
+import { ClinicalStatusBadge } from "@/components/nurse-portal/ui/clinical-status-badge";
+import {
+  ClinicalEmptyState,
+  ClinicalErrorState,
+  ClinicalListSkeleton,
+} from "@/components/nurse-portal/ui/clinical-states";
+import { formatPatientAge } from "@/utils/patient-display";
+import { cn } from "@/lib/utils";
+
+type PatientFilter = "all" | "stable" | "attention";
+
+const PATIENT_FILTERS: { id: PatientFilter; label: string }[] = [
+  { id: "all", label: "همه" },
+  { id: "stable", label: "پایدار" },
+  { id: "attention", label: "نیازمند توجه" },
+];
 
 export default function PatientManagementDashboard() {
   const searchParams = useSearchParams();
   const [patients, setPatients] = useState<PatientList[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeFilter, setActiveFilter] = useState<PatientFilter>("all");
   const [selectedPatientForAdd, setSelectedPatientForAdd] = useState<PatientList | null>(null);
   const [isPatientSelectorOpen, setIsPatientSelectorOpen] = useState(searchParams.get("openVitals") === "1");
 
   useEffect(() => {
+    let isActive = true;
     const fetchPatients = async () => {
       try {
         setIsLoading(true);
+        setHasError(false);
         const data = await nursePortalService.getMyPatients();
-        setPatients(data);
+        if (isActive) setPatients(data);
       } catch (error) {
         console.error(error);
+        if (isActive) setHasError(true);
       } finally {
-        setIsLoading(false);
+        if (isActive) setIsLoading(false);
       }
     };
     fetchPatients();
+    return () => {
+      isActive = false;
+    };
   }, []);
 
-  const filteredPatients = patients.filter(p => 
-    `${p.firstName} ${p.lastName}`.includes(searchTerm) || 
-    p.primaryDiagnosis.includes(searchTerm)
-  );
+  const filteredPatients = useMemo(() => {
+    const term = searchTerm.trim();
+    return patients.filter((patient) => {
+      const matchesSearch =
+        term.length === 0 ||
+        `${patient.firstName} ${patient.lastName}`.includes(term) ||
+        (patient.primaryDiagnosis ?? "").includes(term);
+      const matchesFilter =
+        activeFilter === "all"
+          ? true
+          : activeFilter === "stable"
+            ? patient.currentStatus === "Stable"
+            : patient.currentStatus !== "Stable";
+      return matchesSearch && matchesFilter;
+    });
+  }, [patients, searchTerm, activeFilter]);
 
   return (
-    <div className="pb-24 px-4 md:px-0 space-y-6">
-      <header className="pt-6 flex justify-between items-end">
+    <div className="space-y-4">
+      <header className="flex items-end justify-between gap-3 px-1">
         <div>
-           <h1 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
-             <div className="w-12 h-12 rounded-2xl bg-medical-500 text-white flex items-center justify-center shadow-glow-medical">
-               <User className="w-6 h-6" />
-             </div>
-             مدیریت بیماران
-           </h1>
-           <p className="text-sm font-bold text-gray-400 mt-2 mr-1">پایش و ثبت وضعیت سلامت بیماران</p>
+          <h1 className="text-xl font-black tracking-tight text-clinical-ink">مدیریت بیماران</h1>
+          <p className="mt-1 text-xs font-bold text-clinical-muted">پایش و ثبت وضعیت سلامت بیماران تحت مراقبت</p>
         </div>
+        <button
+          type="button"
+          onClick={() => setIsPatientSelectorOpen(true)}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-medical-600 px-4 text-xs font-black text-white shadow-glow-medical"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          ثبت علائم
+        </button>
       </header>
 
-      <div className="relative mt-2">
-        <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-gray-400" />
-        </div>
-        <input
-          type="text"
-          className="block w-full pr-12 pl-4 py-3 bg-white dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-soft-sm focus:ring-2 focus:ring-medical-200 dark:focus:ring-medical-800 focus:border-medical-300 transition-all text-gray-700 dark:text-gray-200 placeholder-gray-400 text-sm"
-          placeholder="جستجوی نام بیمار یا تشخیص..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
-
-      <section className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-black text-gray-800 dark:text-gray-100">لیست بیماران</h2>
-          <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-lg flex items-center gap-1">
-            <Clock className="w-3 h-3" />
-            {filteredPatients.length} نفر
-          </span>
-        </div>
-
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-500">
-            <Loader2 className="w-8 h-8 animate-spin mb-3 text-medical-500" />
-            <p className="text-sm font-black">در حال دریافت لیست بیماران...</p>
+      <ClinicalPanel title="لیست بیماران" icon={User} count={filteredPatients.length} noPadding>
+        <div className="space-y-3 p-4">
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
+              <Search className="h-4 w-4 text-clinical-muted-soft" aria-hidden="true" />
+            </div>
+            <input
+              type="text"
+              className="block min-h-12 w-full rounded-2xl border border-clinical-line bg-clinical-surface-muted py-3 pr-11 pl-4 text-sm font-bold text-clinical-ink placeholder-clinical-muted-soft outline-none transition-colors focus:border-medical-300 focus:bg-white focus:ring-2 focus:ring-medical-100"
+              placeholder="جستجوی نام بیمار یا تشخیص..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
-        ) : filteredPatients.length === 0 ? (
-          <div className="text-center py-12 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700">
-            <User className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-            <h3 className="text-sm font-black text-gray-600 dark:text-gray-400">بیماری یافت نشد</h3>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredPatients.map((patient) => (
-              <PortalCard 
-                key={patient.id}
-                className="flex items-center justify-between gap-3 p-4 bg-white dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-soft-sm"
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            <Filter className="h-3.5 w-3.5 shrink-0 text-clinical-muted-soft" aria-hidden="true" />
+            {PATIENT_FILTERS.map((filter) => (
+              <button
+                key={filter.id}
+                type="button"
+                onClick={() => setActiveFilter(filter.id)}
+                aria-pressed={activeFilter === filter.id}
+                className={cn(
+                  "min-h-9 shrink-0 rounded-xl px-4 text-xs font-black whitespace-nowrap transition-colors",
+                  activeFilter === filter.id
+                    ? "bg-medical-500 text-white shadow-glow-medical"
+                    : "border border-clinical-line bg-white text-clinical-muted"
+                )}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl bg-medical-50 dark:bg-medical-900/20 flex items-center justify-center text-medical-600">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-black text-gray-900 dark:text-gray-100 truncate">
-                      {patient.firstName} {patient.lastName}
-                    </div>
-                    <div className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                      {patient.primaryDiagnosis || "بدون تشخیص ثبت‌شده"}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={`/nurse-portal/patient/${patient.id}`}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-gray-900 text-white text-[11px] font-bold hover:bg-gray-700 transition-colors"
-                  >
-                    <span>جزئیات</span>
-                    <ChevronLeft className="w-3 h-3" />
-                  </Link>
-                  <button
-                    onClick={() => setSelectedPatientForAdd(patient)}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-medical-50 text-medical-600 hover:bg-medical-100 dark:bg-medical-900/20 dark:text-medical-400 dark:hover:bg-medical-900/40 transition-colors"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
-              </PortalCard>
+                {filter.label}
+              </button>
             ))}
           </div>
-        )}
-      </section>
+
+          {isLoading ? (
+            <ClinicalListSkeleton rows={5} />
+          ) : hasError ? (
+            <ClinicalErrorState
+              description="لیست بیماران دریافت نشد. لطفاً دوباره تلاش کنید."
+              onRetry={() => window.location.reload()}
+            />
+          ) : filteredPatients.length === 0 ? (
+            <ClinicalEmptyState
+              icon={User}
+              title="بیماری یافت نشد"
+              description="عبارت جستجو یا فیلتر را تغییر دهید."
+            />
+          ) : (
+            <ul className="space-y-2">
+              {filteredPatients.map((patient) => {
+                const isStable = patient.currentStatus === "Stable";
+                return (
+                  <li key={patient.id}>
+                    <div
+                      className={cn(
+                        "flex items-center gap-3 rounded-2xl border bg-white p-3 shadow-soft-sm",
+                        isStable ? "border-clinical-line" : "border-rose-200"
+                      )}
+                    >
+                      <Link
+                        href={`/nurse-portal/patient/${patient.id}`}
+                        className="group flex min-w-0 flex-1 items-center gap-3"
+                      >
+                        <span
+                          className={cn(
+                            "grid h-12 w-12 shrink-0 place-items-center rounded-2xl border text-lg font-black",
+                            isStable
+                              ? "border-emerald-100 bg-emerald-50 text-emerald-600"
+                              : "border-rose-100 bg-rose-50 text-rose-600"
+                          )}
+                          aria-hidden="true"
+                        >
+                          {patient.firstName?.charAt(0) ?? <User className="h-6 w-6" />}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="truncate text-sm font-black text-clinical-ink">
+                              {patient.firstName} {patient.lastName}
+                            </h3>
+                            <span className="shrink-0 rounded-lg border border-clinical-line bg-clinical-surface-muted px-2 py-0.5 text-[10px] font-bold text-clinical-muted">
+                              {formatPatientAge(patient.age, undefined)}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <ClinicalStatusBadge tone={isStable ? "normal" : "critical"} size="sm">
+                              {isStable ? "پایدار" : "نیازمند توجه"}
+                            </ClinicalStatusBadge>
+                            <span className="truncate text-[11px] font-medium text-clinical-muted">
+                              {patient.primaryDiagnosis || "بدون تشخیص ثبت‌شده"}
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPatientForAdd(patient)}
+                          aria-label={`ثبت علائم برای ${patient.firstName} ${patient.lastName}`}
+                          className="grid h-10 w-10 place-items-center rounded-xl bg-medical-50 text-medical-600 transition-colors hover:bg-medical-100"
+                        >
+                          <HeartPulse className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <Link
+                          href={`/nurse-portal/patient/${patient.id}`}
+                          aria-label={`مشاهده پرونده ${patient.firstName} ${patient.lastName}`}
+                          className="grid h-10 w-10 place-items-center rounded-xl border border-clinical-line text-clinical-muted transition-colors hover:bg-clinical-surface-muted"
+                        >
+                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </ClinicalPanel>
 
       <AnimatePresence>
         {selectedPatientForAdd && (
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 overflow-y-auto">
-            <div className="flex min-h-full items-start sm:items-center justify-center p-4 pb-28 sm:pb-4 pt-8 sm:pt-4">
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 backdrop-blur-sm">
+            <div className="flex min-h-full items-start justify-center p-4 pb-28 pt-8 sm:items-center sm:pb-4 sm:pt-4">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                className="w-full max-w-lg my-0 sm:my-auto"
+                className="my-0 w-full max-w-lg sm:my-auto"
               >
-                <div className="w-full bg-white dark:bg-gray-900 rounded-2xl shadow-soft-lg overflow-hidden">
-                  <div className="flex items-center justify-between px-5 pt-5 pb-3 md:px-5 md:pt-5 md:pb-3 gap-3">
-                    <h3 className="text-base md:text-lg font-black text-gray-900 dark:text-gray-100 leading-tight">
+                <div className="w-full overflow-hidden rounded-3xl border border-clinical-line bg-white shadow-soft-lg">
+                  <div className="flex items-center justify-between gap-3 border-b border-clinical-line px-5 pt-5 pb-3">
+                    <h3 className="text-base font-black leading-tight text-clinical-ink">
                       ثبت علائم برای <span className="text-medical-600">{selectedPatientForAdd.firstName} {selectedPatientForAdd.lastName}</span>
                     </h3>
                     <button
                       onClick={() => setSelectedPatientForAdd(null)}
                       aria-label="بستن فرم ثبت علائم"
-                      className="shrink-0 w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center justify-center transition-colors"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-clinical-surface-muted text-clinical-muted transition-colors hover:text-clinical-ink"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="px-3 md:px-5 pb-5 md:pb-5">
+                  <div className="px-3 pb-5 md:px-5">
                     <NurseVitalSignsForm
                       hideHeader
                       patientId={selectedPatientForAdd.id}

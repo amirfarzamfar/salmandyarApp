@@ -1,9 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { PortalCard } from "@/components/portal/ui/portal-card";
-import { PortalButton } from "@/components/portal/ui/portal-button";
-import { Heart, Activity, Thermometer, Droplet, Plus, BarChart2, Clock, Calendar, X } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  BarChart2,
+  Clock,
+  Plus,
+  X,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { nursePortalService } from "@/services/nurse-portal.service";
 import { toast } from "react-hot-toast";
@@ -26,6 +31,10 @@ import {
   reportSignalRError,
   stopHubConnectionSafely,
 } from "@/lib/network";
+import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
+import { ClinicalStatusBadge } from "@/components/nurse-portal/ui/clinical-status-badge";
+import { ClinicalEmptyState } from "@/components/nurse-portal/ui/clinical-states";
+import { cn } from "@/lib/utils";
 
 interface Props {
   patientId: number;
@@ -41,8 +50,9 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
   const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(null);
   const { preset, range, selectPreset, selectCustomRange } = useVitalRange("month");
   const alerts = useMemo(() => evaluateVitalAlerts(vitals), [vitals]);
-  const alertKey = useMemo(() => alerts.map(a => `${a.code}:${a.severity}`).join('|'), [alerts]);
+  const alertKey = useMemo(() => alerts.map((a) => `${a.code}:${a.severity}`).join("|"), [alerts]);
   const showAlertBanner = alerts.length > 0 && dismissedAlertKey !== alertKey;
+  const hasCriticalAlert = alerts.some((a) => a.severity === "Critical");
 
   // Live timer
   useEffect(() => {
@@ -53,7 +63,6 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
   const fetchVitals = useCallback(async () => {
     try {
       const data = await nursePortalService.getPatientVitals(patientId);
-      // Ensure sorted by date descending (newest first)
       const sorted = data.sort((a, b) => new Date(b.measuredAt).getTime() - new Date(a.measuredAt).getTime());
       setVitals(sorted);
     } catch (error) {
@@ -69,9 +78,7 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
   useEffect(() => {
     if (!patientId || !isRealtimeEnabled()) return;
 
-    const connection = createHubConnection({
-      hubPath: "/serviceHub",
-    });
+    const connection = createHubConnection({ hubPath: "/serviceHub" });
     let isActive = true;
     let startPromise: Promise<void> | null = null;
 
@@ -113,25 +120,18 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
       return;
     }
 
-    // Sort ascending for calculation
     const sortedVitals = [...vitals].sort((a, b) => new Date(a.measuredAt).getTime() - new Date(b.measuredAt).getTime());
     const anchorTime = new Date(sortedVitals[0].measuredAt);
     const intervalMs = careLevel * 60 * 60 * 1000;
-    
-    // Find next slot relative to anchor that is in the future relative to the last measurement
     const lastMeasured = new Date(sortedVitals[sortedVitals.length - 1].measuredAt).getTime();
-    
-    // Logic: Next slot = Anchor + k * Interval > LastMeasured
-    // We want the immediate next scheduled time after the last record
     const timeSinceAnchor = lastMeasured - anchorTime.getTime();
     const slotsPassed = Math.floor(timeSinceAnchor / intervalMs);
-    const nextSlot = anchorTime.getTime() + ((slotsPassed + 1) * intervalMs);
-    
-    setNextDue(new Date(nextSlot));
+    const nextSlot = anchorTime.getTime() + (slotsPassed + 1) * intervalMs;
 
+    setNextDue(new Date(nextSlot));
   }, [vitals, careLevel]);
 
-  // Chart Data Preparation (filtered by the selected Persian date range)
+  // Chart data filtered by the selected Persian date range
   const rangedVitals = filterVitalsByRange(vitals, range, (v) => v.measuredAt);
   const showDate = shouldShowVitalDate(range);
   const rangeLabel =
@@ -139,148 +139,188 @@ export function VitalsManager({ patientId, careLevel = CareLevel.Level2 }: Props
       ? formatVitalRange(range)
       : VITAL_RANGE_PRESET_OPTIONS.find((option) => option.id === preset)?.label ?? "";
 
-  const chartData = [...rangedVitals].reverse().map(v => ({
+  const chartData = [...rangedVitals].reverse().map((v) => ({
     date: formatVitalAxisLabel(v.measuredAt, showDate),
     systolic: v.systolicBloodPressure,
     diastolic: v.diastolicBloodPressure,
     pulse: v.pulseRate,
     o2: v.oxygenSaturation,
     temp: v.bodyTemperature,
-    bloodSugar: v.bloodSugar ?? null
+    bloodSugar: v.bloodSugar ?? null,
   }));
 
-  const getStatusColor = () => {
-    if (!nextDue) return 'text-gray-500';
+  const nextDueTone = (() => {
+    if (!nextDue) return "neutral" as const;
     const diff = nextDue.getTime() - now.getTime();
-    if (diff < 0) return 'text-rose-500'; // Late
-    if (diff < 3600000) return 'text-amber-500'; // Warning
-    return 'text-emerald-500'; // OK
-  };
+    if (diff < 0) return "critical" as const;
+    if (diff < 3600000) return "warning" as const;
+    return "normal" as const;
+  })();
 
-  const getStatusText = () => {
-    if (!nextDue) return 'ثبتی انجام نشده';
+  const nextDueText = (() => {
+    if (!nextDue) return "ثبتی انجام نشده";
     const diff = nextDue.getTime() - now.getTime();
     const hours = Math.floor(Math.abs(diff) / (1000 * 60 * 60));
     const mins = Math.floor((Math.abs(diff) % (1000 * 60 * 60)) / (1000 * 60));
-    
-    if (diff < 0) return `تاخیر: ${hours} ساعت و ${mins} دقیقه`;
-    if (diff < 3600000) return `زمان باقی‌مانده: ${mins} دقیقه`;
-    return `نوبت بعدی: ${hours} ساعت دیگر`;
-  };
+    if (diff < 0) return `تأخیر ${hours} ساعت و ${mins} دقیقه`;
+    if (diff < 3600000) return `زمان باقی‌مانده ${mins} دقیقه`;
+    return `نوبت بعدی ${hours} ساعت دیگر`;
+  })();
 
   return (
-    <div className="space-y-6">
-      {showAlertBanner && (
-        <PortalCard className={`relative border-none shadow-soft-xl ${alerts.some(a => a.severity === 'Critical') ? 'bg-rose-50 dark:bg-rose-950/30' : 'bg-amber-50 dark:bg-amber-950/30'}`}>
-          <button
-            onClick={() => setDismissedAlertKey(alertKey)}
-            className="absolute top-3 left-3 p-1.5 rounded-full bg-white/70 hover:bg-white text-gray-500 hover:text-gray-800 dark:bg-gray-900/30 dark:hover:bg-gray-900/50 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
-            aria-label="بستن"
-          >
-            <X className="w-4 h-4" />
-          </button>
-          <div className="flex items-start gap-3">
-            <Activity className={`w-5 h-5 mt-0.5 ${alerts.some(a => a.severity === 'Critical') ? 'text-rose-600' : 'text-amber-600'}`} />
-            <div className="flex-1">
-              <div className="text-sm font-black text-gray-800 dark:text-gray-100">هشدار علائم حیاتی</div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {alerts.slice(0, 6).map(a => (
-                  <span key={a.code} className={`text-[11px] font-bold px-2 py-1 rounded-full border ${a.severity === 'Critical' ? 'bg-white/70 border-rose-200 text-rose-700 dark:bg-rose-900/20 dark:border-rose-900/40 dark:text-rose-300' : 'bg-white/70 border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-900/40 dark:text-amber-300'}`}>
-                    {a.title}
-                  </span>
-                ))}
+    <div className="space-y-4">
+      {showAlertBanner ? (
+        <div
+          className={cn(
+            "rounded-2xl border p-4",
+            hasCriticalAlert ? "border-rose-200 bg-rose-50" : "border-amber-200 bg-amber-50"
+          )}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2">
+              <AlertTriangle
+                className={cn("mt-0.5 h-5 w-5 shrink-0", hasCriticalAlert ? "text-rose-600" : "text-amber-600")}
+                aria-hidden="true"
+              />
+              <div>
+                <p className={cn("text-sm font-black", hasCriticalAlert ? "text-rose-800" : "text-amber-800")}>
+                  هشدار علائم حیاتی
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {alerts.slice(0, 6).map((a) => (
+                    <ClinicalStatusBadge
+                      key={a.code}
+                      tone={a.severity === "Critical" ? "critical" : "warning"}
+                      size="sm"
+                    >
+                      {a.title}
+                    </ClinicalStatusBadge>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </PortalCard>
-      )}
-      {/* Header / Actions */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 px-2">
-        <div>
-          <h2 className="text-xl font-black text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <Activity className="w-6 h-6 text-medical-500" />
-            علائم حیاتی
-          </h2>
-          <div className={`text-xs font-bold mt-1 flex items-center gap-1 ${getStatusColor()}`}>
-            <Clock size={12} />
-            {getStatusText()}
+            <button
+              type="button"
+              onClick={() => setDismissedAlertKey(alertKey)}
+              aria-label="بستن هشدار"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/70 text-clinical-muted transition-colors hover:bg-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
-        
-        <div className="flex w-full md:w-auto gap-2">
-          <button 
-            onClick={() => setShowCharts(!showCharts)}
-            className={`p-3 rounded-2xl transition-colors flex-1 md:flex-none flex justify-center ${showCharts ? 'bg-medical-50 text-medical-600 dark:bg-medical-900/30 dark:text-medical-400' : 'bg-gray-50 text-gray-400 dark:bg-gray-800 dark:text-gray-500'}`}
+      ) : null}
+
+      {/* Header / actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-black text-clinical-ink">
+            <Activity className="h-5 w-5 text-medical-500" aria-hidden="true" />
+            علائم حیاتی
+          </h2>
+          <div className="mt-1.5 flex items-center gap-2">
+            <ClinicalStatusBadge tone={nextDueTone} size="sm" icon={Clock}>
+              {nextDueText}
+            </ClinicalStatusBadge>
+          </div>
+        </div>
+
+        <div className="flex w-full gap-2 sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setShowCharts((value) => !value)}
+            aria-pressed={showCharts}
+            aria-label="نمایش یا پنهان کردن نمودارها"
+            className={cn(
+              "grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition-colors",
+              showCharts
+                ? "bg-medical-50 text-medical-600"
+                : "bg-clinical-surface-muted text-clinical-muted-soft"
+            )}
           >
-            <BarChart2 className="w-5 h-5" />
+            <BarChart2 className="h-5 w-5" aria-hidden="true" />
           </button>
-          <PortalButton 
+          <button
+            type="button"
             onClick={() => setIsAdding(true)}
-            className="flex-1 md:flex-none"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-medical-600 px-4 text-sm font-black text-white shadow-glow-medical sm:flex-none"
           >
-            <Plus className="w-5 h-5 ml-2" />
+            <Plus className="h-5 w-5" aria-hidden="true" />
             ثبت جدید
-          </PortalButton>
+          </button>
         </div>
       </div>
 
-      {/* Charts Section */}
+      {/* Charts */}
       <AnimatePresence>
-        {showCharts && (
+        {showCharts ? (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-4 overflow-hidden"
+            className="overflow-hidden"
           >
-            <div className="md:col-span-3">
+            <ClinicalPanel title="نمودار تغییرات" icon={BarChart2}>
               <VitalRangeFilter
                 preset={preset}
                 range={range}
                 onSelectPreset={selectPreset}
                 onSelectCustomRange={selectCustomRange}
               />
-            </div>
-            {chartData.length > 0 ? (
-              <>
-                <VitalsChart data={chartData} type="bp" rangeLabel={rangeLabel} />
-                <VitalsChart data={chartData} type="pulse" rangeLabel={rangeLabel} />
-                <VitalsChart data={chartData} type="bs" rangeLabel={rangeLabel} />
-              </>
-            ) : (
-              <div className="md:col-span-3 rounded-2xl border border-dashed border-gray-200 bg-gray-50/60 py-10 text-center text-sm text-gray-400 dark:border-gray-700 dark:bg-gray-800/40">
-                در بازه انتخاب‌شده داده‌ای ثبت نشده است
-              </div>
-            )}
+              {chartData.length > 0 ? (
+                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <VitalsChart data={chartData} type="bp" rangeLabel={rangeLabel} />
+                  <VitalsChart data={chartData} type="pulse" rangeLabel={rangeLabel} />
+                  <VitalsChart data={chartData} type="bs" rangeLabel={rangeLabel} />
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-dashed border-clinical-line py-10 text-center text-sm font-medium text-clinical-muted">
+                  در بازه انتخاب‌شده داده‌ای ثبت نشده است
+                </div>
+              )}
+            </ClinicalPanel>
           </motion.div>
-        )}
+        ) : null}
       </AnimatePresence>
 
-      {/* History List */}
-      <NurseVitalSignsList vitals={vitals} careLevel={careLevel} />
+      {/* History */}
+      <ClinicalPanel title="سابقه ثبت‌ها" icon={Activity} count={vitals.length}>
+        {vitals.length === 0 ? (
+          <ClinicalEmptyState
+            icon={Activity}
+            title="علائم حیاتی ثبت نشده است"
+            description="برای این بیمار هنوز اندازه‌گیری ثبت نشده است."
+          />
+        ) : (
+          <NurseVitalSignsList vitals={vitals} careLevel={careLevel} />
+        )}
+      </ClinicalPanel>
 
-      {/* Add Modal */}
+      {/* Add modal */}
       <AnimatePresence>
-        {isAdding && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] overflow-y-auto animate-fade-in">
-            <div className="flex min-h-full items-start sm:items-center justify-center p-4 pb-28 md:pb-4 pt-8 sm:pt-4">
-              <motion.div 
-                  initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                  className="w-full max-w-lg my-0 sm:my-auto"
+        {isAdding ? (
+          <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/50 backdrop-blur-sm">
+            <div className="flex min-h-full items-start justify-center p-4 pb-28 pt-8 sm:items-center sm:pb-4 sm:pt-4">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                className="my-0 w-full max-w-lg sm:my-auto"
               >
-                  <NurseVitalSignsForm 
-                      patientId={patientId}
-                      expectedTime={nextDue || new Date()}
-                      onSuccess={() => { setIsAdding(false); fetchVitals(); }}
-                      onCancel={() => setIsAdding(false)}
-                  />
+                <NurseVitalSignsForm
+                  patientId={patientId}
+                  expectedTime={nextDue || new Date()}
+                  onSuccess={() => {
+                    setIsAdding(false);
+                    fetchVitals();
+                  }}
+                  onCancel={() => setIsAdding(false)}
+                />
               </motion.div>
             </div>
           </div>
-        )}
+        ) : null}
       </AnimatePresence>
     </div>
   );
