@@ -7,8 +7,8 @@ import { getMedicationDoseStatusPresentation, isDosePendingReview } from "../../
 const FallbackDialog = ({ open, children }: { open: boolean; children: React.ReactNode }) => {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md m-4 animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
         {children}
       </div>
     </div>
@@ -134,29 +134,29 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
 
   return (
     <FallbackDialog open={isOpen}>
-      <div className="p-6">
-        <div className="flex justify-between items-start mb-6">
-          <div>
-            <h3 className="text-xl font-bold text-gray-900">مدیریت نوبت دارو</h3>
-            <p className="text-sm text-gray-500 mt-1">ثبت، بررسی، اصلاح و مشاهده تاریخچه این نوبت مصرف.</p>
+      <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain min-h-0">
+        <div className="flex justify-between items-start gap-3 mb-4 sm:mb-6">
+          <div className="min-w-0">
+            <h3 className="text-lg sm:text-xl font-bold text-gray-900">مدیریت نوبت دارو</h3>
+            <p className="text-xs sm:text-sm text-gray-500 mt-1">ثبت، بررسی، اصلاح و مشاهده تاریخچه این نوبت مصرف.</p>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors shrink-0">
             <X className="w-5 h-5 text-gray-400" />
           </button>
         </div>
 
-        <div className="bg-teal-50 border border-teal-100 rounded-xl p-4 mb-6 flex gap-4 items-center">
-          <div className="bg-white p-2 rounded-lg shadow-sm text-teal-600">
-            <ClipboardCheck className="w-8 h-8" />
+        <div className="bg-teal-50 border border-teal-100 rounded-xl p-3 sm:p-4 mb-4 sm:mb-6 flex gap-3 sm:gap-4 items-center">
+          <div className="bg-white p-2 rounded-lg shadow-sm text-teal-600 shrink-0">
+            <ClipboardCheck className="w-6 h-6 sm:w-8 sm:h-8" />
           </div>
-          <div>
-            <h4 className="font-bold text-teal-900 text-lg">{dose.medicationName}</h4>
-            <p className="text-teal-700 font-mono">{dose.dosage} - {dose.route}</p>
+          <div className="min-w-0 flex-1">
+            <h4 className="font-bold text-teal-900 text-base sm:text-lg break-words">{dose.medicationName}</h4>
+            <p className="text-teal-700 font-mono text-sm break-words">{dose.dosage} - {dose.route}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusPresentation.className}`}>
                 {statusPresentation.label}
               </span>
-              <span className="text-xs text-teal-700">بیمار: {dose.patientName}</span>
+              <span className="text-xs text-teal-700 break-words">بیمار: {dose.patientName}</span>
             </div>
           </div>
         </div>
@@ -189,7 +189,7 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
 
         {canReset && (
           <div className="mb-4 rounded-xl border border-amber-100 bg-amber-50 p-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm text-amber-800">
                 این دوز قبلاً ثبت شده است. در صورت لغو یا حذف ثبت، موجودی دارو به حالت قبل بازمی‌گردد.
               </div>
@@ -199,7 +199,7 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
                   onReset?.();
                   onClose();
                 }}
-                className="shrink-0"
+                className="shrink-0 w-full sm:w-auto"
               >
                 <RefreshCcw className="w-4 h-4" />
                 بازگردانی ثبت
@@ -210,27 +210,27 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
 
         {!action ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {!pendingReview && (
                 <>
                   <button
                     onClick={() => setAction('recordTaken')}
-                    className="flex flex-col items-center gap-3 p-6 border-2 border-teal-100 bg-teal-50/50 rounded-2xl hover:border-teal-500 hover:bg-teal-50 transition-all group"
+                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-teal-100 bg-teal-50/50 rounded-2xl hover:border-teal-500 hover:bg-teal-50 transition-all group"
                   >
                     <div className="p-3 bg-teal-100 text-teal-600 rounded-full group-hover:scale-110 transition-transform">
                       <Check className="w-6 h-6" />
                     </div>
-                    <span className="font-bold text-teal-900">ثبت مصرف</span>
+                    <span className="font-bold text-teal-900 text-center text-sm sm:text-base">ثبت مصرف</span>
                   </button>
 
                   <button
                     onClick={() => setAction('recordMissed')}
-                    className="flex flex-col items-center gap-3 p-6 border-2 border-red-100 bg-red-50/50 rounded-2xl hover:border-red-500 hover:bg-red-50 transition-all group"
+                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-red-100 bg-red-50/50 rounded-2xl hover:border-red-500 hover:bg-red-50 transition-all group"
                   >
                     <div className="p-3 bg-red-100 text-red-600 rounded-full group-hover:scale-110 transition-transform">
                       <ShieldAlert className="w-6 h-6" />
                     </div>
-                    <span className="font-bold text-red-900">ثبت مصرف‌نشده</span>
+                    <span className="font-bold text-red-900 text-center text-sm sm:text-base">ثبت مصرف‌نشده</span>
                   </button>
                 </>
               )}
@@ -239,46 +239,46 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
                 <>
                   <button
                     onClick={() => setAction('approve')}
-                    className="flex flex-col items-center gap-3 p-6 border-2 border-emerald-100 bg-emerald-50/50 rounded-2xl hover:border-emerald-500 transition-all group"
+                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-emerald-100 bg-emerald-50/50 rounded-2xl hover:border-emerald-500 transition-all group"
                   >
                     <div className="p-3 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform">
                       <Check className="w-6 h-6" />
                     </div>
-                    <span className="font-bold text-emerald-900">تأیید ثبت بیمار</span>
+                    <span className="font-bold text-emerald-900 text-center text-sm sm:text-base">تأیید ثبت بیمار</span>
                   </button>
 
                   <button
                     onClick={() => setAction('reject')}
-                    className="flex flex-col items-center gap-3 p-6 border-2 border-rose-100 bg-rose-50/50 rounded-2xl hover:border-rose-500 transition-all group"
+                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-rose-100 bg-rose-50/50 rounded-2xl hover:border-rose-500 transition-all group"
                   >
                     <div className="p-3 bg-rose-100 text-rose-600 rounded-full group-hover:scale-110 transition-transform">
                       <X className="w-6 h-6" />
                     </div>
-                    <span className="font-bold text-rose-900">رد ثبت بیمار</span>
+                    <span className="font-bold text-rose-900 text-center text-sm sm:text-base">رد ثبت بیمار</span>
                   </button>
                 </>
               )}
             </div>
 
             {mode === 'admin' && onCorrect && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <button
                   onClick={() => setAction('correctTaken')}
-                  className="flex flex-col items-center gap-3 p-4 border border-violet-200 bg-violet-50 rounded-2xl"
+                  className="flex flex-col items-center gap-2 sm:gap-3 p-4 border border-violet-200 bg-violet-50 rounded-2xl"
                 >
                   <div className="rounded-full bg-violet-100 p-3 text-violet-600">
                     <ClipboardCheck className="w-5 h-5" />
                   </div>
-                  <span className="font-bold text-violet-900">اصلاح به مصرف‌شده</span>
+                  <span className="font-bold text-violet-900 text-center text-sm sm:text-base">اصلاح به مصرف‌شده</span>
                 </button>
                 <button
                   onClick={() => setAction('correctMissed')}
-                  className="flex flex-col items-center gap-3 p-4 border border-violet-200 bg-violet-50 rounded-2xl"
+                  className="flex flex-col items-center gap-2 sm:gap-3 p-4 border border-violet-200 bg-violet-50 rounded-2xl"
                 >
                   <div className="rounded-full bg-violet-100 p-3 text-violet-600">
                     <ShieldAlert className="w-5 h-5" />
                   </div>
-                  <span className="font-bold text-violet-900">اصلاح به مصرف‌نشده</span>
+                  <span className="font-bold text-violet-900 text-center text-sm sm:text-base">اصلاح به مصرف‌نشده</span>
                 </button>
               </div>
             )}
@@ -296,12 +296,12 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
                 <div className="max-h-44 space-y-2 overflow-y-auto">
                   {historyItems.map((item) => (
                     <div key={item.id} className="rounded-xl bg-white p-3 text-sm">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-bold text-slate-800">{item.action}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <span className="font-bold text-slate-800 break-all">{item.action}</span>
                         <span className="text-xs text-slate-500">{new Date(item.changedAtUtc).toLocaleString('fa-IR')}</span>
                       </div>
-                      <div className="mt-1 text-xs text-slate-600">توسط: {item.changedByName || 'سیستم'}</div>
-                      {item.reason && <div className="mt-1 text-xs text-slate-600">دلیل: {item.reason}</div>}
+                      <div className="mt-1 text-xs text-slate-600 break-words">توسط: {item.changedByName || 'سیستم'}</div>
+                      {item.reason && <div className="mt-1 text-xs text-slate-600 break-words">دلیل: {item.reason}</div>}
                     </div>
                   ))}
                 </div>
