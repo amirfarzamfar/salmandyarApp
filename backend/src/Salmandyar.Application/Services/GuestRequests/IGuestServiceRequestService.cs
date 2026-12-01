@@ -25,4 +25,5 @@ public interface IGuestServiceRequestService
     Task<List<DuplicatePatientCandidateDto>> SearchDuplicatePatientsAsync(Guid requestId);
     Task<GuestServiceRequestDetailsDto> ConvertToPatientAsync(Guid id, ConvertGuestServiceRequestToPatientDto dto, string actorUserId);
     Task<GuestServiceRequestDetailsDto> RejectRequestAsync(Guid id, RejectGuestRequestDto dto, string actorUserId);
+    Task DeleteRequestAsync(Guid id);
 }

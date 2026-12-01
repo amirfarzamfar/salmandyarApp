@@ -41,15 +41,24 @@ public class GuestServiceRequestService : IGuestServiceRequestService
     }
 
     /// <summary>
-    /// درخواست‌های مهمان قابل مشاهده برای سازمان جاری (ایزوله‌سازی چند‌سازمانی).
-    /// درخواست وقتی دیده می‌شود که کارشناس/نیروی اختصاص‌یافته عضو سازمان باشد یا به بیمار تبدیل‌شده‌ی سازمان مرتبط باشد.
+    /// درخواست‌های مهمان قابل مشاهده (ایزوله‌سازی چند‌سازمانی).
+    /// • دسترسی سراسری (سوپرادمین غیرورود مدیریتی): همه درخواست‌ها.
+    /// • سایر کاربران مجاز عملیاتی: درخواست‌های بدون مالک سازمانی (هنوز به هیچ سازمانی متصل نشده‌اند)
+    ///   به‌همراه درخواست‌هایی که کارشناس/نیروی اختصاص‌یافته‌شان عضو سازمان جاری است
+    ///   یا به بیمار تبدیل‌شده‌ی قابل مشاهده‌ی سازمان مرتبط هستند.
     /// </summary>
     private IQueryable<GuestServiceRequest> VisibleGuestRequests()
     {
+        if (_tenant.HasGlobalDataAccess())
+        {
+            return _context.GuestServiceRequests;
+        }
+
         var careRecipientIds = _context.VisibleCareRecipientIds(_tenant);
         var organizationUserIds = _context.VisibleOrganizationUserIds(_tenant);
 
         return _context.GuestServiceRequests.Where(r =>
+            (r.AssignedSupervisorId == null && r.AssignedCaregiverId == null && r.ConvertedCareRecipientId == null) ||
             (r.AssignedSupervisorId != null && organizationUserIds.Contains(r.AssignedSupervisorId)) ||
             (r.AssignedCaregiverId != null && organizationUserIds.Contains(r.AssignedCaregiverId)) ||
             (r.ConvertedCareRecipientId != null && careRecipientIds.Contains(r.ConvertedCareRecipientId.Value)));
@@ -1134,6 +1143,33 @@ public class GuestServiceRequestService : IGuestServiceRequestService
 
         await _context.SaveChangesAsync();
         return (await GetRequestByIdAsync(request.Id))!;
+    }
+
+    /// <summary>
+    /// حذف دائمی درخواست بدون ثبت‌نام به‌همراه تمام داده‌های وابسته
+    /// (تاریخچه، تماس‌ها، پیگیری‌ها و پاسخ‌های فرم). صرفاً برای Super Admin قابل استفاده است.
+    /// </summary>
+    public async Task DeleteRequestAsync(Guid id)
+    {
+        var request = await _context.GuestServiceRequests
+            .Include(r => r.TimelineEvents)
+            .Include(r => r.ContactLogs)
+            .Include(r => r.FollowUps)
+            .FirstOrDefaultAsync(r => r.Id == id)
+            ?? throw new KeyNotFoundException("درخواست یافت نشد.");
+
+        var submission = await _context.AssessmentSubmissions
+            .Include(s => s.Answers)
+            .FirstOrDefaultAsync(s => s.Id == request.SubmissionId);
+
+        // حذف درخواست (تاریخچه/تماس‌ها/پیگیری‌ها با Cascade حذف می‌شوند) و پاسخ‌های فرم مرتبط.
+        _context.GuestServiceRequests.Remove(request);
+        if (submission != null)
+        {
+            _context.AssessmentSubmissions.Remove(submission);
+        }
+
+        await _context.SaveChangesAsync();
     }
 
     #region Private Helpers

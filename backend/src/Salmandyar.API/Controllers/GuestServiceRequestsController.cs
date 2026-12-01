@@ -353,4 +353,20 @@ public class GuestServiceRequestsController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
+
+    /// <summary>حذف دائمی درخواست بدون ثبت‌نام به‌همراه داده‌های وابسته؛ فقط برای Super Admin.</summary>
+    [HttpDelete("api/admin/guest-requests/{id:guid}")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            await _service.DeleteRequestAsync(id);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+    }
 }

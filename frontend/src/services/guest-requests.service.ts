@@ -123,4 +123,8 @@ export const guestRequestsService = {
     const response = await api.post<GuestServiceRequestDetails>(`/admin/guest-requests/${id}/reject`, data);
     return response.data;
   },
+
+  remove: async (id: string) => {
+    await api.delete(`/admin/guest-requests/${id}`);
+  },
 };

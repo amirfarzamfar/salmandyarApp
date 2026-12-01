@@ -28,6 +28,7 @@ import {
   Send,
   Sparkles,
   StickyNote,
+  Trash2,
   UserPlus,
   Users,
   X,
@@ -62,6 +63,8 @@ import {
   UpdateGuestServiceRequestPriorityDto,
 } from '@/types/guest-request';
 import { userService, type UserListDto } from '@/services/user.service';
+import { getStoredToken } from '@/lib/auth-session';
+import { getJwtRoles } from '@/lib/auth-jwt';
 
 type TabKey = 'form' | 'contact' | 'followup' | 'sms' | 'timeline';
 
@@ -276,6 +279,15 @@ export default function GuestRequestsAdminPage() {
   // ---------- reject ----------
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+
+  // ---------- permanent delete (Super Admin only) ----------
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setIsSuperAdmin(getJwtRoles(getStoredToken()).includes('SuperAdmin'));
+  }, []);
 
   // ---------- search debounce ----------
   useEffect(() => {
@@ -729,6 +741,37 @@ export default function GuestRequestsAdminPage() {
       toast.error('رد درخواست انجام نشد');
     } finally {
       setUpdating(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedRequest || deleting) return;
+    setDeleting(true);
+    try {
+      await guestRequestsService.remove(selectedRequest.id);
+      setShowDeleteModal(false);
+      setSelectedRequest(null);
+      setSelectedRequestId(null);
+      const data = await guestRequestsService.getPaged({
+        pageNumber: 1,
+        pageSize,
+        searchQuery: debouncedSearch || undefined,
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        priority: priorityFilter === 'all' ? undefined : priorityFilter,
+        source: sourceFilter === 'all' ? undefined : sourceFilter,
+        landingPageContains: debouncedLandingPage || undefined,
+        sortBy: 'createdAt',
+        sortDescending: true,
+      });
+      setPagedData(data);
+      setPageNumber(1);
+      if (data.items[0]) setSelectedRequestId(data.items[0].id);
+      toast.success('درخواست به‌صورت دائمی حذف شد');
+    } catch (e) {
+      console.error(e);
+      toast.error('حذف درخواست انجام نشد');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1234,6 +1277,15 @@ export default function GuestRequestsAdminPage() {
                       >
                         <XCircle className="h-3.5 w-3.5" /> رد
                       </button>
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setShowDeleteModal(true)}
+                          className="col-span-2 inline-flex items-center justify-center gap-1 rounded-2xl bg-red-600 px-3 py-2 text-xs font-black text-white hover:bg-red-700 sm:col-span-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> حذف دائمی
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2029,6 +2081,33 @@ export default function GuestRequestsAdminPage() {
               className="rounded-2xl bg-rose-600 px-4 py-2 text-xs font-black text-white disabled:opacity-60"
             >
               {updating ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : 'تایید رد درخواست'}
+            </button>
+          </div>
+        </ModalShell>
+      )}
+
+      {/* MODAL: Permanent delete (Super Admin only) */}
+      {showDeleteModal && selectedRequest && (
+        <ModalShell onClose={() => setShowDeleteModal(false)} title="حذف دائمی درخواست">
+          <div className="rounded-2xl bg-red-50 p-3 text-xs text-red-700 ring-1 ring-red-200">
+            این عملیات غیرقابل بازگشت است. درخواست «{selectedRequest.contactName}» به‌همراه تمام داده‌های وابسته
+            (تاریخچه، تماس‌ها، پیگیری‌ها و فرم ارزیابی) به‌صورت کامل از سیستم حذف می‌شود.
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(false)}
+              className="rounded-2xl border border-gray-200 bg-white px-4 py-2 text-xs font-black text-gray-700"
+            >
+              انصراف
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+              className="inline-flex items-center gap-1 rounded-2xl bg-red-600 px-4 py-2 text-xs font-black text-white disabled:opacity-60"
+            >
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Trash2 className="h-4 w-4" /> حذف دائمی</>}
             </button>
           </div>
         </ModalShell>
