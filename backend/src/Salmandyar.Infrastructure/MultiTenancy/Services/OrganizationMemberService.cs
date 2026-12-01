@@ -268,7 +268,13 @@ public sealed class OrganizationMemberService : IOrganizationMemberService
         if (dto.OrganizationRoleId.HasValue)
         {
             await EnsureRoleBelongsToOrganizationAsync(organizationId, dto.OrganizationRoleId.Value);
-            member.OrganizationRoleId = dto.OrganizationRoleId.Value;
+
+            if (member.OrganizationRoleId != dto.OrganizationRoleId.Value)
+            {
+                var previousRoleId = member.OrganizationRoleId;
+                member.OrganizationRoleId = dto.OrganizationRoleId.Value;
+                await SyncMemberIdentityRoleAsync(member.User, previousRoleId, dto.OrganizationRoleId.Value);
+            }
         }
 
         if (dto.JobTitle != null)
@@ -824,6 +830,34 @@ public sealed class OrganizationMemberService : IOrganizationMemberService
     /// <summary>نگاشت نقش سازمانی به نقش هویتی Identity برای تعیین مسیر و دسترسی پنل کاربر.</summary>
     private static string MapToIdentityRole(string? organizationRoleName)
         => OrganizationRoleTemplates.ToIdentityRoleName(organizationRoleName);
+
+    /// <summary>
+    /// هنگام تغییر نقش سازمانی عضو، نقش هویتی متناظر را هم به‌روزرسانی می‌کند تا پنل مقصد کاربر
+    /// (مثلاً پنل پرستار) با نقش جدید هم‌راستا شود و ورود به پنل اشتباه رخ ندهد.
+    /// </summary>
+    private async Task SyncMemberIdentityRoleAsync(User user, int? previousRoleId, int newRoleId)
+    {
+        var roleNames = await _db.OrganizationRoles
+            .AsNoTracking()
+            .Where(r => (previousRoleId.HasValue && r.Id == previousRoleId.Value) || r.Id == newRoleId)
+            .Select(r => new { r.Id, r.Name })
+            .ToListAsync();
+
+        var newRoleName = roleNames.FirstOrDefault(r => r.Id == newRoleId)?.Name;
+        if (string.IsNullOrWhiteSpace(newRoleName))
+        {
+            return;
+        }
+
+        string? previousIdentityRole = null;
+        if (previousRoleId.HasValue)
+        {
+            var previousRoleName = roleNames.FirstOrDefault(r => r.Id == previousRoleId.Value)?.Name;
+            previousIdentityRole = previousRoleName == null ? null : MapToIdentityRole(previousRoleName);
+        }
+
+        await _identityService.SyncOrganizationRoleAsync(user, previousIdentityRole, MapToIdentityRole(newRoleName));
+    }
 
     /// <summary>اعطای مالکیت سازمان فقط برای Super Admin یا مالک فعلی سازمان مجاز است.</summary>
     private async Task EnsureCanGrantOwnershipAsync(int organizationId)

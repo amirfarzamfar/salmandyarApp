@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useUser } from '@/components/auth/UserContext';
 import type { AuthResponse } from '@/types/auth';
-import { resolveRoleHomePath } from '@/utils/role-routing';
+import { canRoleAccessPath, resolveRoleHomePath } from '@/utils/role-routing';
 import { persistAuthSession } from '@/lib/auth-session';
 import { GuestOnlyRoute } from '@/components/auth/GuestOnlyRoute';
 import { AuthSplitShell } from '@/components/auth/AuthSplitShell';
@@ -69,7 +69,13 @@ function LoginPageContent() {
     });
 
     const redirectTarget = searchParams.get('redirect');
-    const safeRedirectTarget = redirectTarget?.startsWith('/') ? redirectTarget : null;
+    // مقصد بازگشت فقط زمانی معتبر است که کاربر مجاز به ورود به آن مسیر باشد؛
+    // در غیر این صورت (مثلاً کاربر سازمانی با redirect به پنل پلتفرم) به مسیر خانه نقش هدایت می‌شود
+    // تا از چرخه ریدایرکت و صفحه خالی جلوگیری شود.
+    const safeRedirectTarget =
+      redirectTarget?.startsWith('/') && canRoleAccessPath(response.role, redirectTarget)
+        ? redirectTarget
+        : null;
     router.replace(safeRedirectTarget || resolveRoleHomePath(response.role));
   };
 

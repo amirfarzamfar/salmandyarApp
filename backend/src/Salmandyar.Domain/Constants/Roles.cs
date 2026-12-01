@@ -93,4 +93,24 @@ public static class Roles
     /// <summary>آیا نقش هویتی داده‌شده مجاز به ورود به پوستهٔ داشبورد است؟</summary>
     public static bool IsDashboardAccessRole(string? roleName) =>
         !string.IsNullOrWhiteSpace(roleName) && DashboardAccessRoles.Contains(roleName);
+
+    /// <summary>نقش‌های هویتی پرستار و همکاران مراقبتی که پنل اختصاصی خود را دارند.</summary>
+    public static readonly IReadOnlySet<string> CaregiverPanelRoleSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        Nurse, AssistantNurse, Physiotherapist, ElderlyCareAssistant
+    };
+
+    /// <summary>نقش‌های هویتی بیمار/سالمند/خانواده که پنل پرتال دارند.</summary>
+    public static readonly IReadOnlySet<string> PortalRoleSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        Patient, Elderly, PatientFamily
+    };
+
+    /// <summary>
+    /// آیا این نقش هویتی به‌تنهایی پنل مقصد کاربر را تعیین می‌کند (داشبورد، پرستار یا پرتال)؟
+    /// اگر کاربر یکی از این نقش‌ها را داشته باشد، نقش سازمانی مدیریتی نباید جای آن را بگیرد.
+    /// </summary>
+    public static bool DeterminesPanelHome(string? roleName) =>
+        !string.IsNullOrWhiteSpace(roleName) &&
+        (DashboardAccessRoles.Contains(roleName) || CaregiverPanelRoleSet.Contains(roleName) || PortalRoleSet.Contains(roleName));
 }

@@ -79,9 +79,12 @@ export function middleware(request: NextRequest) {
   }
 
   const role = getPrimaryJwtRole(token);
+  const tokenRoles = getJwtRoles(token);
   const allowedRoles = protectedPrefix ? routeRoles[protectedPrefix] : null;
 
-  if (!role || (allowedRoles && !allowedRoles.has(role))) {
+  // بررسی دسترسی بر پایه «مجموعه کامل نقش‌های توکن» (نه فقط نقش اصلی) تا کاربر دارای چند نقش
+  // (مثلاً Nurse + Supervisor) که به پنل‌های مختلف تعلق دارند، در حلقه ریدایرکت و صفحه خالی گیر نکند.
+  if (!role || (allowedRoles && !tokenRoles.some((tokenRole) => allowedRoles.has(tokenRole)))) {
     return applyNoCacheHeaders(NextResponse.redirect(new URL(role ? resolveRoleHomePath(role) : '/login', request.url)));
   }
 

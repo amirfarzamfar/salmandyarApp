@@ -453,21 +453,28 @@ public class AuthenticationService : IAuthenticationService
     }
 
     /// <summary>
-    /// نقش سازمانی را در صورت نیاز به نقش‌های هویتی کاربر اضافه می‌کند تا مسیر ورود صحیح انتخاب شود.
-    /// کاربرانی که از قبل نقش دارای دسترسی داشبورد دارند (مثل SuperAdmin) دست‌نخورده می‌مانند؛ فقط
-    /// کاربرانی که نقش سازمانی آن‌ها به پوستهٔ داشبورد راه پیدا نمی‌کند اصلاح می‌شوند. توجه: نقش‌های
-    /// مالک/مدیر سازمان در این روش تزریق می‌شوند اما چون عضو نقش‌های مدیریتی پلتفرم نیستند،
-    /// دسترسی به پنل اصلی سالمندیار باز نمی‌شود.
+    /// نقش سازمانی مالک/مدیر را در صورت نیاز به نقش‌های هویتی کاربر اضافه می‌کند تا ورود به پنل سازمان ممکن باشد.
+    /// اگر کاربر از قبل نقش تعیین‌کننده پنل دارد (نقش داشبورد مثل SuperAdmin، نقش پرستاری مثل Nurse، یا نقش
+    /// پرتال مثل Patient) آن نقش دست‌نخورده می‌ماند تا کاربر به پنل واقعی خودش هدایت شود؛ نقش سازمانی فقط
+    /// برای کاربرانی تزریق می‌شود که هیچ نقش پنلی ندارند (مثل Staff) یا مالک سازمان‌اند. توجه: این نقش‌ها چون
+    /// عضو نقش‌های مدیریتی پلتفرم نیستند، دسترسی به پنل اصلی سالمندیار باز نمی‌شود.
     /// </summary>
     private static IList<string> ApplyOrganizationManagementRole(IList<string> identityRoles, UserTenantMembership? membership)
     {
-        if (membership == null || identityRoles.Any(Roles.IsDashboardAccessRole))
+        if (membership == null)
         {
             return identityRoles;
         }
 
         var mappedRole = OrganizationRoleTemplates.ToIdentityRoleName(membership.RoleName);
         if (!Roles.IsDashboardAccessRole(mappedRole))
+        {
+            return identityRoles;
+        }
+
+        // نقش کاربر مقدم است: اگر کاربر از قبل نقش پنل خودش را دارد، نقش سازمانی جای آن را نمی‌گیرد.
+        // تنها استثنا مالک سازمان است که همیشه باید به پنل مدیریتی سازمان دسترسی داشته باشد.
+        if (!membership.IsOwner && identityRoles.Any(Roles.DeterminesPanelHome))
         {
             return identityRoles;
         }

@@ -61,6 +61,9 @@ export default function OrganizationMembersPage() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<AddOrganizationMemberDto>(emptyAddForm);
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
+  const [roleEditMember, setRoleEditMember] = useState<OrganizationMemberDto | null>(null);
+  const [roleEditValue, setRoleEditValue] = useState<string>('');
 
   const membersQuery = useQuery({
     queryKey: ['organization', orgId, 'members', page, search, statusFilter],
@@ -132,6 +135,18 @@ export default function OrganizationMembersPage() {
     onError: (error) => toast.error(extractApiError(error)),
   });
 
+  const updateRoleMutation = useMutation({
+    mutationFn: ({ memberId, organizationRoleId }: { memberId: number; organizationRoleId: number }) =>
+      organizationMemberService.update(orgId as number, memberId, { organizationRoleId }),
+    onSuccess: async () => {
+      toast.success('نقش عضو به‌روزرسانی شد.');
+      setRoleDialogOpen(false);
+      setRoleEditMember(null);
+      await invalidate();
+    },
+    onError: (error) => toast.error(extractApiError(error)),
+  });
+
   const revokeMutation = useMutation({
     mutationFn: (invitationId: number) => organizationMemberService.revokeInvitation(orgId as number, invitationId),
     onSuccess: async () => {
@@ -152,6 +167,12 @@ export default function OrganizationMembersPage() {
       confirmButtonColor: '#e11d48',
     });
     if (result.isConfirmed) removeMutation.mutate(member.id);
+  };
+
+  const openRoleDialog = (member: OrganizationMemberDto) => {
+    setRoleEditMember(member);
+    setRoleEditValue(member.organizationRoleId ? String(member.organizationRoleId) : '');
+    setRoleDialogOpen(true);
   };
 
   const members = membersQuery.data?.items ?? [];
@@ -222,6 +243,9 @@ export default function OrganizationMembersPage() {
         onClick={() => statusMutation.mutate({ memberId: member.id, isActive: false })}
       >
         تعلیق
+      </Button>
+      <Button variant="ghost" size="sm" disabled={member.isOwner} onClick={() => openRoleDialog(member)}>
+        ویرایش نقش
       </Button>
       <button
         type="button"
@@ -515,6 +539,51 @@ export default function OrganizationMembersPage() {
             >
               <Mail className="h-4 w-4" />
               {addMutation.isPending ? 'در حال ارسال…' : 'افزودن / دعوت'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>ویرایش نقش سازمانی</DialogTitle>
+            <DialogDescription>
+              نقش «{roleEditMember?.fullName ?? ''}» را تعیین کنید. با ذخیره، دسترسی‌های سازمانی و پنل ورود کاربر به‌روزرسانی می‌شود.
+            </DialogDescription>
+          </DialogHeader>
+
+          <label className="text-sm">
+            نقش سازمانی
+            <select
+              className={inputClass}
+              value={roleEditValue}
+              onChange={(e) => setRoleEditValue(e.target.value)}
+            >
+              <option value="">انتخاب نقش…</option>
+              {(rolesQuery.data ?? []).map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.displayName}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRoleDialogOpen(false)}>
+              انصراف
+            </Button>
+            <Button
+              onClick={() => {
+                if (!roleEditMember || !roleEditValue) return;
+                updateRoleMutation.mutate({
+                  memberId: roleEditMember.id,
+                  organizationRoleId: Number(roleEditValue),
+                });
+              }}
+              disabled={updateRoleMutation.isPending || !roleEditValue}
+            >
+              {updateRoleMutation.isPending ? 'در حال ذخیره…' : 'ذخیره'}
             </Button>
           </DialogFooter>
         </DialogContent>

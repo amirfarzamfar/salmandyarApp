@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useUser } from '@/components/auth/UserContext';
 import { resolveRoleHomePath } from '@/utils/role-routing';
+import { getPrimaryJwtRole } from '@/lib/auth-jwt';
+import { getStoredToken } from '@/lib/auth-session';
 
 export function GuestOnlyRoute({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -12,7 +14,10 @@ export function GuestOnlyRoute({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace(resolveRoleHomePath(user.role));
+      // مقصد خانه از «نقش اصلی توکن» (هم‌راستا با middleware) خوانده می‌شود تا کاربر چندنقشی
+      // (مثلاً Nurse + Supervisor) پس از ورود، درگیر جابه‌جایی بین پنل‌ها و صفحه خالی نشود.
+      const homeRole = getPrimaryJwtRole(getStoredToken()) ?? user.role;
+      router.replace(resolveRoleHomePath(homeRole));
     }
   }, [loading, router, user]);
 

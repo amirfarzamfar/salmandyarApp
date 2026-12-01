@@ -91,6 +91,40 @@ public class IdentityService : IIdentityService
         return await _userManager.GetRolesAsync(user);
     }
 
+    public async Task<(bool Success, string[] Errors)> SyncOrganizationRoleAsync(User user, string? previousRole, string newRole)
+    {
+        if (!string.IsNullOrWhiteSpace(previousRole) &&
+            !string.Equals(previousRole, newRole, StringComparison.OrdinalIgnoreCase) &&
+            await _userManager.IsInRoleAsync(user, previousRole))
+        {
+            var removeResult = await _userManager.RemoveFromRoleAsync(user, previousRole);
+            if (!removeResult.Succeeded)
+            {
+                return (false, removeResult.Errors.Select(e => e.Description).ToArray());
+            }
+        }
+
+        if (!await _roleManager.RoleExistsAsync(newRole))
+        {
+            var createRoleResult = await _roleManager.CreateAsync(new IdentityRole(newRole));
+            if (!createRoleResult.Succeeded)
+            {
+                return (false, createRoleResult.Errors.Select(e => e.Description).ToArray());
+            }
+        }
+
+        if (!await _userManager.IsInRoleAsync(user, newRole))
+        {
+            var addResult = await _userManager.AddToRoleAsync(user, newRole);
+            if (!addResult.Succeeded)
+            {
+                return (false, addResult.Errors.Select(e => e.Description).ToArray());
+            }
+        }
+
+        return (true, Array.Empty<string>());
+    }
+
     public async Task<string> GeneratePasswordResetTokenAsync(User user)
     {
         return await _userManager.GeneratePasswordResetTokenAsync(user);
