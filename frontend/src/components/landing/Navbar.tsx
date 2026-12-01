@@ -723,32 +723,20 @@ export default function Navbar() {
               </a>
             </div>
 
-            <Link
-              href="/health-tests"
-              onClick={() => setIsOpen(false)}
-              className="block mb-3 rounded-2xl p-3.5 border border-rose-100 bg-gradient-to-br from-rose-50/70 via-orange-50/70 to-amber-50/60 hover:from-rose-50 hover:via-orange-50 hover:to-amber-50 transition"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-400 text-white flex items-center justify-center shadow-lg shadow-rose-500/20 shrink-0">
-                  <HeartPulse size={22} strokeWidth={2.3} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-black text-base text-slate-900">تست‌های سلامت سالمند</span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">
-                      <Zap size={10} fill="currentColor" />
-                      جدید
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-snug mt-0.5">
-                    بررسی وضعیت حافظه، خطر سقوط، تغذیه و نیاز به مراقبت — رایگان
-                  </p>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-white/80 border border-rose-100 text-rose-500 flex items-center justify-center shrink-0">
-                  <ChevronLeft size={15} strokeWidth={2.5} />
-                </div>
+            {!loading && !user && (
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <Link href="/login" className="w-full" onClick={() => setIsOpen(false)}>
+                  <Button className="w-full justify-center bg-gradient-to-l from-teal-500 to-teal-600 shadow-lg shadow-teal-500/25">
+                    ورود
+                  </Button>
+                </Link>
+                <Link href="/register" className="w-full" onClick={() => setIsOpen(false)}>
+                  <Button variant="outline" className="w-full justify-center border-teal-200 text-teal-700 hover:bg-teal-50">
+                    ثبت‌نام
+                  </Button>
+                </Link>
               </div>
-            </Link>
+            )}
 
             {/* منوی داینامیک موبایل (پنل ادمین)؛ در صورت نبود، بخش‌های پیش‌فرض نمایش داده می‌شود */}
             {hasMobileMenuItems ? (
@@ -778,22 +766,13 @@ export default function Navbar() {
                   درخواست فوری پرستار
                 </Button>
               </Link>
-              {user ? (
+              {user && (
                 <Link href={panelHref} className="block w-full">
                   <Button variant="ghost" className="w-full justify-center gap-2">
                     <UserRound size={16} />
                     {panelLabel}
                   </Button>
                 </Link>
-              ) : (
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  <Link href="/login" className="w-full">
-                    <Button variant="outline" className="w-full justify-center">ورود</Button>
-                  </Link>
-                  <Link href="/register" className="w-full">
-                    <Button variant="ghost" className="w-full justify-center">ثبت‌نام</Button>
-                  </Link>
-                </div>
               )}
             </div>
           </div>
