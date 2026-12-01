@@ -357,9 +357,50 @@
 }
 
 @media (min-width: 768px) {
+  /* منوی «مراقبت‌های من» در دسکتاپ به سایدبار ثابت سمت راست تبدیل می‌شود،
+     همسان با سایدبار سایر پنل‌ها (پرستار/مدیریت). */
   .patient-portal { padding-bottom: 2rem; }
-  .portal-content { padding-top: 1.5rem; }
-  .portal-section-nav { display: block; }
+  .portal-content {
+    padding-top: 1.5rem;
+    /* فاصلهٔ محتوا از سایدبار راست؛ روی خودِ محتوا اعمال می‌شود تا
+       نوار بالای سایت (که fixed است) تمام‌عرض بماند. */
+    padding-right: 17rem;
+  }
+
+  .portal-section-nav {
+    display: flex;
+    position: fixed;
+    top: 4rem;
+    right: 0;
+    z-index: 40;
+    flex-direction: column;
+    width: 16rem;
+    height: calc(100vh - 4rem);
+    margin: 0;
+    padding: 1.25rem 1rem 1.5rem;
+    overflow-y: auto;
+    background: white;
+    border-left: 1px solid var(--portal-border);
+  }
+
+  .portal-section-nav > div:first-child { flex-wrap: wrap; }
+
+  .portal-section-links {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  .portal-section-link {
+    width: 100%;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+  }
+
   .portal-bottom-nav { display: none; }
   .portal-menu-sheet {
     inset-inline: calc((100% - 36rem) / 2);
