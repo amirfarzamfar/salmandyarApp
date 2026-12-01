@@ -7,9 +7,6 @@ import { HealthSnapshot } from "@/components/portal/health-snapshot";
 import { DashboardAlertsReport } from "@/components/portal/dashboard-alerts-report";
 import { QuickConnect } from "@/components/portal/quick-connect";
 import { MedicationTimeline } from "@/components/portal/medication-timeline";
-import { CarePlanCards } from "@/components/portal/care-plan-cards";
-import { NursingReportFeed } from "@/components/portal/nursing-report-feed";
-import { DocumentCards } from "@/components/portal/document-cards";
 import { PrivacyBadge } from "@/components/portal/ui/privacy-badge";
 import { cn } from "@/lib/utils";
 import { ShieldCheck, ClipboardCheck, ArrowLeft, User, FlaskConical, HeartPulse, Activity, Pill, FolderOpen, Zap } from "lucide-react";
@@ -24,7 +21,6 @@ import { useUser } from "@/components/auth/UserContext";
 import { PatientSelfServicePanel } from "@/components/portal/patient-self-service-panel";
 import { MedicationAlertBanner } from "@/components/portal/medication-alert-banner";
 import { PatientProfileDto, PatientProfileService } from "@/services/patient-profile.service";
-import { useElderMode } from "@/components/portal/elder-mode-context";
 import {
   createHubConnection,
   isRealtimeEnabled,
@@ -34,7 +30,6 @@ import {
 
 export default function PortalPageClient() {
   const queryClient = useQueryClient();
-  const { isElderMode } = useElderMode();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [patientProfile, setPatientProfile] = useState<PatientProfileDto | null>(null);
   const [accessSummary, setAccessSummary] = useState<PatientSelfServiceAccessSummary | null>(null);
@@ -276,17 +271,6 @@ export default function PortalPageClient() {
               ))}
             </div>
           </section>
-
-          <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-            <section>
-              <CarePlanCards patientId={patientId} />
-            </section>
-
-            <section className="space-y-6">
-              <NursingReportFeed patientId={patientId} />
-              {!isElderMode && <DocumentCards documents={patientProfile?.documents ?? []} />}
-            </section>
-          </div>
 
           {/* Trust Section */}
           <section className="border-t border-slate-200 pt-6">
