@@ -135,10 +135,6 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
     queryKey: ["vitals", patientId],
     queryFn: () => patientService.getVitals(patientId),
   });
-  const servicesQuery = useQuery({
-    queryKey: ["patient-services", patientId],
-    queryFn: () => nursePortalService.getPatientServices(patientId),
-  });
   const dosesQuery = useKardex(patientId, today);
   const carePlanQuery = useQuery({
     queryKey: ["portal-care-plan"],
@@ -151,19 +147,11 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
     ? evaluateVitalAlerts(latestVitals.slice(0, 3)).length
     : 0;
 
-  const todaysServices = (servicesQuery.data ?? []).filter(
-    (service) => service.status !== CareServiceStatus.Canceled && getLocalDay(getServiceDate(service)) === today
-  );
   const todaysDoses = ((dosesQuery.data ?? []) as MedicationDose[]).filter(
     (dose) => dose.status !== DoseStatus.Cancelled
   );
-  const completedServices = todaysServices.filter((service) => service.status === CareServiceStatus.Completed).length;
   const completedDoses = todaysDoses.filter((dose) => dose.administrationOutcome === MedicationAdministrationOutcome.Taken).length;
-  const taskCount = todaysServices.length + todaysDoses.length;
-  const completedCount = completedServices + completedDoses;
-  const isProgressLoading = servicesQuery.isLoading || dosesQuery.isLoading;
-  const hasProgressError = servicesQuery.isError || dosesQuery.isError;
-  // نوار پیشرفت از ماژول «برنامه مراقبتی» خوانده می‌شود.
+  // شمارندهٔ «مراقبت‌های امروز» از ماژول «برنامه مراقبتی» خوانده می‌شود (وظایف امروز).
   const carePlan = carePlanQuery.data ?? null;
   const carePlanProgress = carePlan ? Math.round(carePlan.progressPercent) : null;
   const carePlanTaskTotal = carePlan?.todayTasks.length ?? 0;
@@ -221,12 +209,12 @@ export function DashboardHealthOverview({ patient }: DashboardHealthOverviewProp
               <Check className="mx-auto h-5 w-5 text-emerald-600" aria-hidden="true" />
               <p className="mt-1.5 text-xs text-slate-600">مراقبتهای امروز</p>
               <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">
-                {isProgressLoading || hasProgressError ? (
+                {carePlanQuery.isLoading || carePlanQuery.isError ? (
                   "—"
                 ) : (
                   <>
-                    {completedCount}
-                    <span className="text-sm font-semibold text-slate-400"> از {taskCount}</span>
+                    {carePlanTaskDone}
+                    <span className="text-sm font-semibold text-slate-400"> از {carePlanTaskTotal}</span>
                   </>
                 )}
               </p>

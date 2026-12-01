@@ -1100,8 +1100,12 @@ public static class DbInitializer
             await userManager.AddToRoleAsync(patientUser, Roles.Patient);
         }
 
-        // ۴) پروندهٔ بیمار «حیدری» با اتصال به حساب کاربری برای پورتال
-        var patient = await context.CareRecipients.FirstOrDefaultAsync(p => p.LastName == "حیدری");
+        // ۴) پروندهٔ بیمار «حیدری» با اتصال به حساب کاربری برای پورتال.
+        // ابتدا پروندهٔ متصل به همین حساب کاربری جست‌وجو می‌شود تا با بیمار هم‌نام دیگری اشتباه نشود.
+        var patient = patientUser != null
+            ? await context.CareRecipients.FirstOrDefaultAsync(p => p.UserId == patientUser.Id)
+            : null;
+        patient ??= await context.CareRecipients.FirstOrDefaultAsync(p => p.FirstName == "اکبر" && p.LastName == "حیدری");
         if (patient == null)
         {
             patient = new CareRecipient

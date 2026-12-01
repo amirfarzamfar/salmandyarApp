@@ -45,9 +45,19 @@ public static class OrganizationScopeExtensions
                     cr.ResponsibleNurseId == userId)
                 .Select(cr => cr.Id);
 
+        // پروندهٔ متصل به حساب خود کاربر (پورتال بیمار/خانواده) همیشه برای خودش قابل مشاهده است،
+        // حتی اگر عضو سازمانی نباشد و توکن او Claim سازمان نداشته باشد.
+        var ownRecipientIds = string.IsNullOrWhiteSpace(userId)
+            ? db.CareRecipients.Where(_ => false).Select(cr => cr.Id)
+            : db.CareRecipients
+                .Where(cr => cr.UserId == userId || cr.FamilyMemberId == userId)
+                .Select(cr => cr.Id);
+
+        var baselineRecipientIds = assignedRecipientIds.Union(ownRecipientIds);
+
         if (tenant.ScopedOrganizationId() is not int organizationId)
         {
-            return assignedRecipientIds;
+            return baselineRecipientIds;
         }
 
         var organizationRecipientIds = db.CareRecipients
@@ -61,7 +71,7 @@ public static class OrganizationScopeExtensions
                     db.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == cr.FamilyMemberId && e.LeftAt == null))))
             .Select(cr => cr.Id);
 
-        return organizationRecipientIds.Union(assignedRecipientIds);
+        return organizationRecipientIds.Union(baselineRecipientIds);
     }
 
     /// <summary>
