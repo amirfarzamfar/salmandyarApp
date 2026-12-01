@@ -22,6 +22,10 @@ import {
   UpdateMedicationInventoryDto,
   ShiftSlot,
   MedicationNotificationPreviewRequestDto,
+  MedicationProgramItem,
+  MedicationChangeLog,
+  MedicationChangeHistoryFilters,
+  CreateMedicationChangeNoteDto,
 } from '@/types/medication';
 import type {
   ServiceNotificationPreviewDto,
@@ -31,6 +35,38 @@ import type {
 export const medicationService = {
   getPatientMedications: async (patientId: number) => {
     const response = await api.get<Medication[]>(`/medications/patient/${patientId}`);
+    return response.data;
+  },
+
+  /** برنامه کامل دارویی بیمار برای کاردکس زمان‌بندی (شامل داروهای پایان‌یافته/متوقف). */
+  getMedicationProgram: async (patientId: number) => {
+    const response = await api.get<MedicationProgramItem[]>(`/medications/patient/${patientId}/program`);
+    return response.data;
+  },
+
+  /** تاریخچه تغییرات نسخه/برنامه دارویی بیمار (Audit Trail). */
+  getMedicationChangeHistory: async (patientId: number, filters?: MedicationChangeHistoryFilters) => {
+    const response = await api.get<MedicationChangeLog[]>(`/medications/patient/${patientId}/change-history`, {
+      params: filters
+    });
+    return response.data;
+  },
+
+  /** ثبت یادداشت/توضیح تکمیلی مدیریتی روی تاریخچه دارویی. */
+  addMedicationChangeNote: async (patientId: number, data: CreateMedicationChangeNoteDto) => {
+    const response = await api.post<MedicationChangeLog>(`/medications/patient/${patientId}/change-notes`, data);
+    return response.data;
+  },
+
+  /** توقف موقت برنامه مصرف دارو (بدون حذف از کاردکس). */
+  pauseMedication: async (id: number, reason?: string) => {
+    const response = await api.post<Medication>(`/medications/${id}/pause`, { reason });
+    return response.data;
+  },
+
+  /** شروع مجدد مصرف دارو. */
+  resumeMedication: async (id: number, reason?: string) => {
+    const response = await api.post<Medication>(`/medications/${id}/resume`, { reason });
     return response.data;
   },
 

@@ -93,6 +93,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<MedicationInventoryTransaction> MedicationInventoryTransactions { get; set; }
     public DbSet<MedicationAlertHistory> MedicationAlertHistories { get; set; }
     public DbSet<MedicationNotificationRecord> MedicationNotificationRecords { get; set; }
+    public DbSet<MedicationChangeLog> MedicationChangeLogs { get; set; }
 
     // Patient Profile Module
     public DbSet<PatientProfile> PatientProfiles { get; set; }
@@ -1626,6 +1627,34 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .HasIndex(n => new { n.PatientMedicationId, n.Status });
         builder.Entity<MedicationNotificationRecord>()
             .HasIndex(n => n.IdempotencyKey);
+
+        builder.Entity<PatientMedication>()
+            .Property(m => m.PausedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        // Medication Change History (Audit Trail).
+        // مستقل از رکورد دارو: MedicationId بدون کلید خارجی نگهداری می‌شود تا با حذف
+        // دارو، تاریخچه آن حذف نشود.
+        builder.Entity<MedicationChangeLog>().ToTable("MedicationChangeLogs");
+
+        builder.Entity<MedicationChangeLog>()
+            .Property(l => l.EventType)
+            .HasConversion<int>();
+
+        builder.Entity<MedicationChangeLog>()
+            .Property(l => l.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<MedicationChangeLog>()
+            .HasIndex(l => l.MedicationId);
+
+        builder.Entity<MedicationChangeLog>()
+            .HasIndex(l => new { l.PatientId, l.CreatedAtUtc });
+
+        builder.Entity<MedicationChangeLog>()
+            .HasIndex(l => l.EventType);
 
         // Patient Profile Configurations
         builder.Entity<PatientProfile>().ToTable("PatientProfiles");

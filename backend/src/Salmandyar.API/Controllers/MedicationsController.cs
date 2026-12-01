@@ -84,6 +84,15 @@ public class MedicationsController : ControllerBase
             || User.IsInRole(Roles.OrganizationAdmin);
     }
 
+    /// <summary>اطلاعات ثبت‌کننده تغییر برای ثبت در تاریخچه دارویی.</summary>
+    private MedicationChangeActor GetMedicationChangeActor()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var name = User.FindFirstValue(ClaimTypes.Name);
+        var role = User.FindFirstValue(ClaimTypes.Role);
+        return new MedicationChangeActor(userId, name, role);
+    }
+
     [HttpGet("patient/{patientId}")]
     public async Task<ActionResult<List<MedicationDto>>> GetPatientMedications(int patientId)
     {
@@ -114,7 +123,7 @@ public class MedicationsController : ControllerBase
                     PatientSelfServiceFeatures.MedicationKardex);
             }
 
-            return Ok(await _medicationService.AddMedicationAsync(dto));
+            return Ok(await _medicationService.AddMedicationAsync(dto, GetMedicationChangeActor()));
         }
         catch (PatientSelfServiceAccessDeniedException ex)
         {
@@ -151,7 +160,7 @@ public class MedicationsController : ControllerBase
                     PatientSelfServiceFeatures.MedicationKardex);
             }
 
-            var result = await _medicationService.UpdateMedicationAsync(id, dto);
+            var result = await _medicationService.UpdateMedicationAsync(id, dto, GetMedicationChangeActor());
             return Ok(result);
         }
         catch (PatientSelfServiceAccessDeniedException ex)
@@ -183,7 +192,7 @@ public class MedicationsController : ControllerBase
 
         try
         {
-            await _medicationService.DeleteMedicationAsync(id);
+            await _medicationService.DeleteMedicationAsync(id, GetMedicationChangeActor());
             return NoContent();
         }
         catch (InvalidOperationException ex)
@@ -193,6 +202,105 @@ public class MedicationsController : ControllerBase
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+    }
+
+    /// <summary>
+    /// برنامه کامل دارویی بیمار برای کاردکس زمان‌بندی. طبق قانون سیستم، همه داروهای بیمار
+    /// (فعال، متوقف، پایان‌یافته و برنامه‌ریزی‌شده) برگردانده می‌شوند و فقط دارویی که از لیست
+    /// کلی حذف شده باشد نمایش داده نمی‌شود.
+    /// </summary>
+    [HttpGet("patient/{patientId}/program")]
+    public async Task<ActionResult<List<MedicationProgramItemDto>>> GetPatientMedicationProgram(int patientId)
+    {
+        var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+        var patient = await _patientService.GetPatientByIdAsync(patientId, restrictedCaregiverId);
+        if (patient == null) return Forbid();
+
+        return Ok(await _medicationService.GetPatientMedicationProgramAsync(patientId));
+    }
+
+    /// <summary>
+    /// تاریخچه تغییرات نسخه/برنامه دارویی بیمار (Audit Trail). برای بیمار، پرستار، سوپروایزر و ادمین.
+    /// </summary>
+    [HttpGet("patient/{patientId}/change-history")]
+    public async Task<ActionResult<List<MedicationChangeLogDto>>> GetMedicationChangeHistory(
+        int patientId,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        [FromQuery] int? medicationId,
+        [FromQuery] MedicationChangeEventType? eventType,
+        [FromQuery] string? search)
+    {
+        var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+        var patient = await _patientService.GetPatientByIdAsync(patientId, restrictedCaregiverId);
+        if (patient == null) return Forbid();
+
+        var query = new MedicationChangeHistoryQuery
+        {
+            From = from,
+            To = to,
+            MedicationId = medicationId,
+            EventType = eventType,
+            Search = search
+        };
+
+        return Ok(await _medicationService.GetMedicationChangeHistoryAsync(patientId, query));
+    }
+
+    /// <summary>
+    /// ثبت یادداشت/توضیح تکمیلی مدیریتی روی تاریخچه دارویی. تاریخچه اصلی ویرایش/حذف نمی‌شود؛
+    /// اصلاح به‌صورت رویداد اصلاحی جدید ثبت می‌گردد.
+    /// </summary>
+    [HttpPost("patient/{patientId}/change-notes")]
+    public async Task<ActionResult<MedicationChangeLogDto>> AddMedicationChangeNote(
+        int patientId,
+        [FromBody] CreateMedicationChangeNoteDto dto)
+    {
+        if (IsPatientSelfServiceActor()) return Forbid();
+
+        var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+        var patient = await _patientService.GetPatientByIdAsync(patientId, restrictedCaregiverId);
+        if (patient == null) return Forbid();
+
+        try
+        {
+            return Ok(await _medicationService.AddMedicationChangeNoteAsync(patientId, dto, GetMedicationChangeActor()));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    /// <summary>توقف موقت برنامه مصرف دارو (بدون حذف از کاردکس) با ثبت در تاریخچه.</summary>
+    [HttpPost("{id}/pause")]
+    public Task<ActionResult<MedicationDto>> PauseMedication(int id, [FromBody] MedicationPauseRequestDto? dto)
+        => SetPauseStateAsync(id, paused: true, dto?.Reason);
+
+    /// <summary>شروع مجدد مصرف دارو با ثبت در تاریخچه.</summary>
+    [HttpPost("{id}/resume")]
+    public Task<ActionResult<MedicationDto>> ResumeMedication(int id, [FromBody] MedicationPauseRequestDto? dto)
+        => SetPauseStateAsync(id, paused: false, dto?.Reason);
+
+    private async Task<ActionResult<MedicationDto>> SetPauseStateAsync(int id, bool paused, string? reason)
+    {
+        if (IsPatientSelfServiceActor()) return Forbid();
+
+        var medication = await _medicationService.GetMedicationByIdAsync(id);
+        if (medication == null) return NotFound(new { error = "Medication not found" });
+
+        var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+        var patient = await _patientService.GetPatientByIdAsync(medication.CareRecipientId, restrictedCaregiverId);
+        if (patient == null) return Forbid();
+
+        try
+        {
+            return Ok(await _medicationService.SetMedicationPausedAsync(id, paused, reason, GetMedicationChangeActor()));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
         }
     }
 

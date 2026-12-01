@@ -56,8 +56,10 @@ public class MedicationService : IMedicationService
     private IQueryable<MedicationDose> ScopedDoses() =>
         _context.MedicationDoses.Where(d => _context.VisibleCareRecipientIds(_tenant).Contains(d.PatientMedication.CareRecipientId));
 
-    public async Task<MedicationDto> AddMedicationAsync(CreateMedicationDto dto)
+    public async Task<MedicationDto> AddMedicationAsync(CreateMedicationDto dto, MedicationChangeActor? actor = null)
     {
+        var resolvedActor = await ResolveActorAsync(actor);
+
         var medication = new PatientMedication
         {
             CareRecipientId = dto.CareRecipientId,
@@ -92,8 +94,12 @@ public class MedicationService : IMedicationService
             AlertLowStockCustomPhone = string.IsNullOrWhiteSpace(dto.AlertLowStockCustomPhone) ? null : dto.AlertLowStockCustomPhone.Trim(),
             AlertLowStockCustomEmail = string.IsNullOrWhiteSpace(dto.AlertLowStockCustomEmail) ? null : dto.AlertLowStockCustomEmail.Trim(),
             NotificationsJson = SerializeNotifications(dto.Notifications),
+            CreatedByUserId = resolvedActor.UserId,
             CreatedAt = DateTime.UtcNow
         };
+
+        // تغییر دارو و ثبت تاریخچه در یک Transaction واحد انجام می‌شود.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
 
         _context.PatientMedications.Add(medication);
         await _context.SaveChangesAsync();
@@ -109,9 +115,22 @@ public class MedicationService : IMedicationService
 
         await GenerateDosesAsync(medication.Id, DateTime.UtcNow, DateTime.UtcNow.AddDays(7));
 
+        AddMedicationChangeLog(
+            medication.CareRecipientId,
+            medication.Id,
+            medication.Name,
+            MedicationChangeEventType.Added,
+            null,
+            BuildMedicationSnapshot(medication),
+            $"داروی «{medication.Name}» به لیست داروهای بیمار اضافه شد.",
+            null,
+            resolvedActor);
+
         await LoadMedicationRelationsAsync(medication.Id, medication);
         await EvaluateLowStockAlertAsync(medication);
         await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
 
         if (dto.Notifications is { Count: > 0 })
         {
@@ -129,8 +148,10 @@ public class MedicationService : IMedicationService
         return medication == null ? null : MapToDto(medication);
     }
 
-    public async Task<MedicationDto> UpdateMedicationAsync(int id, UpdateMedicationDto dto)
+    public async Task<MedicationDto> UpdateMedicationAsync(int id, UpdateMedicationDto dto, MedicationChangeActor? actor = null, string? reason = null)
     {
+        var resolvedActor = await ResolveActorAsync(actor);
+
         var medication = await ScopedMedications()
             .Include(m => m.Doses)
             .Include(m => m.CareRecipient)
@@ -142,6 +163,9 @@ public class MedicationService : IMedicationService
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (medication == null) throw new KeyNotFoundException("Medication not found");
+
+        // عکس‌برداری از مقادیر پیش از تغییر برای ثبت دقیق «قبل/بعد» در تاریخچه.
+        var before = MedicationFieldSnapshot.From(medication);
 
         var normalizedStartDate = NormalizeUtc(dto.StartDate);
         var normalizedEndDate = dto.EndDate.HasValue ? NormalizeUtc(dto.EndDate.Value) : (DateTime?)null;
@@ -186,6 +210,9 @@ public class MedicationService : IMedicationService
         medication.NotificationsJson = SerializeNotifications(dto.Notifications);
         medication.UpdatedAt = DateTime.UtcNow;
 
+        // تغییر دارو و ثبت تاریخچه در یک Transaction واحد انجام می‌شود.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
         if (previousQuantity != normalizedQuantity)
         {
             var transactionType = normalizedQuantity > previousQuantity
@@ -199,7 +226,7 @@ public class MedicationService : IMedicationService
                 previousQuantity,
                 normalizedQuantity,
                 "اصلاح موجودی از فرم ویرایش دارو",
-                null);
+                resolvedActor.UserId);
         }
 
         if (scheduleChanged)
@@ -218,8 +245,12 @@ public class MedicationService : IMedicationService
             await _context.SaveChangesAsync();
         }
 
+        AddMedicationChangeLogsForUpdate(medication, before, resolvedActor, reason);
+
         await EvaluateLowStockAlertAsync(medication);
         await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
 
         if (dto.Notifications is { Count: > 0 })
         {
@@ -229,8 +260,10 @@ public class MedicationService : IMedicationService
         return MapToDto(medication);
     }
 
-    public async Task DeleteMedicationAsync(int id)
+    public async Task DeleteMedicationAsync(int id, MedicationChangeActor? actor = null, string? reason = null)
     {
+        var resolvedActor = await ResolveActorAsync(actor);
+
         var medication = await ScopedMedications()
             .Include(m => m.Doses)
             .FirstOrDefaultAsync(m => m.Id == id);
@@ -243,8 +276,160 @@ public class MedicationService : IMedicationService
             throw new InvalidOperationException("Cannot delete medication with administration history. Please set an End Date instead.");
         }
 
+        // ثبت رویداد «حذف» پیش از حذف فیزیکی دارو، در همان Transaction.
+        // جدول تاریخچه کلید خارجی به دارو ندارد؛ بنابراین پس از حذف نیز ماندگار می‌ماند.
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        AddMedicationChangeLog(
+            medication.CareRecipientId,
+            medication.Id,
+            medication.Name,
+            MedicationChangeEventType.Removed,
+            BuildMedicationSnapshot(medication),
+            null,
+            $"داروی «{medication.Name}» از لیست داروهای بیمار حذف شد.",
+            reason,
+            resolvedActor);
+
         _context.PatientMedications.Remove(medication);
         await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
+    }
+
+    public async Task<MedicationDto> SetMedicationPausedAsync(int id, bool paused, string? reason, MedicationChangeActor? actor = null)
+    {
+        var resolvedActor = await ResolveActorAsync(actor);
+
+        var medication = await ScopedMedications().FirstOrDefaultAsync(m => m.Id == id);
+        if (medication == null) throw new KeyNotFoundException("Medication not found");
+
+        // جلوگیری از ثبت رویداد تکراری برای تغییر وضعیت یکسان.
+        if (medication.IsPaused == paused) return MapToDto(medication);
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        medication.IsPaused = paused;
+        medication.PausedAt = paused ? DateTime.UtcNow : null;
+        medication.UpdatedAt = DateTime.UtcNow;
+
+        AddMedicationChangeLog(
+            medication.CareRecipientId,
+            medication.Id,
+            medication.Name,
+            paused ? MedicationChangeEventType.Paused : MedicationChangeEventType.Resumed,
+            paused ? "فعال" : "متوقف موقت",
+            paused ? "متوقف موقت" : "فعال",
+            paused ? "برنامه مصرف دارو به‌صورت موقت متوقف شد." : "مصرف دارو مجدداً شروع شد.",
+            reason,
+            resolvedActor);
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return MapToDto(medication);
+    }
+
+    public async Task<List<MedicationProgramItemDto>> GetPatientMedicationProgramAsync(int patientId)
+    {
+        var tz = GetIranTimeZone();
+        var todayLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz).Date;
+
+        // قانون کلیدی: هیچ دارویی صرفاً به‌خاطر پایان تاریخ/غیرفعال بودن از کاردکس حذف نمی‌شود.
+        // همه داروهای بیمار (به‌جز حذف‌شده‌ها که دیگر رکوردی ندارند) برگردانده می‌شوند.
+        var medications = await ScopedMedications()
+            .Where(m => m.CareRecipientId == patientId)
+            .OrderByDescending(m => m.CreatedAt)
+            .ToListAsync();
+
+        return medications.Select(m => MapToProgramItem(m, tz, todayLocal)).ToList();
+    }
+
+    public async Task<List<MedicationChangeLogDto>> GetMedicationChangeHistoryAsync(int patientId, MedicationChangeHistoryQuery query)
+    {
+        var changeQuery = _context.MedicationChangeLogs
+            .Where(l => l.PatientId == patientId);
+
+        if (query.From.HasValue)
+        {
+            var (fromUtc, _) = NormalizeIranDateRangeUtc(query.From.Value, query.From.Value);
+            changeQuery = changeQuery.Where(l => l.CreatedAtUtc >= fromUtc);
+        }
+
+        if (query.To.HasValue)
+        {
+            var (_, toUtc) = NormalizeIranDateRangeUtc(query.To.Value, query.To.Value);
+            changeQuery = changeQuery.Where(l => l.CreatedAtUtc <= toUtc);
+        }
+
+        if (query.MedicationId.HasValue)
+        {
+            changeQuery = changeQuery.Where(l => l.MedicationId == query.MedicationId.Value);
+        }
+
+        if (query.EventType.HasValue)
+        {
+            changeQuery = changeQuery.Where(l => l.EventType == query.EventType.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            changeQuery = changeQuery.Where(l =>
+                l.MedicationName.Contains(term) ||
+                (l.Description != null && l.Description.Contains(term)) ||
+                (l.Reason != null && l.Reason.Contains(term)) ||
+                (l.ChangedByName != null && l.ChangedByName.Contains(term)) ||
+                (l.Notes != null && l.Notes.Contains(term)));
+        }
+
+        var items = await changeQuery
+            .OrderByDescending(l => l.CreatedAtUtc)
+            .Take(500)
+            .ToListAsync();
+
+        return items.Select(MapToChangeLogDto).ToList();
+    }
+
+    public async Task<MedicationChangeLogDto> AddMedicationChangeNoteAsync(int patientId, CreateMedicationChangeNoteDto dto, MedicationChangeActor? actor = null)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Note))
+        {
+            throw new InvalidOperationException("متن توضیح تکمیلی الزامی است.");
+        }
+
+        var resolvedActor = await ResolveActorAsync(actor);
+
+        var medicationName = dto.MedicationName;
+        if (string.IsNullOrWhiteSpace(medicationName) && dto.MedicationId is > 0)
+        {
+            medicationName = await _context.PatientMedications
+                .Where(m => m.Id == dto.MedicationId!.Value)
+                .Select(m => m.Name)
+                .FirstOrDefaultAsync();
+        }
+
+        // تاریخچه اصلی قابل ویرایش/حذف نیست؛ اصلاح اطلاعات به‌صورت رویداد اصلاحی جدید ثبت می‌شود.
+        var log = new MedicationChangeLog
+        {
+            PatientId = patientId,
+            MedicationId = dto.MedicationId ?? 0,
+            MedicationName = string.IsNullOrWhiteSpace(medicationName) ? "—" : medicationName!,
+            EventType = MedicationChangeEventType.CorrectionNote,
+            PreviousValue = null,
+            NewValue = "یادداشت مدیریتی",
+            Description = dto.Note.Trim(),
+            Reason = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason!.Trim(),
+            ChangedByUserId = resolvedActor.UserId,
+            ChangedByName = resolvedActor.Name,
+            ChangedByRole = resolvedActor.Role,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        _context.MedicationChangeLogs.Add(log);
+        await _context.SaveChangesAsync();
+
+        return MapToChangeLogDto(log);
     }
 
     public async Task<List<MedicationDto>> GetPatientMedicationsAsync(int patientId)
@@ -2566,6 +2751,8 @@ public class MedicationService : IMedicationService
             HighAlert = medication.HighAlert,
             Criticality = medication.Criticality,
             Instructions = medication.Instructions,
+            IsPaused = medication.IsPaused,
+            PausedAt = medication.PausedAt.HasValue ? DateTime.SpecifyKind(medication.PausedAt.Value, DateTimeKind.Utc) : null,
             GracePeriodMinutes = medication.GracePeriodMinutes,
             NotifyPatient = medication.NotifyPatient,
             NotifyNurse = medication.NotifyNurse,
@@ -2591,6 +2778,373 @@ public class MedicationService : IMedicationService
             Notifications = DeserializeNotifications(medication.NotificationsJson)
         };
     }
+
+    // ---------- تاریخچه تغییرات دارویی (Medication Change History) ----------
+
+    /// <summary>
+    /// تکمیل اطلاعات ثبت‌کننده تغییر (شناسه/نقش/نام). اگر نام ارائه نشده باشد،
+    /// از روی شناسه کاربر از دیتابیس بازیابی می‌شود تا تاریخچه همیشه نام ثبت‌کننده را داشته باشد.
+    /// </summary>
+    private async Task<MedicationChangeActor> ResolveActorAsync(MedicationChangeActor? actor)
+    {
+        var userId = actor?.UserId ?? _tenant.UserId;
+        var role = actor?.Role ?? _tenant.OrganizationRole;
+        var name = actor?.Name;
+
+        if (string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(userId))
+        {
+            name = await _context.Users
+                .Where(u => u.Id == userId)
+                .Select(u => (u.FirstName + " " + u.LastName).Trim())
+                .FirstOrDefaultAsync();
+        }
+
+        return new MedicationChangeActor(userId, string.IsNullOrWhiteSpace(name) ? null : name, role);
+    }
+
+    /// <summary>ثبت یک رویداد در تاریخچه. بدون SaveChanges تا در همان Transaction تغییر دارو ذخیره شود.</summary>
+    private void AddMedicationChangeLog(
+        int patientId,
+        int medicationId,
+        string medicationName,
+        MedicationChangeEventType eventType,
+        string? previousValue,
+        string? newValue,
+        string? description,
+        string? reason,
+        MedicationChangeActor? actor,
+        string? notes = null,
+        string? metadataJson = null)
+    {
+        _context.MedicationChangeLogs.Add(new MedicationChangeLog
+        {
+            PatientId = patientId,
+            MedicationId = medicationId,
+            MedicationName = medicationName ?? string.Empty,
+            EventType = eventType,
+            PreviousValue = previousValue,
+            NewValue = newValue,
+            Description = description,
+            Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+            ChangedByUserId = actor?.UserId,
+            ChangedByName = actor?.Name,
+            ChangedByRole = actor?.Role,
+            Notes = notes,
+            MetadataJson = metadataJson,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+    }
+
+    /// <summary>تشخیص و ثبت تغییرات مهم دارو با مقایسه مقادیر قبل و بعد.</summary>
+    private void AddMedicationChangeLogsForUpdate(
+        PatientMedication medication,
+        MedicationFieldSnapshot before,
+        MedicationChangeActor? actor,
+        string? reason)
+    {
+        void Log(MedicationChangeEventType type, string? prev, string? next, string description) =>
+            AddMedicationChangeLog(
+                medication.CareRecipientId,
+                medication.Id,
+                medication.Name,
+                type,
+                prev,
+                next,
+                description,
+                reason,
+                actor);
+
+        if (before.Name != medication.Name)
+            Log(MedicationChangeEventType.NameChanged, before.Name, medication.Name, "نام دارو تغییر کرد.");
+
+        if (before.Form != medication.Form)
+            Log(MedicationChangeEventType.FormChanged, before.Form, medication.Form, "شکل دارویی تغییر کرد.");
+
+        if (before.Dosage != medication.Dosage)
+            Log(MedicationChangeEventType.DosageChanged, before.Dosage, medication.Dosage, "دوز دارو تغییر کرد.");
+
+        if (before.Route != medication.Route)
+            Log(MedicationChangeEventType.RouteChanged, before.Route, medication.Route, "روش مصرف تغییر کرد.");
+
+        if (before.FrequencyType != medication.FrequencyType)
+        {
+            Log(
+                MedicationChangeEventType.FrequencyChanged,
+                FrequencyTypeLabel(before.FrequencyType),
+                FrequencyTypeLabel(medication.FrequencyType),
+                "نوع تکرار مصرف تغییر کرد.");
+        }
+        else if (before.FrequencyDetail != medication.FrequencyDetail)
+        {
+            var isScheduleTime = medication.FrequencyType != MedicationFrequencyType.Interval;
+            Log(
+                isScheduleTime ? MedicationChangeEventType.ScheduleTimeChanged : MedicationChangeEventType.FrequencyChanged,
+                FrequencyDetailLabel(before.FrequencyType, before.FrequencyDetail),
+                FrequencyDetailLabel(medication.FrequencyType, medication.FrequencyDetail),
+                isScheduleTime ? "ساعت/برنامه مصرف تغییر کرد." : "تعداد دفعات/فاصله مصرف تغییر کرد.");
+        }
+
+        if (before.StartDate != medication.StartDate)
+            Log(MedicationChangeEventType.StartDateChanged, FormatIsoDate(before.StartDate), FormatIsoDate(medication.StartDate), "تاریخ شروع مصرف تغییر کرد.");
+
+        if (before.EndDate != medication.EndDate)
+            Log(MedicationChangeEventType.EndDateChanged, FormatIsoDate(before.EndDate), FormatIsoDate(medication.EndDate), "تاریخ پایان مصرف تغییر کرد.");
+
+        if (before.Instructions != medication.Instructions)
+            Log(MedicationChangeEventType.InstructionsChanged, before.Instructions, medication.Instructions, "دستور/توضیحات دارو تغییر کرد.");
+
+        if (before.IsPRN != medication.IsPRN || before.HighAlert != medication.HighAlert || before.Criticality != medication.Criticality)
+            Log(MedicationChangeEventType.StatusChanged, before.StatusSummary(), MedicationFieldSnapshot.From(medication).StatusSummary(), "وضعیت/حساسیت دارو تغییر کرد.");
+
+        if (before.TotalQuantity != medication.TotalQuantity)
+            Log(MedicationChangeEventType.QuantityChanged, before.TotalQuantity.ToString(), medication.TotalQuantity.ToString(), "موجودی دارو تغییر کرد.");
+
+        if (before.DoseQuantity != medication.DoseQuantity)
+            Log(MedicationChangeEventType.QuantityChanged, before.DoseQuantity.ToString(), medication.DoseQuantity.ToString(), "مقدار مصرف هر نوبت تغییر کرد.");
+    }
+
+    private static MedicationProgramItemDto MapToProgramItem(PatientMedication m, TimeZoneInfo tz, DateTime todayLocal)
+    {
+        var stockStatus = GetStockStatus(m.TotalQuantity, m.AlertLimit);
+
+        var startLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(m.StartDate, DateTimeKind.Utc), tz).Date;
+        var endLocal = m.EndDate.HasValue
+            ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(m.EndDate.Value, DateTimeKind.Utc), tz).Date
+            : (DateTime?)null;
+
+        string status;
+        string statusLabel;
+
+        if (m.IsPaused)
+        {
+            status = "paused";
+            statusLabel = "متوقف موقت";
+        }
+        else if (startLocal > todayLocal)
+        {
+            status = "future";
+            statusLabel = "برنامه‌ریزی‌شده";
+        }
+        else if (endLocal.HasValue && endLocal.Value < todayLocal)
+        {
+            status = "ended";
+            statusLabel = "پایان‌یافته";
+        }
+        else if (m.IsPRN || m.FrequencyType == MedicationFrequencyType.PRN)
+        {
+            status = "prn";
+            statusLabel = "در صورت نیاز";
+        }
+        else
+        {
+            status = "active";
+            statusLabel = "فعال";
+        }
+
+        return new MedicationProgramItemDto
+        {
+            MedicationId = m.Id,
+            CareRecipientId = m.CareRecipientId,
+            Name = m.Name,
+            Form = m.Form,
+            Dosage = m.Dosage,
+            Route = m.Route,
+            FrequencyType = m.FrequencyType,
+            FrequencyDetail = m.FrequencyDetail,
+            ScheduledTimes = ComputeScheduledTimes(m),
+            StartDate = DateTime.SpecifyKind(m.StartDate, DateTimeKind.Utc),
+            EndDate = m.EndDate.HasValue ? DateTime.SpecifyKind(m.EndDate.Value, DateTimeKind.Utc) : null,
+            IsPRN = m.IsPRN,
+            HighAlert = m.HighAlert,
+            IsPaused = m.IsPaused,
+            Criticality = m.Criticality,
+            Instructions = m.Instructions,
+            DoseQuantity = m.DoseQuantity,
+            TotalQuantity = m.TotalQuantity,
+            AlertLimit = m.AlertLimit,
+            StockStatus = stockStatus,
+            StockStatusLabel = GetStockStatusLabel(stockStatus),
+            Status = status,
+            StatusLabel = statusLabel
+        };
+    }
+
+    private static MedicationChangeLogDto MapToChangeLogDto(MedicationChangeLog log) => new()
+    {
+        Id = log.Id,
+        PatientId = log.PatientId,
+        MedicationId = log.MedicationId,
+        MedicationName = log.MedicationName,
+        EventType = log.EventType,
+        EventTypeLabel = GetChangeEventLabel(log.EventType),
+        PreviousValue = log.PreviousValue,
+        NewValue = log.NewValue,
+        Description = log.Description,
+        Reason = log.Reason,
+        ChangedByUserId = log.ChangedByUserId,
+        ChangedByName = log.ChangedByName,
+        ChangedByRole = log.ChangedByRole,
+        Notes = log.Notes,
+        MetadataJson = log.MetadataJson,
+        CreatedAtUtc = DateTime.SpecifyKind(log.CreatedAtUtc, DateTimeKind.Utc)
+    };
+
+    private static string GetChangeEventLabel(MedicationChangeEventType type) => type switch
+    {
+        MedicationChangeEventType.Added => "افزودن داروی جدید",
+        MedicationChangeEventType.Removed => "حذف دارو از لیست",
+        MedicationChangeEventType.DosageChanged => "تغییر دوز",
+        MedicationChangeEventType.ScheduleTimeChanged => "تغییر ساعت مصرف",
+        MedicationChangeEventType.FrequencyChanged => "تغییر تعداد دفعات مصرف",
+        MedicationChangeEventType.RouteChanged => "تغییر روش مصرف",
+        MedicationChangeEventType.StartDateChanged => "تغییر تاریخ شروع",
+        MedicationChangeEventType.EndDateChanged => "تغییر تاریخ پایان",
+        MedicationChangeEventType.Paused => "توقف موقت دارو",
+        MedicationChangeEventType.Resumed => "شروع مجدد مصرف",
+        MedicationChangeEventType.InstructionsChanged => "تغییر دستور/توضیحات",
+        MedicationChangeEventType.StatusChanged => "تغییر وضعیت دارو",
+        MedicationChangeEventType.FormChanged => "تغییر شکل دارویی",
+        MedicationChangeEventType.NameChanged => "تغییر نام دارو",
+        MedicationChangeEventType.QuantityChanged => "تغییر موجودی/مقدار",
+        MedicationChangeEventType.CorrectionNote => "یادداشت اصلاحی",
+        _ => "رویداد دارویی"
+    };
+
+    private static string FrequencyTypeLabel(MedicationFrequencyType type) => type switch
+    {
+        MedicationFrequencyType.Daily => "روزانه",
+        MedicationFrequencyType.Weekly => "هفتگی",
+        MedicationFrequencyType.PRN => "در صورت نیاز",
+        MedicationFrequencyType.Interval => "با فاصله زمانی",
+        MedicationFrequencyType.SpecificDays => "روزهای مشخص",
+        _ => "نامشخص"
+    };
+
+    private static string? FrequencyDetailLabel(MedicationFrequencyType type, string? detail)
+    {
+        if (string.IsNullOrWhiteSpace(detail)) return null;
+        return type switch
+        {
+            MedicationFrequencyType.Interval => int.TryParse(detail, out var h) ? $"هر {h} ساعت" : detail,
+            _ => detail
+        };
+    }
+
+    private static string? FormatIsoDate(DateTime? value) =>
+        value.HasValue ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc).ToString("o") : null;
+
+    /// <summary>ساعت‌های مصرف برنامه (HH:mm) — مستقل از تاریخ، برای نمایش در کاردکس.</summary>
+    private static List<string> ComputeScheduledTimes(PatientMedication med)
+    {
+        var result = new List<string>();
+
+        if (med.IsPRN || med.FrequencyType == MedicationFrequencyType.PRN)
+        {
+            return result;
+        }
+
+        if (med.FrequencyType == MedicationFrequencyType.Daily)
+        {
+            if (!string.IsNullOrWhiteSpace(med.FrequencyDetail))
+            {
+                foreach (var part in med.FrequencyDetail.Split(','))
+                {
+                    if (TimeSpan.TryParse(part.Trim(), out var ts)) result.Add(FormatClock(ts));
+                }
+            }
+            else
+            {
+                result.Add("09:00");
+            }
+        }
+        else if (med.FrequencyType == MedicationFrequencyType.Interval)
+        {
+            if (int.TryParse(med.FrequencyDetail, out var hours) && hours > 0)
+            {
+                for (var i = 0; i < 24; i += hours) result.Add(FormatClock(new TimeSpan(i, 0, 0)));
+            }
+        }
+        else if ((med.FrequencyType == MedicationFrequencyType.Weekly || med.FrequencyType == MedicationFrequencyType.SpecificDays)
+                 && !string.IsNullOrWhiteSpace(med.FrequencyDetail)
+                 && med.FrequencyDetail.Contains('|'))
+        {
+            var timesPart = med.FrequencyDetail.Split('|').ElementAtOrDefault(1) ?? string.Empty;
+            foreach (var part in timesPart.Split(','))
+            {
+                if (TimeSpan.TryParse(part.Trim(), out var ts)) result.Add(FormatClock(ts));
+            }
+        }
+
+        return result.Distinct().OrderBy(t => t, StringComparer.Ordinal).ToList();
+    }
+
+    private static string FormatClock(TimeSpan ts) => $"{ts.Hours:D2}:{ts.Minutes:D2}";
+
+    private static string BuildMedicationSnapshot(PatientMedication m)
+    {
+        var parts = new List<string>
+        {
+            $"دوز: {m.Dosage}",
+            $"شکل: {m.Form}",
+            $"روش: {m.Route}",
+            $"شروع: {FormatIsoDate(m.StartDate)}"
+        };
+
+        if (m.EndDate.HasValue) parts.Add($"پایان: {FormatIsoDate(m.EndDate)}");
+
+        var times = ComputeScheduledTimes(m);
+        if (times.Count > 0) parts.Add($"ساعت‌ها: {string.Join("، ", times)}");
+
+        if (m.IsPaused) parts.Add("وضعیت: متوقف موقت");
+
+        return string.Join(" | ", parts);
+    }
+
+    /// <summary>عکس‌برداری از مقادیر قابل‌ردیابی دارو برای مقایسه قبل/بعد در تاریخچه.</summary>
+    private sealed record MedicationFieldSnapshot(
+        string Name,
+        string Form,
+        string Dosage,
+        string Route,
+        MedicationFrequencyType FrequencyType,
+        string? FrequencyDetail,
+        DateTime StartDate,
+        DateTime? EndDate,
+        bool IsPRN,
+        bool HighAlert,
+        MedicationCriticality Criticality,
+        string? Instructions,
+        int TotalQuantity,
+        int DoseQuantity)
+    {
+        public static MedicationFieldSnapshot From(PatientMedication m) => new(
+            m.Name,
+            m.Form,
+            m.Dosage,
+            m.Route,
+            m.FrequencyType,
+            m.FrequencyDetail,
+            m.StartDate,
+            m.EndDate,
+            m.IsPRN,
+            m.HighAlert,
+            m.Criticality,
+            m.Instructions,
+            m.TotalQuantity,
+            m.DoseQuantity);
+
+        public string StatusSummary() =>
+            $"در صورت نیاز: {(IsPRN ? "بله" : "خیر")} | حساس: {(HighAlert ? "بله" : "خیر")} | اهمیت: {CriticalityLabel(Criticality)}";
+    }
+
+    private static string CriticalityLabel(MedicationCriticality criticality) => criticality switch
+    {
+        MedicationCriticality.Routine => "عادی",
+        MedicationCriticality.Important => "مهم",
+        MedicationCriticality.HighAlert => "پرخطر",
+        MedicationCriticality.LifeSaving => "حیاتی",
+        _ => "نامشخص"
+    };
 
     /// <summary>
     /// True when the advanced composer defines a card for the given event-driven

@@ -159,7 +159,7 @@ export function PatientSelfServicePanel({
                       افزودن داروی جدید
                     </button>
                   </div>
-                  <KardexTimeline patientId={patientId} />
+                  <KardexTimeline patientId={patientId} allowEdit={Boolean(kardexFeature?.canSubmitNow)} />
                   <div className="mt-8 border-t border-slate-200 pt-6">
                     <PatientMedicationList
                       patientId={patientId}

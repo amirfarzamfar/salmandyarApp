@@ -18,6 +18,8 @@ public class MedicationDto
     public bool HighAlert { get; set; }
     public MedicationCriticality Criticality { get; set; }
     public string? Instructions { get; set; }
+    public bool IsPaused { get; set; }
+    public DateTime? PausedAt { get; set; }
     
     public int GracePeriodMinutes { get; set; }
     public bool NotifyPatient { get; set; }
@@ -378,4 +380,86 @@ public class UpdateMedicationInventoryDto
     public MedicationInventoryTransactionType TransactionType { get; set; }
     public int Quantity { get; set; }
     public string? Notes { get; set; }
+}
+
+/// <summary>
+/// شناسه فرد انجام‌دهنده تغییر (از Claims درخواست جاری). برای ثبت در تاریخچه دارویی.
+/// </summary>
+public sealed record MedicationChangeActor(string? UserId, string? Name, string? Role);
+
+/// <summary>یک رویداد در تاریخچه تغییرات نسخه/برنامه دارویی بیمار.</summary>
+public class MedicationChangeLogDto
+{
+    public long Id { get; set; }
+    public int PatientId { get; set; }
+    public int MedicationId { get; set; }
+    public string MedicationName { get; set; } = string.Empty;
+    public MedicationChangeEventType EventType { get; set; }
+    public string EventTypeLabel { get; set; } = string.Empty;
+    public string? PreviousValue { get; set; }
+    public string? NewValue { get; set; }
+    public string? Description { get; set; }
+    public string? Reason { get; set; }
+    public string? ChangedByUserId { get; set; }
+    public string? ChangedByName { get; set; }
+    public string? ChangedByRole { get; set; }
+    public string? Notes { get; set; }
+    public string? MetadataJson { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+}
+
+/// <summary>فیلترهای استعلام تاریخچه تغییرات دارویی.</summary>
+public class MedicationChangeHistoryQuery
+{
+    public DateTime? From { get; set; }
+    public DateTime? To { get; set; }
+    public int? MedicationId { get; set; }
+    public MedicationChangeEventType? EventType { get; set; }
+    public string? Search { get; set; }
+}
+
+/// <summary>ثبت یادداشت/توضیح تکمیلی مدیریتی روی تاریخچه (رویداد اصلاحی جدید).</summary>
+public class CreateMedicationChangeNoteDto
+{
+    public int? MedicationId { get; set; }
+    public string? MedicationName { get; set; }
+    public string Note { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+}
+
+/// <summary>درخواست توقف موقت / شروع مجدد مصرف دارو.</summary>
+public class MedicationPauseRequestDto
+{
+    public string? Reason { get; set; }
+}
+
+/// <summary>
+/// یک قلم از برنامه کامل دارویی بیمار برای کاردکس زمان‌بندی.
+/// همه داروهای بیمار (به‌جز حذف‌شده‌ها) را برمی‌گرداند — صرف‌نظر از تاریخ پایان/غیرفعال بودن.
+/// </summary>
+public class MedicationProgramItemDto
+{
+    public int MedicationId { get; set; }
+    public int CareRecipientId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Form { get; set; } = string.Empty;
+    public string Dosage { get; set; } = string.Empty;
+    public string Route { get; set; } = string.Empty;
+    public MedicationFrequencyType FrequencyType { get; set; }
+    public string? FrequencyDetail { get; set; }
+    public List<string> ScheduledTimes { get; set; } = new();
+    public DateTime StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    public bool IsPRN { get; set; }
+    public bool HighAlert { get; set; }
+    public bool IsPaused { get; set; }
+    public MedicationCriticality Criticality { get; set; }
+    public string? Instructions { get; set; }
+    public int DoseQuantity { get; set; }
+    public int TotalQuantity { get; set; }
+    public int AlertLimit { get; set; }
+    public MedicationStockStatus StockStatus { get; set; }
+    public string StockStatusLabel { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string StatusLabel { get; set; } = string.Empty;
 }

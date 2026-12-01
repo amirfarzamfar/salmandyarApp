@@ -1,13 +1,58 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { medicationService } from '@/services/medication.service';
 import { medicationAlertSettingsService } from '@/services/medication-alert-settings.service';
-import { MedicationAdministrationOutcome, MedicationAdministrationReportFilters, PatientMedicationHistoryFilters, ShiftSlot } from '@/types/medication';
+import { CreateMedicationChangeNoteDto, MedicationAdministrationOutcome, MedicationAdministrationReportFilters, MedicationChangeHistoryFilters, PatientMedicationHistoryFilters, ShiftSlot } from '@/types/medication';
 
 export const useKardex = (patientId: number, date: string) => {
   return useQuery({
     queryKey: ['kardex', patientId, date],
     queryFn: async () => medicationService.getDailySchedule(patientId, new Date(date)),
     enabled: !!patientId && !!date,
+  });
+};
+
+/** برنامه کامل دارویی بیمار برای کاردکس زمان‌بندی. */
+export const useMedicationProgram = (patientId: number) => {
+  return useQuery({
+    queryKey: ['medication-program', patientId],
+    queryFn: async () => medicationService.getMedicationProgram(patientId),
+    enabled: !!patientId,
+  });
+};
+
+/** تاریخچه تغییرات نسخه/برنامه دارویی بیمار. */
+export const useMedicationChangeHistory = (patientId: number, filters?: MedicationChangeHistoryFilters | null) => {
+  return useQuery({
+    queryKey: ['medication-change-history', patientId, filters],
+    queryFn: async () => medicationService.getMedicationChangeHistory(patientId, filters ?? undefined),
+    enabled: !!patientId,
+  });
+};
+
+/** توقف موقت یا شروع مجدد برنامه مصرف دارو. */
+export const useSetMedicationPaused = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, paused, reason }: { id: number; paused: boolean; reason?: string }) => {
+      return paused
+        ? medicationService.pauseMedication(id, reason)
+        : medicationService.resumeMedication(id, reason);
+    },
+    onSuccess: () => invalidateMedicationQueries(queryClient),
+  });
+};
+
+/** ثبت یادداشت/توضیح تکمیلی مدیریتی روی تاریخچه دارویی. */
+export const useAddMedicationChangeNote = (patientId: number) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateMedicationChangeNoteDto) =>
+      medicationService.addMedicationChangeNote(patientId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['medication-change-history', patientId] });
+    },
   });
 };
 
@@ -46,6 +91,8 @@ export const usePatientMedicationHistory = (patientId: number, filters?: Patient
 const invalidateMedicationQueries = (queryClient: ReturnType<typeof useQueryClient>) => {
   queryClient.invalidateQueries({ queryKey: ['kardex'] });
   queryClient.invalidateQueries({ queryKey: ['medications'] });
+  queryClient.invalidateQueries({ queryKey: ['medication-program'] });
+  queryClient.invalidateQueries({ queryKey: ['medication-change-history'] });
   queryClient.invalidateQueries({ queryKey: ['medication-shift-board'] });
   queryClient.invalidateQueries({ queryKey: ['medication-dose-history'] });
   queryClient.invalidateQueries({ queryKey: ['patient-medication-history'] });

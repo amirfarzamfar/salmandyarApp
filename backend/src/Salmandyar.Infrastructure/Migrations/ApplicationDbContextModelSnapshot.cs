@@ -6927,6 +6927,68 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("MedicationAlertHistories", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationChangeLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ChangedByName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChangedByRole")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChangedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MedicationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MedicationName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PreviousValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventType");
+
+                    b.HasIndex("MedicationId");
+
+                    b.HasIndex("PatientId", "CreatedAtUtc");
+
+                    b.ToTable("MedicationChangeLogs", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationDose", b =>
                 {
                     b.Property<int>("Id")
@@ -7341,6 +7403,9 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<bool>("IsPRN")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsPaused")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("LowStockAlertActivatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -7362,6 +7427,9 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.Property<bool>("NotifySupervisor")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Route")
                         .IsRequired()

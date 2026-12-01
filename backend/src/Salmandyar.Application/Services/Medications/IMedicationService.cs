@@ -5,11 +5,24 @@ namespace Salmandyar.Application.Services.Medications;
 
 public interface IMedicationService
 {
-    Task<MedicationDto> AddMedicationAsync(CreateMedicationDto dto);
+    Task<MedicationDto> AddMedicationAsync(CreateMedicationDto dto, MedicationChangeActor? actor = null);
     Task<MedicationDto?> GetMedicationByIdAsync(int id);
-    Task<MedicationDto> UpdateMedicationAsync(int id, UpdateMedicationDto dto);
-    Task DeleteMedicationAsync(int id);
+    Task<MedicationDto> UpdateMedicationAsync(int id, UpdateMedicationDto dto, MedicationChangeActor? actor = null, string? reason = null);
+    Task DeleteMedicationAsync(int id, MedicationChangeActor? actor = null, string? reason = null);
     Task<List<MedicationDto>> GetPatientMedicationsAsync(int patientId);
+
+    /// <summary>برنامه کامل دارویی بیمار برای کاردکس زمان‌بندی (شامل داروهای پایان‌یافته/متوقف).</summary>
+    Task<List<MedicationProgramItemDto>> GetPatientMedicationProgramAsync(int patientId);
+
+    /// <summary>تاریخچه تغییرات نسخه/برنامه دارویی بیمار (Audit Trail).</summary>
+    Task<List<MedicationChangeLogDto>> GetMedicationChangeHistoryAsync(int patientId, MedicationChangeHistoryQuery query);
+
+    /// <summary>ثبت توضیح تکمیلی مدیریتی روی تاریخچه به‌شکل رویداد اصلاحی جدید.</summary>
+    Task<MedicationChangeLogDto> AddMedicationChangeNoteAsync(int patientId, CreateMedicationChangeNoteDto dto, MedicationChangeActor? actor = null);
+
+    /// <summary>توقف موقت یا شروع مجدد برنامه مصرف دارو (با ثبت در تاریخچه).</summary>
+    Task<MedicationDto> SetMedicationPausedAsync(int id, bool paused, string? reason, MedicationChangeActor? actor = null);
+
     Task<List<MedicationDoseDto>> GetDailyScheduleAsync(int patientId, DateTime date);
     Task<List<MedicationDoseDto>> GetPatientMedicationHistoryAsync(int patientId, DateTime? from, DateTime? to, MedicationAdministrationOutcome? administrationOutcome, MedicationTimingStatus? timingStatus, bool onlyIssues, string? search);
     Task<MedicationDoseDto?> GetDoseForPatientAsync(int patientId, int doseId);

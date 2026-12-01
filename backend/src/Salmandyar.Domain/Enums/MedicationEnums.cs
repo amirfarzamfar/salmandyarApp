@@ -122,3 +122,27 @@ public enum MedicationAlertType
 {
     LowStock = 0
 }
+
+/// <summary>
+/// نوع رویداد در تاریخچه تغییرات نسخه/برنامه دارویی بیمار.
+/// این تاریخچه با تاریخچه اجرای نوبت‌های مصرف (MedicationDoseStatusHistory) متفاوت است.
+/// </summary>
+public enum MedicationChangeEventType
+{
+    Added = 0,
+    Removed = 1,
+    DosageChanged = 2,
+    ScheduleTimeChanged = 3,
+    FrequencyChanged = 4,
+    RouteChanged = 5,
+    StartDateChanged = 6,
+    EndDateChanged = 7,
+    Paused = 8,
+    Resumed = 9,
+    InstructionsChanged = 10,
+    StatusChanged = 11,
+    FormChanged = 12,
+    NameChanged = 13,
+    QuantityChanged = 14,
+    CorrectionNote = 15
+}

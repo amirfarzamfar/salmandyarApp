@@ -26,6 +26,13 @@ public class PatientMedication
 
     public string? Instructions { get; set; }
 
+    /// <summary>
+    /// توقف موقت برنامه مصرف دارو. این پرچم صرفاً یک نشانگر بالینی/نمایشی است و
+    /// نباید باعث حذف دارو از کاردکس یا تغییر منطق تولید نوبت‌های مصرف شود.
+    /// </summary>
+    public bool IsPaused { get; set; }
+    public DateTime? PausedAt { get; set; }
+
     public int GracePeriodMinutes { get; set; } = 30;
     
     public bool NotifyPatient { get; set; }

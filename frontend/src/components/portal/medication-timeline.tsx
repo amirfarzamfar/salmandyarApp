@@ -49,6 +49,7 @@ import { toast } from "react-hot-toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { StockStatusBadge } from "@/features/medications/components/shared/StockStatusBadge";
+import { MedicationChangeHistoryTimeline } from "@/features/medications/components/history/MedicationChangeHistoryTimeline";
 import {
   getMedicationDoseStatusPresentation,
   isDoseCompleted,
@@ -72,7 +73,7 @@ export function MedicationTimeline({ patientId, highlightedDoseId }: MedicationT
   const [skipReason, setSkipReason] = useState("");
   const [skipReasonError, setSkipReasonError] = useState(false);
   const [historyDoseId, setHistoryDoseId] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<"today" | "history">("today");
+  const [activeTab, setActiveTab] = useState<"today" | "history" | "change-log">("today");
   const [showOverdue, setShowOverdue] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
@@ -276,7 +277,7 @@ export function MedicationTimeline({ patientId, highlightedDoseId }: MedicationT
           type="button"
           onClick={() => setActiveTab("today")}
           className={cn(
-            "flex-1 rounded-xl px-4 py-3 text-sm font-black transition-all duration-300",
+            "flex-1 rounded-xl px-2 py-3 text-xs font-black transition-all duration-300 sm:px-4 sm:text-sm",
             activeTab === "today"
               ? "bg-gradient-to-l from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-600/20"
               : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
@@ -288,13 +289,25 @@ export function MedicationTimeline({ patientId, highlightedDoseId }: MedicationT
           type="button"
           onClick={() => setActiveTab("history")}
           className={cn(
-            "flex-1 rounded-xl px-4 py-3 text-sm font-black transition-all duration-300",
+            "flex-1 rounded-xl px-2 py-3 text-xs font-black transition-all duration-300 sm:px-4 sm:text-sm",
             activeTab === "history"
               ? "bg-gradient-to-l from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-600/20"
               : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
           )}
         >
           تاریخچه مصرف
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("change-log")}
+          className={cn(
+            "flex-1 rounded-xl px-2 py-3 text-xs font-black transition-all duration-300 sm:px-4 sm:text-sm",
+            activeTab === "change-log"
+              ? "bg-gradient-to-l from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-600/20"
+              : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
+          )}
+        >
+          تاریخچه تغییرات
         </button>
       </div>
 
@@ -359,7 +372,7 @@ export function MedicationTimeline({ patientId, highlightedDoseId }: MedicationT
             onOpenHistory={setHistoryDoseId}
           />
         </div>
-      ) : (
+      ) : activeTab === "history" ? (
         <MedicationHistoryPanel
           doses={(patientHistory ?? []) as MedicationDose[]}
           isLoading={isLoadingHistoryList}
@@ -372,6 +385,8 @@ export function MedicationTimeline({ patientId, highlightedDoseId }: MedicationT
           onChangeTo={setHistoryTo}
           onOpenHistory={setHistoryDoseId}
         />
+      ) : (
+        <MedicationChangeHistoryTimeline patientId={patientId} mode="patient" />
       )}
 
       <Dialog open={historyDoseId !== null} onOpenChange={(open) => { if (!open) setHistoryDoseId(null); }}>

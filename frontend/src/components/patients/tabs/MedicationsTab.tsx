@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { KardexTimeline } from '@/features/medications/components/kardex/KardexTimeline';
+import { MedicationChangeHistoryTimeline } from '@/features/medications/components/history/MedicationChangeHistoryTimeline';
 import { MedicationWizard } from '@/features/medications/components/wizard/MedicationWizard';
 import { PatientMedicationList } from '@/features/medications/components/patient/PatientMedicationList';
 import { useCreateMedication } from '@/features/medications/hooks/useMedications';
-import { Pill, Plus, Calendar, List } from 'lucide-react';
+import { Pill, Plus, Calendar, List, History } from 'lucide-react';
 import { MedicationFormData } from '@/features/medications/types';
 import { cn } from '@/lib/utils';
 
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export default function MedicationsTab({ patientId, highlightedDoseId }: Props) {
-  const [activeTab, setActiveTab] = useState<'schedule' | 'list'>('schedule');
+  const [activeTab, setActiveTab] = useState<'schedule' | 'list' | 'history'>('schedule');
   const [showWizard, setShowWizard] = useState(false);
   const { mutateAsync: createMedication } = useCreateMedication();
 
@@ -64,6 +65,16 @@ export default function MedicationsTab({ patientId, highlightedDoseId }: Props) 
                 <List size={16} />
                 <span className="hidden sm:inline">لیست داروها</span>
                 </button>
+                <button 
+                onClick={() => setActiveTab('history')}
+                className={cn(
+                    "px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all flex items-center gap-2",
+                    activeTab === 'history' ? "bg-white text-teal-600 shadow-sm" : "text-gray-400 hover:text-gray-600"
+                )}
+                >
+                <History size={16} />
+                <span className="hidden sm:inline">تاریخچه دارویی</span>
+                </button>
             </div>
 
             <button
@@ -80,9 +91,13 @@ export default function MedicationsTab({ patientId, highlightedDoseId }: Props) 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-1">
         {activeTab === 'schedule' ? (
             <KardexTimeline patientId={patientId} highlightedDoseId={highlightedDoseId ?? null} mode="admin" />
-        ) : (
+        ) : activeTab === 'list' ? (
             <div className="p-4">
                 <PatientMedicationList patientId={patientId} />
+            </div>
+        ) : (
+            <div className="p-4">
+                <MedicationChangeHistoryTimeline patientId={patientId} mode="admin" />
             </div>
         )}
       </div>

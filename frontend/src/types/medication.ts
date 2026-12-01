@@ -129,6 +129,93 @@ export enum MedicationAlertHistoryStatus {
     Failed = 1
 }
 
+/**
+ * نوع رویداد در تاریخچه تغییرات نسخه/برنامه دارویی بیمار.
+ * این تاریخچه با تاریخچه اجرای نوبت‌های مصرف (MedicationDoseStatusHistory) متفاوت است.
+ */
+export enum MedicationChangeEventType {
+    Added = 0,
+    Removed = 1,
+    DosageChanged = 2,
+    ScheduleTimeChanged = 3,
+    FrequencyChanged = 4,
+    RouteChanged = 5,
+    StartDateChanged = 6,
+    EndDateChanged = 7,
+    Paused = 8,
+    Resumed = 9,
+    InstructionsChanged = 10,
+    StatusChanged = 11,
+    FormChanged = 12,
+    NameChanged = 13,
+    QuantityChanged = 14,
+    CorrectionNote = 15
+}
+
+export type MedicationProgramStatus = 'active' | 'future' | 'ended' | 'paused' | 'prn';
+
+/** یک قلم از برنامه کامل دارویی بیمار برای کاردکس زمان‌بندی. */
+export interface MedicationProgramItem {
+    medicationId: number;
+    careRecipientId: number;
+    name: string;
+    form: string;
+    dosage: string;
+    route: string;
+    frequencyType: MedicationFrequencyType;
+    frequencyDetail?: string | null;
+    scheduledTimes: string[];
+    startDate: string;
+    endDate?: string | null;
+    isPRN: boolean;
+    highAlert: boolean;
+    isPaused: boolean;
+    criticality: MedicationCriticality;
+    instructions?: string | null;
+    doseQuantity: number;
+    totalQuantity: number;
+    alertLimit: number;
+    stockStatus: MedicationStockStatus;
+    stockStatusLabel: string;
+    status: MedicationProgramStatus;
+    statusLabel: string;
+}
+
+/** یک رویداد در تاریخچه تغییرات نسخه/برنامه دارویی بیمار. */
+export interface MedicationChangeLog {
+    id: number;
+    patientId: number;
+    medicationId: number;
+    medicationName: string;
+    eventType: MedicationChangeEventType;
+    eventTypeLabel: string;
+    previousValue?: string | null;
+    newValue?: string | null;
+    description?: string | null;
+    reason?: string | null;
+    changedByUserId?: string | null;
+    changedByName?: string | null;
+    changedByRole?: string | null;
+    notes?: string | null;
+    metadataJson?: string | null;
+    createdAtUtc: string;
+}
+
+export interface MedicationChangeHistoryFilters {
+    from?: string;
+    to?: string;
+    medicationId?: number;
+    eventType?: MedicationChangeEventType;
+    search?: string;
+}
+
+export interface CreateMedicationChangeNoteDto {
+    medicationId?: number | null;
+    medicationName?: string | null;
+    note: string;
+    reason?: string | null;
+}
+
 export interface Medication {
     id: number;
     careRecipientId: number;
@@ -144,6 +231,8 @@ export interface Medication {
     highAlert: boolean;
     criticality: MedicationCriticality;
     instructions?: string;
+    isPaused: boolean;
+    pausedAt?: string | null;
     
     gracePeriodMinutes: number;
     notifyPatient: boolean;
