@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.Common.Interfaces;
+using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.Infrastructure.MultiTenancy;
@@ -22,7 +23,10 @@ public static class OrganizationScopeExtensions
 
     /// <summary>
     /// شناسه بیمارانی که کاربر جاری اجازه دیدن آنان را دارد.
-    /// دسترسی سراسری = همه بیماران؛ ادمین سازمانی = فقط بیماران مرتبط با سازمان جاری؛ نبود سازمان = لیست خالی.
+    /// دسترسی سراسری = همه بیماران؛ در غیر آن = بیماران سازمان جاری به‌همراه بیمارانی که کاربر
+    /// به‌صورت فعال به آنان تخصیص یافته یا پرستار مسئول آنان است (تا کارکنان مراقبتی بتوانند به
+    /// بیماران تخصیصی خود دسترسی داشته باشند، حتی اگر اتصال سازمانی بیمار ثبت نشده باشد).
+    /// اگر سازمانی وجود نداشته باشد، تنها بیماران تخصیصی کاربر دیده می‌شوند.
     /// </summary>
     public static IQueryable<int> VisibleCareRecipientIds(this ApplicationDbContext db, ITenantContext tenant)
     {
@@ -31,12 +35,22 @@ public static class OrganizationScopeExtensions
             return db.CareRecipients.Select(cr => cr.Id);
         }
 
+        var userId = tenant.UserId;
+        var assignedRecipientIds = string.IsNullOrWhiteSpace(userId)
+            ? db.CareRecipients.Where(_ => false).Select(cr => cr.Id)
+            : db.CareRecipients
+                .Where(cr =>
+                    db.CareAssignments.Any(a =>
+                        a.CaregiverId == userId && a.PatientId == cr.Id && a.Status == AssignmentStatus.Active) ||
+                    cr.ResponsibleNurseId == userId)
+                .Select(cr => cr.Id);
+
         if (tenant.ScopedOrganizationId() is not int organizationId)
         {
-            return db.CareRecipients.Where(_ => false).Select(cr => cr.Id);
+            return assignedRecipientIds;
         }
 
-        return db.CareRecipients
+        var organizationRecipientIds = db.CareRecipients
             .Where(cr =>
                 db.PatientOrganizations.Any(po => po.OrganizationId == organizationId && po.CareRecipientId == cr.Id && po.UnlinkedAt == null) ||
                 (cr.UserId != null && (
@@ -46,6 +60,8 @@ public static class OrganizationScopeExtensions
                     db.OrganizationMembers.Any(m => m.OrganizationId == organizationId && m.UserId == cr.FamilyMemberId && m.RemovedAt == null) ||
                     db.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == cr.FamilyMemberId && e.LeftAt == null))))
             .Select(cr => cr.Id);
+
+        return organizationRecipientIds.Union(assignedRecipientIds);
     }
 
     /// <summary>

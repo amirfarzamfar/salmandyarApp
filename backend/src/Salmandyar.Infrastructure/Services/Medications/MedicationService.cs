@@ -2357,6 +2357,9 @@ public class MedicationService : IMedicationService
             return;
         }
 
+        // دارو در این مرحله قبلاً مجازسازی و ذخیره شده است؛ در صورت خارج‌بودن بیمار از محدوده
+        // سازمانی (مثلاً پرستارِ تخصیص‌یافته بدون اتصال سازمانی بیمار)، نباید عملیات با خطای
+        // «Sequence contains no elements» متوقف شود. ابتدا در محدوده سازمانی و در نهایت با شناسه بارگذاری می‌شود.
         var loaded = await ScopedMedications()
             .Include(m => m.CareRecipient)
                 .ThenInclude(cr => cr.User)
@@ -2364,9 +2367,20 @@ public class MedicationService : IMedicationService
                 .ThenInclude(cr => cr.ResponsibleNurse)
             .Include(m => m.CareRecipient)
                 .ThenInclude(cr => cr.FamilyMember)
-            .FirstAsync(m => m.Id == medicationId);
+            .FirstOrDefaultAsync(m => m.Id == medicationId)
+            ?? await _context.PatientMedications
+                .Include(m => m.CareRecipient)
+                    .ThenInclude(cr => cr.User)
+                .Include(m => m.CareRecipient)
+                    .ThenInclude(cr => cr.ResponsibleNurse)
+                .Include(m => m.CareRecipient)
+                    .ThenInclude(cr => cr.FamilyMember)
+                .FirstOrDefaultAsync(m => m.Id == medicationId);
 
-        medication.CareRecipient = loaded.CareRecipient;
+        if (loaded?.CareRecipient != null)
+        {
+            medication.CareRecipient = loaded.CareRecipient;
+        }
     }
 
     private static MedicationDoseDto MapToDoseDto(MedicationDose dose)

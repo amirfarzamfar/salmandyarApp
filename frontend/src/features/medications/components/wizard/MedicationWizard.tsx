@@ -42,6 +42,7 @@ export const MedicationWizard = ({ patientId, initialData, onSuccess, onCancel, 
     resolver: zodResolver(medicationSchema) as any,
     defaultValues: {
       careRecipientId: patientId,
+      startDate: new Date().toISOString(), // پیش‌فرض تاریخ امروز تا اگر کاربر تاریخ انتخاب نکند، مقدار خالی نماند
       frequencyType: 0, // Daily
       criticality: 0, // Routine
       highAlert: false,
