@@ -1,7 +1,6 @@
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.Services.NursingReports;
 using Salmandyar.Application.Services.NursingReports.Dtos;
-using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
@@ -15,18 +14,15 @@ public class NursingReportService : INursingReportService
 {
     private readonly ApplicationDbContext _context;
     private readonly IPatientSelfServiceAccessService _patientSelfServiceAccessService;
-    private readonly IPatientService _patientService;
     private readonly ITenantContext _tenant;
 
     public NursingReportService(
         ApplicationDbContext context,
         IPatientSelfServiceAccessService patientSelfServiceAccessService,
-        IPatientService patientService,
         ITenantContext tenant)
     {
         _context = context;
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
-        _patientService = patientService;
         _tenant = tenant;
     }
 
@@ -74,27 +70,12 @@ public class NursingReportService : INursingReportService
         if (reports.Count == 0)
             return new List<NursingReportDto>();
 
-        // Precompute per-patient active assignment + current shift for efficiency.
-        var patientIds = reports.Select(r => r.CareRecipientId).Distinct().ToList();
-        var patientAccess = new Dictionary<int, (bool AssignedNow, string? CurrentShift)>();
-        foreach (var pid in patientIds)
-        {
-            var assigned = await _patientService.IsCaregiverAssignedToPatientNowAsync(authorId, pid);
-            string? currentShift = null;
-            if (assigned)
-            {
-                currentShift = await _patientService.GetCaregiverCurrentShiftForPatientAsync(authorId, pid);
-            }
-            patientAccess[pid] = (assigned, currentShift);
-        }
+        var nowUtc = DateTimeOffset.UtcNow;
 
         return reports.Select(r =>
         {
-            var access = patientAccess.TryGetValue(r.CareRecipientId, out var a) ? a : (false, null);
-            // Author can edit their own report only while currently assigned to the patient
-            // and within a matching (or broad) active shift.
-            var canEdit = access.AssignedNow &&
-                          (access.CurrentShift == null || access.CurrentShift == r.Shift);
+            // نویسنده فقط تا یک ساعت پس از پایان شیفتِ ثبت گزارش می‌تواند گزارش خود را ویرایش کند.
+            var canEdit = NursingReportEditPolicy.IsWithinEditWindow(r.Shift, r.CreatedAt, nowUtc);
 
             return new NursingReportDto
             {
@@ -191,36 +172,31 @@ public class NursingReportService : INursingReportService
         await _context.SaveChangesAsync();
     }
 
-    private async Task<bool> CanEditReportAsync(string userId, IReadOnlyList<string> roles, bool hasEditPermission, NursingReport report)
+    private Task<bool> CanEditReportAsync(string userId, IReadOnlyList<string> roles, bool hasEditPermission, NursingReport report)
     {
         // SuperAdmin / Admin can edit any report at any time.
         if (roles.Contains(Roles.SuperAdmin) || roles.Contains(Roles.Admin))
-            return true;
+            return Task.FromResult(true);
 
         // Other admin/manager roles with explicit edit permission.
         if (hasEditPermission)
-            return true;
+            return Task.FromResult(true);
 
         // Caregivers (nurse, assistant nurse, salmandyar, physiotherapist)
-        // can edit ONLY their own report, only while currently assigned to the patient,
-        // and only for their current active shift.
+        // can edit ONLY their own report and ONLY within one hour after the end of the shift
+        // during which the report was created.
         var isCaregiver = roles.Any(r =>
             r == Roles.Nurse || r == Roles.AssistantNurse ||
             r == Roles.Physiotherapist || r == Roles.ElderlyCareAssistant);
 
         if (!isCaregiver)
-            return false;
+            return Task.FromResult(false);
 
         if (report.AuthorId != userId)
-            return false;
+            return Task.FromResult(false);
 
-        var assignedNow = await _patientService.IsCaregiverAssignedToPatientNowAsync(userId, report.CareRecipientId);
-        if (!assignedNow)
-            return false;
-
-        var currentShift = await _patientService.GetCaregiverCurrentShiftForPatientAsync(userId, report.CareRecipientId);
-        // null current shift means a broad/non-specific assignment (Long, 24h, None) -> allow any own report.
-        return currentShift == null || currentShift == report.Shift;
+        var withinWindow = NursingReportEditPolicy.IsWithinEditWindow(report.Shift, report.CreatedAt, DateTimeOffset.UtcNow);
+        return Task.FromResult(withinWindow);
     }
 
     private static bool CanDeleteReport(string userId, IReadOnlyList<string> roles, bool hasDeletePermission)

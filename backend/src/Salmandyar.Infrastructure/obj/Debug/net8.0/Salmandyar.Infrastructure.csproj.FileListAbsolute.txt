@@ -55,3 +55,9 @@ C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\artifacts\ve
 C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\artifacts\verify-patient-edit-delete\Salmandyar.Infrastructure.deps.json
 C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\artifacts\verify-patient-edit-delete\Salmandyar.Infrastructure.dll
 C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\artifacts\verify-patient-edit-delete\Salmandyar.Infrastructure.pdb
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.Infrastructure.deps.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.Infrastructure.dll
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.Infrastructure.pdb
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-infra-check\Salmandyar.Infrastructure.deps.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-infra-check\Salmandyar.Infrastructure.dll
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-infra-check\Salmandyar.Infrastructure.pdb

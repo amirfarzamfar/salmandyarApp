@@ -22,7 +22,7 @@ import { CareLevel, Patient } from "@/types/patient";
 import { toast } from "react-hot-toast";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { VitalsManager } from "@/components/nurse-portal/vitals-manager";
-import { ReportWriter } from "@/components/nurse-portal/report-writer";
+import { PatientReportsTab } from "@/components/nurse-portal/patient-reports-tab";
 import { ServiceTracker } from "@/components/nurse-portal/service-tracker";
 import { MedicationTracker } from "@/components/nurse-portal/medication-tracker";
 import { PatientLabsTab } from "@/features/labs/PatientLabsTab";
@@ -270,7 +270,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
             <VitalsManager patientId={patient.id} careLevel={patient.careLevel as CareLevel} />
           )}
           {activeTab === "meds" && <MedicationTracker patientId={patient.id} />}
-          {activeTab === "reports" && <ReportWriter patientId={patient.id} />}
+          {activeTab === "reports" && <PatientReportsTab patientId={patient.id} />}
           {activeTab === "services" && <ServiceTracker patientId={patient.id} />}
           {activeTab === "labs" && <PatientLabsTab patientId={patient.id} canManage={true} />}
           {activeTab === "care" && (

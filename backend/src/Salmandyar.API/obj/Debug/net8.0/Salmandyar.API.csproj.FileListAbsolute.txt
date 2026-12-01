@@ -327,3 +327,12 @@ C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\src\Salmandy
 C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\src\Salmandyar.API\bin\Debug\net8.0\Npgsql.EntityFrameworkCore.PostgreSQL.dll
 C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\src\Salmandyar.API\bin\Debug\net8.0\appsettings.Production.json
 C:\Users\amirFarzam\Desktop\salmandyar-main\salmandyar-main\backend\artifacts\verify-api\appsettings.Production.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\appsettings.Development.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\appsettings.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\appsettings.Production.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.API.staticwebassets.runtime.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.API.exe
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.API.deps.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.API.runtimeconfig.json
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.API.dll
+C:\Users\amirFarzam\AppData\Local\Temp\salmandyar-build-check\Salmandyar.API.pdb

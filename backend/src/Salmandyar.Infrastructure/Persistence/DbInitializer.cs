@@ -153,6 +153,9 @@ public static class DbInitializer
         // Seed Care Plan system action categories (idempotent)
         await SeedCareActionCategoriesAsync(context);
 
+        // مجوزهای ماژول برنامه مراقبتی برای نقش‌های مراقبتی پنل (دادهٔ محصول؛ در همهٔ محیط‌ها اجرا می‌شود)
+        await SeedCarePlanPermissionsAsync(roleManager);
+
         // Seed Services
         if (seedServiceDefinitions && !context.ServiceDefinitions.Any())
         {
@@ -837,7 +840,7 @@ public static class DbInitializer
         }
 
         // نمونهٔ ماژول برنامه مراقبتی (پرستار سجاد رحمانی + بیمار حیدری)
-        await SeedCarePlanSamplesAsync(context, userManager, roleManager);
+        await SeedCarePlanSamplesAsync(context, userManager);
 
         await SeedHealthTestForms(context);
         await SeedContentPlatformAsync(context);
@@ -996,45 +999,70 @@ public static class DbInitializer
     }
 
     /// <summary>
+    /// اعطای مجوزهای ماژول برنامه مراقبتی به نقش‌های مراقبتی پنل (idempotent).
+    /// این «دادهٔ محصول» است و باید در همهٔ محیط‌ها — از جمله Production — اجرا شود؛
+    /// بنابراین در بخش همیشه‌اجرا و پیش از بازگشت زودهنگام SeedSampleData فراخوانی می‌شود.
+    /// </summary>
+    private static async Task SeedCarePlanPermissionsAsync(RoleManager<IdentityRole> roleManager)
+    {
+        // مجوزهای عملیاتی موردنیاز پنل مراقبت (مشاهده، اجرا و گزارش‌ها) برای همهٔ نقش‌های مراقبتی.
+        var caregiverPermissions = new[]
+        {
+            Permissions.CarePlans.View,
+            Permissions.CarePlans.Execute,
+            Permissions.CarePlans.ViewReports
+        };
+
+        // مجوزهای مدیریتی برنامه فقط برای پرستار (مطابق رفتار پیشین).
+        var nurseOnlyPermissions = new[]
+        {
+            Permissions.CarePlans.Create,
+            Permissions.CarePlans.Edit,
+            Permissions.CarePlans.Publish,
+            Permissions.CarePlans.ManageTasks,
+            Permissions.CarePlans.ManageMedications,
+            Permissions.CarePlans.ManageMonitoring
+        };
+
+        var grants = new (string Role, IEnumerable<string> Permissions)[]
+        {
+            (Roles.Nurse, caregiverPermissions.Concat(nurseOnlyPermissions)),
+            (Roles.AssistantNurse, caregiverPermissions),
+            (Roles.Physiotherapist, caregiverPermissions),
+            (Roles.ElderlyCareAssistant, caregiverPermissions)
+        };
+
+        foreach (var (roleName, permissions) in grants)
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role == null)
+            {
+                continue;
+            }
+
+            var existingClaims = await roleManager.GetClaimsAsync(role);
+            foreach (var permission in permissions)
+            {
+                if (existingClaims.Any(c => c.Type == Permissions.ClaimType && c.Value == permission))
+                {
+                    continue;
+                }
+
+                await roleManager.AddClaimAsync(role, new Claim(Permissions.ClaimType, permission));
+            }
+        }
+    }
+
+    /// <summary>
     /// نمونهٔ ماژول برنامه مراقبتی برای درک گردش‌کار: پرستار «سجاد رحمانی» و بیمار «حیدری»
     /// به‌همراه یک برنامهٔ فعال (ثبت‌شده از پنل مدیر) و یک برنامهٔ پیش‌نویس (ثبت‌شده توسط پرستار).
     /// کاملاً idempotent؛ در صورت وجود برنامه برای این بیمار از ساخت مجدد صرف‌نظر می‌شود.
     /// </summary>
     private static async Task SeedCarePlanSamplesAsync(
         ApplicationDbContext context,
-        UserManager<User> userManager,
-        RoleManager<IdentityRole> roleManager)
+        UserManager<User> userManager)
     {
-        // ۱) اعطای مجوزهای ماژول برنامه مراقبتی به نقش پرستار (idempotent)
-        var nurseRole = await roleManager.FindByNameAsync(Roles.Nurse);
-        if (nurseRole != null)
-        {
-            var roleClaims = await roleManager.GetClaimsAsync(nurseRole);
-            var carePlanPermissions = new[]
-            {
-                Permissions.CarePlans.View,
-                Permissions.CarePlans.Create,
-                Permissions.CarePlans.Edit,
-                Permissions.CarePlans.Publish,
-                Permissions.CarePlans.ManageTasks,
-                Permissions.CarePlans.Execute,
-                Permissions.CarePlans.ViewReports,
-                Permissions.CarePlans.ManageMedications,
-                Permissions.CarePlans.ManageMonitoring
-            };
-
-            foreach (var permission in carePlanPermissions)
-            {
-                if (roleClaims.Any(c => c.Type == Permissions.ClaimType && c.Value == permission))
-                {
-                    continue;
-                }
-
-                await roleManager.AddClaimAsync(nurseRole, new Claim(Permissions.ClaimType, permission));
-            }
-        }
-
-        // ۲) پرستار مسئول: سجاد رحمانی
+        // پرستار مسئول: سجاد رحمانی
         var nursePhone = "09120000004";
         var nurse = await userManager.FindByNameAsync(nursePhone);
         if (nurse == null)

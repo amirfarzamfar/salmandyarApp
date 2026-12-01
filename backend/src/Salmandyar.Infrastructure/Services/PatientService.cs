@@ -1315,8 +1315,20 @@ public class PatientService : IPatientService
 
     public async Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId, string? currentUserId = null, IReadOnlyList<string>? currentUserRoles = null, bool canEditAny = false, bool canDeleteAny = false)
     {
-        var reports = await _context.NursingReports
-            .Where(r => r.CareRecipientId == patientId)
+        var isCaregiver = currentUserRoles != null && currentUserRoles.Any(r =>
+            r == Roles.Nurse || r == Roles.AssistantNurse ||
+            r == Roles.Physiotherapist || r == Roles.ElderlyCareAssistant);
+
+        var query = _context.NursingReports
+            .Where(r => r.CareRecipientId == patientId);
+
+        // پرستار/مراقب تنها گزارش‌هایی را می‌بیند که خودش ثبت کرده است.
+        if (isCaregiver && !string.IsNullOrWhiteSpace(currentUserId))
+        {
+            query = query.Where(r => r.AuthorId == currentUserId);
+        }
+
+        var reports = await query
             .Include(r => r.Author)
             .OrderByDescending(r => r.CreatedAt)
             .ThenByDescending(r => r.Id)
@@ -1325,26 +1337,10 @@ public class PatientService : IPatientService
         if (reports.Count == 0)
             return new List<NursingReportDto>();
 
-        var isCaregiver = currentUserRoles != null && currentUserRoles.Any(r =>
-            r == Roles.Nurse || r == Roles.AssistantNurse ||
-            r == Roles.Physiotherapist || r == Roles.ElderlyCareAssistant);
-
-        // For caregivers, pre-compute assignment/shift status once for the patient.
-        bool caregiverAssignedNow = false;
-        string? caregiverCurrentShift = null;
-        if (isCaregiver && !string.IsNullOrWhiteSpace(currentUserId))
-        {
-            caregiverAssignedNow = await IsCaregiverAssignedToPatientNowAsync(currentUserId, patientId);
-            if (caregiverAssignedNow)
-            {
-                caregiverCurrentShift = await GetCaregiverCurrentShiftForPatientAsync(currentUserId, patientId);
-            }
-        }
+        var nowUtc = DateTimeOffset.UtcNow;
 
         return reports.Select(r =>
         {
-            bool canDelete = canDeleteAny;
-
             bool canEdit;
             if (canEditAny)
             {
@@ -1352,13 +1348,10 @@ public class PatientService : IPatientService
             }
             else if (isCaregiver && !string.IsNullOrWhiteSpace(currentUserId))
             {
-                // Caregiver can edit ONLY their own report, during their current active shift,
-                // and only if the report's shift matches their current shift
-                // (broad/non-specific shift slots allow any of their reports).
+                // فقط گزارشِ خودِ پرستار و تنها تا یک ساعت پس از پایان شیفتِ ثبت گزارش قابل ویرایش است.
                 canEdit =
                     r.AuthorId == currentUserId &&
-                    caregiverAssignedNow &&
-                    (caregiverCurrentShift == null || caregiverCurrentShift == r.Shift);
+                    NursingReportEditPolicy.IsWithinEditWindow(r.Shift, r.CreatedAt, nowUtc);
             }
             else
             {
@@ -1373,7 +1366,7 @@ public class PatientService : IPatientService
                 r.Shift,
                 r.Content,
                 canEdit,
-                canDelete
+                canDeleteAny
             );
         }).ToList();
     }
