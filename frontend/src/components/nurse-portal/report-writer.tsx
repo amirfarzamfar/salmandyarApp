@@ -1,14 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { PortalCard } from "@/components/portal/ui/portal-card";
-import { PortalButton } from "@/components/portal/ui/portal-button";
-import { FileText, Save, X, ChevronLeft, Check, ChevronRight, ListChecks, Edit3, Eye } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { FileText, Save, X, ChevronLeft, Check, ChevronRight, ListChecks, Edit3, Eye, Search, Layers } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { nursePortalService } from "@/services/nurse-portal.service";
 import { reportConfigService } from "@/services/report-config.service";
 import { toast } from "react-hot-toast";
-import { ReportCategory, SubmitNursingReportDto } from "@/types/report";
+import { NursingReportCatalog, ReportItem, SubmitNursingReportDto } from "@/types/report";
+import {
+  buildItemText,
+  buildItemWithSubItems,
+  buildReportContent,
+  SelectedEntry,
+  shouldPrefillValue,
+} from "@/lib/nursing-report";
 
 interface ReportWriterProps {
   patientId: number;
@@ -18,20 +23,18 @@ interface ReportWriterProps {
   onClose?: () => void;
 }
 
+const MEASURED_INPUT: Record<string, string> = {
+  number: "number",
+  date: "date",
+  time: "time",
+  datetime: "datetime-local",
+};
+
 export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlledIsOpen, onClose: controlledOnClose }: ReportWriterProps) {
   const [internalIsOpen, setInternalIsOpen] = useState(false);
-  
+
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
-
-  const handleOpen = () => {
-    if (isControlled) {
-      // Parent should handle opening, but we can't trigger it from here easily if closed
-      // Usually trigger prop implies uncontrolled usage
-    } else {
-      setInternalIsOpen(true);
-    }
-  };
 
   const handleClose = () => {
     if (isControlled) {
@@ -41,15 +44,14 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
     }
   };
 
-  // ... rest of logic using isOpen and handleClose
-
   const [step, setStep] = useState(1);
   const [isLoadingConfig, setIsLoadingConfig] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   // Data State
-  const [categories, setCategories] = useState<ReportCategory[]>([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [catalog, setCatalog] = useState<NursingReportCatalog | null>(null);
+  const [selectedScenarioIds, setSelectedScenarioIds] = useState<number[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [shift, setShift] = useState("Morning"); // Morning, Evening, Night
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [itemValues, setItemValues] = useState<Record<number, string>>({});
@@ -57,73 +59,112 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
 
   // Load Config
   useEffect(() => {
-    if (isOpen && categories.length === 0) {
+    if (isOpen && !catalog) {
       loadConfiguration();
     }
-  }, [isOpen, categories.length]);
+  }, [isOpen, catalog]);
 
   const loadConfiguration = async () => {
     setIsLoadingConfig(true);
     try {
-      const data = await reportConfigService.getCategories();
-      setCategories(data);
-      
-      // Initialize default values
+      const data = await reportConfigService.getCatalog();
+      setCatalog(data);
+
+      // Initialize default values (فقط فیلدهای متنی پیش‌پر می‌شوند؛ فیلدهای اندازه‌گیری خالی می‌مانند)
       const initialValues: Record<number, string> = {};
-      data.forEach(cat => {
-        cat.items.forEach(item => {
-          initialValues[item.id] = item.defaultValue;
-          item.subItems.forEach(sub => {
-            initialValues[sub.id] = sub.defaultValue;
+      data.groups.forEach(group => {
+        group.scenarios.forEach(scenario => {
+          scenario.items.forEach(item => {
+            initialValues[item.id] = shouldPrefillValue(item.inputType) ? (item.defaultValue ?? "") : "";
+            item.subItems.forEach(sub => {
+              initialValues[sub.id] = shouldPrefillValue(sub.inputType) ? (sub.defaultValue ?? "") : "";
+            });
           });
         });
       });
       setItemValues(initialValues);
     } catch (error) {
       console.error("Error loading report config:", error);
-      toast.error("خطا در دریافت قالب‌های گزارش");
+      toast.error("خطا در دریافت کتابخانه گزارش");
     } finally {
       setIsLoadingConfig(false);
     }
   };
 
+  const scenariosFlat = useMemo(
+    () => catalog?.groups.flatMap(g => g.scenarios) ?? [],
+    [catalog]
+  );
+
+  // عناوین آیتم‌های سناریوهای انتخاب‌شده. اگر هیچ سناریویی انتخاب نشده باشد null است
+  // یعنی همه آیتم‌های دسته‌ها در چک‌لیست نمایش داده می‌شوند.
+  const allowedTitles = useMemo(() => {
+    if (selectedScenarioIds.length === 0) return null;
+    const titles = new Set<string>();
+    for (const scenario of scenariosFlat) {
+      if (!selectedScenarioIds.includes(scenario.id)) continue;
+      for (const item of scenario.items) {
+        titles.add((item.title ?? "").trim());
+      }
+    }
+    return titles;
+  }, [scenariosFlat, selectedScenarioIds]);
+
+  const itemsByCategory = useMemo(() => {
+    const map: Record<number, ReportItem[]> = {};
+    for (const category of catalog?.categories ?? []) {
+      map[category.id] = (category.items ?? []).filter(
+        item => !allowedTitles || allowedTitles.has((item.title ?? "").trim())
+      );
+    }
+    return map;
+  }, [catalog, allowedTitles]);
+
+  const filteredGroups = useMemo(() => {
+    if (!catalog) return [];
+    const q = searchQuery.trim();
+    if (!q) return catalog.groups;
+    return catalog.groups
+      .map(group => ({
+        ...group,
+        scenarios: group.scenarios.filter(s => s.title.includes(q) || group.title.includes(q)),
+      }))
+      .filter(group => group.scenarios.length > 0);
+  }, [catalog, searchQuery]);
+
   // Generate Report Logic
   useEffect(() => {
-    generateReportText();
-  }, [checkedItems, itemValues, selectedCategoryId, shift]);
+    setGeneratedContent(buildReportText());
+  }, [checkedItems, itemValues, selectedScenarioIds, catalog]);
 
-  const generateReportText = () => {
-    if (!selectedCategoryId) {
-      setGeneratedContent("");
-      return;
-    }
+  const buildReportText = (): string => {
+    if (!catalog) return "";
 
-    const activeCategory = categories.find(c => c.id === selectedCategoryId);
-    if (!activeCategory) return;
+    const selected: SelectedEntry[] = [];
 
-    let reportText = "";
-    const catItems: string[] = [];
+    for (const category of catalog.categories) {
+      const items = itemsByCategory[category.id] ?? [];
+      for (const item of items) {
+        if (!checkedItems[item.id]) continue;
 
-    activeCategory.items.forEach(item => {
-      if (checkedItems[item.id]) {
-        let itemText = itemValues[item.id] || item.title;
-        
-        // Check subitems
-        const activeSubItems = item.subItems.filter(sub => checkedItems[sub.id]);
-        if (activeSubItems.length > 0) {
-          const subTexts = activeSubItems.map(sub => itemValues[sub.id] || sub.title).join('، ');
-          itemText += ` (${subTexts})`;
-        }
-        
-        catItems.push(itemText);
+        const subTexts = (item.subItems ?? [])
+          .filter(sub => checkedItems[sub.id])
+          .map(sub => buildItemText(sub, itemValues[sub.id] ?? ""));
+
+        selected.push({
+          categoryId: category.id,
+          text: buildItemWithSubItems(item, itemValues[item.id] ?? "", subTexts),
+        });
       }
-    });
-
-    if (catItems.length > 0) {
-      reportText += `**${activeCategory.title}**: ${catItems.join(' - ')}.`;
     }
 
-    setGeneratedContent(reportText);
+    return buildReportContent(catalog.categories, selected);
+  };
+
+  const toggleScenario = (id: number) => {
+    setSelectedScenarioIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
   };
 
   const handleItemCheck = (itemId: number, checked: boolean) => {
@@ -135,51 +176,34 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
   };
 
   const handleSubmit = async () => {
-    if (!selectedCategoryId) {
-      toast.error("لطفا نوع گزارش را انتخاب کنید");
-      return;
-    }
-
     if (!generatedContent.trim()) {
-      toast.error("متن گزارش خالی است");
+      toast.error("هیچ گزینه‌ای برای درج در گزارش انتخاب نشده است");
       return;
     }
 
     setIsSubmitting(true);
     try {
-        const activeCategory = categories.find(c => c.id === selectedCategoryId);
-        if (!activeCategory) return;
-
-        // Prepare items list
-        const validItemIds = new Set<number>();
-        activeCategory.items.forEach(item => {
-            validItemIds.add(item.id);
-            item.subItems.forEach(sub => validItemIds.add(sub.id));
-        });
-
-        const items = Object.keys(checkedItems)
-        .filter(key => {
-            const id = Number(key);
-            return checkedItems[id] && validItemIds.has(id);
-        })
+      // تمام آیتم‌ها و زیرآیتم‌های انتخاب‌شده (فقط موارد انتخاب‌شده)
+      const items = Object.keys(checkedItems)
+        .filter(key => checkedItems[Number(key)])
         .map(key => ({
-            itemId: Number(key),
-            isChecked: true,
-            value: itemValues[Number(key)]
+          itemId: Number(key),
+          isChecked: true,
+          value: itemValues[Number(key)] ?? "",
         }));
 
-        const payload: SubmitNursingReportDto = {
-            careRecipientId: patientId,
-            shift,
-            content: generatedContent,
-            items
-        };
+      const payload: SubmitNursingReportDto = {
+        careRecipientId: patientId,
+        shift,
+        content: generatedContent,
+        items,
+      };
 
-        await nursePortalService.addReport(patientId, payload);
-        toast.success("گزارش با موفقیت ثبت شد");
-        handleClose();
-        resetForm();
-        onSuccess?.();
+      await nursePortalService.addReport(patientId, payload);
+      toast.success("گزارش با موفقیت ثبت شد");
+      handleClose();
+      resetForm();
+      onSuccess?.();
     } catch (error) {
       console.error(error);
       toast.error("خطا در ثبت گزارش");
@@ -190,8 +214,9 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
 
   const resetForm = () => {
     setStep(1);
-    setSelectedCategoryId(null);
+    setSelectedScenarioIds([]);
     setCheckedItems({});
+    setSearchQuery("");
     setGeneratedContent("");
     // We keep itemValues defaults
   };
@@ -208,8 +233,8 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
                 key={s}
                 onClick={() => setShift(s)}
                 className={`flex-1 py-3 rounded-xl text-sm font-black transition-all ${
-                  shift === s 
-                    ? 'bg-white dark:bg-gray-700 text-teal-600 dark:text-teal-400 shadow-sm' 
+                  shift === s
+                    ? 'bg-white dark:bg-gray-700 text-teal-600 dark:text-teal-400 shadow-sm'
                     : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
@@ -221,26 +246,67 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
       </div>
 
       <div className="space-y-3">
-        <label className="text-sm font-bold text-gray-700 dark:text-gray-300 px-1">نوع گزارش</label>
+        <div className="flex items-center justify-between px-1">
+          <label className="text-sm font-bold text-gray-700 dark:text-gray-300">فیلتر اختیاری بر اساس سناریوی مراقبتی</label>
+          {selectedScenarioIds.length > 0 && (
+            <span className="text-[10px] bg-teal-100 text-teal-800 px-2 py-1 rounded-full font-bold">
+              {selectedScenarioIds.length} سناریو
+            </span>
+          )}
+        </div>
+
+        <p className="px-1 text-[11px] font-medium text-gray-400 leading-5">
+          در صورت انتخاب نکردن سناریو، همه آیتم‌های دسته‌ها در چک‌لیست مرحله بعد نمایش داده می‌شوند.
+        </p>
+
+        <div className="relative">
+          <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="جستجوی سناریو یا گروه..."
+            className="w-full pr-9 pl-3 py-3 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-teal-500"
+          />
+        </div>
+
         {isLoadingConfig ? (
           <div className="flex justify-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-500"></div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {categories.map(cat => (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategoryId(cat.id)}
-                className={`p-4 rounded-2xl border-2 text-right transition-all ${
-                  selectedCategoryId === cat.id
-                    ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-300'
-                    : 'border-transparent bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100'
-                }`}
-              >
-                <div className="font-bold">{cat.title}</div>
-                <div className="text-[10px] mt-1 opacity-70">{cat.items.length} آیتم چک‌لیست</div>
-              </button>
+          <div className="space-y-4 max-h-[45vh] overflow-y-auto pl-1">
+            {filteredGroups.map(group => (
+              <div key={group.key} className="space-y-2">
+                <div className="flex items-center gap-2 text-[11px] font-black text-gray-400">
+                  <Layers size={14} />
+                  {group.title}
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  {group.scenarios.map(scenario => {
+                    const active = selectedScenarioIds.includes(scenario.id);
+                    return (
+                      <button
+                        key={scenario.id}
+                        onClick={() => toggleScenario(scenario.id)}
+                        className={`flex items-center justify-between p-3 rounded-2xl border-2 text-right transition-all ${
+                          active
+                            ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
+                            : 'border-transparent bg-gray-50 dark:bg-gray-800 hover:bg-gray-100'
+                        }`}
+                      >
+                        <span className={`text-sm font-bold ${active ? 'text-teal-700 dark:text-teal-300' : 'text-gray-700 dark:text-gray-200'}`}>
+                          {scenario.title}
+                        </span>
+                        <span className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${
+                          active ? 'bg-teal-500 border-teal-500 text-white' : 'border-gray-300 dark:border-gray-600'
+                        }`}>
+                          {active && <Check size={14} strokeWidth={3} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             ))}
           </div>
         )}
@@ -248,98 +314,144 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
     </div>
   );
 
-  const renderStep2_Checklist = () => {
-    const activeCategory = categories.find(c => c.id === selectedCategoryId);
-    if (!activeCategory) return null;
+  const renderValueField = (item: ReportItem, value: string) => {
+    const type = (item.inputType || 'text').toLowerCase();
+    const baseClass = "w-full text-sm p-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-teal-500 outline-none";
+
+    if (type === 'textarea') {
+      return (
+        <textarea
+          value={value}
+          onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+          className={baseClass}
+          rows={2}
+        />
+      );
+    }
+
+    const htmlType = MEASURED_INPUT[type];
+    if (htmlType) {
+      return (
+        <div className="relative">
+          <input
+            type={htmlType}
+            value={value}
+            onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+            className={baseClass}
+            inputMode={type === 'number' ? 'decimal' : undefined}
+          />
+          {item.unit && (
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-gray-400">{item.unit}</span>
+          )}
+        </div>
+      );
+    }
 
     return (
-      <div className="space-y-4 pb-20">
-        <div className="flex items-center justify-between sticky top-0 bg-white dark:bg-gray-800 z-10 py-2 border-b dark:border-gray-700 mb-4">
-          <h3 className="font-bold text-teal-600">{activeCategory.title}</h3>
-          <span className="text-xs bg-teal-100 text-teal-800 px-2 py-1 rounded-full">
-            {Object.keys(checkedItems).filter(k => {
-                // Count only items in this category
-                const id = Number(k);
-                return checkedItems[id] && activeCategory.items.some(i => i.id === id || i.subItems.some(s => s.id === id));
-            }).length} مورد انتخاب شده
-          </span>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+        className={baseClass}
+      />
+    );
+  };
+
+  const renderStep2_Checklist = () => {
+    if (!catalog) return null;
+
+    const hasAnyItem = catalog.categories.some(cat => (itemsByCategory[cat.id] ?? []).length > 0);
+
+    if (!hasAnyItem) {
+      return (
+        <div className="text-center text-gray-500 mt-10 text-sm">
+          {selectedScenarioIds.length > 0
+            ? "برای سناریوهای انتخاب‌شده آیتمی یافت نشد. لطفا فیلتر سناریو را تغییر دهید."
+            : "آیتمی در کتابخانه گزارش یافت نشد. لطفا از پنل مدیریت، ساختار گزارش را بررسی کنید."}
         </div>
+      );
+    }
 
-        {activeCategory.items.map(item => (
-          <div key={item.id} className={`p-4 rounded-2xl border transition-all ${
-            checkedItems[item.id] 
-              ? 'border-teal-200 bg-teal-50/30 dark:border-teal-800 dark:bg-teal-900/10' 
-              : 'border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50'
-          }`}>
-            <div className="flex items-start gap-3">
-              <div 
-                onClick={() => handleItemCheck(item.id, !checkedItems[item.id])}
-                className={`w-6 h-6 mt-0.5 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-colors ${
+    return (
+      <div className="space-y-6 pb-20">
+        {catalog.categories.map(category => {
+          const items = itemsByCategory[category.id] ?? [];
+          if (items.length === 0) return null;
+
+          return (
+            <div key={category.id} className="space-y-3">
+              <h3 className="font-black text-teal-600 dark:text-teal-400 text-sm sticky top-0 bg-white dark:bg-gray-900 z-10 py-2 border-b dark:border-gray-800">
+                {category.title}
+              </h3>
+
+              {items.map(item => (
+                <div key={item.id} className={`p-4 rounded-2xl border transition-all ${
                   checkedItems[item.id]
-                    ? 'bg-teal-500 border-teal-500 text-white'
-                    : 'border-gray-300 dark:border-gray-600'
-                }`}
-              >
-                {checkedItems[item.id] && <Check size={14} strokeWidth={3} />}
-              </div>
-              
-              <div className="flex-1 space-y-3">
-                <div 
-                   onClick={() => handleItemCheck(item.id, !checkedItems[item.id])}
-                   className="font-bold text-gray-700 dark:text-gray-200 cursor-pointer select-none"
-                >
-                  {item.title}
-                </div>
-
-                <AnimatePresence>
-                  {checkedItems[item.id] && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden space-y-3"
+                    ? 'border-teal-200 bg-teal-50/30 dark:border-teal-800 dark:bg-teal-900/10'
+                    : 'border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50'
+                }`}>
+                  <div className="flex items-start gap-3">
+                    <div
+                      onClick={() => handleItemCheck(item.id, !checkedItems[item.id])}
+                      className={`w-6 h-6 mt-0.5 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-colors ${
+                        checkedItems[item.id]
+                          ? 'bg-teal-500 border-teal-500 text-white'
+                          : 'border-gray-300 dark:border-gray-600'
+                      }`}
                     >
-                      <textarea
-                          value={itemValues[item.id] || ''}
-                          onChange={(e) => handleItemValueChange(item.id, e.target.value)}
-                          className="w-full text-sm p-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-teal-500 outline-none"
-                          rows={2}
-                        />
+                      {checkedItems[item.id] && <Check size={14} strokeWidth={3} />}
+                    </div>
 
-                      {item.subItems.length > 0 && (
-                        <div className="space-y-2 border-r-2 border-teal-100 dark:border-teal-900 pr-3 mr-1">
-                          {item.subItems.map(sub => (
-                            <div key={sub.id} className="space-y-2">
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  id={`sub-${sub.id}`}
-                                  checked={!!checkedItems[sub.id]}
-                                  onChange={(e) => handleItemCheck(sub.id, e.target.checked)}
-                                  className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
-                                />
-                                <label htmlFor={`sub-${sub.id}`} className="text-sm text-gray-600 dark:text-gray-300">
-                                  {sub.title}
-                                </label>
+                    <div className="flex-1 space-y-3">
+                      <div
+                        onClick={() => handleItemCheck(item.id, !checkedItems[item.id])}
+                        className="font-bold text-gray-700 dark:text-gray-200 cursor-pointer select-none"
+                      >
+                        {item.title}
+                      </div>
+
+                      <AnimatePresence>
+                        {checkedItems[item.id] && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="overflow-hidden space-y-3"
+                          >
+                            {renderValueField(item, itemValues[item.id] ?? '')}
+
+                            {item.subItems.length > 0 && (
+                              <div className="space-y-2 border-r-2 border-teal-100 dark:border-teal-900 pr-3 mr-1">
+                                {item.subItems.map(sub => (
+                                  <div key={sub.id} className="space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        type="checkbox"
+                                        id={`sub-${sub.id}`}
+                                        checked={!!checkedItems[sub.id]}
+                                        onChange={(e) => handleItemCheck(sub.id, e.target.checked)}
+                                        className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+                                      />
+                                      <label htmlFor={`sub-${sub.id}`} className="text-sm text-gray-600 dark:text-gray-300">
+                                        {sub.title}
+                                        {sub.unit ? <span className="text-[10px] text-gray-400"> ({sub.unit})</span> : null}
+                                      </label>
+                                    </div>
+                                    {checkedItems[sub.id] && renderValueField(sub, itemValues[sub.id] ?? '')}
+                                  </div>
+                                ))}
                               </div>
-                              {checkedItems[sub.id] && (
-                                <input
-                                  value={itemValues[sub.id] || ''}
-                                  onChange={(e) => handleItemValueChange(sub.id, e.target.value)}
-                                  className="w-full text-xs p-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                                />
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                            )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   };
@@ -352,7 +464,7 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
           <span className="text-xs font-bold">قابل ویرایش</span>
         </div>
         <p className="text-[10px] text-amber-700 dark:text-amber-300 leading-relaxed">
-          متن زیر به صورت خودکار بر اساس انتخاب‌های شما تولید شده است. در صورت نیاز می‌توانید آن را ویرایش کنید.
+          متن زیر به صورت خودکار بر اساس انتخاب‌های شما تولید شده است. فقط گزینه‌های انتخاب‌شده در گزارش درج می‌شوند و در صورت نیاز می‌توانید آن را ویرایش کنید.
         </p>
       </div>
 
@@ -370,7 +482,7 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
       {trigger ? (
         <div onClick={() => !isControlled && setInternalIsOpen(true)}>{trigger}</div>
       ) : !isControlled && (
-        <button 
+        <button
           onClick={() => setInternalIsOpen(true)}
           className="flex items-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-xl text-xs font-black shadow-lg shadow-teal-500/20 active:scale-95 transition-all hover:bg-teal-600"
         >
@@ -404,7 +516,7 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
                     <p className="text-[10px] text-gray-400 font-bold">گام {step} از ۳</p>
                   </div>
                 </div>
-                <button 
+                <button
                   onClick={handleClose}
                   className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500"
                 >
@@ -414,7 +526,7 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
 
               {/* Progress Bar */}
               <div className="h-1 bg-gray-100 dark:bg-gray-800 w-full">
-                <motion.div 
+                <motion.div
                   className="h-full bg-teal-500"
                   initial={{ width: "33%" }}
                   animate={{ width: `${(step / 3) * 100}%` }}
@@ -431,7 +543,7 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
               {/* Footer */}
               <div className="p-4 border-t dark:border-gray-800 bg-white dark:bg-gray-900 z-20 flex gap-3">
                 {step > 1 && (
-                  <button 
+                  <button
                     onClick={() => setStep(s => s - 1)}
                     className="px-4 py-3 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold text-sm flex items-center gap-2"
                   >
@@ -439,12 +551,11 @@ export function ReportWriter({ patientId, onSuccess, trigger, isOpen: controlled
                     قبلی
                   </button>
                 )}
-                
-                <button 
+
+                <button
                   onClick={() => {
                     if (step === 1) {
-                      if (!selectedCategoryId) toast.error("لطفا نوع گزارش را انتخاب کنید");
-                      else setStep(2);
+                      setStep(2);
                     } else if (step === 2) {
                       setStep(3);
                     } else {

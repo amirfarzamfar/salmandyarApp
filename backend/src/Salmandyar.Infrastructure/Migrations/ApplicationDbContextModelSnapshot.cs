@@ -9457,6 +9457,9 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Code")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -9471,6 +9474,9 @@ namespace Salmandyar.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
 
                     b.ToTable("ReportCategory", (string)null);
                 });
@@ -9486,7 +9492,14 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Code")
+                        .HasColumnType("text");
+
                     b.Property<string>("DefaultValue")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("InputType")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -9502,17 +9515,69 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<int?>("ParentId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("ScenarioId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Title")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Unit")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("Code")
+                        .IsUnique();
+
                     b.HasIndex("ParentId");
 
+                    b.HasIndex("ScenarioId");
+
                     b.ToTable("ReportItem", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ReportScenario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("GroupKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("GroupTitle")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("ReportScenario", (string)null);
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceActivityLog", b =>
@@ -12551,9 +12616,16 @@ namespace Salmandyar.Infrastructure.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Salmandyar.Domain.Entities.ReportScenario", "Scenario")
+                        .WithMany("Items")
+                        .HasForeignKey("ScenarioId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Category");
 
                     b.Navigation("Parent");
+
+                    b.Navigation("Scenario");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceActivityLog", b =>
@@ -13187,6 +13259,11 @@ namespace Salmandyar.Infrastructure.Migrations
             modelBuilder.Entity("Salmandyar.Domain.Entities.ReportItem", b =>
                 {
                     b.Navigation("SubItems");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.ReportScenario", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.ServiceNotificationTemplate", b =>

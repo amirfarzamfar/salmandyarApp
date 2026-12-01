@@ -1,11 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { reportConfigService } from '@/services/report-config.service';
 import { nursingReportService } from '@/services/nursing-report.service';
-import { ReportCategory, SubmitNursingReportDto } from '@/types/report';
+import { NursingReportCatalog, ReportItem, SubmitNursingReportDto } from '@/types/report';
 import { toast } from 'react-hot-toast';
+import {
+  buildItemText,
+  buildItemWithSubItems,
+  buildReportContent,
+  SelectedEntry,
+  shouldPrefillValue,
+} from '@/lib/nursing-report';
 
 interface Props {
   patientId: number;
@@ -16,8 +23,9 @@ interface Props {
 
 export default function NursingReportForm({ patientId, onSuccess, onCancel, reportId }: Props) {
   const isEditMode = typeof reportId === 'number';
-  const [categories, setCategories] = useState<ReportCategory[]>([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [catalog, setCatalog] = useState<NursingReportCatalog | null>(null);
+  const [selectedScenarioIds, setSelectedScenarioIds] = useState<number[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [itemValues, setItemValues] = useState<Record<number, string>>({});
   const [generatedReport, setGeneratedReport] = useState('');
@@ -34,16 +42,18 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
 
   useEffect(() => {
     const loadConfig = async () => {
-      const data = await reportConfigService.getCategories();
-      setCategories(data);
+      const data = await reportConfigService.getCatalog();
+      setCatalog(data);
 
-      // Initialize values
+      // Initialize values (فیلدهای اندازه‌گیری پیش‌پر نمی‌شوند)
       const initialValues: Record<number, string> = {};
-      data.forEach(cat => {
-        cat.items.forEach(item => {
-          initialValues[item.id] = item.defaultValue;
-          item.subItems.forEach(sub => {
-            initialValues[sub.id] = sub.defaultValue;
+      data.groups.forEach(group => {
+        group.scenarios.forEach(scenario => {
+          scenario.items.forEach(item => {
+            initialValues[item.id] = shouldPrefillValue(item.inputType) ? (item.defaultValue ?? '') : '';
+            item.subItems.forEach(sub => {
+              initialValues[sub.id] = shouldPrefillValue(sub.inputType) ? (sub.defaultValue ?? '') : '';
+            });
           });
         });
       });
@@ -54,9 +64,7 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
 
   // In edit mode, load the existing report and populate the form.
   useEffect(() => {
-    if (!isEditMode || !reportId) return;
-    // Wait for categories to load so we can auto-select the matching one.
-    if (categories.length === 0) return;
+    if (!isEditMode || !reportId || !catalog) return;
 
     const loadExisting = async () => {
       try {
@@ -75,14 +83,18 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
         setCheckedItems(checked);
         setItemValues(prev => ({ ...prev, ...values }));
 
-        // Auto-select the category that contains the report's items.
-        const firstCheckedId = existing.items.find(it => it.isChecked)?.itemId;
-        if (firstCheckedId) {
-          const cat = categories.find(c =>
-            c.items.some(i => i.id === firstCheckedId || i.subItems.some(s => s.id === firstCheckedId))
-          );
-          if (cat) setSelectedCategoryId(cat.id);
-        }
+        // سناریوهایی که آیتم‌های انتخاب‌شده به آن‌ها تعلق دارند را فعال کن
+        const checkedIds = new Set(existing.items.filter(it => it.isChecked).map(it => it.itemId));
+        const scenarioIds: number[] = [];
+        catalog.groups.forEach(group => {
+          group.scenarios.forEach(scenario => {
+            const hasChecked = scenario.items.some(item =>
+              checkedIds.has(item.id) || item.subItems.some(sub => checkedIds.has(sub.id))
+            );
+            if (hasChecked) scenarioIds.push(scenario.id);
+          });
+        });
+        setSelectedScenarioIds(scenarioIds);
       } catch (err) {
         console.error('Failed to load report for edit', err);
         toast.error('خطا در بارگذاری گزارش برای ویرایش');
@@ -91,49 +103,87 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
       }
     };
     loadExisting();
-  }, [isEditMode, reportId, setValue, categories]);
+  }, [isEditMode, reportId, setValue, catalog]);
+
+  const scenariosFlat = useMemo(
+    () => catalog?.groups.flatMap(g => g.scenarios) ?? [],
+    [catalog]
+  );
+
+  // عناوین آیتم‌های سناریوهای انتخاب‌شده؛ در صورت نبود انتخاب، همه آیتم‌های دسته‌ها نمایش داده می‌شوند.
+  const allowedTitles = useMemo(() => {
+    if (selectedScenarioIds.length === 0) return null;
+    const titles = new Set<string>();
+    for (const scenario of scenariosFlat) {
+      if (!selectedScenarioIds.includes(scenario.id)) continue;
+      for (const item of scenario.items) {
+        titles.add((item.title ?? '').trim());
+      }
+    }
+    return titles;
+  }, [scenariosFlat, selectedScenarioIds]);
+
+  const itemsByCategory = useMemo(() => {
+    const map: Record<number, ReportItem[]> = {};
+    for (const category of catalog?.categories ?? []) {
+      map[category.id] = (category.items ?? []).filter(
+        item => !allowedTitles || allowedTitles.has((item.title ?? '').trim())
+      );
+    }
+    return map;
+  }, [catalog, allowedTitles]);
+
+  const filteredGroups = useMemo(() => {
+    if (!catalog) return [];
+    const q = searchQuery.trim();
+    if (!q) return catalog.groups;
+    return catalog.groups
+      .map(group => ({
+        ...group,
+        scenarios: group.scenarios.filter(s => s.title.includes(q) || group.title.includes(q)),
+      }))
+      .filter(group => group.scenarios.length > 0);
+  }, [catalog, searchQuery]);
 
   // Watch for changes to regenerate report
   useEffect(() => {
     generateReport();
-  }, [checkedItems, itemValues, selectedCategoryId]);
+  }, [checkedItems, itemValues, selectedScenarioIds, catalog]);
 
   const generateReport = () => {
-    if (!selectedCategoryId) {
+    if (!catalog) {
       setGeneratedReport('');
       setValue('content', '');
       return;
     }
 
-    let reportText = '';
+    const selected: SelectedEntry[] = [];
 
-    // Only process the selected category
-    const activeCategory = categories.find(c => c.id === selectedCategoryId);
-    if (activeCategory) {
-      const catItems: string[] = [];
+    for (const category of catalog.categories) {
+      const items = itemsByCategory[category.id] ?? [];
+      for (const item of items) {
+        if (!checkedItems[item.id]) continue;
 
-      activeCategory.items.forEach(item => {
-        if (checkedItems[item.id]) {
-          let itemText = itemValues[item.id] || item.title;
+        const subTexts = (item.subItems ?? [])
+          .filter(sub => checkedItems[sub.id])
+          .map(sub => buildItemText(sub, itemValues[sub.id] ?? ''));
 
-          // Check subitems
-          const activeSubItems = item.subItems.filter(sub => checkedItems[sub.id]);
-          if (activeSubItems.length > 0) {
-            const subTexts = activeSubItems.map(sub => itemValues[sub.id] || sub.title).join('، ');
-            itemText += ` (${subTexts})`;
-          }
-
-          catItems.push(itemText);
-        }
-      });
-
-      if (catItems.length > 0) {
-        reportText += `**${activeCategory.title}**: ${catItems.join(' - ')}.\n`;
+        selected.push({
+          categoryId: category.id,
+          text: buildItemWithSubItems(item, itemValues[item.id] ?? '', subTexts),
+        });
       }
     }
 
+    const reportText = buildReportContent(catalog.categories, selected);
     setGeneratedReport(reportText);
     setValue('content', reportText);
+  };
+
+  const toggleScenario = (id: number) => {
+    setSelectedScenarioIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
   };
 
   const handleItemCheck = (itemId: number, checked: boolean) => {
@@ -144,33 +194,39 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
     setItemValues(prev => ({ ...prev, [itemId]: value }));
   };
 
-  const onSubmit = async (data: SubmitNursingReportDto) => {
-    // Only submit items for the selected category
-    if (!selectedCategoryId) {
-      toast.error('لطفا نوع گزارش را انتخاب کنید');
-      return;
+  const renderValueField = (item: ReportItem, value: string) => {
+    const type = (item.inputType || 'text').toLowerCase();
+    const className = 'w-full mt-1 text-sm border p-1 rounded';
+
+    if (type === 'textarea') {
+      return (
+        <textarea
+          className={className}
+          rows={2}
+          value={value}
+          onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+        />
+      );
     }
 
-    const activeCategory = categories.find(c => c.id === selectedCategoryId);
-    if (!activeCategory) return;
+    const htmlType = type === 'number' ? 'number' : type === 'date' ? 'date' : type === 'time' ? 'time' : type === 'datetime' ? 'datetime-local' : 'text';
+    return (
+      <input
+        type={htmlType}
+        className={className}
+        value={value}
+        onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+      />
+    );
+  };
 
-    // Create a Set of valid item/subitem IDs for this category for fast lookup
-    const validItemIds = new Set<number>();
-    activeCategory.items.forEach(item => {
-      validItemIds.add(item.id);
-      item.subItems.forEach(sub => validItemIds.add(sub.id));
-    });
-
-    // Prepare items list filtering only valid IDs
+  const onSubmit = async (data: SubmitNursingReportDto) => {
     const items = Object.keys(checkedItems)
-      .filter(key => {
-        const id = Number(key);
-        return checkedItems[id] && validItemIds.has(id);
-      })
+      .filter(key => checkedItems[Number(key)])
       .map(key => ({
         itemId: Number(key),
         isChecked: true,
-        value: itemValues[Number(key)]
+        value: itemValues[Number(key)] ?? '',
       }));
 
     const payload: SubmitNursingReportDto = {
@@ -212,22 +268,8 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
       </h2>
 
       <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="flex gap-4 mb-6">
-          <div className="w-1/2">
-            <label className="block text-sm font-bold mb-1">نوع گزارش</label>
-            <select
-              value={selectedCategoryId || ''}
-              onChange={(e) => setSelectedCategoryId(Number(e.target.value))}
-              className="w-full border p-2 rounded"
-              required
-            >
-              <option value="">انتخاب نوع گزارش</option>
-              {categories.map(cat => (
-                <option key={cat.id} value={cat.id}>{cat.title}</option>
-              ))}
-            </select>
-          </div>
-          <div className="w-1/2">
+        <div className="flex gap-4 mb-4">
+          <div className="w-1/3">
             <label className="block text-sm font-bold mb-1">شیفت</label>
             <select {...register('shift')} className="w-full border p-2 rounded">
               <option value="Morning">صبح</option>
@@ -235,6 +277,51 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
               <option value="Night">شب</option>
             </select>
           </div>
+          <div className="w-2/3">
+            <label className="block text-sm font-bold mb-1">جستجوی سناریو</label>
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="نام سناریو یا گروه..."
+              className="w-full border p-2 rounded"
+            />
+          </div>
+        </div>
+
+        {/* Scenario multi-selector */}
+        <div className="mb-4 border rounded p-3 bg-gray-50 max-h-56 overflow-y-auto">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="font-bold text-sm">فیلتر اختیاری بر اساس سناریوی مراقبتی</h3>
+            {selectedScenarioIds.length > 0 && (
+              <span className="text-[11px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">
+                {selectedScenarioIds.length} سناریو
+              </span>
+            )}
+          </div>
+          {filteredGroups.map(group => (
+            <div key={group.key} className="mb-3">
+              <div className="text-[11px] font-bold text-gray-400 mb-1">{group.title}</div>
+              <div className="flex flex-wrap gap-2">
+                {group.scenarios.map(scenario => {
+                  const active = selectedScenarioIds.includes(scenario.id);
+                  return (
+                    <button
+                      type="button"
+                      key={scenario.id}
+                      onClick={() => toggleScenario(scenario.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                        active
+                          ? 'bg-teal-600 text-white border-teal-600'
+                          : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-100'
+                      }`}
+                    >
+                      {scenario.title}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
@@ -242,72 +329,59 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
           <div className="border rounded p-4 h-96 overflow-y-auto bg-gray-50">
             <h3 className="font-bold mb-2 sticky top-0 bg-gray-50 pb-2 border-b">چک‌لیست مراقبت‌ها</h3>
 
-            {!selectedCategoryId && (
-              <div className="text-center text-gray-500 mt-10">
-                لطفا ابتدا نوع گزارش را انتخاب کنید
-              </div>
-            )}
+            {catalog?.categories.map(cat => {
+              const items = itemsByCategory[cat.id] ?? [];
+              if (items.length === 0) return null;
 
-            {categories
-              .filter(cat => cat.id === selectedCategoryId)
-              .map(cat => (
-              <div key={cat.id} className="mb-4">
-                <h4 className="font-bold text-blue-700 mb-2">{cat.title}</h4>
-                <div className="space-y-2">
-                  {cat.items.map(item => (
-                    <div key={item.id} className="ml-2">
-                      <div className="flex items-start gap-2">
-                        <input
-                          type="checkbox"
-                          id={`item-${item.id}`}
-                          checked={!!checkedItems[item.id]}
-                          onChange={(e) => handleItemCheck(item.id, e.target.checked)}
-                          className="mt-1.5"
-                        />
-                        <div className="flex-1">
-                          <label htmlFor={`item-${item.id}`} className="font-medium cursor-pointer">{item.title}</label>
-                          {checkedItems[item.id] && (
-                            <textarea
-                              className="w-full mt-1 text-sm border p-1 rounded"
-                              rows={2}
-                              value={itemValues[item.id] || ''}
-                              onChange={(e) => handleItemValueChange(item.id, e.target.value)}
-                            />
-                          )}
+              return (
+                <div key={cat.id} className="mb-4">
+                  <h4 className="font-bold text-blue-700 mb-2">{cat.title}</h4>
+                  <div className="space-y-2">
+                    {items.map(item => (
+                      <div key={item.id} className="ml-2">
+                        <div className="flex items-start gap-2">
+                          <input
+                            type="checkbox"
+                            id={`item-${item.id}`}
+                            checked={!!checkedItems[item.id]}
+                            onChange={(e) => handleItemCheck(item.id, e.target.checked)}
+                            className="mt-1.5"
+                          />
+                          <div className="flex-1">
+                            <label htmlFor={`item-${item.id}`} className="font-medium cursor-pointer">{item.title}</label>
+                            {checkedItems[item.id] && renderValueField(item, itemValues[item.id] ?? '')}
+                          </div>
                         </div>
-                      </div>
 
-                      {/* SubItems */}
-                      {item.subItems && item.subItems.length > 0 && checkedItems[item.id] && (
-                        <div className="ml-6 mt-2 border-r-2 border-gray-300 pr-2 space-y-2">
-                          {item.subItems.map(sub => (
-                            <div key={sub.id} className="flex items-start gap-2">
-                              <input
-                                type="checkbox"
-                                id={`sub-${sub.id}`}
-                                checked={!!checkedItems[sub.id]}
-                                onChange={(e) => handleItemCheck(sub.id, e.target.checked)}
-                                className="mt-1.5"
-                              />
-                              <div className="flex-1">
-                                <label htmlFor={`sub-${sub.id}`} className="text-sm cursor-pointer">{sub.title}</label>
-                                {checkedItems[sub.id] && (
-                                  <input
-                                    className="w-full mt-1 text-xs border p-1 rounded"
-                                    value={itemValues[sub.id] || ''}
-                                    onChange={(e) => handleItemValueChange(sub.id, e.target.value)}
-                                  />
-                                )}
+                        {/* SubItems */}
+                        {item.subItems && item.subItems.length > 0 && checkedItems[item.id] && (
+                          <div className="ml-6 mt-2 border-r-2 border-gray-300 pr-2 space-y-2">
+                            {item.subItems.map(sub => (
+                              <div key={sub.id} className="flex items-start gap-2">
+                                <input
+                                  type="checkbox"
+                                  id={`sub-${sub.id}`}
+                                  checked={!!checkedItems[sub.id]}
+                                  onChange={(e) => handleItemCheck(sub.id, e.target.checked)}
+                                  className="mt-1.5"
+                                />
+                                <div className="flex-1">
+                                  <label htmlFor={`sub-${sub.id}`} className="text-sm cursor-pointer">
+                                    {sub.title}
+                                    {sub.unit ? <span className="text-[10px] text-gray-400"> ({sub.unit})</span> : null}
+                                  </label>
+                                  {checkedItems[sub.id] && renderValueField(sub, itemValues[sub.id] ?? '')}
+                                </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Preview */}
@@ -320,7 +394,7 @@ export default function NursingReportForm({ patientId, onSuccess, onCancel, repo
                     placeholder="متن گزارش اینجا تولید می‌شود..."
                 />
             </div>
-            <p className="text-xs text-gray-500 mt-2">متن بالا به صورت خودکار تولید شده است و قابل ویرایش می‌باشد.</p>
+            <p className="text-xs text-gray-500 mt-2">متن بالا به صورت خودکار از گزینه‌های انتخاب‌شده تولید شده و قابل ویرایش است.</p>
           </div>
         </div>
 

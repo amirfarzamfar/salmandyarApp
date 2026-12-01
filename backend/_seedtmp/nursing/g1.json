@@ -1,0 +1,1819 @@
+{
+  "scenarios": [
+    {
+      "code": "SCN_G1_ELDERLY_DEPENDENT",
+      "title": "سالمند وابسته به مراقب",
+      "group": "G1",
+      "order": 1,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت وابستگی به مراقب",
+          "defaultValue": "بیمار در انجام فعالیت‌های روزمره زندگی وابسته به مراقب است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "سطح وابستگی", "defaultValue": "وابستگی کامل", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مدت وابستگی به مراقب", "defaultValue": "وابستگی طولانی‌مدت به مراقب", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "توانایی انجام فعالیت‌های روزمره زندگی",
+          "defaultValue": "توانایی بیمار در انجام فعالیت‌های پایه و ابزاری روزمره زندگی ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "فعالیت‌های پایه مانند تغذیه و بهداشت", "defaultValue": "نیازمند کمک کامل مراقب", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "فعالیت‌های ابزاری مانند خرید و دارو", "defaultValue": "نیازمند کمک کامل مراقب", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تحرک و جابه‌جایی",
+          "defaultValue": "وضعیت تحرک، تعادل و توانایی جابه‌جایی بیمار در منزل بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "توانایی راه رفتن", "defaultValue": "قادر به راه رفتن مستقل نیست", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وسایل کمکی مورد استفاده", "defaultValue": "استفاده از واکر یا عصا", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تغذیه و دریافت غذایی",
+          "defaultValue": "وضعیت تغذیه و میزان دریافت غذایی بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نیازهای مراقبتی و حضور مراقب",
+          "defaultValue": "نیازهای مراقبتی بیمار و میزان حضور و توانایی مراقب اصلی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "مراقب اصلی", "defaultValue": "مراقبت توسط یکی از اعضای خانواده", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "کمک در فعالیت‌های روزمره زندگی",
+          "defaultValue": "کمک لازم در انجام فعالیت‌های روزمره زندگی بر اساس سطح وابستگی بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست و پیشگیری از زخم فشاری",
+          "defaultValue": "مراقبت از پوست و اقدامات پیشگیری از زخم فشاری برای بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "تغییر وضعیت بیمار", "defaultValue": "تغییر وضعیت بیمار به‌صورت برنامه‌ریزی‌شده انجام شد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "کمک در تغذیه و مصرف دارو",
+          "defaultValue": "کمک لازم در تغذیه و مصرف صحیح داروها بر اساس برنامه درمانی ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب اصلی",
+          "defaultValue": "آموزش‌های لازم درباره مراقبت، جابه‌جایی ایمن و مراقبت از پوست به مراقب اصلی ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "روش صحیح جابه‌جایی بیمار", "defaultValue": "آموزش روش صحیح جابه‌جایی برای پیشگیری از آسیب ارائه شد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تأمین ایمنی محیط منزل",
+          "defaultValue": "اقدامات لازم برای ایمن‌سازی محیط منزل و پیشگیری از آسیب انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "ارزیابی سطح استقلال بیمار",
+          "defaultValue": "سطح استقلال بیمار در انجام فعالیت‌های روزمره در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست و نقاط تحت فشار",
+          "defaultValue": "وضعیت پوست بیمار و نقاط تحت فشار از نظر سلامت و یکپارچگی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تغذیه و پایش وزن",
+          "defaultValue": "وضعیت تغذیه بیمار و روند وزن در ویزیت مجدد بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": [
+            { "title": "وزن", "defaultValue": "", "inputType": "number", "unit": "کیلوگرم", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی و رضایت مراقب",
+          "defaultValue": "میزان همراهی و رضایت مراقب اصلی از برنامه مراقبتی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به برنامه مراقبتی",
+          "defaultValue": "پاسخ کلی بیمار به برنامه مراقبتی و تغییرات وضعیت وی ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_ELDERLY_BEDRIDDEN",
+      "title": "سالمند زمین‌گیر و کم‌تحرک",
+      "group": "G1",
+      "order": 2,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تحرک و محدودیت حرکتی",
+          "defaultValue": "وضعیت تحرک و میزان محدودیت حرکتی بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "میزان تحرک در بستر", "defaultValue": "کم‌تحرک و وابسته به بستر", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "خطر زخم فشاری",
+          "defaultValue": "خطر ایجاد زخم فشاری در بیمار بر اساس وضعیت تحرک و پوست ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست و نقاط تحت فشار",
+          "defaultValue": "وضعیت پوست بیمار و نقاط تحت فشار از نظر قرمزی و زخم بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "نقاط تحت فشار در معرض خطر", "defaultValue": "نقاط استخوانی برجسته در معرض خطر بررسی شد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت عضلانی و مفصلی",
+          "defaultValue": "وضعیت قدرت عضلانی و دامنه حرکتی مفاصل بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و گردش خون",
+          "defaultValue": "وضعیت تنفس و گردش خون بیمار با توجه به بی‌تحرکی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت منظم بیمار",
+          "defaultValue": "تغییر وضعیت بیمار به‌صورت منظم و طبق برنامه برای پیشگیری از زخم فشاری انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "تناوب تغییر وضعیت", "defaultValue": "تغییر وضعیت طبق برنامه مراقبتی انجام شد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست و پیشگیری از زخم فشاری",
+          "defaultValue": "مراقبت از پوست و اقدامات پیشگیری از زخم فشاری از جمله استفاده از سطح مناسب انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تمرینات دامنه حرکتی و پیشگیری از کوتاهی عضلات",
+          "defaultValue": "تمرینات غیرفعال دامنه حرکتی برای مفاصل بیمار انجام و آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عوارض بی‌تحرکی",
+          "defaultValue": "اقدامات لازم برای پیشگیری از عوارض بی‌تحرکی مانند مشکلات تنفسی و گردش خون انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره مراقبت از بیمار زمین‌گیر",
+          "defaultValue": "آموزش‌های لازم درباره جابه‌جایی، مراقبت از پوست و تمرینات حرکتی به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست و نقاط فشاری در پیگیری",
+          "defaultValue": "وضعیت پوست و نقاط فشاری بیمار در ویزیت مجدد بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "دامنه حرکتی و قدرت عضلانی",
+          "defaultValue": "دامنه حرکتی مفاصل و قدرت عضلانی بیمار در پیگیری ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تنفسی و گردش خون",
+          "defaultValue": "وضعیت تنفس و گردش خون بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت عمومی بیمار",
+          "defaultValue": "وضعیت عمومی و روند بهبود یا تثبیت شرایط بیمار ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب در اجرای برنامه",
+          "defaultValue": "میزان همراهی مراقب در اجرای برنامه مراقبتی و تمرینات بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_ALZHEIMER",
+      "title": "سالمند مبتلا به آلزایمر",
+      "group": "G1",
+      "order": 3,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت شناختی",
+          "defaultValue": "وضعیت شناختی بیمار و میزان اختلال عملکرد ذهنی ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "سطح اختلال شناختی", "defaultValue": "اختلال شناختی پیشرونده", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "جهت‌یابی زمان، مکان و شخص",
+          "defaultValue": "توانایی جهت‌یابی بیمار نسبت به زمان، مکان و شخص بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "جهت‌یابی نسبت به زمان", "defaultValue": "اختلال در جهت‌یابی نسبت به زمان", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "جهت‌یابی نسبت به مکان", "defaultValue": "اختلال در جهت‌یابی نسبت به مکان", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "جهت‌یابی نسبت به شخص", "defaultValue": "اختلال در شناخت افراد آشنا", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت حافظه و رفتار",
+          "defaultValue": "وضعیت حافظه و تغییرات رفتاری بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "وضعیت حافظه", "defaultValue": "اختلال در حافظه کوتاه‌مدت", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "الگوهای رفتاری", "defaultValue": "بی‌قراری و تحریک‌پذیری گاه‌به‌گاه", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت عملکردی و فعالیت‌های روزمره",
+          "defaultValue": "توانایی بیمار در انجام فعالیت‌های روزمره زندگی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ایمن‌سازی محیط منزل",
+          "defaultValue": "اقدامات لازم برای ایمن‌سازی محیط منزل و پیشگیری از آسیب برای بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "برنامه روزانه ساختارمند",
+          "defaultValue": "برنامه روزانه منظم و آشنا برای بیمار تنظیم و اجرا شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "کمک در فعالیت‌های روزمره زندگی",
+          "defaultValue": "کمک لازم در انجام فعالیت‌های روزمره زندگی بر اساس توانایی بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مدیریت رفتار و آرام‌سازی محیط",
+          "defaultValue": "اقدامات لازم برای مدیریت رفتار و کاهش بی‌قراری و تحریک‌پذیری بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش و حمایت از خانواده",
+          "defaultValue": "آموزش‌های لازم درباره نحوه مراقبت و ارتباط با بیمار به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت شناختی در پیگیری",
+          "defaultValue": "وضعیت شناختی بیمار در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت جهت‌یابی",
+          "defaultValue": "توانایی جهت‌یابی بیمار نسبت به زمان، مکان و شخص در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت رفتاری",
+          "defaultValue": "تغییرات رفتاری بیمار و میزان آرامش وی در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "عملکرد روزمره بیمار",
+          "defaultValue": "عملکرد بیمار در فعالیت‌های روزمره در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی خانواده",
+          "defaultValue": "میزان همراهی خانواده در اجرای برنامه مراقبتی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_DEMENTIA",
+      "title": "سالمند مبتلا به دمانس",
+      "group": "G1",
+      "order": 4,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت شناختی و اختلال عملکرد ذهنی",
+          "defaultValue": "وضعیت شناختی بیمار و میزان اختلال عملکرد ذهنی ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "شدت اختلال شناختی", "defaultValue": "اختلال شناختی متوسط", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "جهت‌یابی زمان، مکان و شخص",
+          "defaultValue": "توانایی جهت‌یابی بیمار نسبت به زمان، مکان و شخص بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "جهت‌یابی نسبت به زمان", "defaultValue": "اختلال در جهت‌یابی نسبت به زمان", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "جهت‌یابی نسبت به مکان", "defaultValue": "اختلال در جهت‌یابی نسبت به مکان", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت حافظه و رفتار",
+          "defaultValue": "وضعیت حافظه و تغییرات رفتاری بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "وضعیت حافظه", "defaultValue": "اختلال در حافظه و یادآوری", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "الگوهای رفتاری", "defaultValue": "بی‌قراری و سرگردانی گاه‌به‌گاه", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت عملکردی و مراقبت از خود",
+          "defaultValue": "توانایی بیمار در مراقبت از خود و انجام فعالیت‌های روزمره بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ایمن‌سازی محیط و پیشگیری از آسیب",
+          "defaultValue": "اقدامات لازم برای ایمن‌سازی محیط منزل و پیشگیری از آسیب و سرگردانی انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "برنامه روزانه و تقویت جهت‌یابی",
+          "defaultValue": "برنامه روزانه منظم و راهکارهای تقویت جهت‌یابی برای بیمار اجرا شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "کمک در مراقبت از خود و فعالیت‌های روزمره",
+          "defaultValue": "کمک لازم در مراقبت از خود و فعالیت‌های روزمره بر اساس توانایی بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مدیریت رفتار و ارتباط مؤثر",
+          "defaultValue": "اقدامات لازم برای مدیریت رفتار و برقراری ارتباط مؤثر با بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش و حمایت از خانواده",
+          "defaultValue": "آموزش‌های لازم درباره نحوه مراقبت و مواجهه با تغییرات شناختی به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت شناختی در پیگیری",
+          "defaultValue": "وضعیت شناختی بیمار در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت جهت‌یابی و حافظه",
+          "defaultValue": "وضعیت جهت‌یابی و حافظه بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت رفتاری و ایمنی",
+          "defaultValue": "وضعیت رفتاری و میزان رعایت ایمنی بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "عملکرد روزمره و مراقبت از خود",
+          "defaultValue": "عملکرد بیمار در مراقبت از خود در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی خانواده",
+          "defaultValue": "میزان همراهی خانواده در اجرای برنامه مراقبتی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_CONSCIOUSNESS",
+      "title": "سالمند با اختلال هوشیاری",
+      "group": "G1",
+      "order": 5,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار و میزان پاسخ‌دهی وی به محرک‌ها بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "وضعیت پاسخ‌دهی به محرک", "defaultValue": "پاسخ‌دهی کاهش‌یافته به محرک", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت شناختی و جهت‌یابی",
+          "defaultValue": "وضعیت شناختی و توانایی جهت‌یابی بیمار ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "جهت‌یابی نسبت به زمان و مکان", "defaultValue": "اختلال در جهت‌یابی نسبت به زمان و مکان", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت مردمک و واکنش به نور",
+          "defaultValue": "وضعیت مردمک‌ها از نظر اندازه و واکنش به نور بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "الگوی تنفس و وضعیت راه هوایی",
+          "defaultValue": "الگوی تنفس و وضعیت باز بودن راه هوایی بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سابقه و علل احتمالی اختلال هوشیاری",
+          "defaultValue": "سابقه پزشکی و علل احتمالی اختلال هوشیاری بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش مداوم سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری و وضعیت پاسخ‌دهی بیمار به‌صورت مداوم پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "حفظ باز بودن راه هوایی",
+          "defaultValue": "اقدامات لازم برای حفظ باز بودن راه هوایی و پیشگیری از آسپیراسیون انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ایمنی بیمار و پیشگیری از سقوط و آسیب",
+          "defaultValue": "اقدامات لازم برای ایمنی بیمار و پیشگیری از سقوط و آسیب انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت و پیگیری دارویی",
+          "defaultValue": "وضعیت مصرف داروهای بیمار بررسی و بر اساس دستور درمانی پیگیری شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره علائم هشدار",
+          "defaultValue": "آموزش‌های لازم درباره پایش بیمار و علائم هشداردهنده به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "سطح هوشیاری در پیگیری",
+          "defaultValue": "سطح هوشیاری بیمار در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به تحریک و وضعیت شناختی",
+          "defaultValue": "میزان پاسخ‌دهی بیمار به تحریک و وضعیت شناختی وی در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تنفسی و راه هوایی",
+          "defaultValue": "وضعیت تنفس و باز بودن راه هوایی بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ایمنی بیمار",
+          "defaultValue": "وضعیت ایمنی بیمار و عدم بروز آسیب در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب",
+          "defaultValue": "میزان همراهی مراقب در پایش و مراقبت از بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_FALL_RISK",
+      "title": "سالمند با خطر سقوط",
+      "group": "G1",
+      "order": 6,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "عوامل خطر سقوط",
+          "defaultValue": "عوامل خطر سقوط در بیمار شناسایی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "عوامل خطر شناسایی‌شده", "defaultValue": "ضعف عضلانی و اختلال تعادل", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سابقه سقوط",
+          "defaultValue": "سابقه سقوط بیمار و شرایط بروز آن بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "دفعات سقوط قبلی", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تعادل و راه رفتن",
+          "defaultValue": "وضعیت تعادل و الگوی راه رفتن بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "داروهای مؤثر بر تعادل و هوشیاری",
+          "defaultValue": "مصرف داروهای مؤثر بر تعادل و هوشیاری بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ایمنی محیط منزل",
+          "defaultValue": "ایمنی محیط منزل از نظر عواملی مانند روشنایی، فرش و پله بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "عوامل محیطی خطرناک", "defaultValue": "وجود موانع و سطوح لغزنده در مسیر حرکت", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدامات پیشگیری از سقوط",
+          "defaultValue": "اقدامات لازم برای پیشگیری از سقوط بیمار انجام و به مراقب آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اصلاح و ایمن‌سازی محیط منزل",
+          "defaultValue": "اقدامات لازم برای ایمن‌سازی محیط منزل و حذف عوامل خطر انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "کمک و نظارت در جابه‌جایی",
+          "defaultValue": "کمک و نظارت لازم در جابه‌جایی و راه رفتن بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش استفاده صحیح از وسایل کمکی",
+          "defaultValue": "آموزش استفاده صحیح از وسایل کمکی مانند واکر یا عصا به بیمار و مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره پیشگیری از سقوط",
+          "defaultValue": "آموزش‌های لازم درباره پیشگیری از سقوط و اقدامات هنگام زمین خوردن به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "دفعات بروز سقوط",
+          "defaultValue": "تعداد دفعات بروز سقوط بیمار در دوره پیگیری ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": [
+            { "title": "دفعات سقوط در دوره پیگیری", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تعادل و راه رفتن در پیگیری",
+          "defaultValue": "وضعیت تعادل و الگوی راه رفتن بیمار در ویزیت مجدد بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "ایمنی محیط منزل در پیگیری",
+          "defaultValue": "وضعیت ایمنی محیط منزل پس از اقدامات اصلاحی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب در اجرای اقدامات پیشگیری",
+          "defaultValue": "میزان همراهی مراقب در اجرای اقدامات پیشگیری از سقوط بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت کلی و روند کاهش خطر",
+          "defaultValue": "وضعیت کلی بیمار و روند کاهش خطر سقوط ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_URINARY_INCONT",
+      "title": "سالمند دارای بی‌اختیاری ادرار",
+      "group": "G1",
+      "order": 7,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع بی‌اختیاری ادرار",
+          "defaultValue": "نوع بی‌اختیاری ادرار بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "نوع بی‌اختیاری", "defaultValue": "بی‌اختیاری ادرار از نوع فوریتی", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "تعداد دفعات بی‌اختیاری",
+          "defaultValue": "تعداد دفعات بروز بی‌اختیاری ادرار بیمار در شبانه‌روز بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "دفعات بی‌اختیاری در شبانه‌روز", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست ناحیه تناسلی و نشیمنگاهی",
+          "defaultValue": "وضعیت پوست ناحیه تناسلی و نشیمنگاهی از نظر قرمزی و زخم بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "استفاده از پوشک و سوند",
+          "defaultValue": "وضعیت استفاده از پوشک یا سوند ادراری بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "نوع وسیله مورد استفاده", "defaultValue": "استفاده از پوشک بزرگسال", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت ادراری",
+          "defaultValue": "علائم احتمالی عفونت ادراری مانند تغییر رنگ و بوی ادرار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "علائم واضح عفونت مشاهده نشد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست ناحیه تناسلی",
+          "defaultValue": "مراقبت از پوست ناحیه تناسلی و نشیمنگاهی برای پیشگیری از تحریک و زخم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مدیریت پوشک و تعویض به‌موقع",
+          "defaultValue": "تعویض به‌موقع پوشک و رعایت بهداشت ناحیه انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "برنامه دفع و تمرین مثانه",
+          "defaultValue": "برنامه دفع منظم و تمرین مثانه بر اساس وضعیت بیمار اجرا و آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از سوند در صورت وجود",
+          "defaultValue": "در صورت وجود سوند ادراری، مراقبت لازم و پیشگیری از عفونت انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره مراقبت از بی‌اختیاری",
+          "defaultValue": "آموزش‌های لازم درباره مراقبت از پوست و مدیریت بی‌اختیاری به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تعداد دفعات بی‌اختیاری در پیگیری",
+          "defaultValue": "تعداد دفعات بروز بی‌اختیاری ادرار در دوره پیگیری ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": [
+            { "title": "دفعات بی‌اختیاری در دوره پیگیری", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست ناحیه تناسلی در پیگیری",
+          "defaultValue": "وضعیت پوست ناحیه تناسلی و نشیمنگاهی در ویزیت مجدد بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم عفونت ادراری در پیگیری",
+          "defaultValue": "علائم عفونت ادراری در بیمار در دوره پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت دفع و پاسخ به برنامه",
+          "defaultValue": "وضعیت دفع بیمار و پاسخ وی به برنامه مراقبتی در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب",
+          "defaultValue": "میزان همراهی مراقب در اجرای برنامه مراقبتی بی‌اختیاری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_FECAL_INCONT",
+      "title": "سالمند دارای بی‌اختیاری مدفوع",
+      "group": "G1",
+      "order": 8,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع بی‌اختیاری مدفوع",
+          "defaultValue": "نوع بی‌اختیاری مدفوع بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "نوع بی‌اختیاری", "defaultValue": "بی‌اختیاری مدفوع از نوع عملکردی", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "تعداد دفعات بی‌اختیاری مدفوع",
+          "defaultValue": "تعداد دفعات بروز بی‌اختیاری مدفوع بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "دفعات بی‌اختیاری در شبانه‌روز", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست ناحیه نشیمنگاهی",
+          "defaultValue": "وضعیت پوست ناحیه نشیمنگاهی از نظر قرمزی، تحریک و زخم بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "الگوی دفع و وضعیت اجابت مزاج",
+          "defaultValue": "الگوی دفع بیمار و وضعیت اجابت مزاج بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "قوام مدفوع", "defaultValue": "قوام مدفوع نرم", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت و تحریک پوست",
+          "defaultValue": "علائم احتمالی عفونت و تحریک پوست در ناحیه نشیمنگاهی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست ناحیه نشیمنگاهی",
+          "defaultValue": "مراقبت از پوست ناحیه نشیمنگاهی و پیشگیری از تحریک و زخم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مدیریت پوشک و رعایت بهداشت",
+          "defaultValue": "تعویض به‌موقع پوشک و رعایت بهداشت ناحیه برای بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "برنامه دفع منظم",
+          "defaultValue": "برنامه دفع منظم و متناسب با وضعیت بیمار تنظیم و اجرا شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش تغذیه و مایعات",
+          "defaultValue": "آموزش‌های لازم درباره رژیم غذایی و مصرف مایعات مناسب برای تنظیم دفع ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره مراقبت از بی‌اختیاری مدفوع",
+          "defaultValue": "آموزش‌های لازم درباره مراقبت از پوست و مدیریت بی‌اختیاری مدفوع به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تعداد دفعات بی‌اختیاری در پیگیری",
+          "defaultValue": "تعداد دفعات بروز بی‌اختیاری مدفوع در دوره پیگیری ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": [
+            { "title": "دفعات بی‌اختیاری در دوره پیگیری", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست ناحیه نشیمنگاهی در پیگیری",
+          "defaultValue": "وضعیت پوست ناحیه نشیمنگاهی در ویزیت مجدد بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "الگوی دفع در پیگیری",
+          "defaultValue": "الگوی دفع و وضعیت اجابت مزاج بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم عفونت در پیگیری",
+          "defaultValue": "علائم عفونت و تحریک پوست در دوره پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب",
+          "defaultValue": "میزان همراهی مراقب در اجرای برنامه مراقبتی بی‌اختیاری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_MALNUTRITION",
+      "title": "سالمند مبتلا به سوءتغذیه",
+      "group": "G1",
+      "order": 9,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تغذیه",
+          "defaultValue": "وضعیت تغذیه بیمار و نشانه‌های سوءتغذیه بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "شدت سوءتغذیه", "defaultValue": "سوءتغذیه متوسط", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وزن و شاخص توده بدنی",
+          "defaultValue": "وزن بیمار اندازه‌گیری و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وزن", "defaultValue": "", "inputType": "number", "unit": "کیلوگرم", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "دریافت غذایی و میزان اشتهای بیمار",
+          "defaultValue": "میزان دریافت غذایی و اشتهای بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "میزان دریافت غذایی", "defaultValue": "دریافت غذایی کمتر از نیاز", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "اشتهای بیمار", "defaultValue": "کاهش اشتها", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت عمومی و نشانه‌های تحلیل بافتی",
+          "defaultValue": "وضعیت عمومی و نشانه‌های تحلیل بافت و عضله در بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علل احتمالی سوءتغذیه",
+          "defaultValue": "علل احتمالی سوءتغذیه از جمله مشکلات بلع و بیماری زمینه‌ای بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "برنامه تغذیه‌ای مناسب",
+          "defaultValue": "برنامه تغذیه‌ای متناسب با وضعیت بیمار تنظیم و به مراقب آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "کمک در تغذیه و تشویق به دریافت غذایی",
+          "defaultValue": "کمک لازم در تغذیه بیمار و تشویق وی به دریافت غذایی مناسب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش وزن و دریافت غذایی",
+          "defaultValue": "وزن و میزان دریافت غذایی بیمار به‌صورت دوره‌ای پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "هماهنگی در زمینه تغذیه و مکمل‌های تغذیه‌ای",
+          "defaultValue": "وضعیت تغذیه بیمار و نیاز به مکمل‌های تغذیه‌ای بررسی و پیگیری شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره تغذیه سالمند",
+          "defaultValue": "آموزش‌های لازم درباره نحوه تهیه و ارائه غذا و اهمیت تغذیه به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وزن در پیگیری",
+          "defaultValue": "وزن بیمار در ویزیت مجدد اندازه‌گیری و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": [
+            { "title": "وزن", "defaultValue": "", "inputType": "number", "unit": "کیلوگرم", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "دریافت غذایی در پیگیری",
+          "defaultValue": "میزان دریافت غذایی و اشتهای بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت عمومی در پیگیری",
+          "defaultValue": "وضعیت عمومی و نشانه‌های تحلیل بافتی بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تغذیه در پیگیری",
+          "defaultValue": "وضعیت تغذیه بیمار و روند بهبود آن در پیگیری ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب",
+          "defaultValue": "میزان همراهی مراقب در اجرای برنامه تغذیه‌ای بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_SLEEP",
+      "title": "سالمند با اختلال خواب",
+      "group": "G1",
+      "order": 10,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت و کیفیت خواب",
+          "defaultValue": "وضعیت و کیفیت خواب بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "کیفیت ذهنی خواب", "defaultValue": "خواب ناآرام و کم‌کیفیت", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "الگوی خواب شبانه",
+          "defaultValue": "الگوی خواب شبانه بیمار از نظر زمان شروع و بیداری‌های شبانه بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "مدت خواب شبانه", "defaultValue": "", "inputType": "number", "unit": "ساعت", "order": 1 },
+            { "title": "تعداد بیداری شبانه", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علل احتمالی اختلال خواب",
+          "defaultValue": "علل احتمالی اختلال خواب از جمله درد، اضطراب و مشکلات محیطی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت روانی و عادات خواب",
+          "defaultValue": "وضعیت روانی بیمار و عادات مرتبط با خواب وی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "مصرف دارو و محرک‌های خواب",
+          "defaultValue": "مصرف داروهای مؤثر بر خواب و محرک‌هایی مانند نوشیدنی‌های کافئین‌دار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش بهداشت خواب",
+          "defaultValue": "آموزش‌های لازم درباره بهداشت خواب و رعایت اصول آن به بیمار و مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم برنامه خواب منظم",
+          "defaultValue": "برنامه خواب منظم و ثابت برای بیمار تنظیم و آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اصلاح محیط خواب",
+          "defaultValue": "اقدامات لازم برای اصلاح محیط خواب از نظر نور، صدا و دمای مناسب انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "کاهش محرک‌ها و عوامل حواس‌پرت‌کن پیش از خواب",
+          "defaultValue": "اقدامات لازم برای کاهش محرک‌ها و عوامل حواس‌پرت‌کن پیش از خواب انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره بهبود خواب سالمند",
+          "defaultValue": "آموزش‌های لازم درباره بهبود کیفیت خواب سالمند به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "کیفیت خواب در پیگیری",
+          "defaultValue": "کیفیت خواب بیمار در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مدت خواب و بیداری شبانه در پیگیری",
+          "defaultValue": "مدت خواب و تعداد بیداری‌های شبانه بیمار در پیگیری ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": [
+            { "title": "مدت خواب شبانه", "defaultValue": "", "inputType": "number", "unit": "ساعت", "order": 1 },
+            { "title": "تعداد بیداری شبانه", "defaultValue": "", "inputType": "number", "unit": "بار", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت روانی در پیگیری",
+          "defaultValue": "وضعیت روانی بیمار و تأثیر آن بر خواب در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "رعایت بهداشت خواب",
+          "defaultValue": "میزان رعایت اصول بهداشت خواب توسط بیمار و مراقب بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب",
+          "defaultValue": "میزان همراهی مراقب در اجرای برنامه بهبود خواب بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_TOTAL_CARE",
+      "title": "سالمند نیازمند مراقبت کامل",
+      "group": "G1",
+      "order": 11,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح وابستگی و نیاز به مراقبت کامل",
+          "defaultValue": "سطح وابستگی بیمار و نیاز وی به مراقبت کامل در تمام فعالیت‌ها ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "سطح وابستگی", "defaultValue": "وابستگی کامل به مراقب", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نیازهای مراقبت پایه",
+          "defaultValue": "نیازهای مراقبت پایه بیمار از جمله تغذیه، بهداشت و دفع بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست و نقاط تحت فشار",
+          "defaultValue": "وضعیت پوست و نقاط تحت فشار بیمار از نظر سلامت و یکپارچگی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تغذیه و بلع",
+          "defaultValue": "وضعیت تغذیه و توانایی بلع بیمار بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "توانایی بلع", "defaultValue": "توانایی بلع با کمک مراقب", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نیازهای تخصصی و تجهیزات مراقبتی",
+          "defaultValue": "نیازهای تخصصی بیمار و تجهیزات مراقبتی مورد نیاز بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ارائه مراقبت کامل روزانه",
+          "defaultValue": "مراقبت کامل روزانه شامل بهداشت، تغذیه و دفع برای بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست و پیشگیری از زخم فشاری",
+          "defaultValue": "مراقبت از پوست و اقدامات پیشگیری از زخم فشاری به‌صورت کامل انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغذیه و تأمین مایعات",
+          "defaultValue": "کمک لازم در تغذیه بیمار و تأمین مایعات کافی بر اساس وضعیت وی ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بهداشت و نظافت بیمار",
+          "defaultValue": "بهداشت و نظافت کامل بیمار شامل استحمام و مراقبت از دهان انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش و حمایت از مراقب",
+          "defaultValue": "آموزش‌های لازم درباره مراقبت کامل و حمایت از مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست در پیگیری",
+          "defaultValue": "وضعیت پوست و نقاط تحت فشار بیمار در ویزیت مجدد بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تغذیه و بلع در پیگیری",
+          "defaultValue": "وضعیت تغذیه و توانایی بلع بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت عمومی بیمار",
+          "defaultValue": "وضعیت عمومی بیمار و روند تثبیت یا تغییر شرایط وی در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "رضایت بیمار و مراقب",
+          "defaultValue": "میزان رضایت بیمار و مراقب از برنامه مراقبتی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب",
+          "defaultValue": "میزان همراهی مراقب در اجرای برنامه مراقبت کامل بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G1_DYSPHAGIA",
+      "title": "سالمند با اختلال بلع",
+      "group": "G1",
+      "order": 12,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت بلع",
+          "defaultValue": "وضعیت بلع بیمار و توانایی دریافت غذا و مایعات بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "شدت اختلال بلع", "defaultValue": "اختلال بلع متوسط", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "تست بلع",
+          "defaultValue": "تست بلع بیمار انجام و نتیجه آن ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "نتیجه تست بلع", "defaultValue": "نشانه‌های اختلال در مرحله دهانی بلع", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "خطر آسپیراسیون",
+          "defaultValue": "خطر آسپیراسیون بیمار و نشانه‌های هشداردهنده آن بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "نشانه‌های خطر آسپیراسیون", "defaultValue": "سرفه و خفگی هنگام تغذیه", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تغذیه و دریافت مایعات",
+          "defaultValue": "وضعیت تغذیه و میزان دریافت مایعات بیمار با توجه به اختلال بلع بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم هشدار هنگام تغذیه",
+          "defaultValue": "علائم هشداردهنده هنگام تغذیه مانند سرفه، خفگی و تغییر صدا بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدامات پیشگیری از آسپیراسیون",
+          "defaultValue": "اقدامات لازم برای پیشگیری از آسپیراسیون هنگام تغذیه بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اصلاح وضعیت بدن هنگام تغذیه",
+          "defaultValue": "وضعیت بدن بیمار هنگام تغذیه به‌صورت نشسته و مناسب اصلاح و آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اصلاح قوام غذا و مایعات",
+          "defaultValue": "قوام مناسب غذا و مایعات بر اساس توانایی بلع بیمار تنظیم و به مراقب آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش بلع ایمن",
+          "defaultValue": "آموزش‌های لازم درباره بلع ایمن و نحوه تغذیه بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقب درباره پیشگیری از آسپیراسیون",
+          "defaultValue": "آموزش‌های لازم درباره پیشگیری از آسپیراسیون و اقدامات هنگام خفگی به مراقب ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت بلع در پیگیری",
+          "defaultValue": "وضعیت بلع بیمار در ویزیت مجدد ارزیابی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم آسپیراسیون در پیگیری",
+          "defaultValue": "علائم آسپیراسیون و نشانه‌های هشداردهنده در بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تغذیه و وزن در پیگیری",
+          "defaultValue": "وضعیت تغذیه و وزن بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": [
+            { "title": "وزن", "defaultValue": "", "inputType": "number", "unit": "کیلوگرم", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "دریافت غذایی و مایعات در پیگیری",
+          "defaultValue": "میزان دریافت غذایی و مایعات بیمار در پیگیری بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "همراهی مراقب",
+          "defaultValue": "میزان همراهی مراقب در اجرای اقدامات ایمنی بلع بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

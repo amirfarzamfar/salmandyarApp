@@ -42,6 +42,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<ServiceSchedule> ServiceSchedules { get; set; }
     public DbSet<NursingReport> NursingReports { get; set; }
     public DbSet<ReportCategory> ReportCategories { get; set; }
+    public DbSet<ReportScenario> ReportScenarios { get; set; }
     public DbSet<ReportItem> ReportItems { get; set; }
     public DbSet<NursingReportDetail> NursingReportDetails { get; set; }
     public DbSet<ServiceReminder> ServiceReminders { get; set; }
@@ -242,6 +243,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
             );
 
         builder.Entity<ReportCategory>().ToTable("ReportCategory");
+        builder.Entity<ReportScenario>().ToTable("ReportScenario");
         builder.Entity<ReportItem>().ToTable("ReportItem");
         builder.Entity<NursingReport>().ToTable("NursingReports");
         builder.Entity<NursingReportDetail>().ToTable("NursingReportDetail");
@@ -811,6 +813,18 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .WithMany(p => p.SubItems)
             .HasForeignKey(i => i.ParentId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // کتابخانه سناریوهای مراقبتی: هر آیتم می‌تواند به یک سناریو تعلق داشته باشد.
+        builder.Entity<ReportItem>()
+            .HasOne(i => i.Scenario)
+            .WithMany(s => s.Items)
+            .HasForeignKey(i => i.ScenarioId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // کلیدهای پایدار برای Seed های Idempotent (چند NULL مجاز است).
+        builder.Entity<ReportCategory>().HasIndex(c => c.Code).IsUnique();
+        builder.Entity<ReportScenario>().HasIndex(s => s.Code).IsUnique();
+        builder.Entity<ReportItem>().HasIndex(i => i.Code).IsUnique();
 
         builder.Entity<NursingReportDetail>()
             .HasOne(d => d.Report)

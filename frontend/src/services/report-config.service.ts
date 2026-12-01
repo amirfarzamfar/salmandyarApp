@@ -1,5 +1,17 @@
 import api from '@/lib/axios';
-import { ReportCategory, CreateReportCategoryDto, UpdateReportCategoryDto, ReportItem, CreateReportItemDto, UpdateReportItemDto } from '@/types/report';
+import {
+  ReportCategory,
+  CreateReportCategoryDto,
+  UpdateReportCategoryDto,
+  ReportItem,
+  CreateReportItemDto,
+  UpdateReportItemDto,
+  ReportScenario,
+  ReportScenarioGroup,
+  NursingReportCatalog,
+  CreateReportScenarioDto,
+  UpdateReportScenarioDto,
+} from '@/types/report';
 
 export const reportConfigService = {
   getCategories: async () => {
@@ -27,5 +39,30 @@ export const reportConfigService = {
   },
   deleteItem: async (id: number) => {
     await api.delete(`/reportconfig/items/${id}`);
+  },
+
+  // کتابخانه سناریوها
+  getCatalog: async () => {
+    const response = await api.get<NursingReportCatalog>('/reportconfig/catalog');
+    return response.data;
+  },
+  getScenarios: async () => {
+    const response = await api.get<ReportScenarioGroup[]>('/reportconfig/scenarios');
+    return response.data;
+  },
+  getScenario: async (id: number) => {
+    const response = await api.get<ReportScenario>(`/reportconfig/scenarios/${id}`);
+    return response.data;
+  },
+  createScenario: async (data: CreateReportScenarioDto) => {
+    const response = await api.post<ReportScenario>('/reportconfig/scenarios', data);
+    return response.data;
+  },
+  updateScenario: async (id: number, data: UpdateReportScenarioDto) => {
+    const response = await api.put<ReportScenario>(`/reportconfig/scenarios/${id}`, data);
+    return response.data;
+  },
+  deleteScenario: async (id: number) => {
+    await api.delete(`/reportconfig/scenarios/${id}`);
   }
 };

@@ -95,6 +95,51 @@ public class ReportConfigController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("catalog")]
+    public async Task<IActionResult> GetCatalog()
+    {
+        var catalog = await _service.GetCatalogAsync();
+        return Ok(catalog);
+    }
+
+    [HttpGet("scenarios")]
+    public async Task<IActionResult> GetScenarios()
+    {
+        var scenarios = await _service.GetScenariosGroupedAsync();
+        return Ok(scenarios);
+    }
+
+    [HttpGet("scenarios/{id}")]
+    public async Task<IActionResult> GetScenario(int id)
+    {
+        var scenario = await _service.GetScenarioByIdAsync(id);
+        if (scenario == null) return NotFound();
+        return Ok(scenario);
+    }
+
+    [HttpPost("scenarios")]
+    public async Task<IActionResult> CreateScenario(CreateReportScenarioDto dto)
+    {
+        var scenario = await _service.CreateScenarioAsync(dto);
+        return Ok(scenario);
+    }
+
+    [HttpPut("scenarios/{id}")]
+    public async Task<IActionResult> UpdateScenario(int id, UpdateReportScenarioDto dto)
+    {
+        var scenario = await _service.UpdateScenarioAsync(id, dto);
+        if (scenario == null) return NotFound();
+        return Ok(scenario);
+    }
+
+    [HttpDelete("scenarios/{id}")]
+    public async Task<IActionResult> DeleteScenario(int id)
+    {
+        var result = await _service.DeleteScenarioAsync(id);
+        if (!result) return NotFound();
+        return NoContent();
+    }
+
     [HttpGet("items/{id}")]
     public async Task<IActionResult> GetItem(int id)
     {

@@ -653,6 +653,10 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
+        // کتابخانه هوشمند گزارش‌های پرستاری (۳ دسته، ۶ گروه و ۷۴ سناریو). Idempotent بر اساس Code.
+        // این محتوا «دادهٔ محصول» است و مستقل از SeedSampleData باید در همهٔ محیط‌ها ایجاد شود.
+        await NursingReportLibrarySeed.SeedAsync(context);
+
         if (!seedSampleData)
         {
             // در محیط تولید، داده‌های پایهٔ پلتفرم محتوا (نویسندگان، دسته‌بندی‌ها، تگ‌ها)،

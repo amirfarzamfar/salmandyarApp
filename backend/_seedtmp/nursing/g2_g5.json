@@ -1,0 +1,5515 @@
+{
+  "scenarios": [
+    {
+      "code": "SCN_G2_INTUBATED",
+      "title": "بیمار اینتوبه",
+      "group": "G2",
+      "order": 13,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری و وضعیت پاسخ‌دهی",
+          "defaultValue": "سطح هوشیاری بیمار و پاسخ‌دهی وی به محرک‌ها در زمان ویزیت بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "معیار گلدن گلاسکو", "defaultValue": "", "inputType": "number", "unit": "امتیاز", "order": 1 },
+            { "title": "وضعیت پاسخ‌دهی", "defaultValue": "پاسخ‌دهی به محرک گفتاری و دردناک ارزیابی شد", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت راه هوایی و لوله تراشه",
+          "defaultValue": "راه هوایی از طریق لوله تراشه برقرار است و وضعیت لوله بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "نوع لوله تراشه", "defaultValue": "لوله تراشه دهانی", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "شماره لوله", "defaultValue": "", "inputType": "number", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "عمق لوله تراشه (بر اساس مقدار ثبت‌شده)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "سانتی‌متر",
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت فیکساسیون لوله",
+          "defaultValue": "فیکساسیون لوله تراشه از نظر محکم بودن و عدم کشیدگی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت مخاط دهان",
+          "defaultValue": "مخاط دهان از نظر خشکی، زخم و سلامت بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت ترشحات، رنگ و قوام",
+          "defaultValue": "ترشحات راه هوایی از نظر مقدار، رنگ و قوام بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "رنگ ترشحات", "defaultValue": "روشن و شفاف", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام ترشحات", "defaultValue": "رقیق", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مقدار ترشحات", "defaultValue": "کم", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار مشاهده و تعداد تنفس ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "الگوی تنفس", "defaultValue": "تنفس منظم و هماهنگ با دستگاه", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم دیسترس تنفسی و تحمل ونتیلاتور",
+          "defaultValue": "علائم دیسترس تنفسی و میزان تحمل بیمار نسبت به ونتیلاتور بررسی و ثبت شده است.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "علائم دیسترس تنفسی", "defaultValue": "علائم دیسترس تنفسی مشاهده نشد", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "تحمل ونتیلاتور", "defaultValue": "تحمل مناسب بیمار نسبت به ونتیلاتور", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی موقعیت و فیکساسیون لوله",
+          "defaultValue": "موقعیت و فیکساسیون لوله تراشه بررسی و در صورت نیاز اصلاح شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت دهان",
+          "defaultValue": "مراقبت دهان و بهداشت حفره دهان طبق دستور و برنامه انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ساکشن راه هوایی در صورت اندیکاسیون",
+          "defaultValue": "ساکشن راه هوایی در صورت وجود اندیکاسیون انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": [
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "فشار خون دیاستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 2 },
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 3 },
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 4 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "وضعیت بیمار طبق برنامه و با رعایت اصول جابه‌جایی تغییر داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت و بهداشت دست در مراقبت از بیمار رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی اتصالات و تجهیزات تنفسی",
+          "defaultValue": "اتصالات لوله تراشه و تجهیزات تنفسی از نظر باز بودن و محکم بودن بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به همراه و خانواده",
+          "defaultValue": "آموزش‌های لازم در خصوص مراقبت از بیمار اینتوبه به همراه بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات پرستاری انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تنفسی پس از اقدامات",
+          "defaultValue": "وضعیت تنفسی بیمار پس از انجام اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت اشباع اکسیژن خون",
+          "defaultValue": "میزان اشباع اکسیژن خون بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ترشحات پس از ساکشن",
+          "defaultValue": "وضعیت و مقدار ترشحات راه هوایی پس از ساکشن ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل بیمار نسبت به اقدامات",
+          "defaultValue": "میزان تحمل بیمار نسبت به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات راه هوایی",
+          "defaultValue": "وجود مشکلات مربوط به راه هوایی بررسی و در صورت وجود ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 24,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 25,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 26,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_VENTILATOR",
+      "title": "بیمار متصل به ونتیلاتور",
+      "group": "G2",
+      "order": 14,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "پارامترهای تجویزشده ونتیلاتور",
+          "defaultValue": "پارامترهای تجویزشده ونتیلاتور طبق دستور پزشک ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "حالت ونتیلاتور (Mode)", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "FiO2", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 2 },
+            { "title": "PEEP", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 3 },
+            { "title": "Tidal Volume (حجم جاری)", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 4 },
+            { "title": "Respiratory Rate (تعداد تنفس دستگاه)", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 5 },
+            { "title": "Pressure Support", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 6 },
+            { "title": "Peak Airway Pressure", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 7 },
+            { "title": "Minute Ventilation", "defaultValue": "", "inputType": "number", "unit": "لیتر بر دقیقه", "order": 8 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "مقادیر واقعی نمایش‌داده‌شده دستگاه ونتیلاتور",
+          "defaultValue": "مقادیر واقعی نمایش‌داده‌شده روی دستگاه ونتیلاتور ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "حالت ونتیلاتور (Mode)", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "FiO2", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 2 },
+            { "title": "PEEP", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 3 },
+            { "title": "Tidal Volume (حجم جاری)", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 4 },
+            { "title": "Respiratory Rate (تعداد تنفس دستگاه)", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 5 },
+            { "title": "Pressure Support", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 6 },
+            { "title": "Peak Airway Pressure", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 7 },
+            { "title": "Minute Ventilation", "defaultValue": "", "inputType": "number", "unit": "لیتر بر دقیقه", "order": 8 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "آلارم دستگاه ونتیلاتور",
+          "defaultValue": "آلارم دستگاه ونتیلاتور بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "نوع آلارم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان آلارم", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 },
+            { "title": "علت احتمالی", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "اقدام انجام‌شده", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 },
+            { "title": "نتیجه", "defaultValue": "", "inputType": "text", "unit": null, "order": 5 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "تحمل ونتیلاتور",
+          "defaultValue": "میزان تحمل بیمار نسبت به ونتیلاتور بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت راه هوایی و لوله تراشه",
+          "defaultValue": "وضعیت راه هوایی و لوله تراشه بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "عمق لوله تراشه", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت ترشحات تنفسی",
+          "defaultValue": "ترشحات راه هوایی از نظر مقدار، رنگ و قوام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "رنگ ترشحات", "defaultValue": "روشن و شفاف", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام ترشحات", "defaultValue": "رقیق", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری و وضعیت آرام‌سازی",
+          "defaultValue": "سطح هوشیاری و وضعیت آرام‌سازی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "فشار خون دیاستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 2 },
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی موقعیت و فیکساسیون لوله",
+          "defaultValue": "موقعیت و فیکساسیون لوله تراشه بررسی و در صورت نیاز اصلاح شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت دهان",
+          "defaultValue": "مراقبت دهان و حفره دهان طبق پروتکل انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی اتصالات و مدار تنفسی",
+          "defaultValue": "اتصالات و مدار تنفسی از نظر نشتی و باز بودن بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش تنفس و هماهنگی با ونتیلاتور",
+          "defaultValue": "تنفس بیمار و هماهنگی وی با دستگاه ونتیلاتور پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ساکشن در صورت اندیکاسیون",
+          "defaultValue": "ساکشن راه هوایی در صورت وجود اندیکاسیون انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت در مراقبت از راه هوایی رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "وضعیت بیمار برای بهبود تهویه و پیشگیری از عوارض تغییر داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از آسپیراسیون",
+          "defaultValue": "اقدامات لازم برای پیشگیری از آسپیراسیون بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اقدامات ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ترشحات",
+          "defaultValue": "وضعیت ترشحات راه هوایی پس از ساکشن ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل بیمار نسبت به اقدامات",
+          "defaultValue": "میزان تحمل بیمار نسبت به اقدامات انجام‌شده بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 24,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات راه هوایی",
+          "defaultValue": "وجود مشکلات مربوط به راه هوایی بررسی و در صورت وجود ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 25,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 26,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت تنفسی و پارامترهای بیمار به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 27,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_TRACHEOSTOMY",
+      "title": "بیمار دارای تراکئوستومی",
+      "group": "G2",
+      "order": 15,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت استوما",
+          "defaultValue": "محل استوما از نظر رنگ، تورم و ترشح بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "رنگ پوست اطراف استوما", "defaultValue": "صورتی و سالم", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "تورم و التهاب", "defaultValue": "تورم و التهاب مشاهده نشد", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت کانولا",
+          "defaultValue": "وضعیت کانولای تراکئوستومی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "نوع کانولا", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "سایز کانولا", "defaultValue": "", "inputType": "number", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت فیکساسیون",
+          "defaultValue": "فیکساسیون کانولا از نظر محکم بودن و عدم کشیدگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت ترشحات",
+          "defaultValue": "ترشحات راه هوایی از نظر مقدار، رنگ و قوام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "رنگ ترشحات", "defaultValue": "روشن و شفاف", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام ترشحات", "defaultValue": "رقیق", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مقدار ترشحات", "defaultValue": "کم", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت کاف در صورت کاربرد",
+          "defaultValue": "وضعیت کاف کانولا در صورت کاربرد بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "فشار کاف", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست اطراف استوما",
+          "defaultValue": "پوست اطراف استوما از نظر سلامت، زخم و تحریک بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از راه هوایی",
+          "defaultValue": "مراقبت از راه هوایی و کانولا طبق اصول انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست اطراف استوما",
+          "defaultValue": "پوست اطراف استوما تمیز و خشک نگه داشته شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ساکشن در صورت اندیکاسیون",
+          "defaultValue": "ساکشن راه هوایی در صورت وجود اندیکاسیون انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تعویض پانسمان در صورت نیاز",
+          "defaultValue": "پانسمان استوما در صورت نیاز تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی فیکساسیون",
+          "defaultValue": "فیکساسیون کانولا بررسی و در صورت نیاز اصلاح شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت در مراقبت از تراکئوستومی رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "وضعیت بیمار طبق برنامه و با رعایت اصول تغییر داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقبت به خانواده",
+          "defaultValue": "آموزش مراقبت از تراکئوستومی به خانواده بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت راه هوایی پس از اقدامات",
+          "defaultValue": "وضعیت راه هوایی و کانولا پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ترشحات پس از ساکشن",
+          "defaultValue": "وضعیت ترشحات راه هوایی پس از ساکشن ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل بیمار نسبت به اقدامات",
+          "defaultValue": "میزان تحمل بیمار نسبت به اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت استوما پس از اقدامات",
+          "defaultValue": "وضعیت استوما و پوست اطراف آن پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 24,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_SUCTION",
+      "title": "بیمار نیازمند ساکشن",
+      "group": "G2",
+      "order": 16,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت راه هوایی",
+          "defaultValue": "راه هوایی بیمار از نظر باز بودن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت ترشحات",
+          "defaultValue": "ترشحات راه هوایی از نظر مقدار، رنگ و قوام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "رنگ ترشحات", "defaultValue": "روشن و شفاف", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام ترشحات", "defaultValue": "رقیق", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مقدار ترشحات", "defaultValue": "کم", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم نیاز به ساکشن",
+          "defaultValue": "علائم نیازمند ساکشن در بیمار ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "صدای تنفسی", "defaultValue": "صدای خس‌خس در سمع ریه", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "علائم دیسترس تنفسی", "defaultValue": "علائم دیسترس تنفسی مشاهده نشد", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار نسبت به ساکشن",
+          "defaultValue": "میزان تحمل بیمار نسبت به ساکشن ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار در زمان ارزیابی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ساکشن راه هوایی",
+          "defaultValue": "ساکشن راه هوایی طبق اصول و با رعایت شرایط استریل انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "فشار ساکشن", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "مدت هر نوبت ساکشن", "defaultValue": "", "inputType": "number", "unit": "ثانیه", "order": 2 },
+            { "title": "تعداد نوبت‌های ساکشن", "defaultValue": "", "inputType": "number", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیش‌اکسیژن‌رسانی در صورت نیاز",
+          "defaultValue": "پیش از ساکشن در صورت نیاز اکسیژن‌رسانی به بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش وضعیت بیمار حین ساکشن",
+          "defaultValue": "وضعیت بیمار حین انجام ساکشن پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل",
+          "defaultValue": "شرایط استریل حین انجام ساکشن رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت دهان پس از ساکشن",
+          "defaultValue": "مراقبت دهان پس از ساکشن انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به همراه و خانواده",
+          "defaultValue": "آموزش لازم در خصوص علائم نیازمند ساکشن به همراه بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "ساکشن انجام‌شده و وضعیت بیمار به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به ساکشن",
+          "defaultValue": "پاسخ بیمار به ساکشن انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تنفسی پس از ساکشن",
+          "defaultValue": "وضعیت تنفسی بیمار پس از ساکشن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت اشباع اکسیژن پس از ساکشن",
+          "defaultValue": "میزان اشباع اکسیژن خون پس از ساکشن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از ساکشن", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ترشحات پس از ساکشن",
+          "defaultValue": "وضعیت و مقدار ترشحات پس از ساکشن ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل بیمار نسبت به اقدامات",
+          "defaultValue": "میزان تحمل بیمار نسبت به اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_OXYGEN",
+      "title": "بیمار وابسته به اکسیژن",
+      "group": "G2",
+      "order": 17,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "الگوی تنفس", "defaultValue": "تنفس منظم", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم هیپوکسی",
+          "defaultValue": "علائم هیپوکسی در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "رنگ پوست و مخاط", "defaultValue": "صورتی و طبیعی", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت هوشیاری", "defaultValue": "هوشیار و پاسخ‌دهنده", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار نسبت به اکسیژن‌رسانی",
+          "defaultValue": "میزان تحمل بیمار نسبت به اکسیژن‌رسانی ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت راه هوایی",
+          "defaultValue": "وضعیت راه هوایی بیمار از نظر باز بودن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت ترشحات تنفسی",
+          "defaultValue": "ترشحات راه هوایی از نظر مقدار، رنگ و قوام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اکسیژن‌رسانی طبق دستور پزشک",
+          "defaultValue": "اکسیژن‌رسانی طبق دستور پزشک انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "روش اکسیژن‌رسانی", "defaultValue": "کانول بینی", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان جریان اکسیژن", "defaultValue": "", "inputType": "number", "unit": "لیتر بر دقیقه", "order": 2 },
+            { "title": "درصد اکسیژن", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی تجهیزات اکسیژن",
+          "defaultValue": "تجهیزات اکسیژن و اتصالات از نظر سالم بودن و باز بودن مسیر بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش اشباع اکسیژن و تنفس",
+          "defaultValue": "اشباع اکسیژن خون و وضعیت تنفس بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم موقعیت بیمار",
+          "defaultValue": "موقعیت بیمار برای بهبود اکسیژن‌رسانی تنظیم شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست و مخاط بینی",
+          "defaultValue": "پوست و مخاط بینی از نظر تحریک بررسی و مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت در تجهیزات اکسیژن رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش لازم در خصوص استفاده صحیح از اکسیژن به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اکسیژن‌رسانی",
+          "defaultValue": "پاسخ بیمار به اکسیژن‌رسانی ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون پس از اکسیژن‌رسانی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اکسیژن‌رسانی ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل بیمار نسبت به اقدامات",
+          "defaultValue": "میزان تحمل بیمار نسبت به اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ترشحات",
+          "defaultValue": "وضعیت ترشحات راه هوایی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_COPD",
+      "title": "بیمار مبتلا به COPD",
+      "group": "G2",
+      "order": 18,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "الگوی تنفس", "defaultValue": "تنفس با استفاده از عضلات کمکی", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه از نظر خس‌خس و کاهش ورود هوا بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم دیسترس تنفسی",
+          "defaultValue": "علائم دیسترس تنفسی در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "شدت تنگی نفس", "defaultValue": "تنگی نفس با فعالیت", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "استفاده از عضلات کمکی", "defaultValue": "استفاده از عضلات کمکی در تنفس", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت خلط و ترشحات",
+          "defaultValue": "وضعیت خلط و ترشحات تنفسی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "رنگ خلط", "defaultValue": "روشن و شفاف", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مقدار خلط", "defaultValue": "کم", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار نسبت به فعالیت",
+          "defaultValue": "میزان تحمل بیمار نسبت به فعالیت روزانه ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت مصرف سیگار و مواجهه با محرک‌ها",
+          "defaultValue": "وضعیت مصرف سیگار و مواجهه بیمار با محرک‌های تنفسی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اکسیژن‌رسانی کنترل‌شده طبق دستور پزشک",
+          "defaultValue": "اکسیژن‌رسانی طبق دستور پزشک و با رعایت محدودیت‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "میزان جریان اکسیژن", "defaultValue": "", "inputType": "number", "unit": "لیتر بر دقیقه", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش تمرینات تنفسی",
+          "defaultValue": "تمرینات تنفسی مانند تنفس لب‌غنه و تنفس دیافراگمی به بیمار آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم موقعیت بیمار",
+          "defaultValue": "موقعیت بیمار برای تسهیل تنفس و تخلیه ترشحات تنظیم شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش تنفس و اشباع اکسیژن",
+          "defaultValue": "وضعیت تنفس و اشباع اکسیژن خون بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "دارودرمانی طبق دستور پزشک",
+          "defaultValue": "داروهای تنفسی تجویزشده طبق دستور پزشک مصرف و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت و پیشگیری از عفونت تنفسی رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "توصیه به مصرف کافی مایعات",
+          "defaultValue": "مصرف کافی مایعات طبق دستور به بیمار توصیه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش خودمراقبتی و پیشگیری از تشدید علائم به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اقدامات ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تحمل فعالیت",
+          "defaultValue": "وضعیت تحمل بیمار نسبت به فعالیت پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت خلط",
+          "defaultValue": "وضعیت خلط و ترشحات تنفسی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_PNEUMONIA",
+      "title": "بیمار مبتلا به پنومونی",
+      "group": "G2",
+      "order": 19,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "الگوی تنفس", "defaultValue": "تنفس سریع و کم‌عمق", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه از نظر کراکل و کاهش ورود هوا بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت تنفسی",
+          "defaultValue": "علائم عفونت تنفسی در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 1 },
+            { "title": "وجود لرز", "defaultValue": "لرز گزارش نشده است", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت خلط و ترشحات",
+          "defaultValue": "وضعیت خلط و ترشحات تنفسی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "رنگ خلط", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام خلط", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مقدار خلط", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم دیسترس تنفسی",
+          "defaultValue": "علائم دیسترس تنفسی در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سرفه",
+          "defaultValue": "وضعیت سرفه بیمار از نظر شدت و تکرار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 2 },
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اکسیژن‌رسانی طبق دستور پزشک",
+          "defaultValue": "اکسیژن‌رسانی طبق دستور پزشک انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "میزان جریان اکسیژن", "defaultValue": "", "inputType": "number", "unit": "لیتر بر دقیقه", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "دارودرمانی طبق دستور پزشک",
+          "defaultValue": "داروهای تجویزشده طبق دستور پزشک مصرف و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تشویق به سرفه و تمرینات تنفسی",
+          "defaultValue": "بیمار به سرفه مؤثر و انجام تمرینات تنفسی تشویق شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت و مصرف مایعات",
+          "defaultValue": "وضعیت بیمار تغییر داده شد و مصرف مایعات طبق دستور توصیه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت و بهداشت دست رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از راه هوایی",
+          "defaultValue": "مراقبت از راه هوایی و ساکشن در صورت اندیکاسیون انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش خودمراقبتی و علائم نیازمند پیگیری به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اقدامات ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت خلط",
+          "defaultValue": "وضعیت خلط و ترشحات تنفسی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت سرفه",
+          "defaultValue": "وضعیت سرفه بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_SECRETIONS",
+      "title": "بیمار دارای ترشحات زیاد تنفسی",
+      "group": "G2",
+      "order": 20,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت ترشحات و مقدار",
+          "defaultValue": "ترشحات تنفسی بیمار از نظر مقدار، رنگ، قوام و بوی آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "رنگ ترشحات", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام ترشحات", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مقدار ترشحات", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی ترشحات", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم نیاز به ساکشن",
+          "defaultValue": "علائم نیازمند ساکشن در بیمار ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه از نظر صداهای غیرطبیعی و ترشح بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به وضعیت موجود ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت راه هوایی",
+          "defaultValue": "وضعیت راه هوایی بیمار از نظر باز بودن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ساکشن راه هوایی",
+          "defaultValue": "ساکشن راه هوایی طبق اصول و با رعایت شرایط استریل انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "فشار ساکشن", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "مدت هر نوبت ساکشن", "defaultValue": "", "inputType": "number", "unit": "ثانیه", "order": 2 },
+            { "title": "تعداد نوبت‌های ساکشن", "defaultValue": "", "inputType": "number", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت و تخلیه ترشحات",
+          "defaultValue": "وضعیت بیمار برای کمک به تخلیه ترشحات تغییر داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل و پیشگیری از عفونت",
+          "defaultValue": "شرایط استریل و اصول کنترل عفونت حین مراقبت رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اکسیژن‌رسانی در صورت نیاز",
+          "defaultValue": "اکسیژن‌رسانی در صورت نیاز و طبق دستور انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش وضعیت بیمار حین ساکشن",
+          "defaultValue": "وضعیت بیمار حین انجام ساکشن پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت دهان",
+          "defaultValue": "مراقبت دهان و حفره دهان انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به خانواده",
+          "defaultValue": "آموزش لازم در خصوص علائم نیازمند ساکشن به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "اقدامات انجام‌شده و وضعیت بیمار به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ترشحات پس از ساکشن",
+          "defaultValue": "وضعیت و مقدار ترشحات پس از ساکشن ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تنفسی",
+          "defaultValue": "وضعیت تنفسی بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اشباع اکسیژن پس از اقدامات",
+          "defaultValue": "میزان اشباع اکسیژن خون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل بیمار نسبت به اقدامات",
+          "defaultValue": "میزان تحمل بیمار نسبت به اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_NIV",
+      "title": "بیمار نیازمند NIV",
+      "group": "G2",
+      "order": 21,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "الگوی تنفس", "defaultValue": "تنفس با استفاده از عضلات کمکی", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم دیسترس تنفسی",
+          "defaultValue": "علائم دیسترس تنفسی در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار نسبت به NIV",
+          "defaultValue": "میزان تحمل بیمار نسبت به ونتیلاسیون غیرتهاجمی ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست محل ماسک",
+          "defaultValue": "پوست محل تماس ماسک از نظر قرمزی و تحریک بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "پارامترهای تجویزشده NIV",
+          "defaultValue": "پارامترهای تجویزشده ونتیلاسیون غیرتهاجمی طبق دستور پزشک ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "حالت دستگاه", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "فشار دمی (IPAP)", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 2 },
+            { "title": "فشار بازدمی (EPAP)", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 3 },
+            { "title": "FiO2", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نتایج پایش گازهای خون (در صورت انجام)",
+          "defaultValue": "نتایج پایش گازهای خون در صورت انجام ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "pH", "defaultValue": "", "inputType": "number", "unit": null, "order": 1 },
+            { "title": "PaCO2", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 2 },
+            { "title": "PaO2", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم و اتصال NIV طبق دستور پزشک",
+          "defaultValue": "دستگاه ونتیلاسیون غیرتهاجمی طبق دستور پزشک تنظیم و متصل شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی و اصلاح محل ماسک",
+          "defaultValue": "محل و فیکساسیون ماسک بررسی و در صورت نیاز اصلاح شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش تنفس و اشباع اکسیژن",
+          "defaultValue": "وضعیت تنفس و اشباع اکسیژن خون بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست محل ماسک",
+          "defaultValue": "پوست محل تماس ماسک مراقبت و از زخم فشاری پیشگیری شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تشویق بیمار به همکاری با دستگاه",
+          "defaultValue": "بیمار به همکاری و تحمل دستگاه تشویق و راهنمایی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از آسپیراسیون",
+          "defaultValue": "اقدامات لازم برای پیشگیری از آسپیراسیون بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش لازم در خصوص نحوه کار با دستگاه به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به NIV",
+          "defaultValue": "پاسخ بیمار به ونتیلاسیون غیرتهاجمی ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اقدامات ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل دستگاه",
+          "defaultValue": "میزان تحمل بیمار نسبت به دستگاه پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست محل ماسک",
+          "defaultValue": "وضعیت پوست محل تماس ماسک پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 24,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_CPAP_BIPAP",
+      "title": "بیمار تحت CPAP یا BiPAP",
+      "group": "G2",
+      "order": 22,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم دیسترس تنفسی",
+          "defaultValue": "علائم دیسترس تنفسی در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "پارامترهای تجویزشده CPAP یا BiPAP",
+          "defaultValue": "پارامترهای تجویزشده دستگاه CPAP یا BiPAP طبق دستور پزشک ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "حالت دستگاه", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "FiO2", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 2 },
+            { "title": "PEEP یا EPAP", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 3 },
+            { "title": "IPAP", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر آب", "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل دستگاه",
+          "defaultValue": "میزان تحمل بیمار نسبت به دستگاه بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست محل ماسک",
+          "defaultValue": "پوست محل تماس ماسک از نظر قرمزی و تحریک بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم دستگاه CPAP یا BiPAP طبق دستور پزشک",
+          "defaultValue": "دستگاه CPAP یا BiPAP طبق دستور پزشک تنظیم و متصل شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی و اصلاح ماسک و فیکساسیون",
+          "defaultValue": "ماسک و فیکساسیون دستگاه بررسی و در صورت نیاز اصلاح شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش تنفس و اشباع اکسیژن",
+          "defaultValue": "وضعیت تنفس و اشباع اکسیژن خون بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست محل ماسک",
+          "defaultValue": "پوست محل تماس ماسک مراقبت و از زخم فشاری پیشگیری شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تشویق بیمار به تحمل و همکاری",
+          "defaultValue": "بیمار به تحمل و همکاری با دستگاه تشویق و راهنمایی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "وضعیت بیمار طبق برنامه تغییر داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش لازم در خصوص نحوه کار با دستگاه به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از آسپیراسیون",
+          "defaultValue": "اقدامات لازم برای پیشگیری از آسپیراسیون بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به دستگاه",
+          "defaultValue": "پاسخ بیمار به دستگاه ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اقدامات ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل دستگاه",
+          "defaultValue": "میزان تحمل بیمار نسبت به دستگاه پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست محل ماسک",
+          "defaultValue": "وضعیت پوست محل تماس ماسک پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_RESP_FAILURE",
+      "title": "بیمار با نارسایی تنفسی",
+      "group": "G2",
+      "order": 23,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "الگوی تنفس", "defaultValue": "تنفس با استفاده از عضلات کمکی", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم دیسترس تنفسی شدید",
+          "defaultValue": "علائم دیسترس تنفسی شدید در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سطح هوشیاری",
+          "defaultValue": "سطح هوشیاری بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت ترشحات",
+          "defaultValue": "وضعیت ترشحات راه هوایی از نظر مقدار، رنگ و قوام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "پارامترهای اکسیژن‌رسانی",
+          "defaultValue": "پارامترهای اکسیژن‌رسانی بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "روش اکسیژن‌رسانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان جریان اکسیژن", "defaultValue": "", "inputType": "number", "unit": "لیتر بر دقیقه", "order": 2 },
+            { "title": "درصد اکسیژن", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به وضعیت موجود ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اکسیژن‌رسانی طبق دستور پزشک",
+          "defaultValue": "اکسیژن‌رسانی طبق دستور پزشک انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آماده‌سازی تجهیزات راه هوایی پیشرفته",
+          "defaultValue": "تجهیزات راه هوایی پیشرفته در صورت نیاز آماده نگه داشته شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش مداوم تنفس و علائم حیاتی",
+          "defaultValue": "وضعیت تنفس و علائم حیاتی بیمار به‌طور مداوم پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم موقعیت بیمار",
+          "defaultValue": "موقعیت بیمار برای تسهیل تنفس تنظیم شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "هماهنگی با پزشک و اقدام در صورت نیاز",
+          "defaultValue": "وضعیت بیمار با پزشک هماهنگ و اقدام لازم در صورت نیاز انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ساکشن در صورت اندیکاسیون",
+          "defaultValue": "ساکشن راه هوایی در صورت وجود اندیکاسیون انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "حمایت و آموزش خانواده",
+          "defaultValue": "حمایت و آموزش‌های لازم به خانواده بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اقدامات ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل بیمار نسبت به اقدامات",
+          "defaultValue": "میزان تحمل بیمار نسبت به اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات راه هوایی",
+          "defaultValue": "وجود مشکلات مربوط به راه هوایی بررسی و در صورت وجود ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار به‌طور فوری به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G2_POST_ICU",
+      "title": "بیمار پس از ترخیص از ICU",
+      "group": "G2",
+      "order": 24,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت عمومی و سطح هوشیاری",
+          "defaultValue": "وضعیت عمومی و سطح هوشیاری بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تنفس و تعداد تنفس",
+          "defaultValue": "الگوی تنفس بیمار و تعداد تنفس بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اشباع اکسیژن خون (SpO2)",
+          "defaultValue": "",
+          "inputType": "number",
+          "unit": "درصد",
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سمع ریه",
+          "defaultValue": "صدای ریه در دو طرف سمع و از نظر صداهای غیرطبیعی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تحرک و ضعف عضلانی",
+          "defaultValue": "میزان تحرک و ضعف عضلانی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تغذیه و بلع",
+          "defaultValue": "وضعیت تغذیه و توانایی بلع بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع تغذیه", "defaultValue": "تغذیه از راه دهان", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست و زخم فشاری",
+          "defaultValue": "وضعیت پوست بیمار از نظر وجود زخم فشاری بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت تجهیزات باقیمانده",
+          "defaultValue": "تجهیزات پزشکی باقیمانده بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "نوع تجهیزات باقیمانده", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اکسیژن‌رسانی در صورت نیاز",
+          "defaultValue": "اکسیژن‌رسانی در صورت نیاز و طبق دستور انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تشویق به تحرک و فیزیوتراپی تنفسی",
+          "defaultValue": "بیمار به تحرک تدریجی و انجام فیزیوتراپی تنفسی تشویق شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست و پیشگیری از زخم فشاری",
+          "defaultValue": "مراقبت از پوست و تغییر وضعیت برای پیشگیری از زخم فشاری انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از تجهیزات باقیمانده",
+          "defaultValue": "مراقبت از تجهیزات پزشکی باقیمانده طبق اصول انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت تغذیه‌ای",
+          "defaultValue": "مراقبت تغذیه‌ای و تشویق به دریافت کافی مواد مغذی انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش‌های لازم در خصوص ادامه مراقبت در منزل به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "هماهنگی با پزشک",
+          "defaultValue": "وضعیت بیمار و برنامه مراقبتی با پزشک هماهنگ شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات وضعیت تنفسی",
+          "defaultValue": "تغییرات وضعیت تنفسی بیمار پس از اقدامات ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "تغییرات اشباع اکسیژن",
+          "defaultValue": "تغییرات اشباع اکسیژن خون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": [
+            { "title": "اشباع اکسیژن خون پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت تحرک و توان عملکردی",
+          "defaultValue": "وضعیت تحرک و توان عملکردی بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_NG_TUBE",
+      "title": "بیمار دارای NG Tube",
+      "group": "G5",
+      "order": 52,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود لوله",
+          "defaultValue": "محل ورود لوله بینی‌معدی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "فاصله لوله تا نوک بینی", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 1 },
+            { "title": "وضعیت پره‌های بینی", "defaultValue": "بدون تحریک و زخم", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت فیکساسیون لوله",
+          "defaultValue": "فیکساسیون لوله از نظر محکم بودن و عدم کشیدگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع تغذیه",
+          "defaultValue": "نوع تغذیه بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "نوع تغذیه", "defaultValue": "تغذیه از راه لوله", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "مقدار تغذیه",
+          "defaultValue": "مقدار تغذیه تجویزشده ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "مقدار تغذیه", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "زمان تغذیه",
+          "defaultValue": "زمان تجویز تغذیه ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "زمان تغذیه", "defaultValue": "", "inputType": "time", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به تغذیه لوله‌ای ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "تهوع و استفراغ",
+          "defaultValue": "وجود تهوع و استفراغ در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اتساع شکم",
+          "defaultValue": "وضعیت اتساع شکم بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت آسپیراسیون",
+          "defaultValue": "وضعیت آسپیراسیون و برگشت محتویات معده بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "مقدار برگشت محتویات معده", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت آب‌رسانی",
+          "defaultValue": "وضعیت آب‌رسانی و دریافت مایعات بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "میزان مایعات دریافتی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی موقعیت لوله پیش از تغذیه",
+          "defaultValue": "موقعیت لوله بینی‌معدی پیش از تغذیه بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تجویز تغذیه طبق دستور پزشک",
+          "defaultValue": "تغذیه طبق دستور پزشک تجویز و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": [
+            { "title": "مقدار تجویزشده", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 },
+            { "title": "روش تجویز", "defaultValue": "به روش بولوس", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "شستشوی لوله پس از تغذیه",
+          "defaultValue": "لوله بینی‌معدی پس از تغذیه با آب شستشو داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بالا نگه داشتن سر تخت",
+          "defaultValue": "سر تخت بیمار حین و پس از تغذیه بالا نگه داشته شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از بینی و فیکساسیون",
+          "defaultValue": "از بینی و محل فیکساسیون لوله مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش تحمل و علائم گوارشی",
+          "defaultValue": "میزان تحمل بیمار و علائم گوارشی وی پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش لازم در خصوص تغذیه لوله‌ای به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "تغذیه انجام‌شده و وضعیت بیمار به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل تغذیه",
+          "defaultValue": "میزان تحمل بیمار نسبت به تغذیه پس از اقدام ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت گوارشی",
+          "defaultValue": "وضعیت گوارشی بیمار از نظر تهوع، استفراغ و اتساع شکم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت آب‌رسانی",
+          "defaultValue": "وضعیت آب‌رسانی بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": [
+            { "title": "میزان مایعات دریافتی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل ورود لوله",
+          "defaultValue": "وضعیت محل ورود لوله پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 24,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_PEG",
+      "title": "بیمار دارای PEG",
+      "group": "G5",
+      "order": 53,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود لوله (استوما)",
+          "defaultValue": "محل ورود لوله گاستروستومی از نظر ترشح و التیام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "رنگ پوست اطراف استوما", "defaultValue": "صورتی و سالم", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وجود ترشح", "defaultValue": "ترشح مشاهده نشد", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت صفحه و فیکساسیون PEG",
+          "defaultValue": "وضعیت صفحه و فیکساسیون لوله گاستروستومی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع تغذیه",
+          "defaultValue": "نوع تغذیه بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "نوع تغذیه", "defaultValue": "تغذیه از راه لوله", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "مقدار تغذیه",
+          "defaultValue": "مقدار تغذیه تجویزشده ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "مقدار تغذیه", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "زمان تغذیه",
+          "defaultValue": "زمان تجویز تغذیه ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "زمان تغذیه", "defaultValue": "", "inputType": "time", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به تغذیه ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "تهوع و استفراغ",
+          "defaultValue": "وجود تهوع و استفراغ در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اتساع شکم",
+          "defaultValue": "وضعیت اتساع شکم بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت آسپیراسیون",
+          "defaultValue": "وضعیت برگشت محتویات معده و آسپیراسیون بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "مقدار برگشت محتویات معده", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از محل استوما",
+          "defaultValue": "محل استوما تمیز و خشک نگه داشته و پانسمان آن بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی موقعیت و باز بودن لوله",
+          "defaultValue": "موقعیت و باز بودن لوله گاستروستومی بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تجویز تغذیه طبق دستور پزشک",
+          "defaultValue": "تغذیه طبق دستور پزشک تجویز و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": [
+            { "title": "مقدار تجویزشده", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "شستشوی لوله پس از تغذیه",
+          "defaultValue": "لوله گاستروستومی پس از تغذیه با آب شستشو داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بالا نگه داشتن سر تخت",
+          "defaultValue": "سر تخت بیمار حین و پس از تغذیه بالا نگه داشته شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت در مراقبت از محل ورود لوله رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم گوارشی",
+          "defaultValue": "علائم گوارشی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به خانواده",
+          "defaultValue": "آموزش مراقبت از لوله گاستروستومی به خانواده بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل تغذیه",
+          "defaultValue": "میزان تحمل بیمار نسبت به تغذیه پس از اقدام ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت گوارشی",
+          "defaultValue": "وضعیت گوارشی بیمار از نظر تهوع، استفراغ و اتساع شکم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل استوما",
+          "defaultValue": "وضعیت محل استوما و پوست اطراف آن پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت آب‌رسانی",
+          "defaultValue": "وضعیت آب‌رسانی بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_GAVAGE",
+      "title": "بیمار نیازمند گاواژ",
+      "group": "G5",
+      "order": 54,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود لوله",
+          "defaultValue": "محل ورود لوله بینی‌معدی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت فیکساسیون لوله",
+          "defaultValue": "فیکساسیون لوله از نظر محکم بودن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع تغذیه",
+          "defaultValue": "نوع تغذیه بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "نوع تغذیه", "defaultValue": "تغذیه از راه لوله", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "مقدار تغذیه",
+          "defaultValue": "مقدار تغذیه تجویزشده ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "مقدار تغذیه", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "زمان تغذیه",
+          "defaultValue": "زمان تجویز تغذیه ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "زمان تغذیه", "defaultValue": "", "inputType": "time", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به گاواژ ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "تهوع و استفراغ",
+          "defaultValue": "وجود تهوع و استفراغ در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "اتساع شکم",
+          "defaultValue": "وضعیت اتساع شکم بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت آسپیراسیون و برگشت محتویات معده",
+          "defaultValue": "وضعیت آسپیراسیون و برگشت محتویات معده بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "مقدار برگشت محتویات معده", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت آب‌رسانی",
+          "defaultValue": "وضعیت آب‌رسانی و دریافت مایعات بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی موقعیت لوله و آسپیراسیون محتویات معده",
+          "defaultValue": "موقعیت لوله و برگشت محتویات معده پیش از گاواژ بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تجویز گاواژ طبق دستور پزشک",
+          "defaultValue": "گاواژ طبق دستور پزشک تجویز و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": [
+            { "title": "مقدار تجویزشده", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "شستشوی لوله پس از گاواژ",
+          "defaultValue": "لوله پس از گاواژ با آب شستشو داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بالا نگه داشتن سر تخت",
+          "defaultValue": "سر تخت بیمار حین و پس از گاواژ بالا نگه داشته شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش میزان تحمل",
+          "defaultValue": "میزان تحمل بیمار نسبت به گاواژ پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از لوله و بینی",
+          "defaultValue": "از لوله و پره‌های بینی بیمار مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به خانواده",
+          "defaultValue": "آموزش لازم در خصوص گاواژ به خانواده بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "گاواژ انجام‌شده و وضعیت بیمار به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "میزان تحمل گاواژ",
+          "defaultValue": "میزان تحمل بیمار نسبت به گاواژ پس از اقدام ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت گوارشی",
+          "defaultValue": "وضعیت گوارشی بیمار از نظر تهوع، استفراغ و اتساع شکم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت آسپیراسیون",
+          "defaultValue": "وضعیت آسپیراسیون بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت آب‌رسانی",
+          "defaultValue": "وضعیت آب‌رسانی بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 24,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_FOLEY",
+      "title": "بیمار دارای سوند فولی",
+      "group": "G5",
+      "order": 55,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع سوند",
+          "defaultValue": "نوع و مشخصات سوند ادراری بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "نوع سوند", "defaultValue": "سوند فولی", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "سایز سوند", "defaultValue": "", "inputType": "number", "unit": "فرنچ", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت فیکساسیون سوند",
+          "defaultValue": "فیکساسیون سوند از نظر محکم بودن و عدم کشیدگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت مسیر تخلیه",
+          "defaultValue": "مسیر تخلیه ادرار از نظر باز بودن و عدم پیچ‌خوردگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "مقدار ادرار",
+          "defaultValue": "مقدار ادرار تخلیه‌شده ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "مقدار ادرار", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "رنگ و شفافیت ادرار",
+          "defaultValue": "رنگ و شفافیت ادرار بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "رنگ ادرار", "defaultValue": "زرد روشن", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "شفافیت ادرار", "defaultValue": "شفاف", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "رسوب ادرار",
+          "defaultValue": "وجود رسوب در ادرار بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود سوند",
+          "defaultValue": "محل ورود سوند از نظر قرمزی، تورم و ترشح بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم احتمالی عفونت",
+          "defaultValue": "علائم احتمالی عفونت ادراری در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت آب‌رسانی",
+          "defaultValue": "وضعیت دریافت مایعات بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "میزان مایعات دریافتی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از سوند و محل ورود",
+          "defaultValue": "از سوند و محل ورود آن مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از کیسه ادرار و مسیر تخلیه",
+          "defaultValue": "کیسه ادرار و مسیر تخلیه طبق اصول مراقبت و بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل و پیشگیری از عفونت",
+          "defaultValue": "شرایط استریل و اصول کنترل عفونت رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تشویق به مصرف مایعات",
+          "defaultValue": "مصرف کافی مایعات طبق دستور به بیمار توصیه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تخلیه کیسه ادرار و ثبت مقدار",
+          "defaultValue": "کیسه ادرار تخلیه و مقدار ادرار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست",
+          "defaultValue": "پوست اطراف محل ورود سوند مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش مراقبت از سوند ادراری به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت ادرار",
+          "defaultValue": "وضعیت ادرار بیمار از نظر مقدار، رنگ و شفافیت پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": [
+            { "title": "مقدار ادرار پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل ورود سوند",
+          "defaultValue": "وضعیت محل ورود سوند پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم عفونت",
+          "defaultValue": "علائم عفونت ادراری پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت ادراری بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_NEPHROSTOMY",
+      "title": "بیمار دارای نفروستومی",
+      "group": "G5",
+      "order": 56,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود لوله نفروستومی",
+          "defaultValue": "محل ورود لوله نفروستومی از نظر ترشح و التیام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت فیکساسیون لوله",
+          "defaultValue": "فیکساسیون لوله نفروستومی از نظر محکم بودن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت مسیر تخلیه",
+          "defaultValue": "مسیر تخلیه از نظر باز بودن و عدم پیچ‌خوردگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "مقدار خروجی",
+          "defaultValue": "مقدار خروجی از لوله نفروستومی ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "مقدار خروجی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "رنگ و شفافیت خروجی",
+          "defaultValue": "رنگ و شفافیت خروجی از لوله نفروستومی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "رنگ خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "شفافیت خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست اطراف",
+          "defaultValue": "پوست اطراف محل ورود لوله از نظر قرمزی و تحریک بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم احتمالی عفونت",
+          "defaultValue": "علائم احتمالی عفونت در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت درد محل ورود",
+          "defaultValue": "وضعیت درد محل ورود لوله بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "شدت درد", "defaultValue": "", "inputType": "number", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از محل ورود و پانسمان",
+          "defaultValue": "از محل ورود لوله مراقبت و پانسمان آن بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی باز بودن مسیر و فیکساسیون",
+          "defaultValue": "باز بودن مسیر و فیکساسیون لوله بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تخلیه و ثبت خروجی",
+          "defaultValue": "خروجی لوله تخلیه و مقدار آن ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل",
+          "defaultValue": "شرایط استریل حین مراقبت از لوله رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست",
+          "defaultValue": "پوست اطراف محل ورود لوله مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به خانواده",
+          "defaultValue": "آموزش مراقبت از لوله نفروستومی به خانواده بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت خروجی",
+          "defaultValue": "وضعیت خروجی از نظر مقدار و رنگ پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": [
+            { "title": "مقدار خروجی پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل ورود لوله",
+          "defaultValue": "وضعیت محل ورود لوله پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت درد",
+          "defaultValue": "وضعیت درد بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_COLOSTOMY",
+      "title": "بیمار دارای کولوستومی",
+      "group": "G5",
+      "order": 57,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع استومی",
+          "defaultValue": "نوع و محل استومی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "نوع استومی", "defaultValue": "کولوستومی", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "محل استومی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت رنگ و ظاهر استومی",
+          "defaultValue": "رنگ و ظاهر استومی از نظر سلامت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "رنگ استومی", "defaultValue": "صورتی و مرطوب", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "برجستگی استومی", "defaultValue": "برجسته", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست اطراف استومی",
+          "defaultValue": "پوست اطراف استومی از نظر قرمزی، زخم و تحریک بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان خروجی",
+          "defaultValue": "میزان خروجی از استومی ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "مقدار خروجی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 },
+            { "title": "تعداد دفعات تخلیه", "defaultValue": "", "inputType": "number", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ویژگی‌های خروجی",
+          "defaultValue": "ویژگی‌های خروجی از نظر رنگ، قوام و بو بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "رنگ خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "بوی خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت کیسه و چسبندگی",
+          "defaultValue": "وضعیت کیسه استومی و چسبندگی آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به وضعیت استومی ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت یا تحریک",
+          "defaultValue": "علائم عفونت یا تحریک در محل استومی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تعویض کیسه و مراقبت از استومی",
+          "defaultValue": "کیسه استومی تعویض و از استومی مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تمیز کردن و مراقبت از پوست اطراف",
+          "defaultValue": "پوست اطراف استومی تمیز و از آن مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش رژیم غذایی مناسب",
+          "defaultValue": "رژیم غذایی مناسب و توصیه‌های تغذیه‌ای به بیمار آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از بو و راحتی بیمار",
+          "defaultValue": "اقدامات لازم برای کاهش بو و افزایش راحتی بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت در مراقبت از استومی رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقبت به خانواده",
+          "defaultValue": "آموزش مراقبت از کولوستومی به خانواده بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "حمایت روانی از بیمار",
+          "defaultValue": "حمایت روانی لازم به بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "اقدامات انجام‌شده و وضعیت استومی به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت استومی پس از اقدامات",
+          "defaultValue": "وضعیت رنگ و ظاهر استومی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست اطراف",
+          "defaultValue": "وضعیت پوست اطراف استومی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت خروجی",
+          "defaultValue": "وضعیت خروجی از استومی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_ILEOSTOMY",
+      "title": "بیمار دارای ایلئوستومی",
+      "group": "G5",
+      "order": 58,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع استومی",
+          "defaultValue": "نوع و محل استومی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "نوع استومی", "defaultValue": "ایلئوستومی", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "محل استومی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت رنگ و ظاهر استومی",
+          "defaultValue": "رنگ و ظاهر استومی از نظر سلامت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "رنگ استومی", "defaultValue": "صورتی و مرطوب", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "برجستگی استومی", "defaultValue": "برجسته", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست اطراف استومی",
+          "defaultValue": "پوست اطراف استومی از نظر قرمزی، زخم و تحریک بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان خروجی",
+          "defaultValue": "میزان خروجی از استومی ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "مقدار خروجی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 },
+            { "title": "تعداد دفعات تخلیه", "defaultValue": "", "inputType": "number", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ویژگی‌های خروجی",
+          "defaultValue": "ویژگی‌های خروجی از نظر رنگ، قوام و بو بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "رنگ خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قوام خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "بوی خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت کیسه و چسبندگی",
+          "defaultValue": "وضعیت کیسه استومی و چسبندگی آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت آب‌رسانی و تعادل مایعات",
+          "defaultValue": "وضعیت آب‌رسانی و دریافت مایعات بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "میزان مایعات دریافتی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت یا تحریک",
+          "defaultValue": "علائم عفونت یا تحریک در محل استومی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تعویض کیسه و مراقبت از استومی",
+          "defaultValue": "کیسه استومی تعویض و از استومی مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تمیز کردن و مراقبت از پوست اطراف",
+          "defaultValue": "پوست اطراف استومی تمیز و از آن مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش رژیم غذایی و مصرف مایعات",
+          "defaultValue": "رژیم غذایی و توصیه‌های مصرف مایعات به بیمار آموزش داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از کم‌آبی و پایش تعادل مایعات",
+          "defaultValue": "اقدامات لازم برای پیشگیری از کم‌آبی و پایش تعادل مایعات انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت در مراقبت از استومی رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش مراقبت به خانواده",
+          "defaultValue": "آموزش مراقبت از ایلئوستومی به خانواده بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "حمایت روانی از بیمار",
+          "defaultValue": "حمایت روانی لازم به بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "اقدامات انجام‌شده و وضعیت استومی به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت استومی پس از اقدامات",
+          "defaultValue": "وضعیت رنگ و ظاهر استومی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست اطراف",
+          "defaultValue": "وضعیت پوست اطراف استومی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت خروجی",
+          "defaultValue": "وضعیت خروجی از استومی پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": [
+            { "title": "مقدار خروجی پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت آب‌رسانی",
+          "defaultValue": "وضعیت آب‌رسانی بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 23,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_CVC",
+      "title": "بیمار دارای کاتتر ورید مرکزی",
+      "group": "G5",
+      "order": 59,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود کاتتر",
+          "defaultValue": "محل ورود کاتتر ورید مرکزی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل کاتتر", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "تاریخ تعبیه", "defaultValue": "", "inputType": "date", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پانسمان",
+          "defaultValue": "وضعیت پانسمان محل کاتتر بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "تاریخ آخرین تعویض پانسمان", "defaultValue": "", "inputType": "date", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت",
+          "defaultValue": "علائم عفونت در محل ورود کاتتر بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 1 },
+            { "title": "قرمزی و ترشح", "defaultValue": "قرمزی و ترشح مشاهده نشد", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "باز بودن مسیر",
+          "defaultValue": "باز بودن مسیر کاتتر بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت برگشت خون",
+          "defaultValue": "وضعیت برگشت خون از کاتتر بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت درد و راحتی بیمار",
+          "defaultValue": "وضعیت درد و راحتی بیمار در محل کاتتر بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "شدت درد", "defaultValue": "", "inputType": "number", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به کاتتر ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از محل ورود و پانسمان",
+          "defaultValue": "از محل ورود کاتتر و پانسمان آن مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "شستشوی مسیر کاتتر",
+          "defaultValue": "مسیر کاتتر طبق اصول و دستور شستشو داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل و پیشگیری از عفونت",
+          "defaultValue": "شرایط استریل و اصول کنترل عفونت رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم عفونت",
+          "defaultValue": "علائم عفونت در بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تعویض پانسمان طبق پروتکل",
+          "defaultValue": "پانسمان محل کاتتر طبق پروتکل بررسی و در صورت نیاز تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش مراقبت از کاتتر ورید مرکزی به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "اقدامات انجام‌شده و وضعیت کاتتر به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل ورود کاتتر",
+          "defaultValue": "وضعیت محل ورود کاتتر پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم عفونت",
+          "defaultValue": "علائم عفونت پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "باز بودن مسیر",
+          "defaultValue": "باز بودن مسیر کاتتر پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_CHEMO_PORT",
+      "title": "بیمار دارای پورت شیمی‌درمانی",
+      "group": "G5",
+      "order": 60,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود پورت",
+          "defaultValue": "محل قرارگیری پورت شیمی‌درمانی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل پورت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "تاریخ تعبیه", "defaultValue": "", "inputType": "date", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پانسمان و پوست روی پورت",
+          "defaultValue": "پانسمان و پوست روی پورت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت",
+          "defaultValue": "علائم عفونت در محل پورت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 1 },
+            { "title": "قرمزی و ترشح", "defaultValue": "قرمزی و ترشح مشاهده نشد", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "باز بودن مسیر و برگشت خون",
+          "defaultValue": "باز بودن مسیر پورت و برگشت خون بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت سوزن در صورت کاربرد",
+          "defaultValue": "وضعیت سوزن پورت در صورت کاربرد بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت درد محل پورت",
+          "defaultValue": "وضعیت درد در محل پورت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "شدت درد", "defaultValue": "", "inputType": "number", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به پورت ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از محل پورت و پانسمان",
+          "defaultValue": "از محل پورت و پانسمان آن مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پورت و سوزن در صورت کاربرد",
+          "defaultValue": "از پورت و سوزن در صورت کاربرد طبق اصول مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل",
+          "defaultValue": "شرایط استریل حین مراقبت از پورت رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم عفونت",
+          "defaultValue": "علائم عفونت در بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش مراقبت از پورت شیمی‌درمانی به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "حمایت روانی از بیمار",
+          "defaultValue": "حمایت روانی لازم به بیمار ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "اقدامات انجام‌شده و وضعیت پورت به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل پورت",
+          "defaultValue": "وضعیت محل پورت پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم عفونت",
+          "defaultValue": "علائم عفونت پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "باز بودن مسیر",
+          "defaultValue": "باز بودن مسیر پورت پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_INFUSION",
+      "title": "بیمار نیازمند انفوزیون",
+      "group": "G5",
+      "order": 61,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود (رگ)",
+          "defaultValue": "محل ورود آنژیوکت یا کاتتر بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل آنژیوکت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "تاریخ تعبیه", "defaultValue": "", "inputType": "date", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "نوع مایع و داروی تجویزشده",
+          "defaultValue": "نوع مایع و داروی تجویزشده طبق دستور پزشک ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "سرعت انفوزیون",
+          "defaultValue": "سرعت انفوزیون تجویزشده ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "سرعت انفوزیون", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر بر ساعت", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پمپ انفوزیون",
+          "defaultValue": "وضعیت پمپ انفوزیون بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "نوع پمپ", "defaultValue": "پمپ انفوزیون", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم التهاب و نشت مایع",
+          "defaultValue": "علائم التهاب و نشت مایع در محل ورود بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "باز بودن مسیر",
+          "defaultValue": "باز بودن مسیر انفوزیون بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 1 },
+            { "title": "ضربان نبض", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به انفوزیون ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اتصال و تنظیم انفوزیون طبق دستور پزشک",
+          "defaultValue": "انفوزیون طبق دستور پزشک متصل و تنظیم شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی محل ورود و باز بودن مسیر",
+          "defaultValue": "محل ورود و باز بودن مسیر انفوزیون بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم سرعت پمپ طبق دستور پزشک",
+          "defaultValue": "سرعت پمپ انفوزیون طبق دستور پزشک تنظیم شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش محل ورود و علائم نشت",
+          "defaultValue": "محل ورود از نظر التهاب و نشت مایع پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل",
+          "defaultValue": "شرایط استریل حین انجام انفوزیون رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش لازم در خصوص انفوزیون به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "انفوزیون انجام‌شده و وضعیت بیمار به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به انفوزیون",
+          "defaultValue": "پاسخ بیمار به انفوزیون ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل ورود",
+          "defaultValue": "وضعیت محل ورود پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پمپ و باز بودن مسیر",
+          "defaultValue": "وضعیت پمپ و باز بودن مسیر انفوزیون پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم التهاب و نشت",
+          "defaultValue": "علائم التهاب و نشت مایع پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_PAIN_PUMP",
+      "title": "بیمار دارای پمپ درد",
+      "group": "G5",
+      "order": 62,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت درد",
+          "defaultValue": "وضعیت درد بیمار از نظر شدت و محل بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "شدت درد", "defaultValue": "", "inputType": "number", "unit": null, "order": 1 },
+            { "title": "محل درد", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود کاتتر یا رگ",
+          "defaultValue": "محل ورود کاتتر یا رگ مربوط به پمپ درد بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پمپ درد",
+          "defaultValue": "وضعیت پمپ درد و تنظیمات آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "نوع پمپ", "defaultValue": "پمپ درد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "داروی تجویزشده و مقدار تجویزی",
+          "defaultValue": "داروی تجویزشده و مقدار تجویزی طبق دستور پزشک ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت هوشیاری و علائم حیاتی",
+          "defaultValue": "وضعیت هوشیاری و علائم حیاتی بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "تعداد تنفس", "defaultValue": "", "inputType": "number", "unit": "ضربه در دقیقه", "order": 1 },
+            { "title": "فشار خون سیستولیک", "defaultValue": "", "inputType": "number", "unit": "میلی‌متر جیوه", "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عوارض دارویی",
+          "defaultValue": "علائم عوارض دارویی مانند تهوع و خواب‌آلودگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "باز بودن مسیر",
+          "defaultValue": "باز بودن مسیر پمپ درد بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به پمپ درد ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تنظیم پمپ درد طبق دستور پزشک",
+          "defaultValue": "پمپ درد طبق دستور پزشک تنظیم شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی محل ورود و باز بودن مسیر",
+          "defaultValue": "محل ورود و باز بودن مسیر پمپ درد بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش درد و پاسخ به دارو",
+          "defaultValue": "وضعیت درد و پاسخ بیمار به دارو پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی و هوشیاری",
+          "defaultValue": "علائم حیاتی و سطح هوشیاری بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش عوارض دارویی",
+          "defaultValue": "عوارض دارویی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "رعایت شرایط استریل",
+          "defaultValue": "شرایط استریل حین مراقبت از پمپ درد رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش لازم در خصوص پمپ درد و کنترل درد به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "اقدامات انجام‌شده و وضعیت بیمار به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به کنترل درد",
+          "defaultValue": "پاسخ بیمار به کنترل درد ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "شدت درد پس از اقدامات",
+          "defaultValue": "شدت درد بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": [
+            { "title": "شدت درد پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پمپ و باز بودن مسیر",
+          "defaultValue": "وضعیت پمپ و باز بودن مسیر پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت عوارض دارویی",
+          "defaultValue": "وضعیت عوارض دارویی بیمار پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G5_SURGICAL_DRAIN",
+      "title": "بیمار دارای درن جراحی",
+      "group": "G5",
+      "order": 63,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت محل ورود درن",
+          "defaultValue": "محل ورود درن جراحی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "نوع درن", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "محل درن", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت فیکساسیون درن",
+          "defaultValue": "فیکساسیون درن از نظر محکم بودن و عدم کشیدگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت خروجی درن",
+          "defaultValue": "وضعیت خروجی درن از نظر مقدار، رنگ و قوام بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "مقدار خروجی", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 },
+            { "title": "رنگ خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "قوام خروجی", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پوست اطراف",
+          "defaultValue": "پوست اطراف محل ورود درن از نظر قرمزی و تحریک بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "علائم عفونت",
+          "defaultValue": "علائم عفونت در محل درن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "دمای بدن", "defaultValue": "", "inputType": "number", "unit": "سانتی‌گراد", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت پانسمان",
+          "defaultValue": "وضعیت پانسمان محل درن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": []
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "وضعیت درد محل درن",
+          "defaultValue": "وضعیت درد در محل درن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "شدت درد", "defaultValue": "", "inputType": "number", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "میزان تحمل بیمار",
+          "defaultValue": "میزان تحمل بیمار نسبت به درن ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از درن و پانسمان",
+          "defaultValue": "از درن و پانسمان آن مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تخلیه و ثبت خروجی درن",
+          "defaultValue": "خروجی درن تخلیه و مقدار آن ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "بررسی باز بودن درن",
+          "defaultValue": "باز بودن درن و عدم انسداد آن بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست اطراف",
+          "defaultValue": "پوست اطراف محل ورود درن مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از عفونت",
+          "defaultValue": "اصول کنترل عفونت در مراقبت از درن رعایت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پایش علائم حیاتی",
+          "defaultValue": "علائم حیاتی بیمار پایش و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش به بیمار و خانواده",
+          "defaultValue": "آموزش لازم در خصوص مراقبت از درن به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "ثبت مستندات",
+          "defaultValue": "اقدامات انجام‌شده و وضعیت درن به‌طور کامل ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ بیمار به اقدامات",
+          "defaultValue": "پاسخ بیمار به اقدامات انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت خروجی درن",
+          "defaultValue": "وضعیت خروجی درن پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 18,
+          "subItems": [
+            { "title": "مقدار خروجی پس از اقدامات", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 1 }
+          ]
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت محل ورود درن",
+          "defaultValue": "وضعیت محل ورود درن پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 19,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "علائم عفونت",
+          "defaultValue": "علائم عفونت پس از اقدامات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 20,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "هشدارها و علائم نیازمند توجه",
+          "defaultValue": "علائم هشداردهنده و نیازمند توجه در بیمار ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 21,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "تغییرات وضعیت بیمار در صورت نیاز به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 22,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

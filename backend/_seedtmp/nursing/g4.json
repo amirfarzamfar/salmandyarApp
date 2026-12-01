@@ -1,0 +1,2245 @@
+{
+  "scenarios": [
+    {
+      "code": "SCN_G4_PU_STAGE1",
+      "title": "بیمار دارای زخم فشاری مرحله ۱",
+      "group": "G4",
+      "order": 40,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم فشاری",
+          "defaultValue": "مشخصات زخم فشاری مرحله ۱ بیمار در ناحیه تحت فشار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم فشاری", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "مرحله ۱", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "قرمزی بدون سفیدی و بدون بازشدگی پوست", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "بدون ترشح", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "بدون ترشح", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "بدون بوی نامطبوع", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "پوست اطراف سالم و بدون ضایعه", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "بررسی شد؛ علائم عفونت مشاهده نشد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی عوامل خطر زخم فشاری",
+          "defaultValue": "عوامل خطر ایجاد و تشدید زخم فشاری در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "وضعیت تحرک", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت تغذیه", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "سطح هوشیاری", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان زخم فشاری",
+          "defaultValue": "پانسمان مناسب بر اساس وضعیت زخم مرحله ۱ تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از زخم فشاری برای بیمار انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم فشاری انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از زخم به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست در ناحیه زخم پس از مراقبت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_PU_STAGE2",
+      "title": "بیمار دارای زخم فشاری مرحله ۲",
+      "group": "G4",
+      "order": 41,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم فشاری",
+          "defaultValue": "مشخصات زخم فشاری مرحله ۲ بیمار در ناحیه تحت فشار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم فشاری", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "مرحله ۲", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "زخم سطحی با بستر صورتی و بدون نکروز", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "بدون بوی نامطبوع", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "بررسی شد؛ علائم عفونت مشاهده نشد", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی درد و عوامل خطر",
+          "defaultValue": "شدت درد و عوامل خطر تشدید زخم در بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "شدت درد", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت تحرک", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "وضعیت تغذیه", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان زخم فشاری",
+          "defaultValue": "زخم با محلول شست‌وشوی مناسب شست‌وشو و پانسمان مناسب بر اساس وضعیت آن تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم فشاری مرحله ۲ انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه تعویض پانسمان و مراقبت از زخم به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم در ناحیه زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_PU_STAGE3",
+      "title": "بیمار دارای زخم فشاری مرحله ۳",
+      "group": "G4",
+      "order": 42,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم فشاری",
+          "defaultValue": "مشخصات زخم فشاری مرحله ۳ بیمار شامل وسعت و عمق بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم فشاری", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "مرحله ۳", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم، وجود بافت نکروتیک و مشخصات ترشح بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما، تورم و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بافت‌های عمقی و عوامل خطر",
+          "defaultValue": "وضعیت بافت‌های عمقی در معرض و عوامل خطر بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "وضعیت بافت‌های عمقی", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت تحرک", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "وضعیت تغذیه", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان و دبریدمان زخم",
+          "defaultValue": "زخم شست‌وشو و در صورت لزوم دبریدمان بافت نکروتیک انجام و پانسمان مناسب تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد تا فشار از ناحیه زخم برداشته شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم فشاری مرحله ۳ انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از زخم و علائم هشدار به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم بستر زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_PU_STAGE4",
+      "title": "بیمار دارای زخم فشاری مرحله ۴",
+      "group": "G4",
+      "order": 43,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم فشاری",
+          "defaultValue": "مشخصات زخم فشاری مرحله ۴ بیمار شامل وسعت و عمق بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم فشاری", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "مرحله ۴", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم، ساختارهای در معرض و مشخصات ترشح بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما، تورم و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی ساختارهای در معرض و عوامل خطر",
+          "defaultValue": "ساختارهای عمقی در معرض (استخوان، تاندون، عضله) و عوامل خطر بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "ساختارهای در معرض", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت تحرک", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "وضعیت تغذیه", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان و دبریدمان زخم",
+          "defaultValue": "زخم شست‌وشو و در صورت لزوم دبریدمان بافت نکروتیک انجام و پانسمان جاذب مناسب تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد تا فشار از ناحیه زخم برداشته شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم فشاری مرحله ۴ انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از زخم و علائم هشدار به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم بستر زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "وضعیت زخم و ساختارهای در معرض به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_PU_UNSTAGEABLE",
+      "title": "بیمار دارای زخم فشاری غیرقابل تعیین مرحله",
+      "group": "G4",
+      "order": 44,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم فشاری",
+          "defaultValue": "مشخصات زخم فشاری غیرقابل تعیین مرحله بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم فشاری", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "غیرقابل تعیین", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "پوشیده‌شده با بافت مرده و نکروز", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوشش و قابلیت تعیین مرحله",
+          "defaultValue": "نوع بافت پوشاننده زخم و قابلیت تعیین مرحله آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "نوع بافت پوشاننده", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "قابلیت تعیین مرحله", "defaultValue": "در حال حاضر امکان تعیین دقیق مرحله وجود ندارد", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان و آماده‌سازی بستر زخم",
+          "defaultValue": "بستر زخم آماده و پانسمان مناسب برای مدیریت بافت مرده تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد تا فشار از ناحیه زخم برداشته شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای آماده‌سازی و مدیریت زخم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از زخم و علائم هشدار به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و بستر زخم پس از مراقبت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "وضعیت زخم و لزوم تعیین مرحله به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_DIABETIC_WOUND",
+      "title": "بیمار دارای زخم دیابتی",
+      "group": "G4",
+      "order": 45,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم دیابتی",
+          "defaultValue": "مشخصات زخم دیابتی بیمار شامل محل و وسعت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم دیابتی", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "در صورت قابل تعیین", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما، پینه و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی وضعیت پا و حس آن",
+          "defaultValue": "وضعیت پا و حس آن در بیمار دیابتی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "حس پا", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نبض پا", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "وضعیت ناخن", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان و مراقبت موضعی زخم",
+          "defaultValue": "زخم شست‌وشو و پانسمان مناسب بر اساس وضعیت آن تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت و کاهش فشار روی پا",
+          "defaultValue": "بیمار آموزش و راهنمایی شد تا از وارد آمدن فشار و تحمل وزن روی پای مبتلا خودداری کند.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم دیابتی انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از پا و زخم دیابتی به بیمار و خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار و پای مقابل از نظر پاکیزگی و سلامت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم زخم دیابتی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم دیابتی به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم دیابتی طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_SURGICAL_WOUND",
+      "title": "بیمار دارای زخم جراحی",
+      "group": "G4",
+      "order": 46,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم جراحی",
+          "defaultValue": "مشخصات زخم جراحی بیمار شامل محل و وسعت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم جراحی", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "قابل تعیین نیست", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم جراحی از نظر رنگ، دما و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم جراحی از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی وضعیت لبه‌ها و بخیه",
+          "defaultValue": "وضعیت لبه‌های زخم، بخیه‌ها و تاریخ عمل بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "وضعیت لبه‌ها", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت بخیه", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "تاریخ عمل", "defaultValue": "", "inputType": "date", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان زخم جراحی",
+          "defaultValue": "زخم جراحی با تکنیک استریل شست‌وشو و پانسمان مناسب تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم و طبق وضعیت زخم جراحی تغییر وضعیت داده شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری در بیمار پس از عمل انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم جراحی انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از زخم جراحی و علائم هشدار به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم زخم جراحی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی نظیر بازشدگی لبه‌ها بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم جراحی به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم جراحی طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_VASCULAR_WOUND",
+      "title": "بیمار دارای زخم عروقی",
+      "group": "G4",
+      "order": 47,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم عروقی",
+          "defaultValue": "مشخصات زخم عروقی بیمار شامل محل و وسعت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم عروقی", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "قابل تعیین نیست", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما، تورم و تغییرات بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی وضعیت عروقی اندام",
+          "defaultValue": "وضعیت عروقی اندام بیمار از نظر نبض، رنگ و تورم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "نبض اندام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "رنگ و دمای اندام", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "وضعیت تورم", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان زخم عروقی",
+          "defaultValue": "زخم شست‌وشو و پانسمان مناسب با توجه به میزان ترشح تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت و مراقبت از اندام",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد و اندام مبتلا طبق وضعیت عروقی مراقبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم عروقی انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از زخم عروقی و اندام به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم زخم عروقی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم عروقی به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم عروقی طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_CHRONIC_WOUND",
+      "title": "بیمار دارای زخم مزمن",
+      "group": "G4",
+      "order": 48,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم مزمن",
+          "defaultValue": "مشخصات زخم مزمن بیمار شامل محل و وسعت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "زخم مزمن", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "در صورت قابل تعیین", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی سابقه و مدت زخم",
+          "defaultValue": "سابقه، مدت ابتلا و درمان‌های پیشین زخم مزمن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "مدت ابتلا", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "درمان‌های قبلی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "بیماری‌های زمینه‌ای", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان و مدیریت زخم مزمن",
+          "defaultValue": "زخم شست‌وشو و پانسمان مناسب بر اساس وضعیت بستر و ترشح تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد تا فشار از ناحیه زخم برداشته شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای زخم مزمن انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت طولانی‌مدت از زخم به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم زخم مزمن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی نظیر تأخیر در ترمیم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم مزمن به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم مزمن طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_ADVANCED_DRESSING",
+      "title": "بیمار نیازمند پانسمان پیشرفته",
+      "group": "G4",
+      "order": 49,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم",
+          "defaultValue": "مشخصات زخم نیازمند پانسمان پیشرفته شامل محل و وسعت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "در صورت قابل تعیین", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن برای انتخاب پانسمان بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم از نظر رنگ، دما، آسیب و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی نیاز به پانسمان پیشرفته",
+          "defaultValue": "نیاز زخم به پانسمان پیشرفته بر اساس وضعیت بستر و ترشح بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "وضعیت ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت بستر", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نیاز به محیط مرطوب", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان پیشرفته",
+          "defaultValue": "پانسمان پیشرفته مناسب بر اساس وضعیت بستر و میزان ترشح زخم تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان پیشرفته", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد تا فشار از ناحیه زخم برداشته شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای آماده‌سازی بستر و اجرای پانسمان پیشرفته انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه پانسمان پیشرفته و مراقبت از زخم به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم زخم پس از پانسمان پیشرفته بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی در رابطه با زخم بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم و کفایت پانسمان به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم و اثربخشی پانسمان پیشرفته ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_BURN",
+      "title": "بیمار دارای سوختگی",
+      "group": "G4",
+      "order": 50,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات محل سوختگی",
+          "defaultValue": "مشخصات ناحیه سوخته بیمار شامل محل و وسعت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "سوختگی", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "در سوختگی بر اساس درجه ارزیابی می‌شود", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح ناحیه سوختگی",
+          "defaultValue": "وضعیت سطح سوختگی و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف سوختگی",
+          "defaultValue": "پوست اطراف ناحیه سوختگی از نظر رنگ، تاول و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه سوختگی از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی درصد و درجه سوختگی",
+          "defaultValue": "درصد و درجه سوختگی بیمار بررسی و ثبت شد؛ مقدارها بر اساس معاینه بالینی وارد می‌شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "درصد سوختگی", "defaultValue": "", "inputType": "number", "unit": "درصد", "order": 1 },
+            { "title": "درجه سوختگی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "عامل سوختگی", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان سوختگی",
+          "defaultValue": "ناحیه سوختگی با تکنیک استریل شست‌وشو و پانسمان مناسب تعویض شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد تا فشار از ناحیه سوخته برداشته شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم برای سوختگی انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از سوختگی و علائم هشدار به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم ناحیه سوختگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی نظیر تاول و عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت سوختگی به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت سوختگی طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "code": "SCN_G4_DRAIN",
+      "title": "بیمار دارای درن",
+      "group": "G4",
+      "order": 51,
+      "items": [
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات زخم و محل درن",
+          "defaultValue": "مشخصات زخم و محل قرارگیری درن بیمار بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 1,
+          "subItems": [
+            { "title": "محل زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "نوع زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مرحله", "defaultValue": "در صورت قابل تعیین", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "طول", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 4 },
+            { "title": "عرض", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 5 },
+            { "title": "عمق", "defaultValue": "", "inputType": "number", "unit": "سانتی‌متر", "order": 6 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی بستر و ترشح زخم",
+          "defaultValue": "بستر زخم و مشخصات ترشح آن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 2,
+          "subItems": [
+            { "title": "وضعیت بستر زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "میزان ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "نوع ترشح", "defaultValue": "", "inputType": "text", "unit": null, "order": 3 },
+            { "title": "بوی زخم", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی پوست اطراف زخم",
+          "defaultValue": "پوست اطراف زخم و محل خروج درن از نظر رنگ، دما و یکپارچگی بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 3,
+          "subItems": [
+            { "title": "وضعیت پوست اطراف", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی علائم عفونت",
+          "defaultValue": "ناحیه زخم و محل درن از نظر علائم موضعی و سیستمیک عفونت بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 4,
+          "subItems": [
+            { "title": "علائم عفونت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_ASSESSMENT",
+          "title": "ارزیابی مشخصات درن",
+          "defaultValue": "نوع، محل و مشخصات ترشح درن بیمار بررسی و ثبت شد؛ مقدارها بر اساس مشاهد بالینی وارد می‌شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 5,
+          "subItems": [
+            { "title": "نوع درن", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "محل درن", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 },
+            { "title": "مقدار ترشح درن", "defaultValue": "", "inputType": "number", "unit": "میلی‌لیتر", "order": 3 },
+            { "title": "خصوصیات ترشح درن", "defaultValue": "", "inputType": "text", "unit": null, "order": 4 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پانسمان و مراقبت از محل درن",
+          "defaultValue": "پانسمان محل زخم و درن با تکنیک استریل تعویض و وضعیت درن بررسی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 6,
+          "subItems": [
+            { "title": "نوع پانسمان", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "زمان تعویض", "defaultValue": "", "inputType": "time", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "تغییر وضعیت بیمار",
+          "defaultValue": "بیمار در فواصل منظم تغییر وضعیت داده شد تا از انسداد و کشیدگی درن پیشگیری شود.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 7,
+          "subItems": [
+            { "title": "فواصل تغییر وضعیت", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "وضعیت‌های جایگزین", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "پیشگیری از زخم فشاری",
+          "defaultValue": "اقدامات پیشگیری از ایجاد زخم فشاری جدید انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 8,
+          "subItems": [
+            { "title": "سطح کاهش فشار", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "مراقبت از برجستگی‌های استخوانی", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "اقدام انجام‌شده",
+          "defaultValue": "اقدامات مراقبتی لازم در رابطه با زخم و درن انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 9,
+          "subItems": [
+            { "title": "شرح اقدام", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "آموزش خانواده",
+          "defaultValue": "آموزش‌های لازم در زمینه مراقبت از درن و زخم به خانواده ارائه شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 10,
+          "subItems": [
+            { "title": "محتوای آموزش", "defaultValue": "", "inputType": "text", "unit": null, "order": 1 },
+            { "title": "پذیرش خانواده", "defaultValue": "", "inputType": "text", "unit": null, "order": 2 }
+          ]
+        },
+        {
+          "category": "C_INTERVENTION",
+          "title": "مراقبت از پوست سالم و هماهنگی",
+          "defaultValue": "پوست سالم بیمار از نظر پاکیزگی و رطوبت مراقبت شد و هماهنگی‌های لازم انجام شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 11,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پاسخ به مراقبت",
+          "defaultValue": "پاسخ بیمار به مراقبت‌های انجام‌شده ارزیابی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 12,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "وضعیت پوست",
+          "defaultValue": "وضعیت پوست و روند ترمیم ناحیه زخم و درن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 13,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "عملکرد و وضعیت درن",
+          "defaultValue": "عملکرد و وضعیت درن از نظر باز بودن و ترشح بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 14,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "مشکلات مشاهده‌شده",
+          "defaultValue": "مشکلات و عوارض احتمالی نظیر انسداد یا کشیدگی درن بررسی و ثبت شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 15,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "اطلاع‌رسانی به پزشک",
+          "defaultValue": "در صورت نیاز، وضعیت زخم و درن به پزشک اطلاع‌رسانی شد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 16,
+          "subItems": []
+        },
+        {
+          "category": "C_EVALUATION",
+          "title": "پیگیری",
+          "defaultValue": "پیگیری وضعیت زخم و درن طبق برنامه درمانی ادامه دارد.",
+          "inputType": "textarea",
+          "unit": null,
+          "order": 17,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}
