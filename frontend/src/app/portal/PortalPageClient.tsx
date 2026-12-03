@@ -6,7 +6,7 @@ import { DashboardHealthOverview, CareScheduleTimeline } from "@/components/port
 import { HealthSnapshot } from "@/components/portal/health-snapshot";
 import { DashboardAlertsReport } from "@/components/portal/dashboard-alerts-report";
 import { QuickConnect } from "@/components/portal/quick-connect";
-import { MedicationTimeline } from "@/components/portal/medication-timeline";
+import { PatientTodayMedicationCard } from "@/components/portal/patient-today-medication-card";
 import { PrivacyBadge } from "@/components/portal/ui/privacy-badge";
 import { cn } from "@/lib/utils";
 import { ShieldCheck, ClipboardCheck, ArrowLeft, User, FlaskConical, HeartPulse, Activity, Pill, FolderOpen, Zap } from "lucide-react";
@@ -18,7 +18,7 @@ import { Patient } from "@/types/patient";
 import { PatientSelfServiceAccessSummary } from "@/types/patient-self-service";
 import { PatientDetailsModal } from "@/components/portal/patient-details-modal";
 import { useUser } from "@/components/auth/UserContext";
-import { PatientSelfServicePanel } from "@/components/portal/patient-self-service-panel";
+import { PatientSelfServiceShortcut } from "@/components/portal/patient-self-service-shortcut";
 import { MedicationAlertBanner } from "@/components/portal/medication-alert-banner";
 import { PatientProfileDto, PatientProfileService } from "@/services/patient-profile.service";
 import {
@@ -82,20 +82,6 @@ export default function PortalPageClient() {
   const patientId = patient?.id;
   const highlightedDoseIdParam = searchParams.get("doseId");
   const highlightedDoseId = highlightedDoseIdParam ? Number(highlightedDoseIdParam) : null;
-  const medicationAccess = accessSummary?.features.find((feature) => feature.featureKey === "MedicationKardex") ?? null;
-
-  const refreshAccessSummary = async () => {
-    if (!patientId) {
-      return;
-    }
-
-    try {
-      const summary = await patientService.getSelfServiceAccess(patientId);
-      setAccessSummary(summary);
-    } catch (error) {
-      console.error("Failed to refresh self-service access", error);
-    }
-  };
 
   useEffect(() => {
     if (!patientId || !isRealtimeEnabled()) {
@@ -216,22 +202,12 @@ export default function PortalPageClient() {
               initialDoseId={Number.isFinite(highlightedDoseId) ? highlightedDoseId : null}
             />
 
-            {accessSummary && (
-              <PatientSelfServicePanel
-                patientId={patientId}
-                accessSummary={accessSummary}
-                onRefreshAccess={refreshAccessSummary}
-              />
-            )}
+            {accessSummary && <PatientSelfServiceShortcut accessSummary={accessSummary} />}
           </section>
 
-          {/* Medication timeline */}
+          {/* Next medication shortcut */}
           <section id="portal-medications-section">
-            <MedicationTimeline
-              patientId={patientId}
-              medicationAccess={medicationAccess}
-              highlightedDoseId={Number.isFinite(highlightedDoseId) ? highlightedDoseId : null}
-            />
+            <PatientTodayMedicationCard patientId={patientId} />
           </section>
 
           {/* Quick access */}

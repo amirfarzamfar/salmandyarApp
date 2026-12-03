@@ -17,8 +17,11 @@ import { NursingReportDetailModal } from "@/components/portal/nursing-report-det
 import { CarePlanCards } from "@/components/portal/care-plan-cards";
 import { PatientCarePlanView } from "@/components/portal/patient-care-plan-view";
 import { MedicationTimeline } from "@/components/portal/medication-timeline";
+import { PatientVitalsSelfReport } from "@/components/portal/patient-vitals-self-report";
+import { PatientMedicationSelfReport } from "@/components/portal/patient-medication-self-report";
 import { DocumentCards } from "@/components/portal/document-cards";
 import { PortalCard } from "@/components/portal/ui/portal-card";
+import { LowStockNotificationBanner } from "@/components/notifications/LowStockNotificationBanner";
 import { cn } from "@/lib/utils";
 
 export type PortalSectionKey = "vitals" | "reports" | "care-plan" | "medications" | "documents";
@@ -56,6 +59,14 @@ export function PortalSectionPage({ section }: PortalSectionPageProps) {
     queryFn: () => PatientProfileService.getMyProfile(),
     enabled: section === "documents",
   });
+  const selfServiceQuery = useQuery({
+    queryKey: ["portal-self-service-access", patientId],
+    queryFn: () => patientService.getSelfServiceAccess(patientId!),
+    enabled: (section === "vitals" || section === "medications") && Boolean(patientId),
+  });
+
+  const vitalsFeature = selfServiceQuery.data?.features.find((feature) => feature.featureKey === "VitalSigns") ?? null;
+  const kardexFeature = selfServiceQuery.data?.features.find((feature) => feature.featureKey === "MedicationKardex") ?? null;
 
   const filteredReports = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLocaleLowerCase("fa-IR");
@@ -118,6 +129,13 @@ export function PortalSectionPage({ section }: PortalSectionPageProps) {
 
       {section === "vitals" && (
         <div className="space-y-5">
+          <PatientVitalsSelfReport
+            patientId={patientId}
+            feature={vitalsFeature}
+            globalMessage={selfServiceQuery.data?.statusMessage}
+            isLoading={selfServiceQuery.isPending}
+            onSubmitted={() => void selfServiceQuery.refetch()}
+          />
           <VitalSignsChart patientId={patientId} />
           <VitalSignsHistory patientId={patientId} />
         </div>
@@ -230,7 +248,19 @@ export function PortalSectionPage({ section }: PortalSectionPageProps) {
         </div>
       )}
 
-      {section === "medications" && <MedicationTimeline patientId={patientId} />}
+      {section === "medications" && (
+        <div className="space-y-5">
+          <LowStockNotificationBanner appearance="portal" />
+          <PatientMedicationSelfReport
+            patientId={patientId}
+            feature={kardexFeature}
+            globalMessage={selfServiceQuery.data?.statusMessage}
+            isLoading={selfServiceQuery.isPending}
+            onSubmitted={() => void selfServiceQuery.refetch()}
+          />
+          <MedicationTimeline patientId={patientId} />
+        </div>
+      )}
 
       {section === "documents" && (
         profileQuery.isPending ? (

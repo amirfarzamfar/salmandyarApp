@@ -107,36 +107,29 @@ export function PortalSectionNav() {
   const { isElderMode, toggleElderMode } = useElderMode();
 
   return (
-    <>
-      <nav className="portal-section-nav" aria-label="ناوبری پورتال">
-        <div className="mb-3 flex items-center justify-between gap-3 px-1">
-          <span className="text-base font-bold text-slate-900">مراقبت‌های من</span>
-          <button type="button" onClick={toggleElderMode} aria-pressed={isElderMode}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-white">
-            <Smartphone className="h-4 w-4" aria-hidden="true" />
-            نمایش درشت
-            <span className={cn("portal-toggle", isElderMode && "portal-toggle-on")} aria-hidden="true"><span /></span>
-          </button>
-        </div>
-        <div className="portal-section-links">
-          {portalNavItems.map(({ label, href, icon: Icon }) => {
-            const active = isPortalNavItemActive(pathname, href);
-            return (
-              <Link key={href} href={href} aria-current={active ? "page" : undefined}
-                className={cn("portal-section-link", active && "portal-section-link-active")}>
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-      {pathname !== "/portal" && (
-        <div className="mb-3 flex px-4 md:hidden">
-          <PortalNavMenu label="بخش‌های پنل" />
-        </div>
-      )}
-    </>
+    <nav className="portal-section-nav" aria-label="ناوبری پورتال">
+      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+        <span className="text-base font-bold text-slate-900">مراقبت‌های من</span>
+        <button type="button" onClick={toggleElderMode} aria-pressed={isElderMode}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-white">
+          <Smartphone className="h-4 w-4" aria-hidden="true" />
+          نمایش درشت
+          <span className={cn("portal-toggle", isElderMode && "portal-toggle-on")} aria-hidden="true"><span /></span>
+        </button>
+      </div>
+      <div className="portal-section-links">
+        {portalNavItems.map(({ label, href, icon: Icon }) => {
+          const active = isPortalNavItemActive(pathname, href);
+          return (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined}
+              className={cn("portal-section-link", active && "portal-section-link-active")}>
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 

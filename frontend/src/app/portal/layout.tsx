@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./portal.css";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { PanelPageNav } from "@/components/navigation/PanelPageNav";
 import { PortalBottomNav, PortalSectionNav } from "@/components/portal/portal-section-nav";
 import { ElderModeProvider } from "@/components/portal/elder-mode-context";
 import Navbar from "@/components/landing/Navbar";
@@ -27,7 +26,6 @@ export default function PortalLayout({
           <a href="#patient-portal-content" className="portal-skip-link">رفتن به محتوای پنل</a>
           <div aria-hidden="true" className="h-16" />
           <main id="patient-portal-content" tabIndex={-1} className="portal-content">
-            <PanelPageNav panel="portal" className="px-4 sm:px-6" />
             <PortalSectionNav />
             {children}
           </main>
