@@ -1294,30 +1294,32 @@ function PiePanel({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
-      <div className={cn("h-[220px]", compact && "h-[200px]")}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius={compact ? 40 : 55} outerRadius={compact ? 74 : 88} paddingAngle={3}>
-              {data.map((entry) => (
-                <Cell key={entry.name} fill={entry.color} />
-              ))}
-            </Pie>
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
-          </PieChart>
-        </ResponsiveContainer>
-      </div>
+    <div className="@container">
+      <div className="grid gap-4 @min-[420px]:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+        <div className={cn("mx-auto h-[220px] w-full max-w-[240px] @min-[420px]:mx-0", compact && "h-[200px]")}>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={data} dataKey="value" nameKey="name" innerRadius={compact ? 40 : 55} outerRadius={compact ? 74 : 88} paddingAngle={3}>
+                {data.map((entry) => (
+                  <Cell key={entry.name} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
 
-      <div className="space-y-3">
-        {data.map((item) => (
-          <div key={item.name} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
-            <div className="flex items-center gap-3">
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
-              <span className="text-sm font-bold text-slate-800">{item.name}</span>
+        <div className="space-y-3">
+          {data.map((item) => (
+            <div key={item.name} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+                <span className="truncate text-sm font-bold text-slate-800">{item.name}</span>
+              </div>
+              <span className="shrink-0 text-sm font-black text-slate-900">{formatNumber(item.value)}</span>
             </div>
-            <span className="text-sm font-black text-slate-900">{formatNumber(item.value)}</span>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );

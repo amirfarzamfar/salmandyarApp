@@ -12,6 +12,7 @@ import {
   CheckCircle,
   Clock3,
   Eye,
+  EyeOff,
   HandCoins,
   KeyRound,
   Lock,
@@ -203,6 +204,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
   const [detailSection, setDetailSection] = useState<DetailSection>('overview');
   const [userFormOpen, setUserFormOpen] = useState(false);
   const [userForm, setUserForm] = useState<UserFormState>(emptyUserForm);
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [savingUser, setSavingUser] = useState(false);
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
@@ -356,6 +358,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
   const openCreateUserDialog = () => {
     setEditingUserId(null);
     setUserForm(emptyUserForm);
+    setConfirmPassword('');
     setUserFormOpen(true);
   };
 
@@ -363,6 +366,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
     try {
       const detail = await userService.getUserById(userId);
       setEditingUserId(userId);
+      setConfirmPassword('');
       setUserForm({
         firstName: detail.firstName,
         lastName: detail.lastName,
@@ -388,9 +392,15 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
       return;
     }
 
-    if (!editingUserId && userForm.password.trim().length < 6) {
-      toast.error('برای کاربر جدید، رمز عبور باید حداقل ۶ کاراکتر باشد.');
-      return;
+    if (!editingUserId) {
+      if (userForm.password.trim().length < 6) {
+        toast.error('برای کاربر جدید، رمز عبور باید حداقل ۶ کاراکتر باشد.');
+        return;
+      }
+      if (userForm.password.trim() !== confirmPassword.trim()) {
+        toast.error('رمز عبور و تکرار آن یکسان نیستند.');
+        return;
+      }
     }
 
     if (userForm.roles.length === 0) {
@@ -432,6 +442,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
 
       setUserFormOpen(false);
       setUserForm(emptyUserForm);
+      setConfirmPassword('');
       setEditingUserId(null);
       await Promise.all([fetchUsers(), fetchRoleCatalog()]);
       if (selectedUser) {
@@ -1180,7 +1191,23 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
             <Field label="ایمیل" value={userForm.email || ''} onChange={(value) => setUserForm((current) => ({ ...current, email: value }))} />
             <Field label="کد ملی" value={userForm.nationalCode || ''} onChange={(value) => setUserForm((current) => ({ ...current, nationalCode: value }))} />
             {!editingUserId && (
-              <Field label="رمز عبور اولیه" type="password" value={userForm.password} onChange={(value) => setUserForm((current) => ({ ...current, password: value }))} />
+              <>
+                <PasswordField
+                  label="رمز عبور اولیه"
+                  value={userForm.password}
+                  onChange={(value) => setUserForm((current) => ({ ...current, password: value }))}
+                />
+                <PasswordField
+                  label="تکرار رمز عبور"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  error={
+                    confirmPassword.length > 0 && confirmPassword.trim() !== userForm.password.trim()
+                      ? 'رمز عبور و تکرار آن یکسان نیستند.'
+                      : undefined
+                  }
+                />
+              </>
             )}
           </div>
 
@@ -1895,6 +1922,43 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
         onClose={() => setSelectedUserForAccess(null)}
         onSaved={fetchUsers}
       />
+    </div>
+  );
+}
+
+function PasswordField({
+  label,
+  value,
+  onChange,
+  error
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-medium text-slate-700">{label}</label>
+      <div className="relative">
+        <input
+          type={visible ? 'text' : 'password'}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="w-full rounded-lg border border-slate-200 py-2 pl-10 pr-3 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100"
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((prev) => !prev)}
+          aria-label={visible ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'}
+          className="absolute inset-y-0 left-3 flex items-center text-slate-400 transition hover:text-slate-600"
+        >
+          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </div>
+      {error ? <p className="mt-1 text-xs text-rose-600">{error}</p> : null}
     </div>
   );
 }
