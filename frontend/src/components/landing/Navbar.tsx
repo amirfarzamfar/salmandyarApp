@@ -665,6 +665,9 @@ export default function Navbar() {
                   )}
                 </div>
 
+                <Link href="/marketplace" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
+                  بازار خدمات
+                </Link>
                 <Link href="/ads" className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-gray-50 transition">
                   آگهی‌ها
                 </Link>
@@ -755,6 +758,9 @@ export default function Navbar() {
             )}
 
             <div className="pt-4 space-y-2">
+              <Link href="/marketplace" className="block w-full" onClick={() => setIsOpen(false)}>
+                <Button variant="outline" className="w-full justify-center">بازار خدمات سلامت</Button>
+              </Link>
               <Link href="/ads" className="block w-full" onClick={() => setIsOpen(false)}>
                 <Button variant="outline" className="w-full justify-center">آگهی‌های سالمندیار</Button>
               </Link>

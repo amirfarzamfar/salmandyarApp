@@ -9,7 +9,8 @@ import {
   ShieldCheck, MessageSquareMore, Sparkles, BookOpen, Stethoscope, MapPin,
   GraduationCap, Calculator, UserPen, Tag, Layers, Plus, HandHeart, FlaskConical,
   HandCoins, KeyRound, Menu, MessageSquareText, LayoutTemplate, Image as ImageIcon, Share2,
-  Megaphone, Send, HeartPulse, HeartHandshake, Building2, Palette, Boxes, ReceiptText, Activity
+  Megaphone, Send, HeartPulse, HeartHandshake, Building2, Palette, Boxes, ReceiptText, Activity, Store,
+  CalendarCheck, Star, MessageSquareWarning, LifeBuoy, Repeat
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { authService } from '@/services/auth.service';
@@ -134,6 +135,36 @@ const navigation: NavItem[] = [
   },
   { key: 'menus', name: 'مدیریت منوها', href: '/dashboard/admin/menus', icon: Menu },
   {
+    key: 'marketplace',
+    name: 'بازار خدمات',
+    href: '/dashboard/admin/marketplace',
+    icon: Store,
+    subItems: [
+      { key: 'marketplace.categories', name: 'دسته‌بندی‌ها', href: '/dashboard/admin/marketplace', icon: Tag },
+      { key: 'marketplace.providers', name: 'ارائه‌دهندگان و اعتبارسنجی', href: '/dashboard/admin/marketplace/providers', icon: ShieldCheck },
+      { key: 'marketplace.listings', name: 'بازبینی خدمات', href: '/dashboard/admin/marketplace/listings', icon: Layers },
+      { key: 'marketplace.requests', name: 'درخواست‌ها', href: '/dashboard/admin/marketplace/requests', icon: ClipboardList },
+      { key: 'marketplace.proposals', name: 'پیشنهادها', href: '/dashboard/admin/marketplace/proposals', icon: ClipboardList },
+      { key: 'marketplace.bookings', name: 'رزروها', href: '/dashboard/admin/marketplace/bookings', icon: CalendarCheck },
+      { key: 'marketplace.reviews', name: 'نظرات', href: '/dashboard/admin/marketplace/reviews', icon: Star },
+      { key: 'marketplace.complaints', name: 'شکایت‌ها', href: '/dashboard/admin/marketplace/complaints', icon: MessageSquareWarning },
+      { key: 'marketplace.support', name: 'پشتیبانی', href: '/dashboard/admin/marketplace/support', icon: LifeBuoy },
+      { key: 'marketplace.replacements', name: 'جایگزینی نیرو', href: '/dashboard/admin/marketplace/replacements', icon: Repeat },
+      { key: 'marketplace.care-integration', name: 'یکپارچگی مراقبتی', href: '/dashboard/admin/marketplace/care-integration', icon: HeartHandshake },
+      { key: 'marketplace.business.commission', name: 'کمیسیون پلتفرم', href: '/dashboard/admin/marketplace/business/commission-rules', icon: HandCoins },
+      { key: 'marketplace.business.payments', name: 'پرداخت‌ها', href: '/dashboard/admin/marketplace/business/payments', icon: ReceiptText },
+      { key: 'marketplace.business.settlements', name: 'تسویه‌ها', href: '/dashboard/admin/marketplace/business/settlements', icon: HandCoins },
+      { key: 'marketplace.business.plans', name: 'پلن‌های اشتراک', href: '/dashboard/admin/marketplace/business/plans', icon: Layers },
+      { key: 'marketplace.business.subscriptions', name: 'اشتراک ارائه‌دهندگان', href: '/dashboard/admin/marketplace/business/subscriptions', icon: ReceiptText },
+      { key: 'marketplace.business.contracts', name: 'قراردادها', href: '/dashboard/admin/marketplace/business/contracts', icon: HandCoins },
+      { key: 'marketplace.business.reports', name: 'گزارش تجاری', href: '/dashboard/admin/marketplace/business/reports', icon: BarChart2 },
+      { key: 'marketplace.intelligence.demand', name: 'تحلیل تقاضای جغرافیایی', href: '/dashboard/admin/marketplace/intelligence', icon: Brain },
+      { key: 'marketplace.intelligence.performance', name: 'عملکرد ارائه‌دهندگان', href: '/dashboard/admin/marketplace/intelligence/performance', icon: BarChart2 },
+      { key: 'marketplace.intelligence.growth', name: 'گسترش و پوشش', href: '/dashboard/admin/marketplace/intelligence/growth', icon: Activity },
+      { key: 'marketplace.intelligence.pricing', name: 'قیمت‌گذاری و ظرفیت', href: '/dashboard/admin/marketplace/intelligence/pricing', icon: Calculator }
+    ]
+  },
+  {
     key: 'settings',
     name: 'تنظیمات',
     href: '#',
@@ -166,7 +197,7 @@ const organizationPanelRoles = new Set(['OrganizationOwner', 'OrganizationAdmin'
 
 // ماژول‌های سطح پلتفرم که برای مالک/مدیر سازمان نمایش داده نمی‌شوند
 // (مدیریت محتوا، آکادمی، نیازمندی‌ها، منوها و تنظیمات پلتفرم).
-const platformModuleKeys = new Set(['academy', 'cms', 'ads', 'menus', 'settings']);
+const platformModuleKeys = new Set(['academy', 'cms', 'ads', 'menus', 'settings', 'marketplace']);
 
 // منوی مدیریت سازمان — برای مدیران سازمان
 const organizationNavigation: NavItem[] = [
@@ -175,6 +206,16 @@ const organizationNavigation: NavItem[] = [
   { name: 'اشتراک و ظرفیت', href: '/dashboard/organization/subscription', icon: ReceiptText },
   { name: 'پلن‌های اشتراک', href: '/dashboard/organization/plans', icon: Layers },
   { name: 'برندینگ سازمان', href: '/dashboard/organization/branding', icon: Palette },
+  {
+    name: 'بازار خدمات',
+    href: '/dashboard/organization/marketplace',
+    icon: Store,
+    subItems: [
+      { name: 'بررسی بازار', href: '/dashboard/organization/marketplace', icon: Store },
+      { name: 'رزروها', href: '/dashboard/organization/marketplace/bookings', icon: CalendarCheck },
+      { name: 'پیشنهادها', href: '/dashboard/organization/marketplace/proposals', icon: ClipboardList }
+    ]
+  },
 ];
 
 interface SidebarProps {

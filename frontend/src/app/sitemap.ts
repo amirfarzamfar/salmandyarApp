@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { articles, authors, contentCategories, cities, diseases, guides, healthTools } from '@/lib/data/content-data';
 import { serviceSeoProfiles } from '@/lib/data/content-data';
 import { getPublicAdCategories, getPublicAdSitemap } from '@/lib/ads-api';
+import { getMarketplaceSitemap } from '@/lib/marketplace-api';
 import type { AdCategoryDto } from '@/types/ad';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -20,6 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: baseUrl + '/cities', lastModified, changeFrequency: 'weekly', priority: 0.9 },
     { url: baseUrl + '/articles', lastModified, changeFrequency: 'daily', priority: 0.9 },
     { url: baseUrl + '/ads', lastModified, changeFrequency: 'daily', priority: 0.9 },
+    { url: baseUrl + '/marketplace', lastModified, changeFrequency: 'daily', priority: 0.9 },
+    { url: baseUrl + '/marketplace/listings', lastModified, changeFrequency: 'daily', priority: 0.7 },
     { url: baseUrl + '/authors', lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: baseUrl + '/login', lastModified, changeFrequency: 'yearly', priority: 0.3 },
     { url: baseUrl + '/register', lastModified, changeFrequency: 'yearly', priority: 0.3 }
@@ -126,6 +129,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: a.updatedAt || a.publishedAt || lastModified,
       changeFrequency: a.isFeatured ? 'daily' : 'weekly',
       priority: a.isFeatured ? 0.8 : 0.65,
+    }));
+
+  // صفحات بازار خدمات (خدمات عمومی، دسته‌بندی‌ها و پروفایل ارائه‌دهندگان تأییدشده).
+  // بک‌اند URL نسبی هر صفحه را می‌سازد؛ اینجا فقط به URL مطلق سایت تبدیل می‌شود.
+  const marketplaceItems = await getMarketplaceSitemap(5000);
+  marketplaceItems
+    .filter(item => item.url)
+    .forEach(item => routes.push({
+      url: item.url.startsWith('http') ? item.url : `${baseUrl}${item.url}`,
+      lastModified: item.lastModified || lastModified,
+      changeFrequency: 'weekly',
+      priority: item.url.includes('/services/') ? 0.75 : 0.6,
     }));
 
   return routes;

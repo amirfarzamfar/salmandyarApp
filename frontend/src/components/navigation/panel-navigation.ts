@@ -82,9 +82,96 @@ function getDashboardNav(pathname: string): PanelNav {
     };
   }
 
+  if (pathname.startsWith("/dashboard/organization/marketplace")) {
+    const orgMarketplaceBase: BreadcrumbItem[] = [...breadcrumbs, { label: "پنل سازمان", href: "/dashboard/organization" }, { label: "بازار خدمات", href: "/dashboard/organization/marketplace" }];
+    if (pathname.startsWith("/dashboard/organization/marketplace/bookings")) {
+      return { title: "رزروهای بازار سازمان", description: "رزروهای مرتبط با ارائه‌دهندهٔ حقوقی سازمان را بررسی کنید.", breadcrumbs: [...orgMarketplaceBase, { label: "رزروها" }], backHref: "/dashboard/organization/marketplace", show: true };
+    }
+    if (pathname.startsWith("/dashboard/organization/marketplace/proposals")) {
+      return { title: "پیشنهادهای بازار سازمان", description: "پیشنهادهای ثبت‌شده توسط ارائه‌دهندهٔ حقوقی سازمان را بررسی کنید.", breadcrumbs: [...orgMarketplaceBase, { label: "پیشنهادها" }], backHref: "/dashboard/organization/marketplace", show: true };
+    }
+    return {
+      title: "بازار خدمات سازمان",
+      description: "پروفایل ارائه‌دهندهٔ حقوقی، خدمات منتشرشده و درخواست‌های مرتبط با سازمان را مدیریت کنید.",
+      breadcrumbs: [...breadcrumbs, { label: "پنل سازمان", href: "/dashboard/organization" }, { label: "بازار خدمات" }],
+      backHref: "/dashboard/organization",
+      show: true,
+    };
+  }
+
   if (pathname.startsWith("/dashboard/admin/")) {
     const adminRoot: BreadcrumbItem = { label: "ادمین", href: "/dashboard/admin/users" };
     const base = [...breadcrumbs, adminRoot];
+
+    if (pathname.startsWith("/dashboard/admin/marketplace")) {
+      const marketplaceBase = [...base, { label: "بازار خدمات", href: "/dashboard/admin/marketplace" }];
+      if (pathname.startsWith("/dashboard/admin/marketplace/providers")) {
+        return { title: "ارائه‌دهندگان و اعتبارسنجی", description: "پروفایل ارائه‌دهندگان و سطوح اعتبارسنجی را بررسی و تأیید کنید.", breadcrumbs: [...marketplaceBase, { label: "ارائه‌دهندگان و اعتبارسنجی" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/listings")) {
+        return { title: "بازبینی خدمات", description: "خدمات ارسال‌شده توسط ارائه‌دهندگان را تأیید یا رد کنید.", breadcrumbs: [...marketplaceBase, { label: "بازبینی خدمات" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/requests")) {
+        return { title: "درخواست‌های بازار", description: "درخواست‌های خدمت ثبت‌شده و وضعیت آن‌ها را مدیریت کنید.", breadcrumbs: [...marketplaceBase, { label: "درخواست‌های بازار" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/proposals")) {
+        return { title: "پیشنهادهای بازار", description: "پیشنهادهای قیمت ارائه‌دهندگان را بررسی کنید.", breadcrumbs: [...marketplaceBase, { label: "پیشنهادها" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/bookings")) {
+        return { title: "رزروهای بازار", description: "رزروهای قطعی‌شده و وضعیت آن‌ها را مدیریت کنید.", breadcrumbs: [...marketplaceBase, { label: "رزروها" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/reviews")) {
+        return { title: "نظرات بازار", description: "نظرات و امتیازهای ثبت‌شده را بازبینی و مدیریت کنید.", breadcrumbs: [...marketplaceBase, { label: "نظرات" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/complaints")) {
+        return { title: "شکایت‌های بازار", description: "شکایت‌ها و اختلاف‌های ثبت‌شده را بررسی و تعیین وضعیت کنید.", breadcrumbs: [...marketplaceBase, { label: "شکایت‌ها" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/support")) {
+        return { title: "پشتیبانی بازار", description: "تیکت‌های پشتیبانی بازار را مدیریت و پاسخ دهید.", breadcrumbs: [...marketplaceBase, { label: "پشتیبانی" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/replacements")) {
+        return { title: "جایگزینی نیروی بازار", description: "درخواست‌های جایگزینی نیرو را بررسی و تعیین وضعیت کنید.", breadcrumbs: [...marketplaceBase, { label: "جایگزینی نیرو" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/care-integration")) {
+        return { title: "یکپارچگی مراقبتی رزروها", description: "اتصال رزروها به پرونده، برنامهٔ مراقبتی و تخصیص پرستار را نظارت و تأیید کنید.", breadcrumbs: [...marketplaceBase, { label: "یکپارچگی مراقبتی" }], backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/business")) {
+        const businessBase = [...marketplaceBase, { label: "کسب‌وکار و مالی", href: "/dashboard/admin/marketplace/business/reports" }];
+        if (pathname.startsWith("/dashboard/admin/marketplace/business/commission-rules")) {
+          return { title: "قواعد کمیسیون پلتفرم", description: "قواعد سراسری، دسته‌ای و اختصاصی کمیسیون بازار را مدیریت کنید.", breadcrumbs: [...businessBase, { label: "کمیسیون" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        if (pathname.startsWith("/dashboard/admin/marketplace/business/payments")) {
+          return { title: "پرداخت‌های بازار", description: "پرداخت‌های رزروها را ثبت، تأیید و بازگشت دهید.", breadcrumbs: [...businessBase, { label: "پرداخت‌ها" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        if (pathname.startsWith("/dashboard/admin/marketplace/business/settlements")) {
+          return { title: "تسویه‌های ارائه‌دهنده", description: "درخواست‌های تسویه را پردازش، تأیید یا لغو کنید.", breadcrumbs: [...businessBase, { label: "تسویه‌ها" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        if (pathname.startsWith("/dashboard/admin/marketplace/business/plans")) {
+          return { title: "پلن‌های اشتراک ارائه‌دهنده", description: "پلن‌های اشتراک سازمانی/ارائه‌دهنده و مزایای آن‌ها را مدیریت کنید.", breadcrumbs: [...businessBase, { label: "پلن‌های اشتراک" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        if (pathname.startsWith("/dashboard/admin/marketplace/business/subscriptions")) {
+          return { title: "اشتراک‌های ارائه‌دهنده", description: "اشتراک‌های فعال و وضعیت آن‌ها را مدیریت کنید.", breadcrumbs: [...businessBase, { label: "اشتراک‌ها" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        if (pathname.startsWith("/dashboard/admin/marketplace/business/contracts")) {
+          return { title: "قراردادهای بازار", description: "قراردادهای میان متقاضی و ارائه‌دهنده را بررسی کنید.", breadcrumbs: [...businessBase, { label: "قراردادها" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        return { title: "گزارش تجاری بازار", description: "درآمد، کمیسیون و تفکیک درآمد بازار را تحلیل کنید.", breadcrumbs: businessBase, backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      if (pathname.startsWith("/dashboard/admin/marketplace/intelligence")) {
+        const intelligenceBase = [...marketplaceBase, { label: "هوش بازار", href: "/dashboard/admin/marketplace/intelligence" }];
+        if (pathname.startsWith("/dashboard/admin/marketplace/intelligence/performance")) {
+          return { title: "عملکرد ارائه‌دهندگان", description: "شاخص‌های عملکرد و امتیاز ارائه‌دهندگان را تحلیل کنید.", breadcrumbs: [...intelligenceBase, { label: "عملکرد ارائه‌دهندگان" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        if (pathname.startsWith("/dashboard/admin/marketplace/intelligence/growth")) {
+          return { title: "گسترش و پوشش بازار", description: "پوشش شهرها، دسته‌بندی‌ها و رشد بازار را بررسی کنید.", breadcrumbs: [...intelligenceBase, { label: "گسترش و پوشش" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        if (pathname.startsWith("/dashboard/admin/marketplace/intelligence/pricing")) {
+          return { title: "قیمت‌گذاری و پیش‌بینی ظرفیت", description: "پیشنهاد قیمت مبتنی بر داده و پیش‌بینی ظرفیت ارائه‌دهندگان.", breadcrumbs: [...intelligenceBase, { label: "قیمت‌گذاری و ظرفیت" }], backHref: "/dashboard/admin/marketplace", show: true };
+        }
+        return { title: "تحلیل تقاضای جغرافیایی", description: "تقاضا، عرضه و نسبت کمبود ارائه‌دهنده به تفکیک شهر و دستهٔ خدمت.", breadcrumbs: intelligenceBase, backHref: "/dashboard/admin/marketplace", show: true };
+      }
+      return { title: "دسته‌بندی‌های بازار", description: "ساختار درخت دسته‌بندی خدمات بازار را مدیریت کنید.", breadcrumbs: marketplaceBase, backHref: "/dashboard", show: true };
+    }
 
     if (pathname.startsWith("/dashboard/admin/users")) {
       return { title: "مدیریت کاربران", breadcrumbs: [...base, { label: "مدیریت کاربران" }], backHref: "/dashboard", show: true };
@@ -290,6 +377,36 @@ function getNurseNav(pathname: string): PanelNav {
     };
   }
 
+  if (pathname.startsWith("/nurse-portal/marketplace/assignments")) {
+    return {
+      title: "تخصیص‌های مراقبتی بازار",
+      description: "رزروهای منتسب به شما و اتصال آن‌ها به پرونده، برنامهٔ مراقبتی و گزارش پرستاری.",
+      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/nurse-portal/marketplace" }, { label: "تخصیص‌های مراقبتی" }],
+      backHref: "/nurse-portal/marketplace",
+      show: true,
+    };
+  }
+
+  if (pathname.startsWith("/nurse-portal/marketplace/business")) {
+    return {
+      title: "درآمد و تسویه بازار",
+      description: "درآمد، پرداخت‌ها، تسویه‌ها، اشتراک و قراردادهای بازار شما.",
+      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/nurse-portal/marketplace" }, { label: "درآمد و تسویه" }],
+      backHref: "/nurse-portal/marketplace",
+      show: true,
+    };
+  }
+
+  if (pathname.startsWith("/nurse-portal/marketplace")) {
+    return {
+      title: "بازار خدمات",
+      description: "پروفایل ارائه‌دهنده، خدمات و درخواست‌های خود را در بازار سالمندیار مدیریت کنید.",
+      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات" }],
+      backHref: "/nurse-portal",
+      show: true,
+    };
+  }
+
   return { title: "پنل پرستار", breadcrumbs, backHref: "/nurse-portal", show: true };
 }
 
@@ -340,6 +457,36 @@ function getPortalNav(pathname: string): PanelNav {
       title: "خدمات مراقبت در منزل",
       description: "درخواست جدید ثبت کنید، پرونده‌ها را پیگیری کنید و با مرکز مراقبت در ارتباط بمانید.",
       breadcrumbs: [...breadcrumbs, { label: "خدمات منزل" }],
+      backHref: "/portal",
+      show: true,
+    };
+  }
+
+  if (pathname.startsWith("/portal/marketplace/smart-match")) {
+    return {
+      title: "پیشنهاد هوشمند ارائه‌دهنده",
+      description: "برای درخواست خود، مناسب‌ترین ارائه‌دهندگان را بر اساس امتیاز هوشمند ببینید.",
+      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/portal/marketplace" }, { label: "پیشنهاد هوشمند" }],
+      backHref: "/portal/marketplace",
+      show: true,
+    };
+  }
+
+  if (pathname.startsWith("/portal/marketplace/business")) {
+    return {
+      title: "پرداخت و قرارداد بازار",
+      description: "پرداخت‌ها و قراردادهای بازار شما را در این بخش مدیریت کنید.",
+      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/portal/marketplace" }, { label: "پرداخت و قرارداد" }],
+      backHref: "/portal/marketplace",
+      show: true,
+    };
+  }
+
+  if (pathname.startsWith("/portal/marketplace")) {
+    return {
+      title: "بازار خدمات سلامت",
+      description: "خدمات تأییدشده را جست‌وجو کنید و درخواست خدمت خود را ثبت کنید.",
+      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات" }],
       backHref: "/portal",
       show: true,
     };

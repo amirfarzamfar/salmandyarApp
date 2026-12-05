@@ -10,6 +10,7 @@ import {
   HandCoins,
   LayoutDashboard,
   ListChecks,
+  Store,
   UserCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -55,6 +56,9 @@ export const NURSE_NAV_GROUPS: NurseNavGroup[] = [
     items: [
       { icon: BriefcaseBusiness, label: "پروفایل استخدامی", href: "/nurse-portal/employment-profile" },
       { icon: HandCoins, label: "قرارداد همکاری", href: "/nurse-portal/contract" },
+      { icon: Store, label: "بازار خدمات", href: "/nurse-portal/marketplace" },
+      { icon: ClipboardCheck, label: "تخصیص‌های مراقبتی", href: "/nurse-portal/marketplace/assignments" },
+      { icon: HandCoins, label: "درآمد و تسویه", href: "/nurse-portal/marketplace/business" },
       { icon: UserCircle, label: "پروفایل", href: "/nurse-portal/profile" },
     ],
   },
