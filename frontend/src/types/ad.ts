@@ -983,9 +983,11 @@ export interface AdDashboardStatsDto {
 
 /* ============================ Sitemap ============================ */
 
+/** آیتم Sitemap آگهی‌های منتشرشده؛ دقیقاً مطابق پاسخ «GET /api/public/ads/sitemap». */
 export interface AdSitemapItemDto {
   slug: string;
-  lastModified?: string | null;
-  type: AdType;
+  updatedAt?: string | null;
+  publishedAt?: string | null;
   isFeatured: boolean;
+  type: AdType;
 }

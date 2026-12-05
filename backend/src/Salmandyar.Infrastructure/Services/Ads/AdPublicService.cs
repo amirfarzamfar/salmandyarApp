@@ -223,6 +223,20 @@ public class AdPublicService : IAdPublicService
             .ExecuteUpdateAsync(setters => setters.SetProperty(l => l.ViewCount, l => l.ViewCount + 1));
     }
 
+    public async Task<bool> IsSlugExpiredAsync(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug)) return false;
+        var now = DateTime.UtcNow;
+
+        // فقط آگهی‌هایی که واقعاً وجود داشته‌اند اما منقضی شده‌اند؛ نه حذف‌شده‌ها و نه ناموجودها.
+        return await _context.AdListings
+            .AsNoTracking()
+            .AnyAsync(l => l.Slug == slug &&
+                           !l.IsDeleted &&
+                           (l.Status == AdStatus.Expired ||
+                            (l.Status == AdStatus.Published && l.ExpiresAt != null && l.ExpiresAt <= now)));
+    }
+
     public async Task<List<AdSitemapItemDto>> GetSitemapItemsAsync(int maxItems = 5000)
     {
         var now = DateTime.UtcNow;
@@ -236,6 +250,7 @@ public class AdPublicService : IAdPublicService
                 Slug = l.Slug,
                 UpdatedAt = l.UpdatedAt,
                 PublishedAt = l.PublishedAt,
+                IsFeatured = l.IsFeatured,
                 Type = l.Type
             })
             .ToListAsync();

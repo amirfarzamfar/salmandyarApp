@@ -1,50 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { articles, authors, contentCategories, cities, diseases, guides, healthTools } from '@/lib/data/content-data';
 import { serviceSeoProfiles } from '@/lib/data/content-data';
-import { getApiBaseUrl } from '@/lib/network';
-
-interface AdSitemapItem {
-  slug: string;
-  lastModified?: string | null;
-  type: number;
-  isFeatured: boolean;
-}
-
-interface AdCategoryNode {
-  id: number;
-  title: string;
-  slug: string;
-  children?: AdCategoryNode[];
-}
-
-/**
- * واکشی آگهی‌های منتشرشده برای نقشه سایت.
- * این تابع در زمان Build اجرا می‌شود؛ در صورت در دسترس نبودن API (مثلاً در CI)
- * به‌صورت بی‌صدا فهرست خالی برمی‌گرداند تا فرآیند Build شکست نخورد.
- */
-async function fetchAdsSitemap(): Promise<{ listings: AdSitemapItem[]; categories: AdCategoryNode[] }> {
-  const base = getApiBaseUrl();
-  if (!/^https?:\/\//i.test(base)) {
-    return { listings: [], categories: [] };
-  }
-  try {
-    const [listingsRes, categoriesRes] = await Promise.all([
-      fetch(`${base}/public/ads/sitemap?maxItems=5000`, {
-        next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(4000),
-      }),
-      fetch(`${base}/public/ads/categories`, {
-        next: { revalidate: 3600 },
-        signal: AbortSignal.timeout(4000),
-      }),
-    ]);
-    const listings = listingsRes.ok ? ((await listingsRes.json()) as AdSitemapItem[]) : [];
-    const categories = categoriesRes.ok ? ((await categoriesRes.json()) as AdCategoryNode[]) : [];
-    return { listings, categories };
-  } catch {
-    return { listings: [], categories: [] };
-  }
-}
+import { getPublicAdCategories, getPublicAdSitemap } from '@/lib/ads-api';
+import type { AdCategoryDto } from '@/types/ad';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
@@ -131,12 +89,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  // آگهی‌های نیازمندی‌ها و دسته‌بندی‌های آن‌ها (از دیتابیس واقعی)
-  const { listings: adListings, categories: adCategories } = await fetchAdsSitemap();
+  // آگهی‌های نیازمندی‌ها و دسته‌بندی‌های آن‌ها (از دیتابیس واقعی).
+  // این دو تابع از سمت سرور و با origin داخلی داکر صدا زده می‌شوند؛ نه با مسیر نسبی `/api`
+  // که در Server Component قابل حل نیست و باعث خالی ماندن نقشهٔ سایت می‌شد.
+  const [adListings, adCategories] = await Promise.all([
+    getPublicAdSitemap(5000),
+    getPublicAdCategories(),
+  ]);
 
-  const flattenAdCategories = (nodes: AdCategoryNode[]): AdCategoryNode[] => {
-    const out: AdCategoryNode[] = [];
-    const walk = (list: AdCategoryNode[]) => {
+  const flattenAdCategories = (nodes: AdCategoryDto[]): AdCategoryDto[] => {
+    const out: AdCategoryDto[] = [];
+    const walk = (list: AdCategoryDto[]) => {
       list.forEach(n => {
         out.push(n);
         if (n.children?.length) walk(n.children);
@@ -146,19 +109,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return out;
   };
 
-  flattenAdCategories(adCategories).forEach(c => routes.push({
-    url: `${baseUrl}/ads/category/${c.slug}`,
-    lastModified,
-    changeFrequency: 'weekly',
-    priority: 0.6,
-  }));
+  flattenAdCategories(adCategories)
+    .filter(c => c.isActive !== false && c.slug)
+    .forEach(c => routes.push({
+      url: `${baseUrl}/ads/category/${c.slug}`,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    }));
 
-  adListings.forEach(a => routes.push({
-    url: `${baseUrl}/ads/${a.slug}`,
-    lastModified: a.lastModified || lastModified,
-    changeFrequency: a.isFeatured ? 'daily' : 'weekly',
-    priority: a.isFeatured ? 0.8 : 0.65,
-  }));
+  adListings
+    .filter(a => a.slug)
+    .forEach(a => routes.push({
+      url: `${baseUrl}/ads/${a.slug}`,
+      // آخرین زمان تغییر واقعی آگهی؛ در نبود آن زمان انتشار و در نهایت زمان Build.
+      lastModified: a.updatedAt || a.publishedAt || lastModified,
+      changeFrequency: a.isFeatured ? 'daily' : 'weekly',
+      priority: a.isFeatured ? 0.8 : 0.65,
+    }));
 
   return routes;
 }

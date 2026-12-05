@@ -112,20 +112,29 @@ function CardSkeleton() {
   );
 }
 
-export default function AdsPageClient() {
+export default function AdsPageClient({
+  initialCategories,
+  initialFeatured,
+}: {
+  /** داده‌های رندرشده در سرور برای جلوگیری از درخواست تکراری و حضور در HTML اولیه. */
+  initialCategories?: AdCategoryDto[];
+  initialFeatured?: AdListingListItemDto[];
+} = {}) {
   const searchParams = useSearchParams();
 
-  const [categories, setCategories] = useState<AdCategoryDto[]>([]);
-  const [featured, setFeatured] = useState<AdListingListItemDto[]>([]);
+  const [categories, setCategories] = useState<AdCategoryDto[]>(initialCategories ?? []);
+  const [featured, setFeatured] = useState<AdListingListItemDto[]>(initialFeatured ?? []);
   const [params, setParams] = useState<AdPublicQueryParams>(() => {
     const raw = searchParams.get('type');
     const parsed = raw !== null && raw !== '' ? Number(raw) : NaN;
     const isValidType = Number.isInteger(parsed) && `${parsed}` in AdTypeShortLabels;
+    const province = searchParams.get('province')?.trim() || undefined;
     return {
       pageNumber: 1,
       sortBy: 'publishedAt',
       sortDescending: true,
       ...(isValidType ? { type: parsed as AdType } : {}),
+      ...(province ? { province } : {}),
     };
   });
   const [heroQuery, setHeroQuery] = useState('');
@@ -134,26 +143,31 @@ export default function AdsPageClient() {
 
   useEffect(() => {
     let active = true;
-    adPublicService
-      .getCategories()
-      .then((res) => {
-        if (active) setCategories(res);
-      })
-      .catch(() => {
-        /* دسته‌بندی‌ها اختیاری هستند */
-      });
-    adPublicService
-      .getListings({ isFeatured: true, pageSize: 3, sortBy: 'publishedAt', sortDescending: true })
-      .then((res) => {
-        if (active) setFeatured(res.items);
-      })
-      .catch(() => {
-        /* آگهی‌های ویژه اختیاری هستند */
-      });
+    // اگر داده از سرور آمده باشد، درخواست تکراری سمت کلاینت زده نمی‌شود.
+    if (!initialCategories) {
+      adPublicService
+        .getCategories()
+        .then((res) => {
+          if (active) setCategories(res);
+        })
+        .catch(() => {
+          /* دسته‌بندی‌ها اختیاری هستند */
+        });
+    }
+    if (!initialFeatured) {
+      adPublicService
+        .getListings({ isFeatured: true, pageSize: 3, sortBy: 'publishedAt', sortDescending: true })
+        .then((res) => {
+          if (active) setFeatured(res.items);
+        })
+        .catch(() => {
+          /* آگهی‌های ویژه اختیاری هستند */
+        });
+    }
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialCategories, initialFeatured]);
 
   useEffect(() => {
     let cancelled = false;

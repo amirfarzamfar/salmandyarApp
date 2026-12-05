@@ -41,11 +41,21 @@ public class PublicAdsController : ControllerBase
 
     [HttpGet("{slug}")]
     [ProducesResponseType(typeof(AdPublicListingDetailDto), 200)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType(410)]
     public async Task<IActionResult> GetBySlug(string slug)
     {
         var result = await _publicService.GetBySlugAsync(slug);
-        if (result == null) return NotFound();
-        return Ok(result);
+        if (result != null) return Ok(result);
+
+        // آگهی «منقضی‌شده» وجود داشته و باید به‌صورت دائمی از ایندکس حذف شود؛
+        // اما آگهی «حذف‌شده/ناموجود» فقط 404 می‌گیرد.
+        if (await _publicService.IsSlugExpiredAsync(slug))
+        {
+            return StatusCode(StatusCodes.Status410Gone);
+        }
+
+        return NotFound();
     }
 
     [HttpGet("id/{id:guid}")]

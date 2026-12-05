@@ -1,6 +1,5 @@
-'use client';
-
-import { use, useEffect, useState } from 'react';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import {
   BadgeCheck,
@@ -9,7 +8,6 @@ import {
   Eye,
   Hash,
   ImageIcon,
-  Loader2,
   MapPin,
   MessageCircle,
   Phone,
@@ -21,10 +19,14 @@ import {
 } from 'lucide-react';
 import { AdCard } from '@/components/ads/AdCard';
 import { AdContactForm } from '@/components/ads/AdContactForm';
+import { AdShareButton } from '@/components/ads/AdShareButton';
+import { AdViewTracker } from '@/components/ads/AdViewTracker';
 import { AdTypeBadge } from '@/components/admin/ads/AdBadges';
 import Navbar from '@/components/landing/Navbar';
+import Footer from '@/components/landing/Footer';
 import { Button } from '@/components/ui/Button';
-import { adPublicService } from '@/services/ad-public.service';
+import { getPublicAdBySlug, getPublicAdListings } from '@/lib/ads-api';
+import { buildAdJsonLd, buildBreadcrumbList } from '@/lib/seo/ad-json-ld';
 import { buildBaleLink, formatFaDate, formatFaNumber, formatToman, toFaDigits } from '@/lib/ads';
 import {
   AdCareRecipientTypeLabels,
@@ -39,8 +41,17 @@ import {
   AdSalaryTypeLabels,
   AdSalaryUnitLabels,
   AdServicePlaceLabels,
+  AdTypeLabels,
   type AdPublicListingDetailDto,
 } from '@/types/ad';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+
+/**
+ * صفحهٔ جزئیات آگهی باید در زمان درخواست رندر شود؛ چون داده از API با fetch بدون‌کش
+ * خوانده می‌شود و وضعیت آگهی (انتشار/انقضا/حذف) ممکن است هر لحظه تغییر کند.
+ */
+export const dynamic = 'force-dynamic';
 
 interface SpecRow {
   label: string;
@@ -184,70 +195,127 @@ function SectionCard({
   );
 }
 
-export default function AdDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = use(params);
-  const [detail, setDetail] = useState<AdPublicListingDetailDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+/** توضیحات متا: خلاصه یا متن آگهی، تمیز و کوتاه‌شده؛ هیچ متن ساختگی اضافه نمی‌شود. */
+function buildMetaDescription(detail: AdPublicListingDetailDto): string {
+  const raw = (detail.summary?.trim() || detail.description || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return `آگهی ${detail.categoryTitle} در سالمندیار`;
+  return raw.length > 160 ? `${raw.slice(0, 157)}...` : raw;
+}
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setNotFound(false);
-    adPublicService
-      .getBySlug(slug)
-      .then((res) => {
-        if (active) setDetail(res);
-      })
-      .catch(() => {
-        if (active) setNotFound(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await getPublicAdBySlug(slug);
+
+  // آگهی ناموجود: متادیتای صفحه توسط not-found.tsx مدیریت می‌شود (noindex).
+  if (result.kind === 'notFound') return {};
+
+  // آگهی منقضی: صفحهٔ وضعیت انقضا با noindex؛ نباید ایندکس شود.
+  if (result.kind === 'gone') {
+    return {
+      title: 'این آگهی منقضی شده است | سالمندیار',
+      description: 'مدت اعتبار این آگهی به پایان رسیده است. آگهی‌های فعال مشابه را در سالمندیار ببینید.',
+      robots: { index: false, follow: true },
     };
-  }, [slug]);
-
-  useEffect(() => {
-    if (detail) void adPublicService.registerView(detail.id).catch(() => {});
-  }, [detail]);
-
-  useEffect(() => {
-    if (detail) document.title = `${detail.title} | آگهی‌های سالمندیار`;
-  }, [detail]);
-
-  if (loading) {
-    return (
-      <div dir="rtl">
-        <Navbar />
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 px-4 py-32 text-slate-400">
-          <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
-          <span className="text-sm font-medium">در حال بارگذاری آگهی...</span>
-        </div>
-      </div>
-    );
   }
 
-  if (notFound || !detail) {
-    return (
-      <div dir="rtl">
-        <Navbar />
-        <div className="mx-auto max-w-6xl px-4 py-32">
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-20 text-center">
-            <p className="text-lg font-black text-slate-700">آگهی یافت نشد</p>
-            <p className="mt-2 text-sm text-slate-400">این آگهی حذف شده یا آدرس آن تغییر کرده است.</p>
-            <Link href="/ads" className="mt-5 inline-block">
-              <Button variant="outline" size="sm">
-                بازگشت به همه آگهی‌ها
-              </Button>
-            </Link>
-          </div>
+  const detail = result.data;
+  const description = buildMetaDescription(detail);
+  const images = detail.featuredImageUrl ? [detail.featuredImageUrl] : [];
+
+  return {
+    title: `${detail.title} | آگهی‌های سالمندیار`,
+    description,
+    keywords: [
+      detail.title,
+      detail.categoryTitle,
+      AdTypeLabels[detail.type],
+      detail.cityName,
+      detail.province,
+      detail.subCategoryTitle,
+    ].filter((value): value is string => Boolean(value && value.trim())),
+    alternates: { canonical: `/ads/${detail.slug}` },
+    openGraph: {
+      title: `${detail.title} | آگهی‌های سالمندیار`,
+      description,
+      type: 'article',
+      url: `/ads/${detail.slug}`,
+      siteName: 'سالمندیار',
+      locale: 'fa_IR',
+      ...(images.length > 0 ? { images } : {}),
+      publishedTime: detail.publishedAt ?? undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${detail.title} | آگهی‌های سالمندیار`,
+      description,
+      ...(images.length > 0 ? { images } : {}),
+    },
+    robots: { index: true, follow: true },
+  };
+}
+
+/** صفحهٔ وضعیت «آگهی منقضی‌شده» — noindex و بدون محتوای «یافت نشد». */
+function AdExpiredView() {
+  return (
+    <div dir="rtl" className="min-h-screen bg-slate-50">
+      <Navbar />
+      <div className="mx-auto flex max-w-2xl flex-col items-center px-4 py-32 text-center">
+        <div className="w-full rounded-3xl border border-orange-200 bg-white p-10 shadow-[0_10px_40px_-20px_rgba(234,88,12,0.5)]">
+          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+            <Calendar size={26} />
+          </span>
+          <h1 className="text-xl font-black text-slate-800">مدت اعتبار این آگهی به پایان رسیده است</h1>
+          <p className="mt-3 text-sm leading-7 text-slate-500">
+            این آگهی منقضی شده و دیگر فعال نیست. می‌توانید آگهی‌های فعال و مشابه را در فهرست آگهی‌ها مشاهده کنید.
+          </p>
+          <Link href="/ads" className="mt-6 inline-block">
+            <Button variant="outline" size="sm">
+              مشاهده آگهی‌های فعال
+            </Button>
+          </Link>
         </div>
       </div>
-    );
-  }
+      <Footer />
+    </div>
+  );
+}
+
+export default async function AdDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const result = await getPublicAdBySlug(slug);
+
+  if (result.kind === 'notFound') notFound();
+  if (result.kind === 'gone') return <AdExpiredView />;
+
+  const detail = result.data;
+
+  const [categoryResult, cityResult] = await Promise.all([
+    getPublicAdListings({
+      categoryId: detail.categoryId,
+      pageSize: 7,
+      sortBy: 'publishedAt',
+      sortDescending: true,
+    }),
+    detail.province
+      ? getPublicAdListings({
+          province: detail.province,
+          pageSize: 7,
+          sortBy: 'publishedAt',
+          sortDescending: true,
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const relatedIds = new Set<string>([detail.id, ...detail.relatedListings.map((item) => item.id)]);
+  const sameCategory = (categoryResult?.items ?? [])
+    .filter((item) => !relatedIds.has(item.id))
+    .slice(0, 3);
+  const cityIds = new Set<string>([...relatedIds, ...sameCategory.map((item) => item.id)]);
+  const sameCity = (cityResult?.items ?? []).filter((item) => !cityIds.has(item.id)).slice(0, 3);
 
   const baleLink = buildBaleLink(detail.baleUsername);
   const canBale = !!baleLink;
@@ -259,15 +327,37 @@ export default function AdDetailPage({ params }: { params: Promise<{ slug: strin
       .filter((part) => part && part.trim() !== '')
       .join(' · ') || '—';
   const specRows = buildSpecRows(detail);
+  const cityLabel = detail.cityName || detail.province;
+
+  const jsonLdAd = buildAdJsonLd(detail, SITE_URL);
+  const jsonLdBreadcrumb = buildBreadcrumbList([
+    { name: 'خانه', item: `${SITE_URL}/` },
+    { name: 'آگهی‌ها', item: `${SITE_URL}/ads` },
+    ...(detail.categorySlug
+      ? [{ name: detail.categoryTitle, item: `${SITE_URL}/ads/category/${detail.categorySlug}` }]
+      : []),
+    { name: detail.title, item: `${SITE_URL}/ads/${detail.slug}` },
+  ]);
 
   return (
     <div dir="rtl" className="pb-28 lg:pb-12">
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdAd) }}
+      />
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdBreadcrumb) }}
+      />
+      <AdViewTracker adListingId={detail.id} />
       <Navbar />
       {/* ============================== HERO ============================== */}
       <section className="relative mt-16 overflow-hidden bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white">
         <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-4 pb-32 pt-8 sm:pt-10">
-          <nav className="hidden flex-wrap items-center gap-1.5 text-xs text-teal-100/80 sm:flex">
+          <nav aria-label="breadcrumb" className="hidden flex-wrap items-center gap-1.5 text-xs text-teal-100/80 sm:flex">
             <Link href="/" className="transition hover:text-white">
               خانه
             </Link>
@@ -441,6 +531,8 @@ export default function AdDetailPage({ params }: { params: Promise<{ slug: strin
                     این آگهی توسط تیم سالمندیار بررسی و تأیید شده است.
                   </div>
 
+                  <AdShareButton title={detail.title} />
+
                   <div className="border-t border-dashed border-slate-200 pt-4">
                     <AdContactForm adListingId={detail.id} title="یا درخواست خود را ثبت کنید" />
                   </div>
@@ -461,7 +553,49 @@ export default function AdDetailPage({ params }: { params: Promise<{ slug: strin
           </section>
         )}
 
-        <div className="mt-10">
+        {sameCategory.length > 0 && (
+          <section className="mt-12">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-black text-slate-900">سایر آگهی‌های {detail.categoryTitle}</h2>
+              {detail.categorySlug && (
+                <Link
+                  href={`/ads/category/${detail.categorySlug}`}
+                  className="text-sm font-bold text-teal-600 hover:text-teal-700"
+                >
+                  مشاهده همه
+                </Link>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sameCategory.map((item) => (
+                <AdCard key={item.id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {sameCity.length > 0 && cityLabel && (
+          <section className="mt-12">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-black text-slate-900">سایر آگهی‌های {cityLabel}</h2>
+              {detail.province && (
+                <Link
+                  href={`/ads?province=${encodeURIComponent(detail.province)}`}
+                  className="text-sm font-bold text-teal-600 hover:text-teal-700"
+                >
+                  مشاهده همه
+                </Link>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sameCity.map((item) => (
+                <AdCard key={item.id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2">
           <Link
             href="/ads"
             className="inline-flex items-center gap-1 text-sm font-black text-teal-600 hover:text-teal-700"
@@ -469,6 +603,15 @@ export default function AdDetailPage({ params }: { params: Promise<{ slug: strin
             <ChevronLeft size={16} />
             بازگشت به همه آگهی‌ها
           </Link>
+          {detail.categorySlug && (
+            <Link
+              href={`/ads/category/${detail.categorySlug}`}
+              className="inline-flex items-center gap-1 text-sm font-black text-teal-600 hover:text-teal-700"
+            >
+              <ChevronLeft size={16} />
+              بازگشت به دسته‌بندی {detail.categoryTitle}
+            </Link>
+          )}
         </div>
       </div>
 
