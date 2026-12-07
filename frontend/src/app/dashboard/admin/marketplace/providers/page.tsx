@@ -64,7 +64,7 @@ export default function AdminMarketplaceProvidersPage() {
     <div className="mx-auto max-w-6xl px-4 py-6">
       <PageHeader
         icon={ShieldCheck}
-        title="بازار خدمات — ارائه‌دهندگان"
+        title="یار بازار — ارائه‌دهندگان"
         description="بررسی، تأیید یا رد پروفایل و سطوح اعتبارسنجی ارائه‌دهندگان"
         actions={
           <Button variant="outline" size="sm" onClick={() => providersQuery.refetch()}>

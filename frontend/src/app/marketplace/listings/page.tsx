@@ -13,7 +13,7 @@ import MarketplaceBrowseClient from './MarketplaceBrowseClient';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'جست‌وجوی خدمات سلامت و مراقبت سالمندان | بازار سالمندیار',
+  title: 'جست‌وجوی خدمات سلامت و مراقبت سالمندان | یار بازار',
   description:
     'خدمات مراقبت، پرستاری، توان‌بخشی و سلامت سالمندان را بر اساس دسته، شهر، نوع ارائه‌دهنده و مدل قیمت‌گذاری جست‌وجو و فیلتر کنید.',
   alternates: { canonical: '/marketplace/listings' },

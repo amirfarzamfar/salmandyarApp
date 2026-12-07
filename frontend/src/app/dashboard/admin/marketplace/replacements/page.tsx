@@ -41,7 +41,7 @@ export default function AdminMarketplaceReplacementsPage() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         icon={Repeat}
-        title="بازار خدمات — جایگزینی نیرو"
+        title="یار بازار — جایگزینی نیرو"
         description="درخواست‌های جایگزینی نیرو برای رزروها را بررسی و تعیین وضعیت کنید"
         actions={
           <Button variant="outline" size="sm" onClick={() => replacementsQuery.refetch()}>

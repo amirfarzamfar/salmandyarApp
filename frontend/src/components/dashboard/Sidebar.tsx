@@ -136,7 +136,7 @@ const navigation: NavItem[] = [
   { key: 'menus', name: 'مدیریت منوها', href: '/dashboard/admin/menus', icon: Menu },
   {
     key: 'marketplace',
-    name: 'بازار خدمات',
+    name: 'یار بازار',
     href: '/dashboard/admin/marketplace',
     icon: Store,
     subItems: [
@@ -189,6 +189,7 @@ const platformNavigation: NavItem[] = [
   { name: 'همه بیماران', href: '/dashboard/platform/patients', icon: Users },
   { name: 'همه پرسنل', href: '/dashboard/platform/employees', icon: UserCog },
   { name: 'مالی و کمیسیون', href: '/dashboard/platform/finance', icon: HandCoins },
+  { name: 'نمایش یار بازار', href: '/dashboard/platform/marketplace-settings', icon: Store },
   { name: 'فعالیت‌های پلتفرم', href: '/dashboard/platform/audit', icon: Activity },
 ];
 
@@ -207,7 +208,7 @@ const organizationNavigation: NavItem[] = [
   { name: 'پلن‌های اشتراک', href: '/dashboard/organization/plans', icon: Layers },
   { name: 'برندینگ سازمان', href: '/dashboard/organization/branding', icon: Palette },
   {
-    name: 'بازار خدمات',
+    name: 'یار بازار',
     href: '/dashboard/organization/marketplace',
     icon: Store,
     subItems: [

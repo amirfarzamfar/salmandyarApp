@@ -70,7 +70,7 @@ export default function AdminCareIntegrationPage() {
     <div className="mx-auto max-w-6xl space-y-5">
       <PageHeader
         icon={ShieldCheck}
-        title="بازار خدمات — نظارت مراقبتی"
+        title="یار بازار — نظارت مراقبتی"
         description="صف نظارت سوپروایزر بر یکپارچگی مراقبتی رزروها و تأیید/رد گزارش‌ها"
         actions={
           <Button variant="outline" size="sm" onClick={() => queueQuery.refetch()}>

@@ -56,7 +56,7 @@ export const NURSE_NAV_GROUPS: NurseNavGroup[] = [
     items: [
       { icon: BriefcaseBusiness, label: "پروفایل استخدامی", href: "/nurse-portal/employment-profile" },
       { icon: HandCoins, label: "قرارداد همکاری", href: "/nurse-portal/contract" },
-      { icon: Store, label: "بازار خدمات", href: "/nurse-portal/marketplace" },
+      { icon: Store, label: "یار بازار", href: "/nurse-portal/marketplace" },
       { icon: ClipboardCheck, label: "تخصیص‌های مراقبتی", href: "/nurse-portal/marketplace/assignments" },
       { icon: HandCoins, label: "درآمد و تسویه", href: "/nurse-portal/marketplace/business" },
       { icon: UserCircle, label: "پروفایل", href: "/nurse-portal/profile" },
@@ -64,22 +64,42 @@ export const NURSE_NAV_GROUPS: NurseNavGroup[] = [
   },
 ];
 
+/** پیشوند مسیرهای بخش «یار بازار» در پنل پرستار. */
+export const NURSE_MARKETPLACE_PREFIX = "/nurse-portal/marketplace";
+
+/** آیا مسیر داده‌شده متعلق به بخش «یار بازار» پنل پرستار است؟ */
+export function isNurseMarketplacePath(pathname: string): boolean {
+  return (
+    pathname === NURSE_MARKETPLACE_PREFIX ||
+    pathname.startsWith(`${NURSE_MARKETPLACE_PREFIX}/`)
+  );
+}
+
 /**
  * After final document approval the employment-profile entry is hidden; if an
  * admin reopens it for editing (isReopenedForEdit) it becomes visible again.
+ * When hideMarketplace is true (بخش «یار بازار» توسط سوپرادمین مخفی شده است)
+ * تمام ورودی‌های مربوط به این بخش از منوی پنل پرستار حذف می‌شوند.
  */
 export function filterNurseNavGroups(
   groups: NurseNavGroup[],
-  hideEmploymentProfile: boolean
+  hideEmploymentProfile: boolean,
+  hideMarketplace: boolean = false
 ): NurseNavGroup[] {
-  if (!hideEmploymentProfile) return groups;
+  if (!hideEmploymentProfile && !hideMarketplace) return groups;
 
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        (item) => item.href !== "/nurse-portal/employment-profile"
-      ),
+      items: group.items.filter((item) => {
+        if (hideEmploymentProfile && item.href === "/nurse-portal/employment-profile") {
+          return false;
+        }
+        if (hideMarketplace && isNurseMarketplacePath(item.href)) {
+          return false;
+        }
+        return true;
+      }),
     }))
     .filter((group) => group.items.length > 0);
 }

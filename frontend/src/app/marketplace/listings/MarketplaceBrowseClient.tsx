@@ -49,7 +49,7 @@ interface MarketplaceBrowseClientProps {
   initialParams: MarketplacePublicQueryParams;
 }
 
-/** بخش تعاملی جست‌وجو و فیلتر بازار خدمات. */
+/** بخش تعاملی جست‌وجو و فیلتر یار بازار. */
 export default function MarketplaceBrowseClient({
   initialCategories,
   initialParams,

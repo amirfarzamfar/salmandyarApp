@@ -49,7 +49,7 @@ export default function AdminMarketplaceProposalsPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         icon={ClipboardList}
-        title="بازار خدمات — پیشنهادها"
+        title="یار بازار — پیشنهادها"
         description="پیشنهادهای قیمت ارائه‌دهندگان و وضعیت آن‌ها"
         actions={
           <>

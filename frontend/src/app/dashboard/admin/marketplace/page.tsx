@@ -107,7 +107,7 @@ export default function AdminMarketplaceCategoriesPage() {
     <div className="mx-auto max-w-6xl px-4 py-6">
       <PageHeader
         icon={Store}
-        title="بازار خدمات — دسته‌بندی‌ها"
+        title="یار بازار — دسته‌بندی‌ها"
         description="ساختار درخت دسته‌بندی خدمات بازار را مدیریت کنید"
         actions={
           <>

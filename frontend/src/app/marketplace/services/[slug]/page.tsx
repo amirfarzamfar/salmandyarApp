@@ -36,7 +36,7 @@ export const dynamic = 'force-dynamic';
 
 function buildMetaDescription(detail: ServiceListingPublicDetailDto): string {
   const raw = (detail.summary?.trim() || detail.description || '').replace(/\s+/g, ' ').trim();
-  if (!raw) return `خدمت ${detail.categoryTitle} از ${detail.providerDisplayName} در بازار سالمندیار`;
+  if (!raw) return `خدمت ${detail.categoryTitle} از ${detail.providerDisplayName} در یار بازار`;
   return raw.length > 160 ? `${raw.slice(0, 157)}...` : raw;
 }
 
@@ -88,14 +88,14 @@ export async function generateMetadata({
   const detail = result.data;
   const description = buildMetaDescription(detail);
   return {
-    title: `${detail.title} | بازار خدمات سالمندیار`,
+    title: `${detail.title} | یار بازار`,
     description,
     keywords: [detail.title, detail.categoryTitle, detail.providerDisplayName, detail.city, detail.province].filter(
       (value): value is string => Boolean(value && value.trim()),
     ),
     alternates: { canonical: `/marketplace/services/${detail.slug}` },
     openGraph: {
-      title: `${detail.title} | بازار خدمات سالمندیار`,
+      title: `${detail.title} | یار بازار`,
       description,
       type: 'article',
       url: `/marketplace/services/${detail.slug}`,
@@ -146,7 +146,7 @@ export default async function MarketplaceServicePage({
   const jsonLd = buildListingJsonLd(detail);
   const breadcrumb = buildBreadcrumbList([
     { name: 'خانه', item: `${SITE_URL}/` },
-    { name: 'بازار خدمات', item: `${SITE_URL}/marketplace` },
+    { name: 'یار بازار', item: `${SITE_URL}/marketplace` },
     { name: detail.title, item: `${SITE_URL}/marketplace/services/${detail.slug}` },
   ]);
 
@@ -171,7 +171,7 @@ export default async function MarketplaceServicePage({
           <nav aria-label="breadcrumb" className="hidden flex-wrap items-center gap-1.5 text-xs text-teal-100/80 sm:flex">
             <Link href="/" className="transition hover:text-white">خانه</Link>
             <span>/</span>
-            <Link href="/marketplace" className="transition hover:text-white">بازار خدمات</Link>
+            <Link href="/marketplace" className="transition hover:text-white">یار بازار</Link>
             <span>/</span>
             <span className="truncate text-white/90">{detail.categoryTitle}</span>
           </nav>
@@ -368,7 +368,7 @@ export default async function MarketplaceServicePage({
             className="inline-flex items-center gap-1 text-sm font-black text-teal-600 hover:text-teal-700"
           >
             <ChevronLeft size={16} />
-            صفحهٔ بازار خدمات
+            صفحهٔ یار بازار
           </Link>
         </div>
       </div>

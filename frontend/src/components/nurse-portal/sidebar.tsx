@@ -10,6 +10,7 @@ import {
   caregiverProfileService,
 } from "@/services/caregiver-profile.service";
 import { cn } from "@/lib/utils";
+import { useMarketplaceVisibility } from "@/components/marketplace/use-marketplace-visibility";
 import {
   NURSE_NAV_GROUPS,
   filterNurseNavGroups,
@@ -42,7 +43,9 @@ export function NurseSidebar() {
     profileStatus.employmentStatus === CaregiverEmploymentApprovalStatus.Approved &&
     !profileStatus.isReopenedForEdit;
 
-  const groups = filterNurseNavGroups(NURSE_NAV_GROUPS, hideEmploymentProfile);
+  const { isHidden: hideMarketplace } = useMarketplaceVisibility();
+
+  const groups = filterNurseNavGroups(NURSE_NAV_GROUPS, hideEmploymentProfile, hideMarketplace);
 
   return (
     <aside className="fixed top-0 right-0 z-50 hidden h-screen w-64 flex-col border-s border-clinical-line bg-white md:flex">

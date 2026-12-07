@@ -50,7 +50,7 @@ export default function AdminMarketplaceBookingsPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         icon={CalendarCheck}
-        title="بازار خدمات — رزروها"
+        title="یار بازار — رزروها"
         description="رزروهای ثبت‌شده در بازار و مدیریت وضعیت آن‌ها"
         actions={
           <Button variant="outline" size="sm" onClick={() => bookingsQuery.refetch()}>

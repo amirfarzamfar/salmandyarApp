@@ -43,7 +43,7 @@ export default function AdminMarketplaceComplaintsPage() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         icon={MessageSquareWarning}
-        title="بازار خدمات — شکایت‌ها"
+        title="یار بازار — شکایت‌ها"
         description="شکایت‌های ثبت‌شده را بررسی، پیگیری و تعیین وضعیت کنید"
         actions={
           <Button variant="outline" size="sm" onClick={() => complaintsQuery.refetch()}>

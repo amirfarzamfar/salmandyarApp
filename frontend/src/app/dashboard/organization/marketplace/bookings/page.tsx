@@ -38,7 +38,7 @@ export default function OrganizationMarketplaceBookingsPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         icon={CalendarCheck}
-        title="بازار خدمات سازمان — رزروها"
+        title="یار بازار سازمان — رزروها"
         description="رزروهای مرتبط با ارائه‌دهندهٔ حقوقی سازمان"
         actions={
           <Button variant="outline" size="sm" onClick={() => bookingsQuery.refetch()}>

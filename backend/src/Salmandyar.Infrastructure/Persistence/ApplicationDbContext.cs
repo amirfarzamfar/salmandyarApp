@@ -14,6 +14,7 @@ using Salmandyar.Domain.Entities.Media;
 using Salmandyar.Domain.Entities.Ads;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Entities.MultiTenancy;
+using Salmandyar.Domain.Entities.Marketplace;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Infrastructure.Persistence;
@@ -57,6 +58,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<PasswordResetChallenge> PasswordResetChallenges { get; set; }
     public DbSet<MedicationAlertSettings> MedicationAlertSettings { get; set; }
     public DbSet<SocialLinksSettings> SocialLinksSettings { get; set; }
+    public DbSet<MarketplaceSettings> MarketplaceSettings { get; set; }
     public DbSet<CareAssignment> CareAssignments { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }
     public DbSet<PatientSelfServiceAccessPolicy> PatientSelfServiceAccessPolicies { get; set; }
@@ -214,11 +216,42 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<PatientOrganization> PatientOrganizations { get; set; }
     public DbSet<EmployeeOrganization> EmployeeOrganizations { get; set; }
 
+    // ===== Healthcare Marketplace =====
+    public DbSet<MarketplaceCategory> MarketplaceCategories { get; set; }
+    public DbSet<MarketplaceProviderProfile> MarketplaceProviderProfiles { get; set; }
+    public DbSet<ProviderVerification> ProviderVerifications { get; set; }
+    public DbSet<ProviderVerificationDocument> ProviderVerificationDocuments { get; set; }
+    public DbSet<ServiceListing> ServiceListings { get; set; }
+    public DbSet<ServiceListingDocument> ServiceListingDocuments { get; set; }
+    public DbSet<MarketplaceServiceRequest> MarketplaceServiceRequests { get; set; }
+    public DbSet<ServiceRequestAttachment> ServiceRequestAttachments { get; set; }
+    public DbSet<MarketplaceStatusHistory> MarketplaceStatusHistories { get; set; }
+    public DbSet<ServiceProposal> MarketplaceProposals { get; set; }
+    public DbSet<ServiceBooking> MarketplaceBookings { get; set; }
+    public DbSet<ProviderAvailability> MarketplaceProviderAvailabilities { get; set; }
+    public DbSet<ProviderTimeOff> MarketplaceProviderTimeOffs { get; set; }
+    public DbSet<ServiceExecutionReport> MarketplaceExecutionReports { get; set; }
+    public DbSet<ServiceReview> MarketplaceServiceReviews { get; set; }
+    public DbSet<MarketplaceComplaint> MarketplaceComplaints { get; set; }
+    public DbSet<MarketplaceSupportTicket> MarketplaceSupportTickets { get; set; }
+    public DbSet<MarketplaceSupportMessage> MarketplaceSupportMessages { get; set; }
+    public DbSet<ProviderReplacementRequest> MarketplaceReplacementRequests { get; set; }
+
+    // ===== Marketplace Business & Monetization (فاز ۴) =====
+    public DbSet<MarketplaceCommissionRule> MarketplaceCommissionRules { get; set; }
+    public DbSet<MarketplacePayment> MarketplacePayments { get; set; }
+    public DbSet<MarketplaceSettlementLedgerEntry> MarketplaceSettlementLedgerEntries { get; set; }
+    public DbSet<MarketplaceProviderSettlement> MarketplaceProviderSettlements { get; set; }
+    public DbSet<MarketplaceProviderPlan> MarketplaceProviderPlans { get; set; }
+    public DbSet<MarketplaceProviderSubscription> MarketplaceProviderSubscriptions { get; set; }
+    public DbSet<MarketplaceContract> MarketplaceContracts { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         LabModelConfiguration.Configure(builder);
         MultiTenancyModelConfiguration.Configure(builder);
+        MarketplaceModelConfiguration.Configure(builder);
         
         // Explicit table names to avoid naming mismatches
         builder.Entity<CareAssignment>().ToTable("CareAssignments");
@@ -325,6 +358,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<PasswordResetChallenge>().ToTable("PasswordResetChallenges");
         builder.Entity<MedicationAlertSettings>().ToTable("MedicationAlertSettings");
         builder.Entity<SocialLinksSettings>().ToTable("SocialLinksSettings");
+        builder.Entity<MarketplaceSettings>().ToTable("MarketplaceSettings");
 
         builder.Entity<OtpLoginChallenge>()
             .HasIndex(challenge => new { challenge.UserId, challenge.DeliveryChannel, challenge.CreatedAtUtc });

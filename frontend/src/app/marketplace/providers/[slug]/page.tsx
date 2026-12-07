@@ -46,14 +46,14 @@ export async function generateMetadata({
 
   const description =
     provider.bio?.trim() ||
-    `خدمات ${provider.displayName} در بازار خدمات سالمندیار`;
+    `خدمات ${provider.displayName} در یار بازار`;
 
   return {
-    title: `${provider.displayName} | ارائه‌دهندهٔ بازار سالمندیار`,
+    title: `${provider.displayName} | ارائه‌دهندهٔ یار بازار`,
     description,
     alternates: { canonical: `/marketplace/providers/${provider.slug}` },
     openGraph: {
-      title: `${provider.displayName} | بازار خدمات سالمندیار`,
+      title: `${provider.displayName} | یار بازار`,
       description,
       type: 'profile',
       url: `/marketplace/providers/${provider.slug}`,
@@ -78,7 +78,7 @@ export default async function MarketplaceProviderPage({
   const jsonLd = buildProviderJsonLd(provider);
   const breadcrumb = buildBreadcrumbList([
     { name: 'خانه', item: `${SITE_URL}/` },
-    { name: 'بازار خدمات', item: `${SITE_URL}/marketplace` },
+    { name: 'یار بازار', item: `${SITE_URL}/marketplace` },
     { name: provider.displayName, item: `${SITE_URL}/marketplace/providers/${provider.slug}` },
   ]);
 
@@ -102,7 +102,7 @@ export default async function MarketplaceProviderPage({
           <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-teal-100/80">
             <Link href="/" className="transition hover:text-white">خانه</Link>
             <span>/</span>
-            <Link href="/marketplace" className="transition hover:text-white">بازار خدمات</Link>
+            <Link href="/marketplace" className="transition hover:text-white">یار بازار</Link>
             <span>/</span>
             <span className="text-white/90">{provider.displayName}</span>
           </nav>
@@ -181,7 +181,7 @@ export default async function MarketplaceProviderPage({
             className="inline-flex items-center gap-1 text-sm font-black text-teal-600 hover:text-teal-700"
           >
             <ChevronLeft size={16} />
-            بازگشت به صفحهٔ بازار خدمات
+            بازگشت به صفحهٔ یار بازار
           </Link>
         </div>
       </section>

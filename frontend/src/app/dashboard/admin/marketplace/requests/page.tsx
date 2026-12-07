@@ -61,7 +61,7 @@ export default function AdminMarketplaceRequestsPage() {
     <div className="mx-auto max-w-6xl px-4 py-6">
       <PageHeader
         icon={ClipboardList}
-        title="بازار خدمات — درخواست‌ها"
+        title="یار بازار — درخواست‌ها"
         description="درخواست‌های خدمت ثبت‌شده در بازار و وضعیت آن‌ها"
         actions={
           <Button variant="outline" size="sm" onClick={() => requestsQuery.refetch()}>

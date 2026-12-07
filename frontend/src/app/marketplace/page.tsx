@@ -25,11 +25,11 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'بازار خدمات سلامت و مراقبت سالمندان | سالمندیار',
+  title: 'یار بازار | خدمات سلامت و مراقبت سالمندان | سالمندیار',
   description:
     'بازار اعتبارسنجی‌شده خدمات سلامت و مراقبت سالمندان: جست‌وجوی خدمات پرستاری در منزل، مراقبت، توان‌بخشی و خدمات مراکز، همراه با ارائه‌دهندگان تأییدشده و قیمت شفاف.',
   keywords: [
-    'بازار خدمات سالمندان',
+    'یار بازار سالمندان',
     'خدمات پرستاری در منزل',
     'مراقبت از سالمند',
     'مرکز مراقبت سالمندان',
@@ -38,14 +38,14 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: '/marketplace' },
   openGraph: {
-    title: 'بازار خدمات سلامت سالمندیار',
+    title: 'یار بازار سالمندیار',
     description: 'خدمات مراقبت و سلامت سالمندان از ارائه‌دهندگان اعتبارسنجی‌شده — با قیمت شفاف.',
     type: 'website',
     url: '/marketplace',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'بازار خدمات سلامت سالمندیار',
+    title: 'یار بازار سالمندیار',
     description: 'خدمات مراقبت و سلامت سالمندان از ارائه‌دهندگان تأییدشده.',
   },
 };
@@ -53,8 +53,8 @@ export const metadata: Metadata = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
-  name: 'بازار خدمات سلامت سالمندیار',
-  description: 'بازار خدمات اعتبارسنجی‌شده سلامت و مراقبت سالمندان',
+  name: 'یار بازار سالمندیار',
+  description: 'یار بازار اعتبارسنجی‌شدهٔ سلامت و مراقبت سالمندان',
   url: `${SITE_URL}/marketplace`,
   inLanguage: 'fa-IR',
   isPartOf: { '@type': 'WebSite', name: 'سالمندیار', url: SITE_URL },
@@ -99,7 +99,7 @@ export default async function MarketplacePage() {
           </span>
 
           <h1 className="mt-5 max-w-3xl text-3xl font-black leading-[1.25] sm:text-5xl">
-            بازار خدمات مراقبت و سلامت سالمندان
+            یار بازار مراقبت و سلامت سالمندان
             <span className="mt-2 block text-lg font-bold text-teal-100 sm:text-2xl">
               ارائه‌دهندگان تأییدشده، قیمت شفاف و ثبت درخواست آنلاین
             </span>
@@ -252,9 +252,9 @@ export default async function MarketplacePage() {
         {/* محتوای اختصاصی سئو و لینک‌های واقعی دسته‌ها */}
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
           <div className="space-y-4 text-sm leading-8 text-slate-600">
-            <h3 className="text-base font-black text-slate-900">بازار خدمات سالمندیار چیست؟</h3>
+            <h3 className="text-base font-black text-slate-900">یار بازار چیست؟</h3>
             <p>
-              بازار خدمات سالمندیار فضایی است که در آن خانواده‌ها می‌توانند خدمات موردنیاز سالمند خود را
+              یار بازار فضایی است که در آن خانواده‌ها می‌توانند خدمات موردنیاز سالمند خود را
               در دسته‌های تخصصی جست‌وجو کنند و از میان ارائه‌دهندگان فردی و مراکز تأییدشده انتخاب کنند.
               هر ارائه‌دهنده پیش از انتشار خدمات توسط تیم سالمندیار از نظر احراز هویت و صلاحیت حرفه‌ای
               بررسی می‌شود تا انتخابی مطمئن داشته باشید.

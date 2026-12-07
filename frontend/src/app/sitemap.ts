@@ -131,7 +131,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: a.isFeatured ? 0.8 : 0.65,
     }));
 
-  // صفحات بازار خدمات (خدمات عمومی، دسته‌بندی‌ها و پروفایل ارائه‌دهندگان تأییدشده).
+  // صفحات یار بازار (خدمات عمومی، دسته‌بندی‌ها و پروفایل ارائه‌دهندگان تأییدشده).
   // بک‌اند URL نسبی هر صفحه را می‌سازد؛ اینجا فقط به URL مطلق سایت تبدیل می‌شود.
   const marketplaceItems = await getMarketplaceSitemap(5000);
   marketplaceItems

@@ -12,6 +12,7 @@ import {
   caregiverProfileService,
 } from "@/services/caregiver-profile.service";
 import { NurseDrawerContext } from "./drawer-context";
+import { useMarketplaceVisibility } from "@/components/marketplace/use-marketplace-visibility";
 import {
   NURSE_NAV_GROUPS,
   filterNurseNavGroups,
@@ -54,9 +55,11 @@ export function NurseDrawerProvider({
     profileStatus.employmentStatus === CaregiverEmploymentApprovalStatus.Approved &&
     !profileStatus.isReopenedForEdit;
 
+  const { isHidden: hideMarketplace } = useMarketplaceVisibility();
+
   const groups = useMemo(
-    () => filterNurseNavGroups(NURSE_NAV_GROUPS, hideEmploymentProfile),
-    [hideEmploymentProfile]
+    () => filterNurseNavGroups(NURSE_NAV_GROUPS, hideEmploymentProfile, hideMarketplace),
+    [hideEmploymentProfile, hideMarketplace]
   );
 
   useEffect(() => {

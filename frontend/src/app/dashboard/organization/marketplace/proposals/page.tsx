@@ -38,7 +38,7 @@ export default function OrganizationMarketplaceProposalsPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         icon={ClipboardList}
-        title="بازار خدمات سازمان — پیشنهادها"
+        title="یار بازار سازمان — پیشنهادها"
         description="پیشنهادهای ثبت‌شده توسط ارائه‌دهندهٔ حقوقی سازمان"
         actions={
           <Button variant="outline" size="sm" onClick={() => proposalsQuery.refetch()}>

@@ -5,6 +5,7 @@ import { PortalBottomNav, PortalSectionNav } from "@/components/portal/portal-se
 import { ElderModeProvider } from "@/components/portal/elder-mode-context";
 import Navbar from "@/components/landing/Navbar";
 import { PortalFrame } from "@/components/portal/portal-frame";
+import { MarketplaceHiddenGuard } from "@/components/marketplace/marketplace-hidden-guard";
 
 export const metadata: Metadata = {
   title: "پروفایل سلامت | سالمندیار",
@@ -27,7 +28,12 @@ export default function PortalLayout({
           <div aria-hidden="true" className="h-16" />
           <main id="patient-portal-content" tabIndex={-1} className="portal-content">
             <PortalSectionNav />
-            {children}
+            <MarketplaceHiddenGuard
+              marketplacePrefix="/portal/marketplace"
+              homeHref="/portal"
+            >
+              {children}
+            </MarketplaceHiddenGuard>
           </main>
           <PortalBottomNav />
         </PortalFrame>

@@ -83,7 +83,7 @@ function getDashboardNav(pathname: string): PanelNav {
   }
 
   if (pathname.startsWith("/dashboard/organization/marketplace")) {
-    const orgMarketplaceBase: BreadcrumbItem[] = [...breadcrumbs, { label: "پنل سازمان", href: "/dashboard/organization" }, { label: "بازار خدمات", href: "/dashboard/organization/marketplace" }];
+    const orgMarketplaceBase: BreadcrumbItem[] = [...breadcrumbs, { label: "پنل سازمان", href: "/dashboard/organization" }, { label: "یار بازار", href: "/dashboard/organization/marketplace" }];
     if (pathname.startsWith("/dashboard/organization/marketplace/bookings")) {
       return { title: "رزروهای بازار سازمان", description: "رزروهای مرتبط با ارائه‌دهندهٔ حقوقی سازمان را بررسی کنید.", breadcrumbs: [...orgMarketplaceBase, { label: "رزروها" }], backHref: "/dashboard/organization/marketplace", show: true };
     }
@@ -91,9 +91,9 @@ function getDashboardNav(pathname: string): PanelNav {
       return { title: "پیشنهادهای بازار سازمان", description: "پیشنهادهای ثبت‌شده توسط ارائه‌دهندهٔ حقوقی سازمان را بررسی کنید.", breadcrumbs: [...orgMarketplaceBase, { label: "پیشنهادها" }], backHref: "/dashboard/organization/marketplace", show: true };
     }
     return {
-      title: "بازار خدمات سازمان",
+      title: "یار بازار سازمان",
       description: "پروفایل ارائه‌دهندهٔ حقوقی، خدمات منتشرشده و درخواست‌های مرتبط با سازمان را مدیریت کنید.",
-      breadcrumbs: [...breadcrumbs, { label: "پنل سازمان", href: "/dashboard/organization" }, { label: "بازار خدمات" }],
+      breadcrumbs: [...breadcrumbs, { label: "پنل سازمان", href: "/dashboard/organization" }, { label: "یار بازار" }],
       backHref: "/dashboard/organization",
       show: true,
     };
@@ -104,7 +104,7 @@ function getDashboardNav(pathname: string): PanelNav {
     const base = [...breadcrumbs, adminRoot];
 
     if (pathname.startsWith("/dashboard/admin/marketplace")) {
-      const marketplaceBase = [...base, { label: "بازار خدمات", href: "/dashboard/admin/marketplace" }];
+      const marketplaceBase = [...base, { label: "یار بازار", href: "/dashboard/admin/marketplace" }];
       if (pathname.startsWith("/dashboard/admin/marketplace/providers")) {
         return { title: "ارائه‌دهندگان و اعتبارسنجی", description: "پروفایل ارائه‌دهندگان و سطوح اعتبارسنجی را بررسی و تأیید کنید.", breadcrumbs: [...marketplaceBase, { label: "ارائه‌دهندگان و اعتبارسنجی" }], backHref: "/dashboard/admin/marketplace", show: true };
       }
@@ -381,7 +381,7 @@ function getNurseNav(pathname: string): PanelNav {
     return {
       title: "تخصیص‌های مراقبتی بازار",
       description: "رزروهای منتسب به شما و اتصال آن‌ها به پرونده، برنامهٔ مراقبتی و گزارش پرستاری.",
-      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/nurse-portal/marketplace" }, { label: "تخصیص‌های مراقبتی" }],
+      breadcrumbs: [...breadcrumbs, { label: "یار بازار", href: "/nurse-portal/marketplace" }, { label: "تخصیص‌های مراقبتی" }],
       backHref: "/nurse-portal/marketplace",
       show: true,
     };
@@ -391,7 +391,7 @@ function getNurseNav(pathname: string): PanelNav {
     return {
       title: "درآمد و تسویه بازار",
       description: "درآمد، پرداخت‌ها، تسویه‌ها، اشتراک و قراردادهای بازار شما.",
-      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/nurse-portal/marketplace" }, { label: "درآمد و تسویه" }],
+      breadcrumbs: [...breadcrumbs, { label: "یار بازار", href: "/nurse-portal/marketplace" }, { label: "درآمد و تسویه" }],
       backHref: "/nurse-portal/marketplace",
       show: true,
     };
@@ -399,9 +399,9 @@ function getNurseNav(pathname: string): PanelNav {
 
   if (pathname.startsWith("/nurse-portal/marketplace")) {
     return {
-      title: "بازار خدمات",
-      description: "پروفایل ارائه‌دهنده، خدمات و درخواست‌های خود را در بازار سالمندیار مدیریت کنید.",
-      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات" }],
+      title: "یار بازار",
+      description: "پروفایل ارائه‌دهنده، خدمات و درخواست‌های خود را در یار بازار مدیریت کنید.",
+      breadcrumbs: [...breadcrumbs, { label: "یار بازار" }],
       backHref: "/nurse-portal",
       show: true,
     };
@@ -466,7 +466,7 @@ function getPortalNav(pathname: string): PanelNav {
     return {
       title: "پیشنهاد هوشمند ارائه‌دهنده",
       description: "برای درخواست خود، مناسب‌ترین ارائه‌دهندگان را بر اساس امتیاز هوشمند ببینید.",
-      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/portal/marketplace" }, { label: "پیشنهاد هوشمند" }],
+      breadcrumbs: [...breadcrumbs, { label: "یار بازار", href: "/portal/marketplace" }, { label: "پیشنهاد هوشمند" }],
       backHref: "/portal/marketplace",
       show: true,
     };
@@ -476,7 +476,7 @@ function getPortalNav(pathname: string): PanelNav {
     return {
       title: "پرداخت و قرارداد بازار",
       description: "پرداخت‌ها و قراردادهای بازار شما را در این بخش مدیریت کنید.",
-      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات", href: "/portal/marketplace" }, { label: "پرداخت و قرارداد" }],
+      breadcrumbs: [...breadcrumbs, { label: "یار بازار", href: "/portal/marketplace" }, { label: "پرداخت و قرارداد" }],
       backHref: "/portal/marketplace",
       show: true,
     };
@@ -484,9 +484,9 @@ function getPortalNav(pathname: string): PanelNav {
 
   if (pathname.startsWith("/portal/marketplace")) {
     return {
-      title: "بازار خدمات سلامت",
+      title: "یار بازار",
       description: "خدمات تأییدشده را جست‌وجو کنید و درخواست خدمت خود را ثبت کنید.",
-      breadcrumbs: [...breadcrumbs, { label: "بازار خدمات" }],
+      breadcrumbs: [...breadcrumbs, { label: "یار بازار" }],
       backHref: "/portal",
       show: true,
     };

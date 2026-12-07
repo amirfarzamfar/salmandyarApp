@@ -142,6 +142,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetSettingsService, PasswordResetSettingsService>();
         services.AddScoped<IMedicationAlertSettingsService, MedicationAlertSettingsService>();
         services.AddScoped<ISocialLinksSettingsService, SocialLinksSettingsService>();
+        services.AddScoped<IMarketplaceSettingsService, MarketplaceSettingsService>();
 
         // Assignments
         services.AddScoped<ICareAssignmentService, CareAssignmentService>();
@@ -202,6 +203,33 @@ public static class DependencyInjection
         services.AddScoped<Salmandyar.Application.Services.Ads.IAdDashboardService, Salmandyar.Infrastructure.Services.Ads.AdDashboardService>();
         services.AddScoped<Salmandyar.Application.Services.Ads.IAdBaleClient, Salmandyar.Infrastructure.Services.Ads.AdBaleClient>();
         services.AddSingleton<Salmandyar.Application.Services.Ads.IAdBaleMessageComposer, Salmandyar.Infrastructure.Services.Ads.AdBaleMessageComposer>();
+
+        // Marketplace Module (یار بازار)
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceCategoryService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceCategoryService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceProviderService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceProviderService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IServiceListingService, Salmandyar.Infrastructure.Services.Marketplace.ServiceListingService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceRequestService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceRequestService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceMatchingService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceMatchingService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplacePublicService, Salmandyar.Infrastructure.Services.Marketplace.MarketplacePublicService>();
+
+        // Marketplace Operations Module (فاز ۲: پیشنهاد، رزرو، تقویم، اجرا، ارزیابی، شکایت، پشتیبانی، جایگزینی)
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceProposalService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceProposalService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceBookingService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceBookingService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IProviderAvailabilityService, Salmandyar.Infrastructure.Services.Marketplace.ProviderAvailabilityService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IServiceExecutionService, Salmandyar.Infrastructure.Services.Marketplace.ServiceExecutionService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IServiceReviewService, Salmandyar.Infrastructure.Services.Marketplace.ServiceReviewService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceComplaintService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceComplaintService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceSupportService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceSupportService>();
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IProviderReplacementService, Salmandyar.Infrastructure.Services.Marketplace.ProviderReplacementService>();
+
+        // Marketplace Care Integration (فاز ۳: اتصال رزرو به پرونده/برنامه/وظایف، تخصیص پرستار، گزارش، نظارت، خانواده)
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceCareIntegrationService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceCareIntegrationService>();
+
+        // Marketplace Business & Monetization (فاز ۴: کمیسیون، پرداخت، تسویه، اشتراک ارائه‌دهنده، قرارداد، گزارش تجاری)
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceBusinessService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceBusinessService>();
+
+        // Marketplace Intelligence (فاز ۵: تطبیق هوشمند، تقاضای جغرافیایی، ظرفیت، قیمت، عملکرد، گسترش)
+        services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceIntelligenceService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceIntelligenceService>();
 
         // Care Plan Module (ماژول برنامه مراقبتی)
         services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanService>();

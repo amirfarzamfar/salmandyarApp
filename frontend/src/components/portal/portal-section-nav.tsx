@@ -8,6 +8,7 @@ import { Activity, Bell, BarChart3, ClipboardCheck, FileText, FlaskConical, Hear
 import { cn } from "@/lib/utils";
 import { useElderMode } from "./elder-mode-context";
 import { useUser } from "@/components/auth/UserContext";
+import { useMarketplaceVisibility } from "@/components/marketplace/use-marketplace-visibility";
 
 export const portalNavItems = [
   { label: "خانه", href: "/portal", icon: Home },
@@ -21,10 +22,27 @@ export const portalNavItems = [
   { label: "آزمایش‌ها", href: "/portal/labs", icon: FlaskConical },
   { label: "آزمون‌ها", href: "/portal/assessments", icon: ClipboardCheck },
   { label: "خدمات منزل", href: "/portal/home-care", icon: HeartHandshake },
-  { label: "بازار خدمات", href: "/portal/marketplace", icon: Store },
+  { label: "یار بازار", href: "/portal/marketplace", icon: Store },
   { label: "پیشنهاد هوشمند", href: "/portal/marketplace/smart-match", icon: BarChart3 },
   { label: "پرداخت و قرارداد", href: "/portal/marketplace/business", icon: FileText },
 ];
+
+/** پیشوند مسیرهای بخش «یار بازار» در پرتال بیمار. */
+export const PORTAL_MARKETPLACE_PREFIX = "/portal/marketplace";
+
+/** آیا مسیر داده‌شده متعلق به بخش «یار بازار» پرتال بیمار است؟ */
+export function isPortalMarketplacePath(pathname: string): boolean {
+  return (
+    pathname === PORTAL_MARKETPLACE_PREFIX ||
+    pathname.startsWith(`${PORTAL_MARKETPLACE_PREFIX}/`)
+  );
+}
+
+/** وقتی بخش «یار بازار» مخفی باشد، ورودی‌های آن از منوی پرتال حذف می‌شوند. */
+export function visiblePortalNavItems(hideMarketplace: boolean) {
+  if (!hideMarketplace) return portalNavItems;
+  return portalNavItems.filter((item) => !isPortalMarketplacePath(item.href));
+}
 
 export function isPortalNavItemActive(pathname: string, href: string) {
   if (href === "/portal") return pathname === "/portal";
@@ -36,6 +54,7 @@ function PortalNavigationDialog({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { isElderMode, toggleElderMode } = useElderMode();
   const { logout } = useUser();
+  const { isHidden } = useMarketplaceVisibility();
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -55,7 +74,7 @@ function PortalNavigationDialog({ children }: { children: ReactNode }) {
             </Dialog.Close>
           </div>
           <nav aria-label="همه بخش‌های پنل بیمار" className="grid grid-cols-2 gap-2 px-4 py-4">
-            {portalNavItems.map(({ label, href, icon: Icon }) => {
+            {visiblePortalNavItems(isHidden).map(({ label, href, icon: Icon }) => {
               const active = isPortalNavItemActive(pathname, href);
               return (
                 <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
@@ -108,6 +127,7 @@ export function PortalNavMenu({ className, label }: {
 export function PortalSectionNav() {
   const pathname = usePathname();
   const { isElderMode, toggleElderMode } = useElderMode();
+  const { isHidden } = useMarketplaceVisibility();
 
   return (
     <nav className="portal-section-nav" aria-label="ناوبری پورتال">
@@ -121,7 +141,7 @@ export function PortalSectionNav() {
         </button>
       </div>
       <div className="portal-section-links">
-        {portalNavItems.map(({ label, href, icon: Icon }) => {
+        {visiblePortalNavItems(isHidden).map(({ label, href, icon: Icon }) => {
           const active = isPortalNavItemActive(pathname, href);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined}

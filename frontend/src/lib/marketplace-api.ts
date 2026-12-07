@@ -13,7 +13,7 @@ import type {
 } from '@/types/marketplace';
 
 /**
- * لایهٔ داده‌ی عمومی بازار خدمات برای Server Components، generateMetadata و sitemap.
+ * لایهٔ داده‌ی عمومی یار بازار برای Server Components، generateMetadata و sitemap.
  *
  * در سمت سرور، کامپوننت‌های Next.js نمی‌توانند از آدرس نسبی (`/api`) استفاده کنند؛ چون
  * origin سرور همان origin سایت نیست. پس بک‌اند از طریق شبکهٔ داخلی داکر (origin مطلق)

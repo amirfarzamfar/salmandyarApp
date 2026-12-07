@@ -70,10 +70,10 @@ export default function NurseMarketplacePage() {
       <div className="rounded-3xl border border-clinical-line bg-white p-5">
         <h1 className="flex items-center gap-2 text-xl font-black text-clinical-ink">
           <Store size={20} className="text-medical-600" />
-          بازار خدمات سلامت
+          یار بازار
         </h1>
         <p className="mt-2 text-sm text-clinical-muted">
-          پروفایل ارائه‌دهنده، خدمات و درخواست‌های خود را در بازار سالمندیار مدیریت کنید.
+          پروفایل ارائه‌دهنده، خدمات و درخواست‌های خود را در یار بازار مدیریت کنید.
         </p>
       </div>
 

@@ -847,12 +847,18 @@ public static class DbInitializer
         await SeedMediaAsync(context);
         await SeedAdCategoriesAsync(context);
         await SeedAdsAsync(context);
+        // آگهی‌های نمونهٔ تکمیلی برای پوشش انواع مختلف آگهی (استخدام، خدمات، تجهیزات، همکاری).
+        await SeedAdditionalSampleAdsAsync(context);
 
         // Seed پلتفرم چندسازمانی (پلن‌ها، سازمان پیش‌فرض و مهاجرت داده‌های موجود). Idempotent.
         await MultiTenancySeed.SeedAsync(context, userManager);
 
         // مهاجرت کاربران دارای نقش Admin که مالک/مدیر سازمان هستند به نقش‌های هویتی اختصاصی سازمان.
         await MigrateOrganizationOwnerAdminRolesAsync(context, userManager, roleManager);
+
+        // دادهٔ نمونهٔ کامل یار بازار (فازهای ۱ تا ۵): ۵ رکورد از هر موجودیت برای تست همهٔ امکانات.
+        // پس از MultiTenancySeed اجرا می‌شود تا سازمان پیش‌فرض برای ارائه‌دهندهٔ حقوقی موجود باشد.
+        await MarketplaceSampleDataSeed.SeedAsync(context, userManager);
     }
 
     /// <summary>
@@ -1912,6 +1918,204 @@ public static class DbInitializer
 
         context.AdListings.Add(listing);
         await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// آگهی‌های نمونهٔ تکمیلی برای پوشش هر چهار نوع آگهی (استخدام، خدمات پزشکی، تجهیزات و همکاری).
+    /// همراه با آگهی نمونهٔ اصلی، مجموعاً ۵ آگهی منتشرشده در محیط توسعه ساخته می‌شود.
+    /// Idempotent است و بر اساس <c>Code</c> بررسی می‌کند.
+    /// </summary>
+    private static async Task SeedAdditionalSampleAdsAsync(ApplicationDbContext context)
+    {
+        var now = DateTime.UtcNow;
+        var city = await context.Cities.FirstOrDefaultAsync(c => c.Name == "تهران");
+
+        var employmentCategory = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "employment");
+        var employmentSub = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "nurse-recruitment");
+        var medicalCategory = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "medical");
+        var medicalSub = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "home-injection");
+        var equipmentCategory = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "equipment");
+        var equipmentSub = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "wheelchair-rental");
+        var cooperationCategory = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "cooperation");
+        var cooperationSub = await context.AdCategories.FirstOrDefaultAsync(c => c.Slug == "nursing-center-cooperation");
+
+        var extraAds = new List<AdListing>();
+
+        if (employmentCategory != null && !await context.AdListings.AnyAsync(a => a.Code == "996363"))
+        {
+            const string title = "استخدام پرستار شیفت شب برای مرکز مراقبت در تهران";
+            extraAds.Add(new AdListing
+            {
+                Code = "996363",
+                Slug = AdHelpers.BuildSlug(title, "996363"),
+                Title = title,
+                CategoryId = employmentCategory.Id,
+                SubCategoryId = employmentSub?.Id,
+                Type = AdType.Employment,
+                Summary = "مرکز مراقبت در تهران به یک پرستار با سابقه برای شیفت شب نیازمند است.",
+                Description = "مرکز مراقبت از سالمندان در غرب تهران برای تکمیل تیم پرستاری خود، یک پرستار شیفت شب با حداقل ۲ سال سابقه استخدام می‌کند. بیمه و مزایا طبق قانون کار ارائه می‌شود.",
+                Status = AdStatus.Published,
+                IsContactPhonePublic = true,
+                Province = "تهران",
+                CityId = city?.Id,
+                Region = "منطقه ۲۲",
+                AdvertiserName = "مرکز مراقبت نمونه",
+                PublicPhone = "02188776655",
+                ValidFrom = now,
+                ExpiresAt = now.AddDays(90),
+                ApprovedAt = now,
+                PublishedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+                EmploymentDetail = new AdEmploymentDetail
+                {
+                    JobTitle = "پرستار شیفت شب",
+                    RequiredCount = 1,
+                    GenderRequirement = AdGenderRequirement.Any,
+                    MinAge = 24,
+                    MaxAge = 50,
+                    EducationLevel = "کارشناسی پرستاری",
+                    ProfessionalCertificate = "پروانه کار پرستاری",
+                    WorkExperience = "حداقل ۲ سال",
+                    Skills = "مراقبت از سالمند، کنترل علائم حیاتی",
+                    CooperationType = AdCooperationType.Shift12Hours,
+                    AccommodationProvided = false,
+                    InsuranceProvided = true,
+                    SalaryType = AdSalaryType.Negotiable,
+                    SalaryUnit = AdSalaryUnit.Monthly,
+                    ExtraNotes = "ترجیحاً ساکن تهران"
+                },
+                Duties = new List<AdDuty>
+                {
+                    new() { DutyType = AdDutyType.MedicationManagement },
+                    new() { DutyType = AdDutyType.DailyStatusReport },
+                    new() { DutyType = AdDutyType.GeneralCare }
+                }
+            });
+        }
+
+        if (medicalCategory != null && !await context.AdListings.AnyAsync(a => a.Code == "996364"))
+        {
+            const string title = "خدمات تزریقات و سرم‌تراپی در منزل — تهران";
+            extraAds.Add(new AdListing
+            {
+                Code = "996364",
+                Slug = AdHelpers.BuildSlug(title, "996364"),
+                Title = title,
+                CategoryId = medicalCategory.Id,
+                SubCategoryId = medicalSub?.Id,
+                Type = AdType.MedicalService,
+                Summary = "ارائه خدمات تزریقات، سرم‌تراپی و پانسمان در محل بیمار به‌صورت آنی.",
+                Description = "تیم پرستاری سیار ما خدمات تزریقات، سرم‌تراپی، سونداژ و پانسمان را در منزل بیمار و در سریع‌ترین زمان ارائه می‌دهد. امکان رزرو آنلاین از طریق یار بازار فراهم است.",
+                Status = AdStatus.Published,
+                IsContactPhonePublic = true,
+                Province = "تهران",
+                CityId = city?.Id,
+                AdvertiserName = "تیم پرستاری سیار",
+                PublicPhone = "09123456701",
+                ValidFrom = now,
+                ExpiresAt = now.AddDays(60),
+                ApprovedAt = now,
+                PublishedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+                ServiceDetail = new AdServiceDetail
+                {
+                    ServiceType = "تزریقات و سرم‌تراپی",
+                    ServicePlace = AdServicePlace.Home,
+                    SessionCount = 1,
+                    PatientStatus = "پایدار",
+                    PaymentType = AdPaymentType.Cash,
+                    ExtraNotes = "پوشش ۲۴ ساعته در سطح تهران"
+                }
+            });
+        }
+
+        if (equipmentCategory != null && !await context.AdListings.AnyAsync(a => a.Code == "996365"))
+        {
+            const string title = "اجاره تخت بیمارستانی و ویلچر";
+            extraAds.Add(new AdListing
+            {
+                Code = "996365",
+                Slug = AdHelpers.BuildSlug(title, "996365"),
+                Title = title,
+                CategoryId = equipmentCategory.Id,
+                SubCategoryId = equipmentSub?.Id,
+                Type = AdType.Equipment,
+                Summary = "اجاره تخت بیمارستانی، ویلچر و تشک مواج با تحویل و نصب در محل.",
+                Description = "تجهیزات پزشکی نو و کارکرده شامل تخت بیمارستانی، ویلچر، تشک مواج و اکسیژن‌ساز به‌صورت اجاره‌ای با تحویل سریع در تهران ارائه می‌شود.",
+                Status = AdStatus.Published,
+                IsContactPhonePublic = true,
+                Province = "تهران",
+                CityId = city?.Id,
+                AdvertiserName = "فروشگاه تجهیزات پزشکی",
+                PublicPhone = "02166554433",
+                ValidFrom = now,
+                ExpiresAt = now.AddDays(120),
+                ApprovedAt = now,
+                PublishedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+                EquipmentDetail = new AdEquipmentDetail
+                {
+                    ProductName = "تخت بیمارستانی سه‌شکن",
+                    Brand = "ایران‌مد",
+                    Condition = AdEquipmentCondition.New,
+                    TransactionType = AdEquipmentTransactionType.Rent,
+                    Price = 1_800_000m,
+                    IsRentable = true,
+                    RentDuration = "ماهانه",
+                    DeliveryTerms = "تحویل و نصب در محل، تهران",
+                    ExtraNotes = "امکان اجارهٔ ویلچر و تشک مواج نیز وجود دارد."
+                }
+            });
+        }
+
+        if (cooperationCategory != null && !await context.AdListings.AnyAsync(a => a.Code == "996366"))
+        {
+            const string title = "فراخوان همکاری با مراکز پرستاری و مراکز سالمندان";
+            extraAds.Add(new AdListing
+            {
+                Code = "996366",
+                Slug = AdHelpers.BuildSlug(title, "996366"),
+                Title = title,
+                CategoryId = cooperationCategory.Id,
+                SubCategoryId = cooperationSub?.Id,
+                Type = AdType.Cooperation,
+                Summary = "پذیرش همکاری و نمایندگی از مراکز پرستاری و مراکز مراقبت از سالمندان.",
+                Description = "پلتفرم سالمندیار از مراکز پرستاری، کلینیک‌ها و مراکز مراقبت از سالمندان برای همکاری و ارائه خدمات مشترک دعوت می‌کند. شرایط همکاری به‌صورت توافقی تعیین می‌شود.",
+                Status = AdStatus.Published,
+                IsContactPhonePublic = true,
+                Province = "تهران",
+                CityId = city?.Id,
+                AdvertiserName = "سالمندیار",
+                PublicPhone = "09128718237",
+                BaleUsername = "salmandyar_support",
+                ValidFrom = now,
+                ExpiresAt = now.AddDays(180),
+                ApprovedAt = now,
+                PublishedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+                CooperationDetail = new AdCooperationDetail
+                {
+                    CenterName = "مرکز پرستاری همکار",
+                    CenterType = "مرکز پرستاری در منزل",
+                    CooperationKind = "همکاری و نمایندگی",
+                    ActivityScope = "تهران و کرج",
+                    ServicesOffered = "پرستاری، مراقبت از سالمند، فیزیوتراپی",
+                    Capacity = 50,
+                    ContactPhone = "09128718237",
+                    ExtraNotes = "ارسال درخواست همکاری از طریق پنل سازمان."
+                }
+            });
+        }
+
+        if (extraAds.Count > 0)
+        {
+            context.AdListings.AddRange(extraAds);
+            await context.SaveChangesAsync();
+        }
     }
 
     private static async Task SeedContentReferenceDataAsync(ApplicationDbContext context)

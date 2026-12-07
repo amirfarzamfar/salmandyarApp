@@ -40,7 +40,7 @@ export default function PortalMarketplacePage() {
         <div className="flex flex-col gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-black">
             <Store className="h-6 w-6" />
-            بازار خدمات سلامت
+            یار بازار
           </h1>
           <p className="max-w-2xl text-sm leading-7 text-white/85">
             خدمات تأییدشدهٔ پرستاران و مراکز مراقبتی را جست‌وجو کنید و درخواست خدمت خود را ثبت کنید.

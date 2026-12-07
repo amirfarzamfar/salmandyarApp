@@ -8,6 +8,7 @@ import { MedicationAlertBanner } from "@/components/portal/medication-alert-bann
 import { CaregiverProfileGuard } from "@/components/caregiver-profile/CaregiverProfileGuard";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { PanelPageNav } from "@/components/navigation/PanelPageNav";
+import { MarketplaceHiddenGuard } from "@/components/marketplace/marketplace-hidden-guard";
 
 export const metadata: Metadata = {
   title: "پنل پرستار | سالمندیار",
@@ -39,7 +40,12 @@ export default function NursePortalLayout({
 
             <PanelPageNav panel="nurse" className="mt-2" />
 
-            {children}
+            <MarketplaceHiddenGuard
+              marketplacePrefix="/nurse-portal/marketplace"
+              homeHref="/nurse-portal"
+            >
+              {children}
+            </MarketplaceHiddenGuard>
           </main>
 
           <NurseBottomNav />

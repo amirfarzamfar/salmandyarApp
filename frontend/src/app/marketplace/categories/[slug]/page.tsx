@@ -24,14 +24,14 @@ export async function generateMetadata({
   const description =
     category.metaDescription?.trim() ||
     category.description?.trim() ||
-    `خدمات دستهٔ ${category.title} از ارائه‌دهندگان تأییدشده در بازار سالمندیار.`;
+    `خدمات دستهٔ ${category.title} از ارائه‌دهندگان تأییدشده در یار بازار.`;
 
   return {
-    title: category.metaTitle?.trim() || `${category.title} | بازار خدمات سالمندیار`,
+    title: category.metaTitle?.trim() || `${category.title} | یار بازار`,
     description,
     alternates: { canonical: `/marketplace/categories/${category.slug}` },
     openGraph: {
-      title: category.metaTitle?.trim() || `${category.title} | بازار سالمندیار`,
+      title: category.metaTitle?.trim() || `${category.title} | یار بازار`,
       description,
       type: 'website',
       url: `/marketplace/categories/${category.slug}`,
@@ -69,7 +69,7 @@ export default async function MarketplaceCategoryPage({
           <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-teal-100/80">
             <Link href="/" className="transition hover:text-white">خانه</Link>
             <span>/</span>
-            <Link href="/marketplace" className="transition hover:text-white">بازار خدمات</Link>
+            <Link href="/marketplace" className="transition hover:text-white">یار بازار</Link>
             <span>/</span>
             <span className="text-white/90">{category.title}</span>
           </nav>
@@ -132,7 +132,7 @@ export default async function MarketplaceCategoryPage({
               href="/marketplace"
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-black text-teal-600 hover:text-teal-700"
             >
-              بازگشت به بازار خدمات
+              بازگشت به یار بازار
               <ArrowLeft size={15} />
             </Link>
           </div>
@@ -144,7 +144,7 @@ export default async function MarketplaceCategoryPage({
             className="inline-flex items-center gap-1 text-sm font-black text-teal-600 hover:text-teal-700"
           >
             <ChevronLeft size={16} />
-            بازگشت به صفحهٔ بازار خدمات
+            بازگشت به صفحهٔ یار بازار
           </Link>
         </div>
       </section>

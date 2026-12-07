@@ -9,7 +9,7 @@ import type {
   UpdateServiceRequestStatusDto,
 } from '@/types/marketplace';
 
-/** سرویس بازار خدمات در پنل سازمان (ارائه‌دهندهٔ حقوقی). */
+/** سرویس یار بازار در پنل سازمان (ارائه‌دهندهٔ حقوقی). */
 export const marketplaceOrganizationService = {
   getProvider: async () => {
     const response = await api.get<MarketplaceProviderDto>('/organization/marketplace/provider');

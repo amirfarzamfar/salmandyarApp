@@ -45,7 +45,7 @@ export default function AdminMarketplaceSupportPage() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         icon={LifeBuoy}
-        title="بازار خدمات — پشتیبانی"
+        title="یار بازار — پشتیبانی"
         description="تیکت‌های پشتیبانی بازار را مدیریت، پاسخ‌دهی و تعیین وضعیت کنید"
         actions={
           <Button variant="outline" size="sm" onClick={() => ticketsQuery.refetch()}>

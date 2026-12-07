@@ -67,7 +67,7 @@ export default function AdminMarketplaceListingsPage() {
     <div className="mx-auto max-w-6xl px-4 py-6">
       <PageHeader
         icon={Store}
-        title="بازار خدمات — بازبینی خدمات"
+        title="یار بازار — بازبینی خدمات"
         description="خدمات ارسال‌شده توسط ارائه‌دهندگان را تأیید یا رد کنید"
         actions={
           <Button variant="outline" size="sm" onClick={() => listingsQuery.refetch()}>

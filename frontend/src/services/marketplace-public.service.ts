@@ -11,7 +11,7 @@ import type {
   ServiceListingPublicDto,
 } from '@/types/marketplace';
 
-/** سرویس عمومی ماژول بازار خدمات (نمایش خدمات منتشرشده برای کاربران مهمان). */
+/** سرویس عمومی ماژول یار بازار (نمایش خدمات منتشرشده برای کاربران مهمان). */
 export const marketplacePublicService = {
   getHome: async () => {
     const response = await api.get<MarketplaceHomeDto>('/public/marketplace/home');

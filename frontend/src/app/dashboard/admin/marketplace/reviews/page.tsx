@@ -49,7 +49,7 @@ export default function AdminMarketplaceReviewsPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         icon={Star}
-        title="بازار خدمات — نظرات"
+        title="یار بازار — نظرات"
         description="نظرات و امتیازهای ثبت‌شده را بازبینی و پنهان/منتشر کنید"
         actions={
           <Button variant="outline" size="sm" onClick={() => reviewsQuery.refetch()}>

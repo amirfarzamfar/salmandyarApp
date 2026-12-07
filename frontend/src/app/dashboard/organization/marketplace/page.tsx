@@ -38,7 +38,7 @@ export default function OrganizationMarketplacePage() {
     <div className="mx-auto max-w-6xl px-4 py-6">
       <PageHeader
         icon={Store}
-        title="بازار خدمات سازمان"
+        title="یار بازار سازمان"
         description="پروفایل ارائه‌دهندهٔ حقوقی، خدمات منتشرشده و درخواست‌های مرتبط با سازمان شما"
       />
 
