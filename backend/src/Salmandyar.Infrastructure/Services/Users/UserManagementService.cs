@@ -125,6 +125,15 @@ public class UserManagementService : IUserManagementService
     // دسترسی سراسری فقط برای Super Admin واقعی (نه در حالت ورود مدیریتی به یک سازمان خاص).
     private bool HasGlobalUserAccess => _tenant.IsSuperAdmin && !_tenant.IsImpersonating;
 
+    /// <summary>
+    /// آیا کاربر جاری «سوپروایزر» است (و نقش مدیریتی دیگری مانند ادمین/مدیر/مالک سازمان ندارد)؟
+    /// سوپروایزر مجاز است کاربر بسازد اما فقط با نقش‌های غیرمدیریتی.
+    /// </summary>
+    private bool IsSupervisorActor =>
+        !HasGlobalUserAccess
+        && _tenant.Roles.Contains(Roles.Supervisor, StringComparer.OrdinalIgnoreCase)
+        && !_tenant.Roles.Any(role => Roles.OrganizationForbiddenRoles.Contains(role));
+
     /// <summary>سازمان فعال کاربر جاری (null یعنی دسترسی سراسری).</summary>
     private int? ScopedOrganizationId => HasGlobalUserAccess ? null : _tenant.OrganizationId is > 0 ? _tenant.OrganizationId : null;
 
@@ -694,9 +703,12 @@ public class UserManagementService : IUserManagementService
 
         // مدیران سازمانی فقط نقش‌های قابل‌تخصیص در سطح سازمان را می‌بینند؛
         // نقش‌های سطح پلتفرم و نقش‌های هویتی مالک/مدیر سازمان برای آن‌ها پنهان است.
+        // سوپروایزر علاوه بر این‌ها، نقش‌های مدیریتی (از جمله نقش سوپروایزر) را نیز نمی‌بیند.
         if (!HasGlobalUserAccess)
         {
-            roles = roles.Where(r => Roles.IsAssignableByOrganization(r.Name)).ToList();
+            roles = IsSupervisorActor
+                ? roles.Where(r => Roles.IsAssignableBySupervisor(r.Name)).ToList()
+                : roles.Where(r => Roles.IsAssignableByOrganization(r.Name)).ToList();
         }
 
         var roleIds = roles.Select(x => x.Id).ToList();
@@ -1160,7 +1172,8 @@ public class UserManagementService : IUserManagementService
 
     /// <summary>
     /// جلوگیری از تخصیص نقش‌های سطح پلتفرم/هویتی مدیریتی توسط مدیران سازمانی.
-    /// تنها نقش مدیریتی مجاز برای سازمان‌ها «سوپروایزر» است.
+    /// تنها نقش مدیریتی مجاز برای سازمان‌ها «سوپروایزر» است. سوپروایزر نیز خود
+    /// اجازه تخصیص نقش‌های مدیریتی (از جمله نقش سوپروایزر) را ندارد.
     /// </summary>
     private void EnsureRolesAssignableByCurrentUser(IEnumerable<string> roles)
     {
@@ -1169,8 +1182,12 @@ public class UserManagementService : IUserManagementService
             return;
         }
 
+        Func<string, bool> isAssignable = IsSupervisorActor
+            ? Roles.IsAssignableBySupervisor
+            : Roles.IsAssignableByOrganization;
+
         var forbiddenRoles = roles
-            .Where(role => !Roles.IsAssignableByOrganization(role))
+            .Where(role => !isAssignable(role))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 

@@ -63,6 +63,9 @@ const caregiverRoles = ['Nurse', 'AssistantNurse', 'Physiotherapist', 'ElderlyCa
 // تنها نقش مدیریتی مجاز برای سازمان‌ها «Supervisor» است.
 const organizationForbiddenRoles = ['SuperAdmin', 'Admin', 'Manager', 'OrganizationOwner', 'OrganizationAdmin'];
 
+// سوپروایزر می‌تواند کاربر بسازد اما نه با نقش‌های مدیریتی (شامل خودِ نقش سوپروایزر).
+const supervisorForbiddenRoles = [...organizationForbiddenRoles, 'Supervisor'];
+
 type UserFormState = CreateAdminUserDto;
 type RoleFormState = { name: string; permissions: string[] };
 type PermissionGroup = { key: string; title: string; permissions: PermissionDefinitionDto[] };
@@ -220,14 +223,16 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
   const [userPermissionSearch, setUserPermissionSearch] = useState('');
   const [savingUserPermissions, setSavingUserPermissions] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [isSupervisor, setIsSupervisor] = useState(false);
 
   const roleOptions = useMemo(
     () =>
       roleCatalog.roles
         .map((role) => role.name)
         .filter((role) => (isPersonnelMode ? caregiverRoles.includes(role) : true))
-        .filter((role) => isSuperAdmin || !organizationForbiddenRoles.includes(role)),
-    [isPersonnelMode, roleCatalog.roles, isSuperAdmin]
+        .filter((role) => isSuperAdmin || !organizationForbiddenRoles.includes(role))
+        .filter((role) => !isSupervisor || !supervisorForbiddenRoles.includes(role)),
+    [isPersonnelMode, roleCatalog.roles, isSuperAdmin, isSupervisor]
   );
   const eligibleUsers = useMemo(() => users.filter(canManageSelfService), [users]);
   const permissionDefinitionMap = useMemo(
@@ -332,9 +337,12 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
     const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user');
     if (!storedUser) return;
     try {
-      setIsSuperAdmin(JSON.parse(storedUser).role === 'SuperAdmin');
+      const role = JSON.parse(storedUser).role as string | undefined;
+      setIsSuperAdmin(role === 'SuperAdmin');
+      setIsSupervisor(role === 'Supervisor');
     } catch {
       setIsSuperAdmin(false);
+      setIsSupervisor(false);
     }
   }, []);
 

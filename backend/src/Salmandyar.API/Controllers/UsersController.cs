@@ -40,7 +40,8 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
+    // سوپروایزر نیز مجاز به ایجاد کاربر است؛ محدودیت نقش‌های قابل‌تخصیص در لایه سرویس اعمال می‌شود.
+    [Authorize(Roles = Roles.UserCreationRoles)]
     public async Task<ActionResult<UserDetailDto>> CreateUser([FromBody] CreateAdminUserDto dto)
     {
         try
@@ -309,7 +310,9 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("roles")]
-    [Authorize(Roles = Roles.OrganizationAdministrationRoles)]
+    // فهرست نقش‌ها برای پر کردن گزینه‌های فرم ایجاد کاربر نیز استفاده می‌شود؛ سوپروایزر هم مجاز است
+    // (نقش‌های مدیریتی در لایه سرویس برای سوپروایزر فیلتر می‌شوند).
+    [Authorize(Roles = Roles.UserCreationRoles)]
     public async Task<ActionResult<RoleCatalogDto>> GetRoles()
     {
         return Ok(await _userService.GetRoleCatalogAsync());

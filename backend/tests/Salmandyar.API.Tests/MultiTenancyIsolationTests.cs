@@ -53,6 +53,7 @@ public sealed class MultiTenancyIsolationTests : IDisposable
         public bool IsAuthenticated { get; set; }
         public bool IsSuperAdmin { get; set; }
         public bool HasOrganizationContext => OrganizationId.HasValue;
+        public IReadOnlyCollection<string> Roles { get; set; } = Array.Empty<string>();
         public bool IsImpersonating { get; set; }
         public string? ImpersonationReason { get; set; }
     }

@@ -5,14 +5,23 @@ import { assessmentAssignmentService } from '@/services/assessment-assignment.se
 import { UserAssessmentSummary, AssessmentAssignment, AssessmentAssignmentStatus } from '@/types/assessment-assignment';
 import { AlertTriangle, ChevronLeft, Calendar, Clock } from 'lucide-react';
 import Link from 'next/link';
+import { useUser } from '@/components/auth/UserContext';
 
 export function DashboardAlert() {
+    const { user, loading: userLoading } = useUser();
+    // اعلان‌های آزمون برای نقش سوپروایزر نمایش داده نمی‌شوند (فقط عدم نمایش؛ ساختار حذف نمی‌شود).
+    const isSupervisor = user?.role === 'Supervisor';
     const [alerts, setAlerts] = useState<AssessmentAssignment[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (userLoading) return;
+        if (isSupervisor) {
+            setLoading(false);
+            return;
+        }
         fetchPendingAssignments();
-    }, []);
+    }, [userLoading, isSupervisor]);
 
     const fetchPendingAssignments = async () => {
         try {
@@ -61,6 +70,7 @@ export function DashboardAlert() {
         }
     };
 
+    if (isSupervisor) return null;
     if (loading || alerts.length === 0) return null;
 
     return (

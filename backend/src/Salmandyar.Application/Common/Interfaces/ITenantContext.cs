@@ -19,6 +19,9 @@ public interface ITenantContext
     bool IsSuperAdmin { get; }
     bool HasOrganizationContext { get; }
 
+    /// <summary>تمام نقش‌های هویتی کاربر جاری (خوانده‌شده از Claimهای معتبر توکن).</summary>
+    IReadOnlyCollection<string> Roles { get; }
+
     /// <summary>آیا Super Admin از طریق ورود مدیریتی به سازمان دسترسی پیدا کرده است؟</summary>
     bool IsImpersonating { get; }
     string? ImpersonationReason { get; }

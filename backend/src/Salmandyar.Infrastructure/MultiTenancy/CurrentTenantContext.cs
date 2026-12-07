@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Domain.Constants;
+using RoleConstants = Salmandyar.Domain.Constants.Roles;
 
 namespace Salmandyar.Infrastructure.MultiTenancy;
 
@@ -37,9 +38,17 @@ public sealed class CurrentTenantContext : ITenantContext
 
     public string? OrganizationRole => Principal?.FindFirstValue(TenantClaims.OrganizationRole);
 
-    public bool IsSuperAdmin => Principal?.IsInRole(Roles.SuperAdmin) == true;
+    public bool IsSuperAdmin => Principal?.IsInRole(RoleConstants.SuperAdmin) == true;
 
     public bool HasOrganizationContext => OrganizationId.HasValue;
+
+    public IReadOnlyCollection<string> Roles =>
+        Principal?.FindAll(ClaimTypes.Role)
+            .Select(claim => claim.Value)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray()
+        ?? Array.Empty<string>();
 
     public bool IsImpersonating => Principal?.FindFirstValue(TenantClaims.Impersonation) == "1";
 

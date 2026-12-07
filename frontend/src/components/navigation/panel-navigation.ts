@@ -82,6 +82,16 @@ function getDashboardNav(pathname: string): PanelNav {
     };
   }
 
+  if (pathname.startsWith("/dashboard/assessments/")) {
+    return {
+      title: "تکمیل آزمون",
+      description: "به سوالات آزمون اختصاص داده‌شده پاسخ دهید و در پایان پاسخ‌ها را ثبت کنید.",
+      breadcrumbs: [...breadcrumbs, { label: "آزمون‌های من", href: "/dashboard/my-assessments" }, { label: "تکمیل آزمون" }],
+      backHref: "/dashboard/my-assessments",
+      show: true,
+    };
+  }
+
   if (pathname.startsWith("/dashboard/organization/marketplace")) {
     const orgMarketplaceBase: BreadcrumbItem[] = [...breadcrumbs, { label: "پنل سازمان", href: "/dashboard/organization" }, { label: "یار بازار", href: "/dashboard/organization/marketplace" }];
     if (pathname.startsWith("/dashboard/organization/marketplace/bookings")) {

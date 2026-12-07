@@ -95,7 +95,7 @@ export default function MyAssessmentsList() {
                         <div className="pt-4 border-t border-slate-100 flex justify-end">
                             {isStartable(assignment) ? (
                                 <Link 
-                                    href={`/dashboard/assessments/${assignment.id}/take`}
+                                    href={`/dashboard/assessments/${assignment.formId}/take`}
                                     className="inline-flex items-center px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-500 transition-colors text-sm font-medium"
                                 >
                                     <PlayCircle className="w-4 h-4 ml-2" />
