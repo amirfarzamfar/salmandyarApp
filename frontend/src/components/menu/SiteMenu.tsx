@@ -122,7 +122,7 @@ export function MenuLink({ item, className, onNavigate, showIcon = true }: MenuL
   );
 }
 
-const TOP_LEVEL_LINK_CLASS = 'flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition';
+const TOP_LEVEL_LINK_CLASS = 'flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition';
 
 /** تبدیل ارقام لاتین به ارقام فارسی برای شمارنده‌ها. */
 function faNum(value: number | string): string {
@@ -190,7 +190,7 @@ export function DesktopMenuBar({ menu, device }: { menu: SiteMenu; device: Devic
   if (items.length === 0) return null;
 
   return (
-    <div className="hidden lg:block mr-10">
+    <div className="hidden xl:block mr-10">
       <div className="flex items-center gap-1">
         {items.map((item) => {
           if (item.children.length === 0) {
@@ -222,7 +222,7 @@ export function DesktopMenuBar({ menu, device }: { menu: SiteMenu; device: Devic
             <div
               key={item.id}
               data-mega-wrapper
-              className="relative pb-2"
+              className="relative py-2"
               onMouseEnter={() => setOpenId(item.id)}
               onMouseLeave={() => setOpenId((cur) => (cur === item.id ? null : cur))}
             >

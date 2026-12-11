@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Pencil, Trash2, Save, X, GripVertical, ChevronDown,
   Smartphone, Tablet, Monitor, Loader2, Search, AlertTriangle, CornerDownRight, Link2, Sparkles,
@@ -249,6 +250,7 @@ function flattenBfs(items: DraftItem[]): FlatNode[] {
 }
 
 export default function MenusAdminPage() {
+  const queryClient = useQueryClient();
   const [menus, setMenus] = useState<MenuListItem[]>([]);
   const [loadingMenus, setLoadingMenus] = useState(true);
 
@@ -325,6 +327,13 @@ export default function MenusAdminPage() {
     }
   };
 
+  /**
+   * تازه‌سازی کش منوی عمومی سایت پس از هر تغییر در پنل ادمین.
+   * هدر و فوتر سایت فقط از همین منبع (queryKey: ['siteMenus']) تغذیه می‌شوند؛ بنابراین با
+   * بی‌اعتبارسازی این کلید، تغییرات ادمین بلافاصله در کل سایت (دسکتاپ و موبایل) اعمال می‌شود.
+   */
+  const refreshPublicMenus = () => queryClient.invalidateQueries({ queryKey: ['siteMenus'] });
+
   const loadDetail = async (id: number) => {
     setLoadingDetail(true);
     try {
@@ -386,6 +395,7 @@ export default function MenusAdminPage() {
       const res = await adminContentApi.createMenu(payload);
       toast.success('منو با موفقیت ایجاد شد');
       setCreateOpen(false);
+      refreshPublicMenus();
       const list = await loadMenus();
       if (res?.id) setSelectedId(res.id);
       else if (list.length > 0) setSelectedId(list[0].id);
@@ -405,6 +415,7 @@ export default function MenusAdminPage() {
     try {
       await adminContentApi.deleteMenu(menu.id);
       toast.success('منو حذف شد');
+      refreshPublicMenus();
       if (selectedId === menu.id) {
         setSelectedId(null);
         setDetail(null);
@@ -431,6 +442,7 @@ export default function MenusAdminPage() {
         displayOrder: menu.displayOrder,
       });
       await loadMenus();
+      refreshPublicMenus();
       toast.success(menu.isActive ? 'منو غیرفعال شد' : 'منو فعال شد');
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? 'خطا در تغییر وضعیت منو');
@@ -510,6 +522,7 @@ export default function MenusAdminPage() {
       }
 
       toast.success('تغییرات با موفقیت ذخیره شد');
+      refreshPublicMenus();
       await Promise.all([loadDetail(detail.id), loadMenus()]);
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? 'خطا در ذخیره تغییرات');

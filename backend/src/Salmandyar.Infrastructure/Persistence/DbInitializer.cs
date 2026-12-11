@@ -3257,9 +3257,11 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        // اگر منو از قبل آیتم دارد، seed دوباره اجرا نمی‌شود تا ویرایش‌های ادمین حفظ گردد.
+        // اگر منو از قبل آیتم دارد، ساختار ادمین دست‌نخورده می‌ماند؛ فقط لینک‌های ثابت
+        // جاافتادهٔ سطح اول (یار بازار، آگهی‌ها) در صورت نبود تکمیل می‌شوند تا هیچ قابلیتی حذف نشود.
         if (await context.WebMenuItems.AnyAsync(i => i.MenuId == menu.Id))
         {
+            await EnsureStaticHeaderRootsAsync(context, menu.Id);
             return;
         }
 
@@ -3315,11 +3317,14 @@ public static class DbInitializer
         var toolsRoot = NewRoot(menu.Id, "ابزارهای سلامت", "/tools", "Wrench", 2, now);
         var gamesRoot = NewRoot(menu.Id, "بازی‌های سالمندیار", "/games/memory", "Dices", 3, now);
         var citiesRoot = NewRoot(menu.Id, "شهرها", "/cities", "MapPin", 4, now);
-        var cooperationRoot = NewRoot(menu.Id, "همکاری با ما", "/cooperation", "HandHeart", 5, now);
-        var aboutRoot = NewRoot(menu.Id, "درباره ما", "/login", "Info", 6, now);
+        var marketplaceRoot = NewRoot(menu.Id, "یار بازار", "/marketplace", "ShoppingBag", 5, now);
+        var adsRoot = NewRoot(menu.Id, "آگهی‌ها", "/ads", "Tag", 6, now);
+        var cooperationRoot = NewRoot(menu.Id, "همکاری با ما", "/cooperation", "HandHeart", 7, now);
+        var aboutRoot = NewRoot(menu.Id, "درباره ما", "/about", "Info", 8, now);
 
         context.WebMenuItems.AddRange(
-            servicesRoot, articlesRoot, toolsRoot, gamesRoot, citiesRoot, cooperationRoot, aboutRoot);
+            servicesRoot, articlesRoot, toolsRoot, gamesRoot, citiesRoot,
+            marketplaceRoot, adsRoot, cooperationRoot, aboutRoot);
         await context.SaveChangesAsync();
 
         // ---------- ساخت زیرمنوها (سطح دوم) ----------
@@ -3354,6 +3359,40 @@ public static class DbInitializer
 
         context.WebMenuItems.AddRange(children);
         await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// لینک‌های ثابت سطح اول که باید در منوی هدر وجود داشته باشند تا با حذف منوی ثابت فرانت‌اند،
+    /// هیچ صفحه‌ای از دسترس خارج نشود. ادمین می‌تواند آن‌ها را جابه‌جا یا غیرفعال کند.
+    /// </summary>
+    private static readonly (string Title, string Url, string Icon, int Order)[] StaticHeaderRoots =
+    {
+        ("یار بازار", "/marketplace", "ShoppingBag", 5),
+        ("آگهی‌ها", "/ads", "Tag", 6),
+    };
+
+    /// <summary>
+    /// تکمیل ایدمپوتنت لینک‌های ثابت سطح اول در منوی هدر موجود، بدون دست‌زدن به سایر آیتم‌ها.
+    /// فقط لینک‌هایی که کاملاً وجود ندارند افزوده می‌شوند؛ اگر ادمین آن‌ها را حذف/غیرفعال کرده باشد، دوباره ساخته نمی‌شوند.
+    /// </summary>
+    private static async Task EnsureStaticHeaderRootsAsync(ApplicationDbContext context, int menuId)
+    {
+        var existingUrls = await context.WebMenuItems.AsNoTracking()
+            .Where(i => i.MenuId == menuId && i.ParentId == null)
+            .Select(i => i.LinkUrl)
+            .ToListAsync();
+        var urls = new HashSet<string>(existingUrls.Where(u => !string.IsNullOrEmpty(u)).Select(u => u!));
+
+        var now = DateTime.UtcNow;
+        var added = false;
+        foreach (var (title, url, icon, order) in StaticHeaderRoots)
+        {
+            if (urls.Contains(url)) continue;
+            context.WebMenuItems.Add(NewRoot(menuId, title, url, icon, order, now));
+            added = true;
+        }
+
+        if (added) await context.SaveChangesAsync();
     }
 
     private static WebMenuItem NewRoot(int menuId, string title, string url, string icon, int order, DateTime now) => new()
