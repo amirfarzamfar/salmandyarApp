@@ -19,7 +19,7 @@ const vazirmatn = Vazirmatn({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://salmandyar.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://salmandyarapp.ir";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

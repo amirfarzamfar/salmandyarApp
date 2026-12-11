@@ -883,7 +883,7 @@ export default function CreateDiseasePage() {
                   value={canonicalUrl}
                   onChange={(e) => setCanonicalUrl(e.target.value)}
                   dir="ltr"
-                  placeholder="https://salmandyar.com/diseases/alzheimer"
+                  placeholder="https://salmandyarapp.ir/diseases/alzheimer"
                   className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-mono text-slate-700 outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
                 />
               </div>

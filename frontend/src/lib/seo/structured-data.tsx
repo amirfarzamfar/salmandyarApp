@@ -23,7 +23,7 @@ function formatDate(dateStr?: string) {
   }
 }
 
-const SITE_URL = typeof window !== 'undefined' ? window.location.origin : 'https://salmandyar.com';
+const SITE_URL = typeof window !== 'undefined' ? window.location.origin : 'https://salmandyarapp.ir';
 
 export function OrganizationSchema() {
   const data = {

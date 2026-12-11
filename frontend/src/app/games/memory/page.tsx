@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils';
 
 const PAGE_PATH = '/games/memory';
 const CANONICAL = PAGE_PATH;
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 export const metadata: Metadata = {
   title: 'بازی تقویت حافظه سالمندان؛ حافظه ی خود را تقویت کنید| سالمندیار',

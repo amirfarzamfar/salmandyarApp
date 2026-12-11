@@ -128,7 +128,7 @@ export function MemoryGameResult({ result, onReset, onExit }: MemoryGameResultPr
   const [shareUrl] = useState<string>(() =>
     typeof window !== 'undefined'
       ? window.location.href.split('#')[0]
-      : 'https://salmandyar.com/games/memory',
+      : 'https://salmandyarapp.ir/games/memory',
   );
   const [signupDismissed, setSignupDismissed] = useState<boolean>(() => {
     try {

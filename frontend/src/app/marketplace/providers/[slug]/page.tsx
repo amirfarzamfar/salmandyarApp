@@ -10,7 +10,7 @@ import { buildBreadcrumbList, type JsonLdObject } from '@/lib/seo/ad-json-ld';
 import { formatFaNumber, toFaDigits } from '@/lib/ads';
 import { MarketplaceProviderKind, type MarketplaceProviderPublicDto } from '@/types/marketplace';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 export const dynamic = 'force-dynamic';
 

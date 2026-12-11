@@ -45,7 +45,7 @@ import {
   type AdPublicListingDetailDto,
 } from '@/types/ad';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 /**
  * صفحهٔ جزئیات آگهی باید در زمان درخواست رندر شود؛ چون داده از API با fetch بدون‌کش
@@ -216,7 +216,7 @@ export async function generateMetadata({
   // آگهی منقضی: صفحهٔ وضعیت انقضا با noindex؛ نباید ایندکس شود.
   if (result.kind === 'gone') {
     return {
-      title: 'این آگهی منقضی شده است | سالمندیار',
+      title: 'این آگهی منقضی شده است',
       description: 'مدت اعتبار این آگهی به پایان رسیده است. آگهی‌های فعال مشابه را در سالمندیار ببینید.',
       robots: { index: false, follow: true },
     };
@@ -227,7 +227,7 @@ export async function generateMetadata({
   const images = detail.featuredImageUrl ? [detail.featuredImageUrl] : [];
 
   return {
-    title: `${detail.title} | آگهی‌های سالمندیار`,
+    title: detail.title,
     description,
     keywords: [
       detail.title,

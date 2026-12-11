@@ -9,7 +9,7 @@ import { findAdCategoryBySlug, getPublicAdCategories, getPublicAdListings } from
 import { buildBreadcrumbList } from '@/lib/seo/ad-json-ld';
 import { formatFaNumber } from '@/lib/ads';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 const PAGE_SIZE = 12;
 
 /** صفحهٔ دسته‌بندی آگهی‌ها باید پویا رندر شود؛ چون فهرست آگهی‌ها از API بدون‌کش خوانده می‌شود. */
@@ -42,10 +42,10 @@ export async function generateMetadata({
   const category = findAdCategoryBySlug(await getPublicAdCategories(), slug);
 
   if (!category) {
-    return { title: 'دسته‌بندی یافت نشد | آگهی‌های سالمندیار', robots: { index: false, follow: true } };
+    return { title: 'دسته‌بندی یافت نشد', robots: { index: false, follow: true } };
   }
 
-  const title = category.metaTitle || `آگهی‌های ${category.title} | سالمندیار`;
+  const title = category.metaTitle || `آگهی‌های ${category.title}`;
   const description =
     category.metaDescription ||
     category.description ||

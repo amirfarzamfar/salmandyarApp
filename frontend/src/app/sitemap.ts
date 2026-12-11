@@ -6,7 +6,7 @@ import { getMarketplaceSitemap } from '@/lib/marketplace-api';
 import type { AdCategoryDto } from '@/types/ad';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
   const now = new Date();
   const lastModified = now;
   const routes: MetadataRoute.Sitemap = [];

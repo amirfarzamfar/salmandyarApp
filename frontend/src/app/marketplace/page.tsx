@@ -19,7 +19,7 @@ import { getMarketplaceHome, getMarketplaceCategories } from '@/lib/marketplace-
 import { toFaDigits } from '@/lib/ads';
 import type { MarketplaceCategoryDto } from '@/types/marketplace';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 /** صفحهٔ اصلی بازار پویا رندر می‌شود تا محتوای سئو و لینک دسته‌ها در HTML اولیه حاضر باشد. */
 export const dynamic = 'force-dynamic';

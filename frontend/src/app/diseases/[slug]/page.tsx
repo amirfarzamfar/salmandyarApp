@@ -113,7 +113,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const disease = await getDiseaseBySlug(slug);
   if (!disease) return { title: 'بیماری یافت نشد' };
-  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
   const symptomsArr = ensureStringArray(disease.symptoms);
   return {
     title: disease.metaTitle || `${disease.name}؛ علائم، درمان و مراقبت در منزل`,

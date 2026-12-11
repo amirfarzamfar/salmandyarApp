@@ -9,7 +9,7 @@ import { ADS_LIST_PAGE_SIZE } from '@/lib/ads';
 import type { AdCategoryDto, AdListingListItemDto } from '@/types/ad';
 import AdsPageClient from './AdsPageClient';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 /**
  * صفحهٔ فهرست آگهی‌ها پویا رندر می‌شود تا محتوای سئو (H1، متن اختصاصی و لینک دسته‌ها)
@@ -18,7 +18,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'آگهی‌های استخدام، مراقبت و خدمات سالمندان | سالمندیار',
+  title: 'آگهی‌های استخدام، مراقبت و خدمات سالمندان',
   description:
     'جدیدترین آگهی‌های استخدام پرستار و مراقب سالمند، درخواست مراقبت، خدمات پزشکی و پرستاری، تجهیزات پزشکی و فرصت‌های همکاری. ارتباط مستقیم و بدون واسطه با ثبت‌کننده آگهی.',
   keywords: [

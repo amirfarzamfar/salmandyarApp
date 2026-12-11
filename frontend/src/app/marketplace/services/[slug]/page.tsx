@@ -30,7 +30,7 @@ import {
   type ServiceListingPublicDetailDto,
 } from '@/types/marketplace';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyar.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 export const dynamic = 'force-dynamic';
 
