@@ -31,6 +31,7 @@ export interface CurrentShiftNurseContact {
   caregiverId: string;
   fullName: string;
   phoneNumber?: string | null;
+  shiftEndsAt?: string | null;
 }
 
 export interface VitalSign {

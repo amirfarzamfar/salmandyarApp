@@ -24,9 +24,25 @@ public class PatientProfileService : IPatientProfileService
         _tenant = tenant;
     }
 
-    /// <summary>محدودکردن کوئری پروفایل بیماران به کاربران عضو/پرسنل سازمان جاری.</summary>
-    private IQueryable<PatientProfile> ScopedProfiles() =>
-        _context.PatientProfiles.Where(p => _context.VisibleOrganizationUserIds(_tenant).Contains(p.UserId));
+    /// <summary>
+    /// محدودکردن کوئری پروفایل بیماران به کاربران عضو/پرسنل سازمان جاری.
+    /// پروفایل شخصی کاربر جاری (بیمار/سالمند/خانواده) نیز همواره در دسترس است،
+    /// حتی اگر عضو هیچ سازمانی نباشد؛ در غیر این صورت بیمار بدون سازمان
+    /// نمی‌تواند پروفایل خود را ببیند/ویرایش کند.
+    /// </summary>
+    private IQueryable<PatientProfile> ScopedProfiles()
+    {
+        var userId = _tenant.UserId;
+        var visibleUserIds = _context.VisibleOrganizationUserIds(_tenant);
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return _context.PatientProfiles.Where(p => visibleUserIds.Contains(p.UserId));
+        }
+
+        return _context.PatientProfiles.Where(p =>
+            p.UserId == userId || visibleUserIds.Contains(p.UserId));
+    }
 
     private static List<string> DeserializeEquipmentList(string? json)
     {

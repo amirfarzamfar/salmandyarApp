@@ -37,7 +37,8 @@ public record PatientListDto(
 public record CurrentShiftNurseContactDto(
     string CaregiverId,
     string FullName,
-    string? PhoneNumber
+    string? PhoneNumber,
+    DateTimeOffset? ShiftEndsAt
 );
 
 public record CreatePatientDto(

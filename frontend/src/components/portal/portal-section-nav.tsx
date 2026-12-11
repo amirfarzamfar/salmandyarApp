@@ -18,7 +18,7 @@ export const portalNavItems = [
   { label: "اعلان‌ها", href: "/portal/notifications", icon: Bell },
   { label: "گزارش‌های مراقبت", href: "/portal/reports", icon: FileText },
   { label: "مدارک پزشکی", href: "/portal/documents", icon: FileText },
-  { label: "پروفایل", href: "/portal/profile", icon: User },
+  { label: "پروفایل درمانی", href: "/portal/profile", icon: User },
   { label: "آزمایش‌ها", href: "/portal/labs", icon: FlaskConical },
   { label: "آزمون‌ها", href: "/portal/assessments", icon: ClipboardCheck },
   { label: "خدمات منزل", href: "/portal/home-care", icon: HeartHandshake },
@@ -128,6 +128,17 @@ export function PortalSectionNav() {
   const pathname = usePathname();
   const { isElderMode, toggleElderMode } = useElderMode();
   const { isHidden } = useMarketplaceVisibility();
+  const { logout } = useUser();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   return (
     <nav className="portal-section-nav" aria-label="ناوبری پورتال">
@@ -152,12 +163,19 @@ export function PortalSectionNav() {
           );
         })}
       </div>
+      <div className="mt-3 border-t border-slate-200 pt-3">
+        <button type="button" onClick={handleLogout} disabled={isLoggingOut}
+          className="portal-section-link w-full text-rose-700 hover:bg-rose-50 disabled:opacity-60">
+          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+          خروج از پنل
+        </button>
+      </div>
     </nav>
   );
 }
 
 const bottomNavItems = [
-  { label: "پروفایل", href: "/portal/profile", icon: User },
+  { label: "پروفایل درمانی", href: "/portal/profile", icon: User },
   { label: "خانه", href: "/portal", icon: Home },
   { label: "گزارش‌ها", href: "/portal/reports", icon: BarChart3 },
 ];

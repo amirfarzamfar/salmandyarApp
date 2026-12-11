@@ -17,7 +17,7 @@ namespace Salmandyar.Infrastructure.Services;
 
 public class PatientService : IPatientService
 {
-    private sealed record ActiveCaregiverContact(string CaregiverId, string CaregiverName, string? PhoneNumber);
+    private sealed record ActiveCaregiverContact(string CaregiverId, string CaregiverName, string? PhoneNumber, DateTimeOffset? ShiftEndsAt);
 
     private readonly ApplicationDbContext _context;
     private readonly IPatientSelfServiceAccessService _patientSelfServiceAccessService;
@@ -478,7 +478,8 @@ public class PatientService : IPatientService
         return new CurrentShiftNurseContactDto(
             caregiver.CaregiverId,
             caregiver.CaregiverName,
-            caregiver.PhoneNumber
+            caregiver.PhoneNumber,
+            caregiver.ShiftEndsAt
         );
     }
 
@@ -1434,7 +1435,12 @@ public class PatientService : IPatientService
             {
                 var primary = g.Where(x => x.IsPrimaryCaregiver).OrderByDescending(x => x.StartDate).FirstOrDefault();
                 var selected = primary ?? g.OrderByDescending(x => x.StartDate).First();
-                return new { PatientId = g.Key, CaregiverId = selected.CaregiverId };
+                return new
+                {
+                    PatientId = g.Key,
+                    selected.CaregiverId,
+                    ShiftEndsAt = ComputeActiveShiftEnd(selected, nowUtc, iranTz)
+                };
             })
             .ToList();
 
@@ -1447,18 +1453,19 @@ public class PatientService : IPatientService
 
         var caregiverById = caregivers.ToDictionary(
             x => x.Id,
-            x => new ActiveCaregiverContact(
-                x.Id,
-                $"{x.FirstName} {x.LastName}",
-                x.PhoneNumber
-            )
+            x => (Name: $"{x.FirstName} {x.LastName}", x.PhoneNumber)
         );
 
         return validAssignments
             .Where(x => caregiverById.ContainsKey(x.CaregiverId))
             .ToDictionary(
                 x => x.PatientId,
-                x => caregiverById[x.CaregiverId]
+                x => new ActiveCaregiverContact(
+                    x.CaregiverId,
+                    caregiverById[x.CaregiverId].Name,
+                    caregiverById[x.CaregiverId].PhoneNumber,
+                    x.ShiftEndsAt
+                )
             );
     }
 
@@ -1536,6 +1543,71 @@ public class PatientService : IPatientService
         if (nowIran < startIran) return false;
         if (endIran.HasValue && nowIran > endIran.Value.AddHours(1)) return false;
         return true;
+    }
+
+    /// <summary>
+    /// پایان شیفت/تخصیص فعالِ جاری را برمی‌گرداند (برای نمایش «ساعت پایان شیفت پرستار»).
+    /// برای تخصیص مبتنی بر شیفت، پایان همان بازه ساعتی؛ در غیر این صورت پایان صریح تخصیص.
+    /// اگر پایان قابل‌تعیین نباشد <c>null</c> برمی‌گردد.
+    /// </summary>
+    private static DateTimeOffset? ComputeActiveShiftEnd(CareAssignment assignment, DateTimeOffset nowUtc, TimeZoneInfo iranTz)
+    {
+        var nowIran = TimeZoneInfo.ConvertTime(nowUtc, iranTz);
+        var startIran = TimeZoneInfo.ConvertTime(assignment.StartDate, iranTz);
+        var endIran = assignment.EndDate.HasValue ? TimeZoneInfo.ConvertTime(assignment.EndDate.Value, iranTz) : (DateTimeOffset?)null;
+
+        if (assignment.AssignmentType == AssignmentType.ShiftBased && assignment.ShiftSlot.HasValue)
+        {
+            if (assignment.ShiftSlot.Value == ShiftSlot.None)
+            {
+                return endIran;
+            }
+
+            var datesToCheck = new[] { nowIran.Date, nowIran.Date.AddDays(-1) };
+
+            foreach (var date in datesToCheck)
+            {
+                if (date < startIran.Date) continue;
+                if (endIran.HasValue && date > endIran.Value.Date) continue;
+
+                var offset = iranTz.GetUtcOffset(new DateTime(date.Year, date.Month, date.Day));
+                var shiftStart = new DateTimeOffset(date.Year, date.Month, date.Day, 0, 0, 0, offset);
+                var shiftEnd = shiftStart;
+
+                switch (assignment.ShiftSlot.Value)
+                {
+                    case ShiftSlot.Morning:
+                        shiftStart = shiftStart.AddHours(7);
+                        shiftEnd = shiftStart.AddHours(6);
+                        break;
+                    case ShiftSlot.Evening:
+                        shiftStart = shiftStart.AddHours(13);
+                        shiftEnd = shiftStart.AddHours(6);
+                        break;
+                    case ShiftSlot.Night:
+                        shiftStart = shiftStart.AddHours(19);
+                        shiftEnd = shiftStart.AddHours(12);
+                        break;
+                    case ShiftSlot.Long:
+                        shiftStart = shiftStart.AddHours(7);
+                        shiftEnd = shiftStart.AddHours(12);
+                        break;
+                    case ShiftSlot.TwentyFourHour:
+                        shiftStart = shiftStart.AddHours(7);
+                        shiftEnd = shiftStart.AddHours(24);
+                        break;
+                }
+
+                if (nowIran >= shiftStart && nowIran <= shiftEnd.AddHours(1))
+                {
+                    return endIran.HasValue && endIran.Value < shiftEnd ? endIran.Value : shiftEnd;
+                }
+            }
+
+            return endIran;
+        }
+
+        return endIran;
     }
 
     /// <summary>

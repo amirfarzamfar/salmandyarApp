@@ -2,21 +2,19 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { LogOut, Phone, PhoneCall } from "lucide-react";
+import { Phone, PhoneCall, Clock } from "lucide-react";
 import { PortalButton } from "./ui/portal-button";
 import { patientService } from "@/services/patient.service";
 import { CurrentShiftNurseContact } from "@/types/patient";
-import { useUser } from "@/components/auth/UserContext";
+import { formatCareDateTime } from "@/lib/care-plan-format";
 
 interface QuickConnectProps {
   patientId?: number | null;
 }
 
 export function QuickConnect({ patientId }: QuickConnectProps) {
-  const { logout } = useUser();
   const [contact, setContact] = useState<CurrentShiftNurseContact | null>(null);
   const [isLoadingContact, setIsLoadingContact] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     const loadContact = async () => {
@@ -49,18 +47,6 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
     window.location.href = `tel:${contact.phoneNumber}`;
   };
 
-  const handleLogout = async () => {
-    try {
-      setIsLoggingOut(true);
-      await logout();
-    } catch (error) {
-      console.error("Logout failed", error);
-      toast.error("خروج از حساب انجام نشد.");
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
-
   const contactHint = isLoadingContact
     ? "در حال بررسی پرستار شیفت جاری..."
     : contact?.phoneNumber
@@ -69,7 +55,7 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
 
   return (
     <section
-      aria-label="ارتباط و خروج از پنل"
+      aria-label="ارتباط با پرستار مسئول"
       className="mb-6 rounded-[20px] border border-teal-200 bg-teal-50 p-4 sm:p-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -85,11 +71,23 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 sm:w-auto sm:shrink-0 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center">
+          <div className="flex w-full items-center gap-3 rounded-2xl border border-teal-100 bg-white/80 px-4 py-3 sm:w-auto sm:py-2">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-700">
+              <Clock className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-500">پایان شیفت پرستار جاری</p>
+              <p className="mt-0.5 text-sm font-bold text-slate-800">
+                {contact?.shiftEndsAt ? formatCareDateTime(contact.shiftEndsAt) : "—"}
+              </p>
+            </div>
+          </div>
+
           <PortalButton
             variant="primary"
             size="md"
-            className="min-w-0 whitespace-nowrap px-3 text-sm shadow-emerald-600/15 sm:px-5"
+            className="w-full min-w-0 whitespace-nowrap px-3 text-sm shadow-emerald-600/15 sm:w-auto sm:px-5"
             onClick={handleCall}
             isLoading={isLoadingContact}
             disabled={!contact?.phoneNumber}
@@ -97,19 +95,6 @@ export function QuickConnect({ patientId }: QuickConnectProps) {
             <Phone className="w-5 h-5" />
             <span>تماس فوری با پرستار</span>
           </PortalButton>
-          <div className="hidden sm:block">
-            <PortalButton
-              variant="secondary"
-              size="md"
-              className="px-3 text-slate-600"
-              onClick={handleLogout}
-              isLoading={isLoggingOut}
-              aria-label="خروج از پنل"
-            >
-              <LogOut className="w-5 h-5" />
-              <span>خروج</span>
-            </PortalButton>
-          </div>
         </div>
       </div>
     </section>
