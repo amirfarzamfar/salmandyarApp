@@ -17,7 +17,7 @@ import { toast } from "react-hot-toast";
 import { portalCarePlanService } from "@/services/portal-care-plan.service";
 import { careTaskService } from "@/services/care-task.service";
 import { CareTaskStatus, type PortalCareTask } from "@/types/care-plan";
-import { carePlanStatusClasses, carePlanStatusLabels, formatCareDate, formatCareTime, goalStatusLabels, goalTypeLabels } from "@/lib/care-plan-format";
+import { carePlanStatusClasses, carePlanStatusLabels, formatCareDate, formatCareDateTime, formatCareTime, goalStatusLabels, goalTypeLabels } from "@/lib/care-plan-format";
 import { getStoredToken } from "@/lib/auth-session";
 import { getJwtPermissions } from "@/lib/auth-jwt";
 import {
@@ -214,49 +214,92 @@ export function MyCarePlanSection({ patientId }: MyCarePlanSectionProps) {
   const advice = adviceQuery.data ?? [];
 
   return (
-    <div className="space-y-5">
-      <PortalCard className="border border-slate-100 bg-white">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-lg font-black text-slate-900">
-              <HeartPulse className="h-5 w-5 text-teal-600" aria-hidden="true" />
-              {plan.title}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              شروع: {formatCareDate(plan.startDate)}
-              {plan.primaryCaregiverName ? ` · مسئول برنامه: ${plan.primaryCaregiverName}` : ""}
-            </p>
+    <div className="space-y-4">
+      <PortalCard className="border border-slate-100 bg-white p-4 sm:p-5">
+        {/* ردیف ۱: عنوان و وضعیت در یک ردیف */}
+        <div className="flex items-center gap-2">
+          <h2 className="flex min-w-0 flex-1 items-center gap-2 text-base font-black text-slate-900">
+            <HeartPulse className="h-4 w-4 shrink-0 text-teal-600" aria-hidden="true" />
+            <span className="truncate">{plan.title}</span>
+          </h2>
+          <span className={cn("shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold", carePlanStatusClasses[plan.status])}>
+            {carePlanStatusLabels[plan.status]}
+          </span>
+          <PortalButton
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-10 w-10 shrink-0 rounded-xl"
+            aria-label="به‌روزرسانی برنامه"
+            onClick={invalidateAll}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          </PortalButton>
+        </div>
+
+        {/* ردیف ۲: پیشرفت — عدد واضح + نوار باریک */}
+        <div className="mt-3 flex items-center gap-3">
+          <div
+            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100"
+            role="progressbar"
+            aria-label="پیشرفت اقدامات"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progressPercent)}
+          >
+            <div
+              className="h-full rounded-full bg-teal-500 transition-[width] duration-200"
+              style={{ width: `${Math.max(0, Math.min(100, progressPercent))}%` }}
+            />
           </div>
-          <div className="flex items-center gap-2">
-            <span className={cn("rounded-full border px-3 py-1 text-[11px] font-bold", carePlanStatusClasses[plan.status])}>
-              {carePlanStatusLabels[plan.status]}
+          <span className="shrink-0 text-sm font-black tabular-nums text-teal-700">{Math.round(progressPercent)}٪</span>
+        </div>
+
+        {/* ردیف ۳: آمار در یک ردیف فشرده */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-500">
+          <span className="inline-flex items-center gap-1">
+            کل
+            <span className="text-sm font-black tabular-nums text-slate-900">{totalTasks}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            انجام‌شده
+            <span className="text-sm font-black tabular-nums text-teal-700">{completedTasks}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            باقی‌مانده
+            <span className={cn("text-sm font-black tabular-nums", remainingTasks > 0 ? "text-amber-700" : "text-slate-500")}>
+              {remainingTasks}
             </span>
-            <PortalButton
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="به‌روزرسانی برنامه"
-              onClick={invalidateAll}
-            >
-              <RefreshCw className="h-5 w-5" aria-hidden="true" />
-            </PortalButton>
-          </div>
+          </span>
         </div>
 
-        {plan.description && <p className="mt-3 text-sm leading-6 text-slate-600">{plan.description}</p>}
+        {/* هشدار خلاصهٔ اقدامات عقب‌افتاده */}
+        {overdueCount > 0 && (
+          <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {overdueCount} اقدام از زمان مقرر گذشته و ثبت نشده است
+          </p>
+        )}
 
-        <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <StatTile label="اقدامات امروز" value={totalTasks} />
-          <StatTile label="انجام‌شده" value={completedTasks} tone="teal" />
-          <StatTile label="باقی‌مانده" value={remainingTasks} tone={remainingTasks > 0 ? "amber" : "slate"} />
-          <StatTile label="پیشرفت" value={`${Math.round(progressPercent)}٪`} tone="teal" />
-        </dl>
+        {/* جزئیات برنامه (تاشو) */}
+        {(plan.description || plan.primaryCaregiverName) && (
+          <details className="group mt-3">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-bold text-slate-500 [&::-webkit-details-marker]:hidden">
+              جزئیات برنامه
+              <ChevronLeft className="h-3.5 w-3.5 transition-transform group-open:-rotate-90" aria-hidden="true" />
+            </summary>
+            <div className="mt-2 space-y-0.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-6 text-slate-600">
+              <p>شروع: {formatCareDate(plan.startDate)}</p>
+              {plan.primaryCaregiverName && <p>مسئول برنامه: {plan.primaryCaregiverName}</p>}
+              {plan.description && <p>{plan.description}</p>}
+            </div>
+          </details>
+        )}
 
-        <div className="mt-4">
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-teal-500 transition-all" style={{ width: `${Math.max(0, Math.min(100, progressPercent))}%` }} />
-          </div>
-        </div>
+        {/* زمان آخرین به‌روزرسانی */}
+        <p className="mt-3 text-[10px] text-slate-400">
+          آخرین به‌روزرسانی: {planQuery.dataUpdatedAt ? formatCareDateTime(new Date(planQuery.dataUpdatedAt).toISOString()) : "—"}
+        </p>
       </PortalCard>
 
       <section className="space-y-3">
@@ -307,19 +350,6 @@ export function MyCarePlanSection({ patientId }: MyCarePlanSectionProps) {
                 <p className="truncate text-base font-black leading-7 text-teal-900">{nextTask.title}</p>
                 <p className="text-xs font-bold text-teal-700">ساعت {formatCareTime(nextTask.scheduledForUtc)}</p>
               </div>
-            </div>
-          </PortalCard>
-        )}
-
-        {isToday && overdueCount > 0 && (
-          <PortalCard className="border border-rose-200 bg-rose-50/70">
-            <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-700" aria-hidden="true">
-                <AlertTriangle className="h-6 w-6" />
-              </span>
-              <p className="text-sm font-bold leading-6 text-rose-800">
-                {overdueCount} اقدام از زمان مقرر گذشته و هنوز ثبت نشده است. لطفاً در صورت انجام، آن را ثبت کنید.
-              </p>
             </div>
           </PortalCard>
         )}
@@ -404,25 +434,6 @@ export function MyCarePlanSection({ patientId }: MyCarePlanSectionProps) {
           </div>
         </section>
       )}
-    </div>
-  );
-}
-
-function StatTile({
-  label,
-  value,
-  tone = "slate",
-}: {
-  label: string;
-  value: number | string;
-  tone?: "slate" | "teal" | "amber";
-}) {
-  const toneClass =
-    tone === "teal" ? "text-teal-700" : tone === "amber" ? "text-amber-700" : "text-slate-900";
-  return (
-    <div className="rounded-2xl bg-slate-50 px-3 py-3 text-center">
-      <dt className="text-[11px] font-bold text-slate-500">{label}</dt>
-      <dd className={cn("mt-1 text-lg font-black", toneClass)}>{value}</dd>
     </div>
   );
 }

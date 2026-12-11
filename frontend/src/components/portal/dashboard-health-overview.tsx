@@ -4,13 +4,10 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  Check,
   ChevronLeft,
-  Clock,
   HeartHandshake,
   CalendarDays,
   Pill,
-  Activity,
 } from "lucide-react";
 import { CareTaskStatus } from "@/types/care-plan";
 import { DoseStatus, MedicationAdministrationOutcome, MedicationDose } from "@/types/medication";
@@ -18,7 +15,7 @@ import { Patient } from "@/types/patient";
 import { patientService } from "@/services/patient.service";
 import { portalCarePlanService } from "@/services/portal-care-plan.service";
 import { formatTehranDateValue } from "@/lib/tehran-date";
-import { formatCareDate } from "@/lib/care-plan-format";
+import { formatCareDate, formatCareDateTime } from "@/lib/care-plan-format";
 import { evaluateVitalAlerts } from "@/utils/vital-alerts";
 import { useKardex } from "@/features/medications/hooks/useKardex";
 import { cn } from "@/lib/utils";
@@ -96,113 +93,138 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
   const hasAlerts = alertCount > 0;
   // وضعیت سلامت از دادهٔ واقعی (هشدارهای علائم حیاتی) محاسبه می‌شود؛ نه از فیلد static بیمار.
   const statusLabel = alertsLoading ? "در حال بررسی" : hasAlerts ? "نیازمند توجه" : "پایدار";
+  const remaining = Math.max(total - done, 0);
+  // رنگ Badge وضعیت، هماهنگ با هدر تیرهٔ کارت.
+  const statusBadgeClass = alertsLoading
+    ? "border-white/25 bg-white/10 text-teal-50"
+    : hasAlerts
+      ? "border-rose-300/40 bg-rose-400/20 text-rose-50"
+      : "border-emerald-300/40 bg-emerald-400/20 text-emerald-50";
 
   return (
     <section aria-label="برنامه مراقبتی امروز">
-      <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-[#173f40] text-white">
-        <div className="relative px-5 py-5 sm:px-7 sm:py-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10">
-                <CalendarDays className="h-6 w-6 text-white" />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-xl font-bold sm:text-2xl">برنامه مراقبتی امروز</h2>
-                <p className="mt-1 text-sm text-teal-50">
-                  وضعیت {statusLabel} · {formatCareDate(new Date().toISOString())}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/portal/care-plan"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/20"
-            >
-              مشاهده برنامه کامل
-              <ChevronLeft className="h-4 w-4" />
-            </Link>
-          </div>
+      <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm">
+        {/* هدر فشرده: عنوان برنامه و وضعیت در یک ردیف */}
+        <div className="flex items-center gap-2.5 bg-[#173f40] px-4 py-3 text-white sm:px-5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10" aria-hidden="true">
+            <CalendarDays className="h-5 w-5" />
+          </span>
+          <h2 className="min-w-0 flex-1 truncate text-base font-black">برنامه مراقبتی امروز</h2>
+          <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold", statusBadgeClass)}>
+            {statusLabel}
+          </span>
+          <Link
+            href="/portal/care-plan"
+            aria-label="مشاهده برنامه کامل"
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold text-white transition hover:bg-white/20"
+          >
+            <span className="hidden sm:inline">برنامه کامل</span>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
 
-        <div className="bg-white px-4 py-4 text-slate-800 sm:px-6 sm:py-5">
+        <div className="px-4 py-3.5 text-slate-800 sm:px-5">
           {carePlanQuery.isPending ? (
-            <div className="space-y-3">
-              <div className="h-16 animate-pulse rounded-2xl bg-slate-100" />
-              <div className="h-10 animate-pulse rounded-2xl bg-slate-100" />
+            <div className="space-y-2.5">
+              <div className="h-1.5 animate-pulse rounded-full bg-slate-100" />
+              <div className="h-4 w-2/3 animate-pulse rounded-full bg-slate-100" />
             </div>
           ) : carePlanQuery.isError ? (
-            <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900" role="status">
+            <div className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-xs leading-6 text-amber-900" role="status">
               دریافت برنامه مراقبتی با مشکل روبه‌رو شد. کمی بعد دوباره تلاش کنید.
             </div>
           ) : !plan ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center">
-              <HeartHandshake className="mx-auto mb-2 h-7 w-7 text-slate-300" />
+            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center">
+              <HeartHandshake className="mx-auto mb-1.5 h-6 w-6 text-slate-300" />
               <p className="text-sm font-bold text-slate-700">برنامه مراقبتی فعالی برای شما ثبت نشده است</p>
-              <p className="mt-1 text-xs leading-6 text-slate-500">پس از تنظیم برنامه توسط تیم مراقبت، در همین کارت نمایش داده می‌شود.</p>
+              <p className="mt-0.5 text-xs leading-6 text-slate-500">پس از تنظیم برنامه توسط تیم مراقبت، در همین کارت نمایش داده می‌شود.</p>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl bg-slate-50 p-3 text-center">
-                  <Check className="mx-auto h-5 w-5 text-emerald-600" aria-hidden="true" />
-                  <p className="mt-1.5 text-xs text-slate-600">اقدامات انجام‌شده</p>
-                  <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">
-                    {done}
-                    <span className="text-sm font-semibold text-slate-400"> از {total}</span>
-                  </p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 text-center">
-                  <Activity className="mx-auto h-5 w-5 text-teal-600" aria-hidden="true" />
-                  <p className="mt-1.5 text-xs text-slate-600">درصد پیشرفت</p>
-                  <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">{progress}٪</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 text-center">
-                  <AlertTriangle className={cn("mx-auto h-5 w-5", hasAlerts ? "text-rose-500" : "text-amber-500")} aria-hidden="true" />
-                  <p className="mt-1.5 text-xs text-slate-600">هشدار فعال</p>
-                  <p className="mt-0.5 text-lg font-black tabular-nums sm:text-xl">{alertsLoading ? "—" : alertCount}</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 text-center">
-                  <Clock className="mx-auto h-5 w-5 text-sky-600" aria-hidden="true" />
-                  <p className="mt-1.5 text-xs text-slate-600">اقدام بعدی</p>
-                  <p className="mt-0.5 truncate text-sm font-bold text-slate-800" dir="ltr">
-                    {nextAction ? formatTime(nextAction.at) : "—"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-2xl border border-teal-100 bg-teal-50/60 p-3">
-                <p className="text-[11px] font-bold text-teal-800">نزدیک‌ترین اقدام بعدی</p>
-                {nextAction ? (
-                  <p className="mt-1 flex items-center gap-2 text-sm font-bold text-slate-800">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-teal-700">
-                      {nextAction.kind === "medication" ? <Pill className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">{nextAction.title}</span>
-                    <time className="shrink-0 text-xs font-black tabular-nums text-teal-800" dir="ltr">
-                      {formatTime(nextAction.at)}
-                    </time>
-                  </p>
-                ) : (
-                  <p className="mt-1 text-sm font-semibold text-teal-800">همهٔ اقدامات امروز انجام شده است.</p>
-                )}
-              </div>
-
-              <div className="mt-4 border-t border-slate-100 pt-3">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium leading-6 text-slate-600">
-                    {done} از {total} اقدام امروز انجام شده است.
-                  </span>
-                </div>
+              {/* پیشرفت — عدد واضح + نوار باریک */}
+              <div className="flex items-center gap-3">
                 <div
-                  className="h-2.5 overflow-hidden rounded-full bg-slate-100"
+                  className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100"
                   role="progressbar"
                   aria-label="پیشرفت برنامه مراقبتی امروز"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progress}
                 >
-                  <div className="h-full rounded-full bg-teal-700 transition-[width] duration-200" style={{ width: `${progress}%` }} />
+                  <div
+                    className="h-full rounded-full bg-teal-600 transition-[width] duration-200"
+                    style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+                  />
                 </div>
+                <span className="shrink-0 text-sm font-black tabular-nums text-teal-700">{progress}٪</span>
               </div>
+
+              {/* آمار فشرده در یک ردیف */}
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  کل
+                  <span className="text-sm font-black tabular-nums text-slate-900">{total}</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  انجام‌شده
+                  <span className="text-sm font-black tabular-nums text-teal-700">{done}</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  باقی‌مانده
+                  <span className={cn("text-sm font-black tabular-nums", remaining > 0 ? "text-amber-700" : "text-slate-500")}>
+                    {remaining}
+                  </span>
+                </span>
+              </div>
+
+              {/* اقدام بعدی — تک‌خطی فشرده */}
+              {nextAction && (
+                <p className="mt-3 flex items-center gap-2 text-xs font-bold text-slate-700">
+                  {nextAction.kind === "medication" ? (
+                    <Pill className="h-3.5 w-3.5 shrink-0 text-teal-600" aria-hidden="true" />
+                  ) : (
+                    <CalendarDays className="h-3.5 w-3.5 shrink-0 text-teal-600" aria-hidden="true" />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">اقدام بعدی: {nextAction.title}</span>
+                  <time className="shrink-0 tabular-nums text-slate-500" dir="ltr">
+                    {formatTime(nextAction.at)}
+                  </time>
+                </p>
+              )}
+
+              {/* هشدارهای فعال به شکل خلاصه */}
+              {(alertsLoading || hasAlerts) && (
+                <p
+                  className={cn(
+                    "mt-3 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold",
+                    hasAlerts ? "bg-rose-50 text-rose-700" : "bg-slate-50 text-slate-500"
+                  )}
+                >
+                  <AlertTriangle className={cn("h-3.5 w-3.5 shrink-0", hasAlerts ? "text-rose-600" : "text-slate-400")} aria-hidden="true" />
+                  {alertsLoading ? "در حال بررسی هشدارهای علائم حیاتی" : `${alertCount} هشدار فعال علائم حیاتی`}
+                </p>
+              )}
+
+              {/* جزئیات برنامه (تاشو) */}
+              {(plan.description || plan.primaryCaregiverName) && (
+                <details className="group mt-3">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-bold text-slate-500 [&::-webkit-details-marker]:hidden">
+                    جزئیات برنامه
+                    <ChevronLeft className="h-3.5 w-3.5 transition-transform group-open:-rotate-90" aria-hidden="true" />
+                  </summary>
+                  <div className="mt-2 space-y-0.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-6 text-slate-600">
+                    <p>شروع: {formatCareDate(plan.startDate)}</p>
+                    {plan.primaryCaregiverName && <p>مسئول برنامه: {plan.primaryCaregiverName}</p>}
+                    {plan.description && <p>{plan.description}</p>}
+                  </div>
+                </details>
+              )}
+
+              {/* زمان آخرین به‌روزرسانی */}
+              <p className="mt-3 text-[10px] text-slate-400">
+                آخرین به‌روزرسانی:{" "}
+                {carePlanQuery.dataUpdatedAt ? formatCareDateTime(new Date(carePlanQuery.dataUpdatedAt).toISOString()) : "—"}
+              </p>
             </>
           )}
         </div>
