@@ -14,8 +14,7 @@ import { NursingReport } from "@/types/patient";
 import { VitalSignsChart } from "@/components/portal/vital-signs-chart";
 import { VitalSignsHistory } from "@/components/portal/vital-signs-history";
 import { NursingReportDetailModal } from "@/components/portal/nursing-report-detail-modal";
-import { CarePlanCards } from "@/components/portal/care-plan-cards";
-import { PatientCarePlanView } from "@/components/portal/patient-care-plan-view";
+import { MyCarePlanSection } from "@/components/portal/my-care-plan-section";
 import { MedicationTimeline } from "@/components/portal/medication-timeline";
 import { PatientVitalsSelfReport } from "@/components/portal/patient-vitals-self-report";
 import { PatientMedicationSelfReport } from "@/components/portal/patient-medication-self-report";
@@ -240,13 +239,7 @@ export function PortalSectionPage({ section }: PortalSectionPageProps) {
         </section>
       )}
 
-      {section === "care-plan" && (
-        <div className="space-y-5">
-          <PatientCarePlanView patientId={patientId} />
-          <CarePlanCards patientId={patientId} />
-          <MedicationTimeline patientId={patientId} />
-        </div>
-      )}
+      {section === "care-plan" && <MyCarePlanSection patientId={patientId} />}
 
       {section === "medications" && (
         <div className="space-y-5">

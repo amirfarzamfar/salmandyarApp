@@ -17,7 +17,14 @@ import {
   User,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
 import { patientService } from "@/services/patient.service";
+import {
+  createHubConnection,
+  isRealtimeEnabled,
+  reportSignalRError,
+  stopHubConnectionSafely,
+} from "@/lib/network";
 import { CareLevel, Patient } from "@/types/patient";
 import { toast } from "react-hot-toast";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -85,6 +92,53 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
       isActive = false;
     };
   }, [id, reloadKey]);
+
+  // به‌روزرسانی زنده: پس از تغییر برنامه یا وضعیت اقدامات بیمار، داده‌های مرتبط بازخوانی می‌شوند.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!patient || !isRealtimeEnabled()) return;
+
+    const connection = createHubConnection({ hubPath: "/serviceHub" });
+    let isActive = true;
+    let startPromise: Promise<void> | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const refreshCareData = () => {
+      queryClient.invalidateQueries({ queryKey: ["care-plan-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["care-plans"] });
+      queryClient.invalidateQueries({ queryKey: ["care-tasks"] });
+    };
+
+    const startConnection = async () => {
+      try {
+        startPromise = connection.start();
+        await startPromise;
+        if (!isActive) {
+          await stopHubConnectionSafely(connection);
+          return;
+        }
+        await connection.invoke("JoinPatientGroup", patient.id.toString());
+        connection.on("ReceiveCareTaskUpdate", refreshCareData);
+        connection.on("ReceiveCarePlanUpdate", refreshCareData);
+      } catch (err) {
+        if (!isActive) return;
+        reportSignalRError("SignalR nurse patient connection error", err);
+        retryTimer = setTimeout(() => void startConnection(), 5000);
+      } finally {
+        startPromise = null;
+      }
+    };
+
+    void startConnection();
+
+    return () => {
+      isActive = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      connection.off("ReceiveCareTaskUpdate", refreshCareData);
+      connection.off("ReceiveCarePlanUpdate", refreshCareData);
+      void stopHubConnectionSafely(connection, startPromise);
+    };
+  }, [patient, queryClient]);
 
   if (isLoading) {
     return (

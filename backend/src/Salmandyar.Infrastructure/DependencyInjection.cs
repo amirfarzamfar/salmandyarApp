@@ -87,6 +87,7 @@ public static class DependencyInjection
 
         // ==================== Multi-Tenancy (پلتفرم چندسازمانی SaaS) ====================
         services.AddScoped<ITenantContext, CurrentTenantContext>();
+        services.AddSingleton<ICarePlanSystemScope, Salmandyar.Infrastructure.MultiTenancy.AmbientCarePlanSystemScope>();
         services.AddScoped<IOrganizationAccessGuard, OrganizationAccessGuard>();
         services.AddScoped<IOrganizationMembershipResolver, OrganizationMembershipResolver>();
         services.AddScoped<IOrganizationProvisioner, OrganizationProvisioner>();

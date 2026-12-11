@@ -139,23 +139,55 @@ public class PortalCarePlanService : CarePlanServiceBase, IPortalCarePlanService
     private async Task<List<PortalCareTaskDto>> BuildDailyTasksAsync(int planId, DateTime day, CancellationToken ct)
     {
         var end = day.AddDays(1);
-        return await Context.CareTaskOccurrences.AsNoTracking()
+        var rows = await Context.CareTaskOccurrences.AsNoTracking()
             .Where(x => x.Task.CarePlanId == planId
                         && x.Task.IsVisibleToPatient
                         && x.ScheduledForUtc >= day && x.ScheduledForUtc < end)
             .Where(x => Context.CarePlans.Any(p => p.Id == x.Task.CarePlanId && Context.VisibleCareRecipientIds(_tenant).Contains(p.CareRecipientId)))
             .OrderBy(x => x.ScheduledForUtc)
-            .Select(x => new PortalCareTaskDto
+            .Select(x => new
             {
                 OccurrenceId = x.Id,
                 Title = x.Task.Title,
                 CategoryTitle = x.Task.Category.Title,
                 ScheduledForUtc = x.ScheduledForUtc,
+                WindowEndUtc = x.WindowEndUtc,
                 Status = x.Status,
                 CompletedAtUtc = x.CompletedAtUtc,
-                Advice = x.Task.IsVisibleToPatient && x.Task.Instructions != string.Empty ? x.Task.Instructions : null
+                Advice = x.Task.IsVisibleToPatient && x.Task.Instructions != string.Empty ? x.Task.Instructions : null,
+                AssignedToUserId = x.AssignedToUserId,
+                Priority = x.Task.Priority
             })
             .ToListAsync(ct);
+
+        // رزولوشن نام مسئول اجرا (بدون افشای شناسه‌ها به بیمار).
+        var userIds = rows
+            .Where(x => !string.IsNullOrWhiteSpace(x.AssignedToUserId))
+            .Select(x => x.AssignedToUserId!)
+            .Distinct()
+            .ToList();
+
+        var names = userIds.Count == 0
+            ? new Dictionary<string, string>()
+            : await Context.Users.AsNoTracking()
+                .Where(u => userIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.FirstName + " " + u.LastName, ct);
+
+        var now = DateTime.UtcNow;
+        return rows.Select(x => new PortalCareTaskDto
+        {
+            OccurrenceId = x.OccurrenceId,
+            Title = x.Title,
+            CategoryTitle = x.CategoryTitle,
+            ScheduledForUtc = x.ScheduledForUtc,
+            Status = x.Status,
+            CompletedAtUtc = x.CompletedAtUtc,
+            Advice = x.Advice,
+            AssignedToName = x.AssignedToUserId != null && names.TryGetValue(x.AssignedToUserId, out var n) ? n : null,
+            Priority = x.Priority,
+            IsOverdue = x.Status == CareTaskStatus.Pending
+                       && (x.WindowEndUtc.HasValue ? x.WindowEndUtc.Value < now : x.ScheduledForUtc < now)
+        }).ToList();
     }
 
     private async Task<int> ResolveRecipientIdAsync(CarePlanActor actor, CancellationToken ct)

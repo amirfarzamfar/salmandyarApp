@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
 using Salmandyar.Application.Services.CarePlans;
@@ -474,16 +475,17 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
             .ToListAsync(ct);
         var existingSet = existing.Select(x => (x.CareTaskId, x.ScheduledForUtc)).ToHashSet();
 
-        var created = 0;
+        var candidates = new List<CareTaskOccurrence>();
         foreach (var task in tasks)
         {
             foreach (var date in EnumerateOccurrenceDates(task, fromUtc, toUtc))
             {
                 var scheduled = DateTime.SpecifyKind(date.Add(task.ScheduledTime), DateTimeKind.Utc);
                 if (scheduled < fromUtc || scheduled > toUtc) continue;
-                if (existingSet.Contains((task.Id, scheduled))) continue;
+                // Add در HashSet هم تکراری‌های موجود و هم تکراری‌های درون‌دسته (چند تکرار در یک زمان) را حذف می‌کند.
+                if (!existingSet.Add((task.Id, scheduled))) continue;
 
-                var occurrence = new CareTaskOccurrence
+                candidates.Add(new CareTaskOccurrence
                 {
                     CareTaskId = task.Id,
                     ScheduledForUtc = scheduled,
@@ -493,15 +495,74 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
                     AssignedToUserId = task.AssignedToUserId,
                     ApprovalStatus = CareApprovalStatus.NotRequired,
                     CreatedAtUtc = DateTime.UtcNow
-                };
-                Context.CareTaskOccurrences.Add(occurrence);
-                existingSet.Add((task.Id, scheduled));
-                created++;
+                });
             }
         }
 
-        if (created > 0) await SaveAsync(ct);
-        return created;
+        return await InsertOccurrencesResilientAsync(carePlanId, candidates, fromUtc, toUtc, ct);
+    }
+
+    /// <summary>
+    /// درج اتمیک و مقاوم در برابر تعارض یکتایی (<c>(CareTaskId, ScheduledForUtc)</c>).
+    /// در حالت تراکنش باز، از Savepoint استفاده می‌شود تا نقض یکتایی کل تراکنش را abort نکند؛
+    /// سپس تنها رکوردهای واقعاً جدید مجدداً درج می‌شوند. عملیات idempotent است.
+    /// </summary>
+    private async Task<int> InsertOccurrencesResilientAsync(
+        int carePlanId, List<CareTaskOccurrence> candidates, DateTime fromUtc, DateTime toUtc, CancellationToken ct)
+    {
+        if (candidates.Count == 0) return 0;
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var transaction = Context.Database.CurrentTransaction;
+            var savepoint = transaction is not null ? $"care_occ_{Guid.NewGuid():N}" : null;
+            if (transaction is not null && savepoint is not null)
+                await transaction.CreateSavepointAsync(savepoint, ct);
+
+            Context.CareTaskOccurrences.AddRange(candidates);
+            try
+            {
+                await Context.SaveChangesAsync(ct);
+                if (transaction is not null && savepoint is not null)
+                    await transaction.ReleaseSavepointAsync(savepoint, ct);
+                return candidates.Count;
+            }
+            catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+            {
+                if (transaction is not null && savepoint is not null)
+                {
+                    await transaction.RollbackToSavepointAsync(savepoint, ct);
+                    await transaction.ReleaseSavepointAsync(savepoint, ct);
+                }
+
+                foreach (var candidate in candidates)
+                {
+                    var entry = Context.Entry(candidate);
+                    if (entry.State != EntityState.Detached) entry.State = EntityState.Detached;
+                }
+
+                if (attempt == 1) return 0;
+
+                var existing = await Context.CareTaskOccurrences.AsNoTracking()
+                    .Where(x => x.Task.CarePlanId == carePlanId && x.ScheduledForUtc >= fromUtc && x.ScheduledForUtc <= toUtc)
+                    .Select(x => new { x.CareTaskId, x.ScheduledForUtc })
+                    .ToListAsync(ct);
+                var existingKeys = existing.Select(x => (x.CareTaskId, x.ScheduledForUtc)).ToHashSet();
+                candidates = candidates
+                    .Where(c => !existingKeys.Contains((c.CareTaskId, c.ScheduledForUtc)))
+                    .ToList();
+                if (candidates.Count == 0) return 0;
+            }
+        }
+
+        return 0;
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException ex)
+    {
+        if (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" }) return true;
+        var message = ex.InnerException?.Message ?? ex.Message;
+        return message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase);
     }
 
     // ======================= کمکی‌های داخلی =======================

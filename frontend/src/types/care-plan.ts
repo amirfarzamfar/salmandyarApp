@@ -710,6 +710,12 @@ export interface PortalCareTask {
   status: CareTaskStatus;
   completedAtUtc?: string | null;
   advice?: string | null;
+  /** نام مسئول اجرای اقدام (در صورت تخصیص یافتن). */
+  assignedToName?: string | null;
+  /** اولویت اقدام؛ برای برجسته‌سازی موارد مهم. */
+  priority?: CareTaskPriority;
+  /** آیا زمان مقرر گذشته و اقدام هنوز انجام نشده است؟ */
+  isOverdue?: boolean;
 }
 
 export interface PortalCarePlan {

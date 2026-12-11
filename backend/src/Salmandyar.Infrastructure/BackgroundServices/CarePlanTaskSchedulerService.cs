@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.Settings;
@@ -78,29 +79,118 @@ public class CarePlanTaskSchedulerService : BackgroundService
     {
         var db = sp.GetRequiredService<ApplicationDbContext>();
         var taskService = sp.GetRequiredService<ICareTaskService>();
+        var systemScope = sp.GetRequiredService<ICarePlanSystemScope>();
 
         var todayUtc = DateTime.UtcNow.Date;
         var toUtc = todayUtc.AddDays(GenerationHorizonDays).AddDays(1);
 
-        var planIds = await db.CarePlans.AsNoTracking()
+        var plans = await db.CarePlans.AsNoTracking()
             .Where(p => p.Status == CarePlanStatus.Active)
-            .Select(p => p.Id)
+            .Select(p => new { p.Id, p.CareRecipientId })
             .ToListAsync(ct);
+        if (plans.Count == 0) return;
+
+        var organizationByRecipient = await ResolveOrganizationsAsync(db, plans.Select(p => p.CareRecipientId).Distinct().ToList(), ct);
 
         var total = 0;
-        foreach (var planId in planIds)
+        var skipped = 0;
+
+        // زمان‌بند هیچ‌گاه دسترسی سراسری ندارد؛ برای هر سازمان جداگانه وارد زمینه سیستمی محدود به همان سازمان می‌شود
+        // تا تولید Occurrence فقط روی بیماران همان سازمان انجام شود (بدون نشت بین‌سازمانی).
+        foreach (var group in plans.Where(p => organizationByRecipient.ContainsKey(p.CareRecipientId))
+                                   .GroupBy(p => organizationByRecipient[p.CareRecipientId]))
         {
-            try
+            using var scope = systemScope.Enter(group.Key);
+            foreach (var plan in group)
             {
-                total += await taskService.GenerateOccurrencesAsync(planId, todayUtc, toUtc, CarePlanActor.System, ct);
-            }
-            catch (CarePlanException ex)
-            {
-                _logger.LogWarning("Occurrence generation skipped for plan {PlanId}: {Message}", planId, ex.Message);
+                try
+                {
+                    total += await taskService.GenerateOccurrencesAsync(plan.Id, todayUtc, toUtc, CarePlanActor.System, ct);
+                }
+                catch (CarePlanException ex)
+                {
+                    _logger.LogWarning("Occurrence generation skipped for plan {PlanId} (organization {OrganizationId}): {Message}",
+                        plan.Id, group.Key, ex.Message);
+                }
             }
         }
 
+        // Safety-Net: برنامه‌های فعال بدون ارتباط سازمانی قابل‌ردیابی، برای جلوگیری از نشت داده نادیده گرفته می‌شوند.
+        skipped = plans.Count(p => !organizationByRecipient.ContainsKey(p.CareRecipientId));
+
         if (total > 0) _logger.LogInformation("CarePlan scheduler generated {Count} occurrences.", total);
+        if (skipped > 0)
+            _logger.LogWarning("CarePlan scheduler skipped {Count} active plan(s) without an organization link.", skipped);
+    }
+
+    /// <summary>
+    /// تعیین سازمان هر بیمار برای اجرای ایزوله زمان‌بند. اولویت: ارتباط مستقیم بیمار-سازمان
+    /// (PatientOrganizations، با تقدم سازمان اصلی)، سپس عضویت/پرسنل بودن کاربر مرتبط بیمار.
+    /// بیمارانی که به هیچ سازمانی منتسب نیستند در خروجی حاضر نمی‌شوند.
+    /// </summary>
+    private static async Task<Dictionary<int, int>> ResolveOrganizationsAsync(
+        ApplicationDbContext db, List<int> recipientIds, CancellationToken ct)
+    {
+        var result = new Dictionary<int, int>();
+        if (recipientIds.Count == 0) return result;
+
+        var directLinks = await db.PatientOrganizations.AsNoTracking()
+            .Where(po => recipientIds.Contains(po.CareRecipientId) && po.UnlinkedAt == null)
+            .Select(po => new { po.CareRecipientId, po.OrganizationId, po.IsPrimary })
+            .ToListAsync(ct);
+
+        var recipients = await db.CareRecipients.AsNoTracking()
+            .Where(cr => recipientIds.Contains(cr.Id))
+            .Select(cr => new { cr.Id, cr.UserId, cr.FamilyMemberId })
+            .ToListAsync(ct);
+
+        var userIds = recipients
+            .SelectMany(r => new[] { r.UserId, r.FamilyMemberId })
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x!)
+            .Distinct()
+            .ToList();
+
+        var memberOrgs = userIds.Count == 0
+            ? new List<(string UserId, int OrganizationId)>()
+            : (await db.OrganizationMembers.AsNoTracking()
+                .Where(m => m.RemovedAt == null && userIds.Contains(m.UserId))
+                .Select(m => new { m.UserId, m.OrganizationId })
+                .ToListAsync(ct))
+                .Select(x => (x.UserId, x.OrganizationId)).ToList();
+
+        var employeeOrgs = userIds.Count == 0
+            ? new List<(string UserId, int OrganizationId)>()
+            : (await db.EmployeeOrganizations.AsNoTracking()
+                .Where(e => e.LeftAt == null && userIds.Contains(e.UserId))
+                .Select(e => new { e.UserId, e.OrganizationId })
+                .ToListAsync(ct))
+                .Select(x => (x.UserId, x.OrganizationId)).ToList();
+
+        foreach (var r in recipients)
+        {
+            var directOrg = directLinks
+                .Where(x => x.CareRecipientId == r.Id)
+                .OrderByDescending(x => x.IsPrimary).ThenBy(x => x.OrganizationId)
+                .Select(x => (int?)x.OrganizationId)
+                .FirstOrDefault();
+            if (directOrg is int primaryOrg)
+            {
+                result[r.Id] = primaryOrg;
+                continue;
+            }
+
+            var memberOrg = memberOrgs
+                .Concat(employeeOrgs)
+                .Where(x => x.UserId == r.UserId || x.UserId == r.FamilyMemberId)
+                .Select(x => (int?)x.OrganizationId)
+                .OrderBy(x => x)
+                .FirstOrDefault();
+            if (memberOrg is int fallbackOrg)
+                result[r.Id] = fallbackOrg;
+        }
+
+        return result;
     }
 
     // ======================= ۲) یادآور پیش از زمان =======================

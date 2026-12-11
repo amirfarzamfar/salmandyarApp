@@ -41,6 +41,12 @@ public class PortalCareTaskDto
     public DateTime? CompletedAtUtc { get; set; }
     /// <summary>توصیه/دستورالعمل غیرحساس (فقط در صورت IsVisibleToPatient).</summary>
     public string? Advice { get; set; }
+    /// <summary>نام مسئول اجرای اقدام (در صورت تخصیص یافتن).</summary>
+    public string? AssignedToName { get; set; }
+    /// <summary>اولویت اقدام برای برجسته‌سازی موارد مهم در پنل بیمار.</summary>
+    public CareTaskPriority Priority { get; set; }
+    /// <summary>آیا زمان مقرر اقدام گذشته و هنوز انجام نشده است؟</summary>
+    public bool IsOverdue { get; set; }
 }
 
 public class PortalCarePlanDailyDto

@@ -30,6 +30,22 @@ public static class OrganizationScopeExtensions
     /// </summary>
     public static IQueryable<int> VisibleCareRecipientIds(this ApplicationDbContext db, ITenantContext tenant)
     {
+        // زمینهٔ سیستمی (زمان‌بند): تنها بیماران سازمان مشخص‌شده — بدون دسترسی سراسری و بدون baseline.
+        // این شاخه تضمین می‌کند که عملیات پس‌زمینه هرگز بیماران سایر سازمان‌ها را نبیند.
+        if (AmbientCarePlanSystemScope.AmbientOrganizationId is int systemOrganizationId)
+        {
+            return db.CareRecipients
+                .Where(cr =>
+                    db.PatientOrganizations.Any(po => po.OrganizationId == systemOrganizationId && po.CareRecipientId == cr.Id && po.UnlinkedAt == null) ||
+                    (cr.UserId != null && (
+                        db.OrganizationMembers.Any(m => m.OrganizationId == systemOrganizationId && m.UserId == cr.UserId && m.RemovedAt == null) ||
+                        db.EmployeeOrganizations.Any(e => e.OrganizationId == systemOrganizationId && e.UserId == cr.UserId && e.LeftAt == null))) ||
+                    (cr.FamilyMemberId != null && (
+                        db.OrganizationMembers.Any(m => m.OrganizationId == systemOrganizationId && m.UserId == cr.FamilyMemberId && m.RemovedAt == null) ||
+                        db.EmployeeOrganizations.Any(e => e.OrganizationId == systemOrganizationId && e.UserId == cr.FamilyMemberId && e.LeftAt == null))))
+                .Select(cr => cr.Id);
+        }
+
         if (tenant.HasGlobalDataAccess())
         {
             return db.CareRecipients.Select(cr => cr.Id);

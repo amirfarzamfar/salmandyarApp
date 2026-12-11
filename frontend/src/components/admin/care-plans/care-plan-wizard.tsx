@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ArrowLeft, ArrowRight, CheckCircle2, Save, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ListChecks, Save, Send, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { carePlanService } from "@/services/care-plan.service";
 import { careTaskService } from "@/services/care-task.service";
 import { CarePlanStatus, CreateCarePlanDto } from "@/types/care-plan";
-import { combineDateAndTime } from "@/lib/care-plan-format";
+import { combineDateAndTime, formatCareTime } from "@/lib/care-plan-format";
+import { ConfirmDialog, ConfirmDialogState } from "@/components/admin/content/ConfirmDialog";
 import { SmartCarePlanner } from "@/components/care-planner/smart-care-planner";
 import { CareAssessmentPanel } from "./care-assessment-panel";
 import { CareGoalsPanel } from "./care-goals-panel";
@@ -73,6 +74,7 @@ export function CarePlanWizard({
   const [planId, setPlanId] = useState<number | null>(initialPlanId ?? null);
   const [base, setBase] = useState<BaseForm>(emptyBase);
   const [lockedPatient, setLockedPatient] = useState(false);
+  const [publishConfirm, setPublishConfirm] = useState<ConfirmDialogState | null>(null);
 
   const { patients } = usePatientOptions();
   const caregivers = useCaregiverOptions("Nurse");
@@ -101,6 +103,8 @@ export function CarePlanWizard({
     enabled: Boolean(planId),
   });
   const existingTaskTitles = useMemo(() => (planTasks.data ?? []).map((t) => t.title), [planTasks.data]);
+  // اقدامات فعال برای پیش‌نمایش پیش از انتشار.
+  const previewTasks = useMemo(() => (planTasks.data ?? []).filter((t) => t.isActive).slice(0, 20), [planTasks.data]);
 
   // بازیابی پیش‌نویس محلی در حالت ایجاد
   useEffect(() => {
@@ -347,42 +351,103 @@ export function CarePlanWizard({
       )}
 
       {step === 6 && (
-        <Card>
-          <div className="flex flex-col items-center gap-3 text-center">
-            <CheckCircle2 className="h-10 w-10 text-teal-600" />
-            <p className="text-sm font-bold text-slate-800">مرور نهایی برنامه</p>
-            <p className="max-w-md text-xs leading-6 text-slate-500">
-              پس از انتشار، برنامه برای بیمار و خانواده در پورتال قابل مشاهده خواهد بود و اعلان‌ها و زمان‌بندی وظایف فعال می‌شوند. پس از انتشار، نسخه جدید ثبت می‌گردد.
-            </p>
-            {planId && existing.data && (
-              <div className="grid w-full max-w-lg grid-cols-2 gap-2 text-right text-xs sm:grid-cols-4">
-                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">اهداف</p><p className="font-black text-slate-800">{existing.data.goals.length}</p></div>
-                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">وظایف فعال</p><p className="font-black text-slate-800">{existing.data.activeTasksCount}</p></div>
-                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">داروها</p><p className="font-black text-slate-800">{existing.data.medications.length}</p></div>
-                <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">پایش‌ها</p><p className="font-black text-slate-800">{existing.data.vitalMonitors.length}</p></div>
-              </div>
-            )}
-            <div className="flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                disabled={!planId || publish.isPending}
-                onClick={() => publish.mutate()}
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" /> {publish.isPending ? "در حال انتشار..." : "انتشار برنامه"}
-              </button>
-              {planId && (
-                <button
-                  type="button"
-                  onClick={() => router.push(`${basePath}/${planId}`)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600"
-                >
-                  ذخیره و خروج (پیش‌نویس)
-                </button>
+        <div className="space-y-4">
+          <Card>
+            <div className="flex flex-col items-center gap-3 text-center">
+              <CheckCircle2 className="h-10 w-10 text-teal-600" />
+              <p className="text-sm font-bold text-slate-800">پیش‌نمایش و مرور نهایی برنامه</p>
+              <p className="max-w-md text-xs leading-6 text-slate-500">
+                پیش از انتشار، خلاصه برنامه را بررسی کنید. پس از انتشار، برنامه برای بیمار و خانواده در پورتال قابل مشاهده
+                خواهد بود و زمان‌بندی اقدامات فعال می‌شود. پس از انتشار، نسخه جدید ثبت می‌گردد.
+              </p>
+              {planId && existing.data && (
+                <div className="grid w-full max-w-lg grid-cols-2 gap-2 text-right text-xs sm:grid-cols-4">
+                  <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">اهداف</p><p className="font-black text-slate-800">{existing.data.goals.length}</p></div>
+                  <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">وظایف فعال</p><p className="font-black text-slate-800">{existing.data.activeTasksCount}</p></div>
+                  <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">داروها</p><p className="font-black text-slate-800">{existing.data.medications.length}</p></div>
+                  <div className="rounded-xl bg-slate-50 p-2"><p className="text-slate-400">پایش‌ها</p><p className="font-black text-slate-800">{existing.data.vitalMonitors.length}</p></div>
+                </div>
               )}
             </div>
-          </div>
-        </Card>
+          </Card>
+
+          {planId && (
+            <Card>
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-2 flex items-center gap-1.5 text-xs font-black text-slate-700">
+                    <ListChecks className="h-4 w-4 text-teal-600" /> اقدامات برنامه ({previewTasks.length})
+                  </p>
+                  {planTasks.isPending ? (
+                    <div className="h-16 animate-pulse rounded-2xl bg-slate-50" />
+                  ) : previewTasks.length === 0 ? (
+                    <p className="rounded-2xl border border-dashed border-amber-200 bg-amber-50 px-4 py-3 text-center text-xs leading-6 text-amber-800">
+                      هنوز اقدامی برای برنامه ثبت نشده است؛ بدون اقدام، برنامه‌ای برای پیگیری بیمار در پورتال ایجاد نخواهد شد. می‌توانید از بانک اقدامات یا تمپلیت‌ها استفاده کنید.
+                    </p>
+                  ) : (
+                    <ul className="grid gap-1.5 sm:grid-cols-2">
+                      {previewTasks.map((t) => (
+                        <li key={t.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2">
+                          <span className="min-w-0 truncate text-[11px] font-bold text-slate-700">{t.title}</span>
+                          <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-slate-400">
+                            <Clock className="h-3 w-3" /> {formatCareTime(t.scheduledTime)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {(existing.data?.goals.length ?? 0) > 0 && (
+                  <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-black text-slate-700">
+                      <Target className="h-4 w-4 text-teal-600" /> اهداف
+                    </p>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {existing.data!.goals.map((g) => (
+                        <li key={g.id} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-600">{g.title}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-slate-500">
+                {planId ? "برنامه تا زمان انتشار به‌صورت پیش‌نویس باقی می‌ماند و برای بیمار نمایش داده نمی‌شود." : "برای انتشار ابتدا اطلاعات پایه را ذخیره کنید."}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!planId || publish.isPending}
+                  onClick={() =>
+                    setPublishConfirm({
+                      title: "انتشار برنامه مراقبتی",
+                      message:
+                        "با انتشار، برنامه برای بیمار و خانواده در پورتال قابل مشاهده می‌شود و زمان‌بندی اقدامات آغاز می‌گردد. آیا از انتشار مطمئن هستید؟",
+                      confirmLabel: "انتشار برنامه",
+                      danger: false,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
+                >
+                  <Send className="h-4 w-4" /> {publish.isPending ? "در حال انتشار..." : "انتشار برنامه"}
+                </button>
+                {planId && (
+                  <button
+                    type="button"
+                    onClick={() => router.push(`${basePath}/${planId}`)}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600"
+                  >
+                    ذخیره پیش‌نویس و خروج
+                  </button>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
       )}
 
       <div className="flex items-center justify-between">
@@ -409,6 +474,16 @@ export function CarePlanWizard({
           <span className="text-[11px] text-slate-400">{canEditStructure ? "" : "برنامه آرشیو شده قابل ویرایش ساختاری نیست"}</span>
         )}
       </div>
+
+      <ConfirmDialog
+        state={publishConfirm}
+        busy={publish.isPending}
+        onCancel={() => setPublishConfirm(null)}
+        onConfirm={() => {
+          setPublishConfirm(null);
+          publish.mutate();
+        }}
+      />
     </div>
   );
 }

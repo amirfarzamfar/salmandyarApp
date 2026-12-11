@@ -14,13 +14,23 @@ namespace Salmandyar.Infrastructure.Services.CarePlans;
 
 public class CarePlanService : CarePlanServiceBase, ICarePlanService
 {
+    /// <summary>افق پیش‌فرض تولید زمان‌بندی هنگام انتشار (روز).</summary>
+    private const int SchedulingHorizonDays = 3;
+
     private readonly ICarePlanRealtimeDispatcher? _realtime;
+    private readonly ICareTaskService _taskService;
     private readonly ITenantContext _tenant;
 
-    public CarePlanService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant, ICarePlanRealtimeDispatcher? realtime = null)
+    public CarePlanService(
+        ApplicationDbContext context,
+        IPatientService patientService,
+        ITenantContext tenant,
+        ICareTaskService taskService,
+        ICarePlanRealtimeDispatcher? realtime = null)
         : base(context, patientService, tenant)
     {
         _tenant = tenant;
+        _taskService = taskService;
         _realtime = realtime;
     }
 
@@ -235,21 +245,53 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
             plan.ArchivedReason = dto.Reason?.Trim();
         }
 
-        await SaveAsync(ct);
-
-        // هر انتشار یا بازفعال‌سازی → نسخه جدید + اسنپ‌شات + هش
         if (targetStatus is CarePlanStatus.Active)
         {
-            await WriteVersionAsync(plan, targetStatus == CarePlanStatus.Active && previous == CarePlanStatus.Draft ? "انتشار برنامه" : "تغییر وضعیت برنامه", actor, ct);
+            // انتشار اتمیک: تغییر وضعیت + نسخه‌بندی + تاریخچه/Audit + تولید زمان‌بندی در یک تراکنش واحد.
+            // در صورت بروز هر خطا، کل عملیات بازگردانی می‌شود و برنامه در وضعیت پیش‌نویس باقی می‌ماند
+            // تا هیچ‌گاه برنامه‌ای بدون Occurrence واقعی در وضعیت Active باقی نماند.
+            await using var tx = await Context.Database.BeginTransactionAsync(ct);
+            try
+            {
+                await SaveAsync(ct); // Status -> Active
+
+                var version = await WriteVersionAsync(plan,
+                    previous == CarePlanStatus.Draft ? "انتشار برنامه" : "تغییر وضعیت برنامه", actor, ct);
+                await SaveAsync(ct);
+
+                // تولید Occurrenceها برای افق زمان‌بندی؛ شکست آن کل انتشار را باطل می‌کند.
+                var todayUtc = DateTime.UtcNow.Date;
+                var toUtc = todayUtc.AddDays(SchedulingHorizonDays + 1);
+                var generatedCount = await _taskService.GenerateOccurrencesAsync(plan.Id, todayUtc, toUtc, actor, ct);
+
+                AddChangeLog(plan.Id, nameof(CarePlan), plan.Id.ToString(), "StatusChange",
+                    JsonSerializer.Serialize(new { Status = previous }, JsonOptions),
+                    JsonSerializer.Serialize(new { Status = plan.Status, Version = version.VersionNumber, GeneratedOccurrences = generatedCount }, JsonOptions),
+                    dto.Reason, actor);
+                AddAudit(actor, $"CarePlanStatus_{targetStatus}", nameof(CarePlan), plan.Id.ToString(),
+                    dto.Reason is null ? $"occurrences:{generatedCount}" : $"{dto.Reason}; occurrences:{generatedCount}");
+                await SaveAsync(ct);
+
+                await tx.CommitAsync(ct);
+            }
+            catch (Exception ex)
+            {
+                await tx.RollbackAsync(ct);
+                if (ex is CarePlanException) throw;
+                throw CarePlanException.BadRequest("انتشار برنامه ناموفق بود و تغییرات بازگردانی شد؛ لطفاً دوباره تلاش کنید.");
+            }
+        }
+        else
+        {
+            await SaveAsync(ct);
+
+            AddChangeLog(plan.Id, nameof(CarePlan), plan.Id.ToString(), "StatusChange",
+                JsonSerializer.Serialize(new { Status = previous }, JsonOptions),
+                JsonSerializer.Serialize(new { Status = plan.Status }, JsonOptions),
+                dto.Reason, actor);
+            AddAudit(actor, $"CarePlanStatus_{targetStatus}", nameof(CarePlan), plan.Id.ToString(), dto.Reason);
             await SaveAsync(ct);
         }
-
-        AddChangeLog(plan.Id, nameof(CarePlan), plan.Id.ToString(), "StatusChange",
-            JsonSerializer.Serialize(new { Status = previous }, JsonOptions),
-            JsonSerializer.Serialize(new { Status = plan.Status }, JsonOptions),
-            dto.Reason, actor);
-        AddAudit(actor, $"CarePlanStatus_{targetStatus}", nameof(CarePlan), plan.Id.ToString(), dto.Reason);
-        await SaveAsync(ct);
 
         await NotifyPlanChangedAsync(plan.Id, $"وضعیت برنامه به «{targetStatus}» تغییر کرد.");
         return await MapDetailAsync(plan.Id, ct);
