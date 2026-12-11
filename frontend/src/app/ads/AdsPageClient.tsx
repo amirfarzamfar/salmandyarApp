@@ -175,6 +175,7 @@ export default function AdsPageClient({
   const [data, setData] = useState<PagedResponse<AdListingListItemDto> | null>(null);
   const [loading, setLoading] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // دسته‌بندی‌ها در صورت نبود دادهٔ سرور، سمت کلاینت بارگذاری می‌شوند.
   useEffect(() => {
@@ -241,15 +242,15 @@ export default function AdsPageClient({
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // قفل اسکرول بدنه هنگام باز بودن Bottom Sheet موبایل.
+  // قفل اسکرول بدنه هنگام باز بودن Bottom Sheet فیلتر یا مدال جستجو.
   useEffect(() => {
-    if (!sheetOpen) return;
+    if (!sheetOpen && !searchOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [sheetOpen]);
+  }, [sheetOpen, searchOpen]);
 
   const scrollToResults = useCallback(() => {
     if (typeof document === 'undefined') return;
@@ -370,15 +371,15 @@ export default function AdsPageClient({
     <div dir="rtl" className="pb-24 lg:pb-0">
       {/* ============================== SEARCH ============================== */}
       <section className="mt-16 border-b border-slate-100 bg-gradient-to-b from-teal-50/70 to-white">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-          <h1 className="text-xl font-black leading-8 text-slate-900 sm:text-2xl">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8 lg:text-center">
+          <h1 className="mx-auto max-w-3xl text-xl font-black leading-8 text-slate-900 sm:text-2xl">
             آگهی‌های استخدام، مراقبت و خدمات سالمندان
           </h1>
-          <p className="mt-1.5 max-w-2xl text-[13px] leading-6 text-slate-500 sm:text-sm">
+          <p className="mx-auto mt-1.5 max-w-2xl text-[13px] leading-6 text-slate-500 sm:text-sm">
             آگهی مناسب خود را جست‌وجو کنید و بدون واسطه با ثبت‌کننده ارتباط بگیرید.
           </p>
 
-          <div className="mt-4 max-w-3xl">
+          <div className="mx-auto mt-4 max-w-3xl text-right">
             <AdsSearchBar
               initialValue={params.search ?? ''}
               categories={categories}
@@ -520,11 +521,11 @@ export default function AdsPageClient({
                   </span>
                   <h2 className="text-sm font-black text-slate-800">آگهی‌های ویژه</h2>
                 </div>
-                <div className="flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
+                {/* گرید خودتنظیم: با هر تعداد کارت، عرض را کامل پر می‌کند و کارت‌ها هم‌ارتفاع می‌مانند
+                    (بدون فضای خالی سمت چپ و بدون اختلاف ارتفاع). */}
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3">
                   {featured.slice(0, 6).map((item) => (
-                    <div key={item.id} className="w-[300px] shrink-0 snap-start">
-                      <AdCard item={item} variant="list" />
-                    </div>
+                    <AdCard key={item.id} item={item} variant="list" />
                   ))}
                 </div>
               </div>
@@ -641,13 +642,11 @@ export default function AdsPageClient({
           </button>
           <button
             type="button"
-            onClick={() => {
-              document.getElementById('ads-categories')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
+            onClick={() => setSearchOpen(true)}
             className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold text-slate-500"
           >
-            <LayoutGrid size={19} />
-            دسته‌بندی‌ها
+            <Search size={19} />
+            جست‌وجو
           </button>
           <button
             type="button"
@@ -710,6 +709,53 @@ export default function AdsPageClient({
               <Button className="w-full justify-center" onClick={() => setSheetOpen(false)}>
                 نمایش نتایج
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================== MOBILE SEARCH MODAL ============================== */}
+      {searchOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="جست‌وجو">
+          <button
+            type="button"
+            aria-label="بستن جست‌وجو"
+            onClick={() => setSearchOpen(false)}
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+          />
+          <div className="absolute inset-x-0 top-0 rounded-b-3xl bg-white shadow-2xl ring-1 ring-black/5">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+              <span className="inline-flex items-center gap-2 text-sm font-black text-slate-900">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+                  <Search size={16} />
+                </span>
+                جست‌وجو در آگهی‌ها
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="بستن"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {/* همان نوار جست‌وجوی اصلی صفحه، فقط داخل یک مدال از بالا. */}
+            <div className="p-4">
+              <AdsSearchBar
+                initialValue={params.search ?? ''}
+                categories={categories}
+                popular={POPULAR_SEARCHES}
+                autoFocus
+                onSubmit={(query) => {
+                  setSearchOpen(false);
+                  handleSearch(query);
+                }}
+                onSelectCategory={(categoryId) => {
+                  setSearchOpen(false);
+                  handleCategorySelect(categoryId, undefined);
+                }}
+              />
             </div>
           </div>
         </div>

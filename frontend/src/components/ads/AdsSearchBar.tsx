@@ -19,6 +19,8 @@ interface AdsSearchBarProps {
   /** انتخاب دسته از میان پیشنهادها. */
   onSelectCategory?: (categoryId: number) => void;
   placeholder?: string;
+  /** فوکوس خودکار روی ورودی هنگام نمایش (مناسب زمانی که نوار داخل مدال باز می‌شود). */
+  autoFocus?: boolean;
 }
 
 type Row =
@@ -60,6 +62,7 @@ export function AdsSearchBar({
   onSubmit,
   onSelectCategory,
   placeholder = 'چه آگهی‌ای می‌خواهید؟ مثلاً پرستار سالمند در تهران',
+  autoFocus = false,
 }: AdsSearchBarProps) {
   const router = useRouter();
   const listboxId = useId();
@@ -226,6 +229,7 @@ export function AdsSearchBar({
 
         <input
           ref={inputRef}
+          autoFocus={autoFocus}
           role="combobox"
           aria-expanded={showPanel}
           aria-controls={listboxId}

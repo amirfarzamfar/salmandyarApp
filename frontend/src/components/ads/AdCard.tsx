@@ -70,7 +70,7 @@ export function AdCard({ item, variant = 'grid' }: AdCardProps) {
     return (
       <Link
         href={`/ads/${item.slug}`}
-        className="group flex gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_1px_10px_-6px_rgba(15,23,42,0.2)] transition duration-200 hover:border-teal-200 hover:bg-teal-50/30 hover:shadow-[0_12px_30px_-18px_rgba(15,118,110,0.5)] sm:gap-4 sm:p-3"
+        className="group flex h-full gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_1px_10px_-6px_rgba(15,23,42,0.2)] transition duration-200 hover:border-teal-200 hover:bg-teal-50/30 hover:shadow-[0_12px_30px_-18px_rgba(15,118,110,0.5)] sm:gap-4 sm:p-3"
       >
         {/* اطلاعات و متن — سمت راست کارت (RTL) */}
         <div className="flex min-w-0 flex-1 flex-col">

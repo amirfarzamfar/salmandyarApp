@@ -547,9 +547,9 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
         {detail.relatedListings.length > 0 && (
           <section className="mt-12">
             <h2 className="mb-4 text-lg font-black text-slate-900">آگهی‌های مشابه</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {detail.relatedListings.map((item) => (
-                <AdCard key={item.id} item={item} />
+                <AdCard key={item.id} item={item} variant="list" />
               ))}
             </div>
           </section>
@@ -568,9 +568,9 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
                 </Link>
               )}
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {sameCategory.map((item) => (
-                <AdCard key={item.id} item={item} />
+                <AdCard key={item.id} item={item} variant="list" />
               ))}
             </div>
           </section>
@@ -589,9 +589,9 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
                 </Link>
               )}
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {sameCity.map((item) => (
-                <AdCard key={item.id} item={item} />
+                <AdCard key={item.id} item={item} variant="list" />
               ))}
             </div>
           </section>
