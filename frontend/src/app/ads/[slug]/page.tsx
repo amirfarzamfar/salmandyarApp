@@ -341,11 +341,13 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
 
   return (
     <div dir="rtl" className="pb-28 lg:pb-12">
-      <script
-        type="application/ld+json"
-        // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdAd) }}
-      />
+      {jsonLdAd && (
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdAd) }}
+        />
+      )}
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger

@@ -3,9 +3,18 @@ import { AdCooperationType, AdSalaryUnit, AdType, type AdPublicListingDetailDto 
 /**
  * ساخت داده‌ی ساختاریافتهٔ (JSON-LD) اختصاصی هر آگهی.
  *
+ * قاعدهٔ تفکیک نوع آگهی (بدون استثنا):
+ * - «استخدام و فرصت‌های شغلی» (Employment) → `JobPosting`
+ * - «مراقبت و درخواست نیروی درمانی» (Care) → `Demand` (درخواست دریافت خدمت، نه آگهی استخدام)
+ * - «خدمات پزشکی و پرستاری» (MedicalService) → `Service`
+ * - «همکاری و مشارکت» (Cooperation) → `Organization`
+ * - «تجهیزات و ملزومات پزشکی» (Equipment) → `Product`
+ *
+ * صفحات فهرست و دسته‌بندی آگهی‌ها هیچ‌گاه `JobPosting` تولید نمی‌کنند (فقط CollectionPage/BreadcrumbList).
+ *
  * این توابع «خالص» هستند و فقط از فیلدهای واقعی همان آگهی استفاده می‌کنند؛
- * هیچ داده‌ی ساختگی (امتیاز، نظر، آدرس یا حقوق جعلی) تولید نمی‌شود تا
- * اطلاعات ساختاریافته دقیقاً با محتوای قابل‌مشاهدهٔ صفحه مطابقت داشته باشد.
+ * هیچ داده‌ی ساختگی (آدرس، حقوق، امتیاز یا نظر جعلی) تولید نمی‌شود تا اطلاعات ساختاریافته
+ * دقیقاً با محتوای قابل‌مشاهدهٔ صفحه مطابقت داشته باشد. هر فیلد اختیاری که دادهٔ واقعی ندارد حذف می‌شود.
  */
 
 export interface JsonLdObject {
@@ -53,6 +62,12 @@ function toEmploymentType(cooperationType: AdCooperationType | null | undefined)
   }
 }
 
+/**
+ * نگاشت واحد حقوق آگهی به `unitText`.
+ * فقط واحدهایی که معادل استاندارد و موردپذیرش گوگل دارند نگاشت می‌شوند
+ * (HOUR / DAY / WEEK / MONTH / YEAR). واحدهای «هر جلسه» و «هر شیفت» و واحد نامشخص
+ * مقدار `undefined` می‌گیرند تا هیچ واحدی حدس زده نشود و فیلد نادرست تولید نگردد.
+ */
 function toSalaryUnitText(unit: AdSalaryUnit | null | undefined): string | undefined {
   switch (unit) {
     case AdSalaryUnit.Monthly:
@@ -74,12 +89,19 @@ function toIso(value?: string | null): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
+/**
+ * آدرس آگهی صرفاً از فیلدهای واقعی و قابل‌مشاهدهٔ صفحه ساخته می‌شود.
+ * `streetAddress` و `postalCode` در داده‌ی عمومی آگهی وجود ندارند و روی صفحه هم نمایش داده
+ * نمی‌شوند؛ بنابراین تولید نمی‌شوند تا با محتوای HTML مطابقت داشته باشند و حدس‌زده نشوند.
+ */
 function buildPostalAddress(detail: AdPublicListingDetailDto) {
+  const province = detail.province?.trim();
+  const city = detail.cityName?.trim();
   return {
     '@type': 'PostalAddress',
     addressCountry: 'IR',
-    ...(detail.province ? { addressRegion: detail.province } : {}),
-    ...(detail.cityName ? { addressLocality: detail.cityName } : {}),
+    ...(province ? { addressRegion: province } : {}),
+    ...(city || province ? { addressLocality: city || province } : {}),
   };
 }
 
@@ -91,8 +113,8 @@ function buildHiringOrganization(detail: AdPublicListingDetailDto) {
 }
 
 /**
- * آگهی استخدام یا درخواست مراقبت → `JobPosting`.
- * این دو نوع در عمل «فرصت شغلی / نیاز به نیروی مراقبتی» هستند.
+ * آگهی استخدام و فرصت شغلی → `JobPosting`.
+ * تمام فیلدها از دادهٔ واقعیِ همان آگهی تغذیه می‌شوند و فیلد بدون داده حذف می‌شود.
  */
 function buildJobPosting(detail: AdPublicListingDetailDto, siteUrl: string): JsonLdObject {
   const emp = detail.employmentDetail;
@@ -101,7 +123,8 @@ function buildJobPosting(detail: AdPublicListingDetailDto, siteUrl: string): Jso
   const data: JsonLdObject = {
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
-    title: detail.title,
+    // عنوان واقعی شغل (فیلد «عنوان شغلی»)، با بازگشت به عنوان آگهی در صورت خالی بودن.
+    title: emp?.jobTitle?.trim() || detail.title,
     description: detail.description,
     datePosted: toIso(detail.publishedAt),
     hiringOrganization: buildHiringOrganization(detail),
@@ -116,16 +139,18 @@ function buildJobPosting(detail: AdPublicListingDetailDto, siteUrl: string): Jso
       value: detail.code,
     },
     ...(detail.categoryTitle ? { industry: detail.categoryTitle } : {}),
-    ...(emp?.jobTitle ? { occupationalCategory: emp.jobTitle } : {}),
+    ...(emp?.jobTitle?.trim() ? { occupationalCategory: emp.jobTitle.trim() } : {}),
     ...(employmentType ? { employmentType } : {}),
+    // فقط آگهی‌های دارای تاریخ انقضای واقعی، validThrough می‌گیرند.
     ...(toIso(detail.expiresAt) ? { validThrough: toIso(detail.expiresAt) } : {}),
   };
 
-  // حقوق فقط وقتی «توافقی» نیست و عدد واقعی دارد؛ مبلغ ذخیره‌شده تومان است و
-  // برای دقت واحد پول (ریال) در ده ضرب می‌شود. هیچ مقدار ساختگی اضافه نمی‌شود.
+  // حقوق تنها زمانی تولید می‌شود که هم مبلغ واقعی و هم واحد قابل‌نگاشت وجود داشته باشد؛
+  // مبلغ ذخیره‌شده تومان است و برای واحد پول رسمی (ریال) در ده ضرب می‌شود.
   const min = emp?.minSalary ?? undefined;
   const max = emp?.maxSalary ?? undefined;
-  if (min != null || max != null) {
+  const unitText = toSalaryUnitText(emp?.salaryUnit);
+  if ((min != null || max != null) && unitText) {
     data.baseSalary = {
       '@type': 'MonetaryAmount',
       currency: 'IRR',
@@ -133,7 +158,7 @@ function buildJobPosting(detail: AdPublicListingDetailDto, siteUrl: string): Jso
         '@type': 'QuantitativeValue',
         ...(min != null ? { minValue: min * 10 } : {}),
         ...(max != null ? { maxValue: max * 10 } : {}),
-        ...(toSalaryUnitText(emp?.salaryUnit) ? { unitText: toSalaryUnitText(emp?.salaryUnit) } : {}),
+        unitText,
       },
     };
   }
@@ -141,7 +166,29 @@ function buildJobPosting(detail: AdPublicListingDetailDto, siteUrl: string): Jso
   return data;
 }
 
-/** خدمات پزشکی و پرستاری → `Service`. */
+/**
+ * آگهی «مراقبت و درخواست نیروی درمانی» (درخواست دریافت خدمت) → `Demand`.
+ * این نوع آگهی «استخدام» نیست، پس هرگز `JobPosting` تولید نمی‌کند.
+ */
+function buildCareRequestSchema(detail: AdPublicListingDetailDto, siteUrl: string): JsonLdObject {
+  const area = detail.cityName?.trim() || detail.province?.trim();
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Demand',
+    name: detail.title,
+    description: detail.description,
+    url: `${siteUrl}/ads/${detail.slug}`,
+    itemOffered: {
+      '@type': 'Service',
+      name: detail.categoryTitle?.trim() || 'خدمات مراقبت و پرستاری',
+    },
+    ...(area ? { areaServed: { '@type': 'City', name: area } } : {}),
+    ...(toIso(detail.expiresAt) ? { validThrough: toIso(detail.expiresAt) } : {}),
+  };
+}
+
+/** خدمات پزشکی و پرستاری (معرفی خدمت) → `Service`. */
 function buildServiceSchema(detail: AdPublicListingDetailDto, siteUrl: string): JsonLdObject {
   const service = detail.serviceDetail;
   return {
@@ -160,7 +207,7 @@ function buildServiceSchema(detail: AdPublicListingDetailDto, siteUrl: string): 
   };
 }
 
-/** همکاری، مراکز و سازمان‌ها → `Organization`. */
+/** معرفی مراکز و سازمان‌ها (همکاری و مشارکت) → `Organization`. */
 function buildOrganizationSchema(detail: AdPublicListingDetailDto, siteUrl: string): JsonLdObject {
   const coop = detail.cooperationDetail;
   const website = coop?.website?.trim();
@@ -205,21 +252,25 @@ function buildProductSchema(detail: AdPublicListingDetailDto, siteUrl: string): 
 }
 
 /**
- * داده‌ی ساختاریافتهٔ اصلی آگهی بر پایهٔ نوع آن.
- * Employment/Care → JobPosting، MedicalService → Service، Cooperation → Organization،
- * Equipment → Product. BreadcrumbList جداگانه ساخته می‌شود.
+ * داده‌ی ساختاریافتهٔ اصلی آگهی بر پایهٔ نوع آن (بدون تولید تکراری).
+ * Employment → JobPosting، Care → Demand، MedicalService → Service،
+ * Cooperation → Organization، Equipment → Product.
+ * برای نوع ناشناخته `null` برمی‌گردد تا هرگز به‌صورت پیش‌فرض JobPosting تولید نشود.
+ * BreadcrumbList جداگانه ساخته می‌شود.
  */
-export function buildAdJsonLd(detail: AdPublicListingDetailDto, siteUrl: string): JsonLdObject {
+export function buildAdJsonLd(detail: AdPublicListingDetailDto, siteUrl: string): JsonLdObject | null {
   switch (detail.type) {
+    case AdType.Employment:
+      return buildJobPosting(detail, siteUrl);
+    case AdType.Care:
+      return buildCareRequestSchema(detail, siteUrl);
     case AdType.MedicalService:
       return buildServiceSchema(detail, siteUrl);
     case AdType.Cooperation:
       return buildOrganizationSchema(detail, siteUrl);
     case AdType.Equipment:
       return buildProductSchema(detail, siteUrl);
-    case AdType.Employment:
-    case AdType.Care:
     default:
-      return buildJobPosting(detail, siteUrl);
+      return null;
   }
 }
