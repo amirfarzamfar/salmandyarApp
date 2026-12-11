@@ -54,6 +54,8 @@ public sealed class CareRecommendationEngineTests : IDisposable
     {
         public Task<bool> IsCaregiverAssignedToPatientNowAsync(string caregiverId, int patientId) => Task.FromResult(false);
         public Task<string?> GetCaregiverCurrentShiftForPatientAsync(string caregiverId, int patientId) => Task.FromResult<string?>(null);
+        public Task<IReadOnlyList<int>> GetActiveAssignedPatientIdsAsync(string caregiverId)
+            => Task.FromResult<IReadOnlyList<int>>(Array.Empty<int>());
 
         public Task<List<PatientListDto>> GetAllPatientsAsync(string? caregiverId = null) => throw new NotImplementedException();
         public Task<PatientDto?> GetPatientByIdAsync(int id, string? caregiverId = null) => throw new NotImplementedException();

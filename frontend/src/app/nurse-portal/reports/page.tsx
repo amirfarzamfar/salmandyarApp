@@ -165,7 +165,7 @@ export default function NurseReportsPage() {
           <button
             type="button"
             onClick={openReportForNew}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-medical-600 px-4 text-xs font-black text-white shadow-glow-medical transition-colors hover:bg-medical-700"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-medical-600 px-4 text-sm font-black text-white shadow-glow-medical transition-colors hover:bg-medical-700 sm:min-h-12 sm:px-5 lg:min-h-[3.25rem] lg:px-6 lg:text-base"
           >
             <FileText className="h-4 w-4" aria-hidden="true" />
             گزارش جدید

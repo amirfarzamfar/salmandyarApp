@@ -357,12 +357,34 @@ public class PatientService : IPatientService
         var linkedUserId = p.UserId ?? p.FamilyMemberId;
 
         DateTime? profileDob = null;
+        string? bloodGroup = null;
+        double? height = null;
+        double? weight = null;
+        List<PatientAllergyDto> allergies = new();
         if (!string.IsNullOrEmpty(linkedUserId))
         {
-            profileDob = await _context.PatientProfiles
+            var profile = await _context.PatientProfiles
                 .Where(pp => pp.UserId == linkedUserId)
-                .Select(pp => pp.DateOfBirth)
+                .Select(pp => new
+                {
+                    pp.DateOfBirth,
+                    pp.BloodGroup,
+                    pp.Height,
+                    pp.Weight,
+                    Allergies = pp.Allergies
+                        .Select(a => new PatientAllergyDto(a.Id, a.AllergyType, a.Description))
+                        .ToList()
+                })
                 .FirstOrDefaultAsync();
+
+            if (profile != null)
+            {
+                profileDob = profile.DateOfBirth;
+                bloodGroup = profile.BloodGroup;
+                height = profile.Height;
+                weight = profile.Weight;
+                allergies = profile.Allergies;
+            }
         }
 
         var activeCaregiverByPatientId = await GetActiveCaregiversByPatientIdsAsync(new List<int> { p.Id });
@@ -396,7 +418,11 @@ public class PatientService : IPatientService
             p.Needs,
             p.Address,
             resolvedRoles,
-            displayRole
+            displayRole,
+            bloodGroup,
+            height,
+            weight,
+            allergies
         );
     }
 
@@ -1638,6 +1664,12 @@ public class PatientService : IPatientService
             .ToListAsync();
 
         return assignments.Any(a => IsAssignmentActiveNow(a, nowUtc, iranTz));
+    }
+
+    public async Task<IReadOnlyList<int>> GetActiveAssignedPatientIdsAsync(string caregiverId)
+    {
+        if (string.IsNullOrWhiteSpace(caregiverId)) return Array.Empty<int>();
+        return await GetValidPatientIdsForCaregiverAsync(caregiverId);
     }
 
     public async Task<string?> GetCaregiverCurrentShiftForPatientAsync(string caregiverId, int patientId)

@@ -54,6 +54,24 @@ public abstract class CarePlanServiceBase
         return await PatientService.IsCaregiverAssignedToPatientNowAsync(userId, careRecipientId);
     }
 
+    /// <summary>
+    /// شناسهٔ بیمارانی که این پرستار در بازهٔ تخصیص فعال جاری (تا یک ساعت پس از پایان شیفت) به آن‌ها دسترسی دارد.
+    /// </summary>
+    protected Task<IReadOnlyList<int>> GetShiftActivePatientIdsAsync(string caregiverId)
+        => PatientService.GetActiveAssignedPatientIdsAsync(caregiverId);
+
+    /// <summary>
+    /// اعمال سیاست دسترسی شیفت‌محور پرستار (نقش مراقبتی): دسترسی به بیمار فقط در بازهٔ شیفت جاری و
+    /// تا یک ساعت پس از پایان آن — هم‌سیاست با پرونده بیمار و گزارش پرستاری.
+    /// مدیر/سوپروایزر و بیمار/خانواده از این محدودیت مستثنا هستند.
+    /// </summary>
+    protected async Task EnsureCaregiverShiftAccessAsync(int careRecipientId, CarePlanActor actor, CancellationToken ct)
+    {
+        if (actor.IsSupervisorLike || actor.IsPatientLike || !actor.IsCaregiverRole) return;
+        if (!await HasPatientAccessAsync(actor.UserId, careRecipientId, ct))
+            throw CarePlanException.Forbidden("دسترسی به این بیمار تنها در بازهٔ شیفت جاری و تا یک ساعت پس از پایان آن مجاز است.");
+    }
+
     /// <summary>بارگذاری برنامه با کنترل دسترسی (خواندن).</summary>
     protected async Task<CarePlan> RequirePlanReadAsync(int planId, CarePlanActor actor, CancellationToken ct)
     {
@@ -82,6 +100,8 @@ public abstract class CarePlanServiceBase
 
         if (actor.IsSupervisorLike) return plan;
 
+        await EnsureCaregiverShiftAccessAsync(plan.CareRecipientId, actor, ct);
+
         var allowed = plan.PrimaryCaregiverId == actor.UserId
                       || await HasPatientAccessAsync(actor.UserId, plan.CareRecipientId, ct);
         if (!allowed) throw CarePlanException.Forbidden("دسترسی به این برنامه مراقبتی مجاز نیست.");
@@ -100,6 +120,8 @@ public abstract class CarePlanServiceBase
             if (owns) return;
             throw CarePlanException.NotFound("برنامه مراقبتی یافت نشد.");
         }
+
+        await EnsureCaregiverShiftAccessAsync(plan.CareRecipientId, actor, ct);
 
         var ok = plan.PrimaryCaregiverId == actor.UserId
                  || plan.SupervisorId == actor.UserId

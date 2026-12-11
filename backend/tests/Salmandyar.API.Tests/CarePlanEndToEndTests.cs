@@ -87,6 +87,8 @@ public sealed class CarePlanEndToEndTests : IDisposable
         public Task<List<NursingReportDto>> GetNursingReportsAsync(int patientId, string? currentUserId = null, IReadOnlyList<string>? currentUserRoles = null, bool canEditAny = false, bool canDeleteAny = false) => throw new NotImplementedException();
         public Task AddNursingReportAsync(string authorId, CreateNursingReportDto dto) => throw new NotImplementedException();
         public Task<string?> GetCaregiverCurrentShiftForPatientAsync(string caregiverId, int patientId) => throw new NotImplementedException();
+        public Task<IReadOnlyList<int>> GetActiveAssignedPatientIdsAsync(string caregiverId)
+            => Task.FromResult<IReadOnlyList<int>>(Array.Empty<int>());
     }
 
     private User SeedUser(string id)

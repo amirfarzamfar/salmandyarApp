@@ -31,4 +31,10 @@ public interface IPatientService
     // Caregiver assignment & shift checks
     Task<bool> IsCaregiverAssignedToPatientNowAsync(string caregiverId, int patientId);
     Task<string?> GetCaregiverCurrentShiftForPatientAsync(string caregiverId, int patientId);
+
+    /// <summary>
+    /// شناسهٔ بیمارانی که این پرستار در بازهٔ تخصیص فعال جاری (تا یک ساعت پس از پایان شیفت) به آن‌ها دسترسی دارد.
+    /// برای اعمال سیاست دسترسی شیفت‌محور پرستار در سایر ماژول‌ها (مثل برنامه مراقبتی و وظایف) استفاده می‌شود.
+    /// </summary>
+    Task<IReadOnlyList<int>> GetActiveAssignedPatientIdsAsync(string caregiverId);
 }

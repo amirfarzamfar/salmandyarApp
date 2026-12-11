@@ -224,12 +224,21 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
         else if (!actor.IsSupervisorLike)
         {
             var userId = actor.UserId;
-            q = q.Where(x => x.AssignedToUserId == userId
-                             || x.Task.AssignedToUserId == userId
-                             || x.Task.CarePlan.PrimaryCaregiverId == userId
-                             || Context.CareAssignments.Any(a => a.PatientId == x.Task.CarePlan.CareRecipientId
-                                                                 && a.CaregiverId == userId
-                                                                 && a.Status == AssignmentStatus.Active));
+            if (actor.IsCaregiverRole)
+            {
+                // پرستار: فقط بیمارانِ در بازهٔ تخصیص فعال جاری (تا یک ساعت پس از پایان شیفت)
+                var shiftPatientIds = (await GetShiftActivePatientIdsAsync(userId)).ToList();
+                q = q.Where(x => shiftPatientIds.Contains(x.Task.CarePlan.CareRecipientId));
+            }
+            else
+            {
+                q = q.Where(x => x.AssignedToUserId == userId
+                                 || x.Task.AssignedToUserId == userId
+                                 || x.Task.CarePlan.PrimaryCaregiverId == userId
+                                 || Context.CareAssignments.Any(a => a.PatientId == x.Task.CarePlan.CareRecipientId
+                                                                     && a.CaregiverId == userId
+                                                                     && a.Status == AssignmentStatus.Active));
+            }
         }
 
         if (query.CategoryId.HasValue) q = q.Where(x => x.Task.CategoryId == query.CategoryId.Value);
@@ -581,6 +590,7 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
     private async Task RequireOccurrenceWriteAsync(CareTaskOccurrence occurrence, CarePlanActor actor, CancellationToken ct)
     {
         if (actor.IsSupervisorLike) return;
+        await EnsureCaregiverShiftAccessAsync(occurrence.Task.CarePlan.CareRecipientId, actor, ct);
         if (occurrence.AssignedToUserId == actor.UserId || occurrence.Task.AssignedToUserId == actor.UserId) return;
         await RequirePlanWriteAsync(occurrence.Task.CarePlanId, actor, ct);
     }
@@ -601,6 +611,8 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
             if (owns) return;
             throw CarePlanException.NotFound("اجرای وظیفه یافت نشد.");
         }
+
+        await EnsureCaregiverShiftAccessAsync(occurrence.Task.CarePlan.CareRecipientId, actor, ct);
 
         if (occurrence.AssignedToUserId == actor.UserId || occurrence.Task.AssignedToUserId == actor.UserId) return;
         await EnsurePlanAccessAsync(occurrence.Task.CarePlan, actor, ct);

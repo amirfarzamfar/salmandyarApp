@@ -73,11 +73,20 @@ public class CarePlanService : CarePlanServiceBase, ICarePlanService
         else if (!actor.IsSupervisorLike)
         {
             var userId = actor.UserId;
-            q = q.Where(x => x.PrimaryCaregiverId == userId
-                             || x.SupervisorId == userId
-                             || Context.CareAssignments.Any(a => a.PatientId == x.CareRecipientId
-                                                                 && a.CaregiverId == userId
-                                                                 && a.Status == AssignmentStatus.Active));
+            if (actor.IsCaregiverRole)
+            {
+                // پرستار: فقط بیمارانِ در بازهٔ تخصیص فعال جاری (تا یک ساعت پس از پایان شیفت)
+                var shiftPatientIds = (await GetShiftActivePatientIdsAsync(userId)).ToList();
+                q = q.Where(x => x.SupervisorId == userId || shiftPatientIds.Contains(x.CareRecipientId));
+            }
+            else
+            {
+                q = q.Where(x => x.PrimaryCaregiverId == userId
+                                 || x.SupervisorId == userId
+                                 || Context.CareAssignments.Any(a => a.PatientId == x.CareRecipientId
+                                                                     && a.CaregiverId == userId
+                                                                     && a.Status == AssignmentStatus.Active));
+            }
         }
 
         if (query.PatientId.HasValue) q = q.Where(x => x.CareRecipientId == query.PatientId.Value);

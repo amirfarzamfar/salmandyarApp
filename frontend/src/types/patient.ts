@@ -19,12 +19,22 @@ export interface PatientList {
   isProfileCompleted?: boolean;
 }
 
+export interface PatientAllergy {
+  id: number;
+  allergyType?: string | null;
+  description?: string | null;
+}
+
 export interface Patient extends PatientList {
   dateOfBirth?: string | null;
   medicalHistory: string;
   needs: string;
   address: string;
   responsibleNurseId?: string;
+  bloodGroup?: string | null;
+  height?: number | null;
+  weight?: number | null;
+  allergies?: PatientAllergy[] | null;
 }
 
 export interface CurrentShiftNurseContact {

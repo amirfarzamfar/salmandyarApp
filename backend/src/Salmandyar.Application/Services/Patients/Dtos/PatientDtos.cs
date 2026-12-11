@@ -16,7 +16,17 @@ public record PatientDto(
     string Needs,
     string Address,
     List<string>? ResolvedRoles = null,
-    string? DisplayRole = null
+    string? DisplayRole = null,
+    string? BloodGroup = null,
+    double? Height = null,
+    double? Weight = null,
+    List<PatientAllergyDto>? Allergies = null
+);
+
+public record PatientAllergyDto(
+    int Id,
+    string? AllergyType,
+    string? Description
 );
 
 public record PatientListDto(

@@ -82,14 +82,14 @@ export function PatientCarePlanTab({ patientId }: { patientId: number }) {
             type="button"
             onClick={refetchAll}
             disabled={isRefreshing}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-gray-200 bg-white px-3 text-xs font-black text-gray-600 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-gray-200 bg-white px-3.5 text-sm font-black text-gray-600 transition-colors hover:border-gray-300 hover:text-gray-700 disabled:opacity-50 sm:min-h-12 sm:px-4 lg:min-h-[3.25rem] lg:px-5 lg:text-base"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
             به‌روزرسانی
           </button>
           <Link
             href={`/nurse-portal/care-plans/new?patientId=${patientId}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-medical-600 px-4 text-xs font-black text-white shadow-soft-md transition active:scale-95"
+            className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-medical-600 px-4 text-sm font-black text-white shadow-soft-md transition active:scale-95 sm:min-h-12 sm:px-5 lg:min-h-[3.25rem] lg:px-6 lg:text-base"
           >
             <Plus className="h-4 w-4" />
             برنامه جدید

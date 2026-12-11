@@ -93,7 +93,7 @@ export default function PatientManagementDashboard() {
         <button
           type="button"
           onClick={() => setIsPatientSelectorOpen(true)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-medical-600 px-4 text-xs font-black text-white shadow-glow-medical"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-medical-600 px-4 text-sm font-black text-white shadow-glow-medical transition-colors sm:min-h-12 sm:px-5 lg:min-h-[3.25rem] lg:px-6 lg:text-base"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           ثبت علائم

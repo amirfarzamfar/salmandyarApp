@@ -5,14 +5,18 @@ import Link from "next/link";
 import {
   Activity,
   AlertCircle,
+  AlertTriangle,
   Calendar,
+  ChevronDown,
   ChevronLeft,
+  Droplet,
   FlaskConical,
   FileText,
   Info,
   ListChecks,
   MapPin,
   Pill,
+  Ruler,
   Stethoscope,
   User,
 } from "lucide-react";
@@ -25,7 +29,7 @@ import {
   reportSignalRError,
   stopHubConnectionSafely,
 } from "@/lib/network";
-import { CareLevel, Patient } from "@/types/patient";
+import { CareLevel, Patient, PatientAllergy } from "@/types/patient";
 import { toast } from "react-hot-toast";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { VitalsManager } from "@/components/nurse-portal/vitals-manager";
@@ -35,7 +39,6 @@ import { MedicationTracker } from "@/components/nurse-portal/medication-tracker"
 import { PatientLabsTab } from "@/features/labs/PatientLabsTab";
 import { PatientCareTasksTab } from "@/components/nurse-portal/patient-care-tasks-tab";
 import { PatientCarePlanTab } from "@/components/nurse-portal/patient-care-plan-tab";
-import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
 import { ClinicalStatusBadge } from "@/components/nurse-portal/ui/clinical-status-badge";
 import { ClinicalEmptyState, ClinicalErrorState, ClinicalSkeleton } from "@/components/nurse-portal/ui/clinical-states";
 import { formatPatientAge } from "@/utils/patient-display";
@@ -242,45 +245,47 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
         ) : null}
       </header>
 
-      {/* Clinical summary — only real, recorded fields */}
-      <ClinicalPanel title="خلاصه بالینی" icon={Stethoscope}>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <InfoField
-            icon={Stethoscope}
-            label="تشخیص اصلی"
-            value={patient.primaryDiagnosis}
-            full
+      {/* Clinical summary — collapsible (closed by default), sourced from the therapeutic profile */}
+      <details className="clinical-panel group overflow-hidden p-0">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-medical-50 text-medical-600">
+              <Stethoscope className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+            </span>
+            <span className="truncate text-sm font-black text-clinical-ink">خلاصه بالینی</span>
+          </span>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-clinical-muted transition-transform group-open:rotate-180"
+            aria-hidden="true"
           />
-          <InfoField
-            icon={Calendar}
-            label="سن"
-            value={formatPatientAge(patient.age, patient.dateOfBirth)}
-          />
-          <InfoField
-            icon={User}
-            label="پرستار مسئول"
-            value={patient.responsibleNurseName}
-          />
-          <InfoField
-            icon={FileText}
-            label="سابقه پزشکی"
-            value={patient.medicalHistory}
-            full
-          />
-          <InfoField
-            icon={Activity}
-            label="نیازها"
-            value={patient.needs}
-            full
-          />
-          <InfoField
-            icon={MapPin}
-            label="نشانی"
-            value={patient.address}
-            full
-          />
-        </dl>
-      </ClinicalPanel>
+        </summary>
+        <div className="border-t border-clinical-line p-4">
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <InfoField icon={Stethoscope} label="تشخیص اصلی" value={patient.primaryDiagnosis} full />
+            <InfoField
+              icon={Calendar}
+              label="سن"
+              value={formatPatientAge(patient.age, patient.dateOfBirth)}
+            />
+            <InfoField icon={User} label="پرستار مسئول" value={patient.responsibleNurseName} />
+            <InfoField icon={Droplet} label="گروه خونی" value={patient.bloodGroup} />
+            <InfoField
+              icon={Ruler}
+              label="اطلاعات فیزیکی"
+              value={formatPhysicalInfo(patient.height, patient.weight)}
+            />
+            <InfoField
+              icon={AlertTriangle}
+              label="حساسیت‌ها (آلرژی)"
+              value={formatAllergies(patient.allergies)}
+              full
+            />
+            <InfoField icon={FileText} label="سابقه پزشکی" value={patient.medicalHistory} full />
+            <InfoField icon={Activity} label="نیازها" value={patient.needs} full />
+            <InfoField icon={MapPin} label="نشانی" value={patient.address} full />
+          </dl>
+        </div>
+      </details>
 
       {/* Clinical tabs */}
       <div
@@ -335,7 +340,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                   onClick={() => setCareView("plans")}
                   aria-pressed={careView === "plans"}
                   className={cn(
-                    "min-h-10 flex-1 rounded-xl px-3 text-xs font-black transition-colors",
+                    "min-h-11 flex-1 rounded-xl px-3 text-sm font-black transition-colors sm:min-h-12 sm:text-[15px] lg:min-h-[3.25rem] lg:text-base",
                     careView === "plans"
                       ? "bg-medical-600 text-white shadow-soft-md"
                       : "text-clinical-muted"
@@ -348,7 +353,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                   onClick={() => setCareView("tasks")}
                   aria-pressed={careView === "tasks"}
                   className={cn(
-                    "min-h-10 flex-1 rounded-xl px-3 text-xs font-black transition-colors",
+                    "min-h-11 flex-1 rounded-xl px-3 text-sm font-black transition-colors sm:min-h-12 sm:text-[15px] lg:min-h-[3.25rem] lg:text-base",
                     careView === "tasks"
                       ? "bg-medical-600 text-white shadow-soft-md"
                       : "text-clinical-muted"
@@ -368,6 +373,21 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
       </AnimatePresence>
     </div>
   );
+}
+
+function formatPhysicalInfo(height?: number | null, weight?: number | null): string | null {
+  const parts: string[] = [];
+  if (typeof height === "number" && height > 0) parts.push(`قد ${height} سانتی‌متر`);
+  if (typeof weight === "number" && weight > 0) parts.push(`وزن ${weight} کیلوگرم`);
+  return parts.length > 0 ? parts.join(" • ") : null;
+}
+
+function formatAllergies(allergies?: PatientAllergy[] | null): string | null {
+  if (!allergies || allergies.length === 0) return null;
+  const labels = allergies
+    .map((allergy) => (allergy.description?.trim() || allergy.allergyType?.trim() || "").trim())
+    .filter((value) => value.length > 0);
+  return labels.length > 0 ? labels.join("، ") : null;
 }
 
 function InfoField({

@@ -507,7 +507,11 @@ function getPortalNav(pathname: string): PanelNav {
 
 export function getPanelNavigation(panel: PanelKey, pathname: string): PanelNav {
   if (panel === "dashboard") return getDashboardNav(pathname);
-  if (panel === "nurse") return getNurseNav(pathname);
+  if (panel === "nurse") {
+    // بردکرامب در پنل پرستار به‌طور کامل حذف شده است (در همه حالت‌ها)
+    const nav = getNurseNav(pathname);
+    return nav.breadcrumbs.length > 0 ? { ...nav, breadcrumbs: [] } : nav;
+  }
   return getPortalNav(pathname);
 }
 
