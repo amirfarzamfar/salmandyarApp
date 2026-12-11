@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
+  AlertTriangle,
   ArrowLeft,
   BadgeCheck,
   Compass,
@@ -21,7 +22,7 @@ import { AdsFilters } from '@/components/ads/AdsFilters';
 import { AdsSearchBar } from '@/components/ads/AdsSearchBar';
 import { Button } from '@/components/ui/Button';
 import { adPublicService } from '@/services/ad-public.service';
-import { formatFaNumber, formatToman } from '@/lib/ads';
+import { ADS_LIST_PAGE_SIZE, formatFaNumber, formatToman } from '@/lib/ads';
 import {
   AdCooperationTypeLabels,
   AdGenderRequirementLabels,
@@ -32,7 +33,7 @@ import {
 } from '@/types/ad';
 import type { PagedResponse } from '@/types/guest-request';
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = ADS_LIST_PAGE_SIZE;
 
 const POPULAR_SEARCHES = ['پرستار سالمند', 'مراقب شبانه', 'فیزیوتراپی در منزل', 'ویلچر', 'بهیار'];
 
@@ -132,6 +133,12 @@ function buildQueryString(params: AdPublicQueryParams): string {
   return sp.toString();
 }
 
+/**
+ * کلید وضعیت پیش‌فرض صفحه (صفحهٔ ۱، جدیدترین، بدون فیلتر) — همان وضعیتی که سرور SSR می‌کند.
+ * برای تشخیص «دادهٔ SSR همین وضعیت است» استفاده می‌شود تا درخواست تکراری پس از Hydration نزنیم.
+ */
+const SSR_LISTINGS_KEY = buildQueryString({ pageNumber: 1, sortBy: 'publishedAt', sortDescending: true });
+
 function findCategory(categories: AdCategoryDto[], id: number | null | undefined): AdCategoryDto | null {
   if (id == null) return null;
   for (const category of categories) {
@@ -159,10 +166,13 @@ interface ActiveChip {
 export default function AdsPageClient({
   initialCategories,
   initialFeatured,
+  initialListings,
 }: {
   /** داده‌های رندرشده در سرور برای جلوگیری از درخواست تکراری و حضور در HTML اولیه. */
   initialCategories?: AdCategoryDto[];
   initialFeatured?: AdListingListItemDto[];
+  /** صفحهٔ اول آگهی‌های واقعی که در سرور رندر شده؛ برای حضور در HTML اولیه و پرهیز از واکشی تکراری. */
+  initialListings?: PagedResponse<AdListingListItemDto> | null;
 } = {}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -172,10 +182,17 @@ export default function AdsPageClient({
   const [params, setParams] = useState<AdPublicQueryParams>(() =>
     parseParams(new URLSearchParams(searchParams.toString())),
   );
-  const [data, setData] = useState<PagedResponse<AdListingListItemDto> | null>(null);
-  const [loading, setLoading] = useState(true);
+  // دادهٔ اولیه از SSR می‌آید؛ پس صفحه بدون «پرشِ حالت خالی» با آگهی‌های واقعی شروع می‌شود.
+  const [data, setData] = useState<PagedResponse<AdListingListItemDto> | null>(initialListings ?? null);
+  const [loading, setLoading] = useState(initialListings == null);
+  // خطای واقعی شبکه/API از وضعیت «خالی» جدا نگه داشته می‌شود تا هرگز به «آگهی یافت نشد» تبدیل نشود.
+  const [error, setError] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  // کلید آخرین وضعیتی که دادهٔ معتبرش را داریم؛ مانع واکشی دوبارهٔ همان دادهٔ SSR می‌شود.
+  const loadedKeyRef = useRef<string | null>(initialListings ? SSR_LISTINGS_KEY : null);
 
   // دسته‌بندی‌ها در صورت نبود دادهٔ سرور، سمت کلاینت بارگذاری می‌شوند.
   useEffect(() => {
@@ -198,18 +215,31 @@ export default function AdsPageClient({
   const queryKey = useMemo(() => buildQueryString(params), [params]);
 
   useEffect(() => {
+    // اگر دادهٔ همین وضعیت را از قبل داریم (مثلاً دادهٔ SSR صفحهٔ اول)، دوباره واکشی نمی‌کنیم.
+    if (loadedKeyRef.current === queryKey) return;
+
     const controller = new AbortController();
     let cancelled = false;
     setLoading(true);
+    setError(false);
 
     const timer = setTimeout(() => {
       adPublicService
         .getListings({ ...parseParams(new URLSearchParams(queryKey)), pageSize: PAGE_SIZE }, { signal: controller.signal })
         .then((res) => {
-          if (!cancelled) setData(res);
+          if (cancelled) return;
+          // پاسخ تازه جایگزین می‌شود و پاسخ‌های قدیمی‌تر (به‌دلیل لغو درخواست) هرگز بازنویسی نمی‌کنند.
+          setData(res);
+          setError(false);
+          loadedKeyRef.current = queryKey;
         })
-        .catch(() => {
-          if (!cancelled) setData(null);
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          // لغو درخواست به‌دلیل تغییر سریع فیلتر، خطا نیست.
+          const failure = err as { code?: string; name?: string } | null;
+          if (failure?.code === 'ERR_CANCELED' || failure?.name === 'CanceledError') return;
+          // خطای واقعی (Network/401/403/429/500) هرگز به «آگهی‌ای یافت نشد» تبدیل نمی‌شود.
+          setError(true);
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -221,7 +251,7 @@ export default function AdsPageClient({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [queryKey]);
+  }, [queryKey, reloadToken]);
 
   // همگام‌سازی URL بدون رفرش سرور + پشتیبانی از دکمهٔ بازگشت/جلوی مرورگر.
   const commit = useCallback(
@@ -454,7 +484,7 @@ export default function AdsPageClient({
                 <span className="font-bold text-slate-700">
                   {params.search ? `نتایج «${params.search}»` : 'آگهی‌ها'}
                 </span>
-                {data && (
+                {!error && data && (
                   <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-black text-teal-700">
                     {formatFaNumber(totalCount)} مورد
                   </span>
@@ -536,6 +566,24 @@ export default function AdsPageClient({
                 {Array.from({ length: 6 }).map((_, index) => (
                   <AdCardSkeleton key={index} />
                 ))}
+              </div>
+            ) : error ? (
+              <div className="rounded-3xl border border-rose-200 bg-rose-50/60 py-16 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-500">
+                  <AlertTriangle size={24} />
+                </div>
+                <p className="mt-4 text-base font-black text-rose-800">خطا در دریافت آگهی‌ها</p>
+                <p className="mt-2 text-sm text-rose-500">
+                  ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-5"
+                  onClick={() => setReloadToken((token) => token + 1)}
+                >
+                  تلاش مجدد
+                </Button>
               </div>
             ) : data && data.items.length > 0 ? (
               <>

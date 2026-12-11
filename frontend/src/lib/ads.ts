@@ -5,6 +5,13 @@ import {
   AdTypeShortLabels,
 } from '@/types/ad';
 
+/**
+ * تعداد آگهی در هر صفحهٔ فهرست عمومی.
+ * مشترک بین رندر سمت سرور (`app/ads/page.tsx`) و کلاینت تا صفحهٔ اول SSR
+ * دقیقاً با هماندازهٔ صفحه‌بندی کلاینت واکشی شود.
+ */
+export const ADS_LIST_PAGE_SIZE = 15;
+
 /** تبدیل ارقام لاتین به فارسی. */
 export function toFaDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);

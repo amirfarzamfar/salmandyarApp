@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import { getPublicAdCategories, getPublicAdListings } from '@/lib/ads-api';
+import { ADS_LIST_PAGE_SIZE } from '@/lib/ads';
 import type { AdCategoryDto, AdListingListItemDto } from '@/types/ad';
 import AdsPageClient from './AdsPageClient';
 
@@ -68,13 +69,33 @@ function linkableCategories(categories: AdCategoryDto[]): AdCategoryDto[] {
   return (primaries.length > 0 ? primaries : roots).slice(0, 10);
 }
 
-export default async function AdsPage() {
-  const [categories, featuredResult] = await Promise.all([
+export default async function AdsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const resolvedSearchParams = await searchParams;
+  // فهرست صفحهٔ اول فقط برای URL تمیز (بدون فیلتر) در سرور واکشی می‌شود تا آگهی‌های
+  // واقعی در HTML اولیه و در دسترس گوگل‌بات باشند. در URLهای فیلترشده، کلاینت طبق
+  // منطق فعلی داده را می‌گیرد تا رفتار جست‌وجو/فیلتر دست‌نخورده بماند.
+  const hasFilters = Object.keys(resolvedSearchParams).length > 0;
+
+  const [categories, featuredResult, listingsResult] = await Promise.all([
     getPublicAdCategories(),
     getPublicAdListings({ isFeatured: true, pageSize: 3, sortBy: 'publishedAt', sortDescending: true }),
+    hasFilters
+      ? Promise.resolve(null)
+      : getPublicAdListings({
+          pageNumber: 1,
+          pageSize: ADS_LIST_PAGE_SIZE,
+          sortBy: 'publishedAt',
+          sortDescending: true,
+        }),
   ]);
   const categoryLinks = linkableCategories(categories);
   const featured: AdListingListItemDto[] = featuredResult?.items ?? [];
+  // همان دادهٔ SSR به کلاینت منتقل می‌شود تا پس از Hydration درخواست تکراری زده نشود.
+  const initialListings = listingsResult;
 
   return (
     <>
@@ -85,7 +106,11 @@ export default async function AdsPage() {
       />
       <Navbar />
       <Suspense fallback={null}>
-        <AdsPageClient initialCategories={categories} initialFeatured={featured} />
+        <AdsPageClient
+          initialCategories={categories}
+          initialFeatured={featured}
+          initialListings={initialListings}
+        />
       </Suspense>
 
       {/* ============================== SEO LANDING CONTENT ============================== */}
