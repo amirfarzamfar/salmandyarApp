@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -54,6 +54,32 @@ const emptyBase: BaseForm = {
   supervisorId: "",
 };
 
+/** مشترک noop برای خواندن امن localStorage (بدون منبع تغییری خارجی). */
+const noopSubscribe = () => () => {};
+
+function readStoredDraft(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(DRAFT_KEY);
+}
+
+/**
+ * ساخت مقادیر اولیهٔ فرم در حالت «ایجاد»:
+ * ابتدا پیش‌نویس محلی، سپس بیمار قفل‌شده و پرستار پیش‌فرض روی آن اعمال می‌شود.
+ */
+function buildCreateBase(draftRaw: string | null, initialPatientId?: number, defaultCaregiverId?: string): BaseForm {
+  let next: BaseForm = { ...emptyBase };
+  if (draftRaw) {
+    try {
+      next = { ...emptyBase, ...(JSON.parse(draftRaw) as BaseForm) };
+    } catch {
+      /* پیش‌نویس نامعتبر نادیده گرفته می‌شود */
+    }
+  }
+  if (initialPatientId) next = { ...next, careRecipientId: String(initialPatientId) };
+  if (defaultCaregiverId) next = { ...next, primaryCaregiverId: defaultCaregiverId };
+  return next;
+}
+
 export function CarePlanWizard({
   planId: initialPlanId,
   initialPatientId,
@@ -72,8 +98,10 @@ export function CarePlanWizard({
   const qc = useQueryClient();
   const [step, setStep] = useState(0);
   const [planId, setPlanId] = useState<number | null>(initialPlanId ?? null);
-  const [base, setBase] = useState<BaseForm>(emptyBase);
-  const [lockedPatient, setLockedPatient] = useState(false);
+  const [base, setBase] = useState<BaseForm>(() =>
+    initialPlanId ? { ...emptyBase } : buildCreateBase(null, initialPatientId, defaultCaregiverId),
+  );
+  const [lockedPatient, setLockedPatient] = useState(() => Boolean(!initialPlanId && initialPatientId));
   const [publishConfirm, setPublishConfirm] = useState<ConfirmDialogState | null>(null);
 
   const { patients } = usePatientOptions();
@@ -106,48 +134,34 @@ export function CarePlanWizard({
   // اقدامات فعال برای پیش‌نمایش پیش از انتشار.
   const previewTasks = useMemo(() => (planTasks.data ?? []).filter((t) => t.isActive).slice(0, 20), [planTasks.data]);
 
-  // بازیابی پیش‌نویس محلی در حالت ایجاد
-  useEffect(() => {
-    if (initialPlanId) return;
-    const raw = typeof window !== "undefined" ? window.localStorage.getItem(DRAFT_KEY) : null;
-    if (raw) {
-      try {
-        setBase({ ...emptyBase, ...(JSON.parse(raw) as BaseForm) });
-      } catch {
-        /* پیش‌نویس نامعتبر نادیده گرفته می‌شود */
-      }
-    }
-  }, [initialPlanId]);
+  // همگام‌سازی بدون افکت (الگوی «تنظیم state هنگام رندر»)؛ سازگار با SSR/هیدریشن و React Compiler.
+  const [draftApplied, setDraftApplied] = useState(false);
+  const [syncedPlanId, setSyncedPlanId] = useState<number | null>(null);
+  // پیش‌نویس محلی فقط در کلاینت خوانده می‌شود (اسنپ‌شات سرور null است تا هیدریشن بدون اختلاف بماند).
+  const storedDraft = useSyncExternalStore(noopSubscribe, readStoredDraft, () => null);
 
-  // قفل‌کردن بیمار و تعیین پرستار مسئول پیش‌فرض در حالت ایجاد از پنل پرستار
-  useEffect(() => {
-    if (initialPlanId) return;
-    if (!initialPatientId && !defaultCaregiverId) return;
-    setBase((prev) => ({
-      ...prev,
-      ...(initialPatientId ? { careRecipientId: String(initialPatientId) } : {}),
-      ...(defaultCaregiverId ? { primaryCaregiverId: defaultCaregiverId } : {}),
-    }));
-    if (initialPatientId) setLockedPatient(true);
-  }, [initialPlanId, initialPatientId, defaultCaregiverId]);
+  // بازیابی پیش‌نویس محلی در حالت ایجاد؛ یک‌بار و پس از هیدریشن اعمال می‌شود.
+  if (!initialPlanId && !draftApplied && storedDraft !== null) {
+    setDraftApplied(true);
+    setBase(buildCreateBase(storedDraft, initialPatientId, defaultCaregiverId));
+  }
 
-  // پر کردن فرم در حالت ویرایش
-  useEffect(() => {
-    if (existing.data) {
-      const p = existing.data;
-      setBase({
-        careRecipientId: String(p.careRecipientId),
-        title: p.title,
-        description: p.description ?? "",
-        startDate: p.startDate.slice(0, 10),
-        endDate: p.endDate ? p.endDate.slice(0, 10) : "",
-        primaryCaregiverId: p.primaryCaregiverId ?? "",
-        supervisorId: p.supervisorId ?? "",
-      });
-      setPlanId(p.id);
-      setLockedPatient(true);
-    }
-  }, [existing.data]);
+  // پر کردن فرم در حالت ویرایش از دادهٔ سرور (پس از دریافت برنامه).
+  if (existing.data && existing.data.id !== syncedPlanId) {
+    const p = existing.data;
+    setSyncedPlanId(p.id);
+    setBase({
+      careRecipientId: String(p.careRecipientId),
+      title: p.title,
+      description: p.description ?? "",
+      startDate: p.startDate.slice(0, 10),
+      endDate: p.endDate ? p.endDate.slice(0, 10) : "",
+      primaryCaregiverId: p.primaryCaregiverId ?? "",
+      supervisorId: p.supervisorId ?? "",
+    });
+    setPlanId(p.id);
+    setLockedPatient(true);
+  }
 
   const saveBase = useMutation({
     mutationFn: async () => {

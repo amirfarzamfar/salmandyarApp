@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Clock,
   HeartPulse,
   Lightbulb,
   RefreshCw,
@@ -15,7 +17,7 @@ import { toast } from "react-hot-toast";
 import { portalCarePlanService } from "@/services/portal-care-plan.service";
 import { careTaskService } from "@/services/care-task.service";
 import { CareTaskStatus, type PortalCareTask } from "@/types/care-plan";
-import { carePlanStatusClasses, carePlanStatusLabels, formatCareDate, goalStatusLabels, goalTypeLabels } from "@/lib/care-plan-format";
+import { carePlanStatusClasses, carePlanStatusLabels, formatCareDate, formatCareTime, goalStatusLabels, goalTypeLabels } from "@/lib/care-plan-format";
 import { getStoredToken } from "@/lib/auth-session";
 import { getJwtPermissions } from "@/lib/auth-jwt";
 import {
@@ -32,6 +34,15 @@ import { CareTaskCard, CareTaskCardSkeleton } from "@/components/portal/care-tas
 import { cn } from "@/lib/utils";
 
 const EXECUTE_PERMISSION = "care_plans.execute";
+
+/** مشترک noop برای خواندن امن مجوز از کلاینت (بدون منبع تغییری خارجی). */
+const noopSubscribe = () => () => {};
+
+/** آیا کاربر جاری مجوز ثبت انجام اقدام را دارد؟ (فقط کلاینت؛ اسنپ‌شات سرور همیشه false است.) */
+function readCanExecute(): boolean {
+  if (typeof window === "undefined") return false;
+  return getJwtPermissions(getStoredToken()).includes(EXECUTE_PERMISSION);
+}
 
 /** کلید تاریخ بر پایهٔ UTC — منطبق با مدل روزِ بک‌اند (Occurrenceها بر مبنای UTC تولید می‌شوند). */
 function toUtcDateKey(date: Date) {
@@ -64,11 +75,8 @@ export function MyCarePlanSection({ patientId }: MyCarePlanSectionProps) {
   const qc = useQueryClient();
   const todayKey = useMemo(() => toUtcDateKey(new Date()), []);
   const [selectedDate, setSelectedDate] = useState(todayKey);
-  const [canComplete, setCanComplete] = useState(false);
-
-  useEffect(() => {
-    setCanComplete(getJwtPermissions(getStoredToken()).includes(EXECUTE_PERMISSION));
-  }, []);
+  // مجوز ثبت انجام اقدام از JWT خوانده می‌شود (فقط کلاینت؛ بدون افکت برای جلوگیری از رندر آبشاری).
+  const canComplete = useSyncExternalStore(noopSubscribe, readCanExecute, () => false);
 
   const planQuery = useQuery({
     queryKey: ["portal-care-plan"],
@@ -187,15 +195,21 @@ export function MyCarePlanSection({ patientId }: MyCarePlanSectionProps) {
     );
   }
 
-  const tasks = dailyQuery.data?.tasks ?? plan.todayTasks;
+  // اقدامات روز انتخاب‌شده، مرتب‌شده بر اساس ساعت اجرا (منبع یکسان: CareTaskOccurrence).
+  const tasks = [...(dailyQuery.data?.tasks ?? plan.todayTasks)].sort(
+    (a, b) => new Date(a.scheduledForUtc).getTime() - new Date(b.scheduledForUtc).getTime(),
+  );
   const isToday = selectedDate === todayKey;
-  const totalTasks = isToday ? plan.todayTasks.length : dailyQuery.data?.totalTasks ?? 0;
-  const completedTasks = dailyQuery.data?.completedTasks ?? plan.todayTasks.filter((t) => t.status === CareTaskStatus.Completed).length;
+  const totalTasks = dailyQuery.data?.totalTasks ?? tasks.length;
+  const completedTasks = dailyQuery.data?.completedTasks ?? tasks.filter((t) => t.status === CareTaskStatus.Completed).length;
   const remainingTasks = Math.max(totalTasks - completedTasks, 0);
-  const progressPercent = dailyQuery.data?.progressPercent ?? plan.progressPercent;
+  const progressPercent = dailyQuery.data?.progressPercent ?? (totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0);
 
-  const nextTaskId =
-    tasks.find((t) => t.status === CareTaskStatus.Pending || t.status === CareTaskStatus.InProgress)?.occurrenceId ?? null;
+  // اقدام بعدی: اولین اقدام در انتظار/در حال انجام روز، بر اساس ساعت اجرا.
+  const nextTask =
+    tasks.find((t) => t.status === CareTaskStatus.Pending || t.status === CareTaskStatus.InProgress) ?? null;
+  const nextTaskId = nextTask?.occurrenceId ?? null;
+  const overdueCount = tasks.filter((t) => t.isOverdue && t.status === CareTaskStatus.Pending).length;
 
   const advice = adviceQuery.data ?? [];
 
@@ -282,7 +296,35 @@ export function MyCarePlanSection({ patientId }: MyCarePlanSectionProps) {
           </div>
         </div>
 
-        {dailyQuery.isPending && isToday === false && tasks.length === 0 ? (
+        {isToday && nextTask && (
+          <PortalCard className="border border-teal-200 bg-teal-50/70">
+            <div className="flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-600 text-white" aria-hidden="true">
+                <Clock className="h-6 w-6" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-teal-700">اقدام بعدی شما</p>
+                <p className="truncate text-base font-black leading-7 text-teal-900">{nextTask.title}</p>
+                <p className="text-xs font-bold text-teal-700">ساعت {formatCareTime(nextTask.scheduledForUtc)}</p>
+              </div>
+            </div>
+          </PortalCard>
+        )}
+
+        {isToday && overdueCount > 0 && (
+          <PortalCard className="border border-rose-200 bg-rose-50/70">
+            <div className="flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-700" aria-hidden="true">
+                <AlertTriangle className="h-6 w-6" />
+              </span>
+              <p className="text-sm font-bold leading-6 text-rose-800">
+                {overdueCount} اقدام از زمان مقرر گذشته و هنوز ثبت نشده است. لطفاً در صورت انجام، آن را ثبت کنید.
+              </p>
+            </div>
+          </PortalCard>
+        )}
+
+        {dailyQuery.isPending && tasks.length === 0 ? (
           <div className="space-y-3">
             <CareTaskCardSkeleton />
             <CareTaskCardSkeleton />

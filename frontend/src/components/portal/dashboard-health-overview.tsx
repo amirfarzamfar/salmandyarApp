@@ -18,19 +18,10 @@ import { Patient } from "@/types/patient";
 import { patientService } from "@/services/patient.service";
 import { portalCarePlanService } from "@/services/portal-care-plan.service";
 import { formatTehranDateValue } from "@/lib/tehran-date";
+import { formatCareDate } from "@/lib/care-plan-format";
 import { evaluateVitalAlerts } from "@/utils/vital-alerts";
 import { useKardex } from "@/features/medications/hooks/useKardex";
 import { cn } from "@/lib/utils";
-
-const healthStatusMeta: Record<string, { label: string }> = {
-  stable: { label: "پایدار" },
-  recovering: { label: "در حال بهبود" },
-  critical: { label: "نیازمند توجه" },
-};
-
-function getStatusLabel(status?: string | null) {
-  return healthStatusMeta[(status ?? "").toLowerCase()]?.label ?? "نامشخص";
-}
 
 function formatTime(value: string) {
   const date = new Date(value);
@@ -80,7 +71,6 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
   const progress = plan ? Math.round(plan.progressPercent) : 0;
   const total = plan?.todayTasks.length ?? 0;
   const done = plan?.todayTasks.filter((task) => task.status === CareTaskStatus.Completed).length ?? 0;
-  const statusLabel = getStatusLabel(patient.currentStatus);
 
   // نزدیک‌ترین اقدام بعدی: کمینهٔ زمان بین وظایف در انتظار برنامه و نوبت‌های دارویی مصرف‌نشده.
   const pending: NextAction[] = [];
@@ -104,6 +94,8 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
   const alertCount = latestVitals.length > 0 ? evaluateVitalAlerts(latestVitals.slice(0, 3)).length : 0;
   const alertsLoading = vitalsQuery.isPending || vitalsQuery.isError;
   const hasAlerts = alertCount > 0;
+  // وضعیت سلامت از دادهٔ واقعی (هشدارهای علائم حیاتی) محاسبه می‌شود؛ نه از فیلد static بیمار.
+  const statusLabel = alertsLoading ? "در حال بررسی" : hasAlerts ? "نیازمند توجه" : "پایدار";
 
   return (
     <section aria-label="برنامه مراقبتی امروز">
@@ -117,7 +109,7 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
               <div className="min-w-0">
                 <h2 className="text-xl font-bold sm:text-2xl">برنامه مراقبتی امروز</h2>
                 <p className="mt-1 text-sm text-teal-50">
-                  وضعیت {statusLabel} · {formatTehranDateValue(new Date())}
+                  وضعیت {statusLabel} · {formatCareDate(new Date().toISOString())}
                 </p>
               </div>
             </div>
