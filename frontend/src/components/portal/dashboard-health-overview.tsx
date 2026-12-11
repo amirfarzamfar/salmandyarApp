@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronLeft,
   HeartHandshake,
   CalendarDays,
@@ -94,29 +95,33 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
   // وضعیت سلامت از دادهٔ واقعی (هشدارهای علائم حیاتی) محاسبه می‌شود؛ نه از فیلد static بیمار.
   const statusLabel = alertsLoading ? "در حال بررسی" : hasAlerts ? "نیازمند توجه" : "پایدار";
   const remaining = Math.max(total - done, 0);
-  // رنگ Badge وضعیت، هماهنگ با هدر تیرهٔ کارت.
+  // رنگ Badge وضعیت، هماهنگ با هدر گرادیانی کارت.
   const statusBadgeClass = alertsLoading
-    ? "border-white/25 bg-white/10 text-teal-50"
+    ? "bg-white/90 text-slate-500"
     : hasAlerts
-      ? "border-rose-300/40 bg-rose-400/20 text-rose-50"
-      : "border-emerald-300/40 bg-emerald-400/20 text-emerald-50";
+      ? "bg-white text-rose-600"
+      : "bg-white text-emerald-700";
 
   return (
-    <section aria-label="برنامه مراقبتی امروز">
-      <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm">
-        {/* هدر فشرده: عنوان برنامه و وضعیت در یک ردیف */}
-        <div className="flex items-center gap-2.5 bg-[#173f40] px-4 py-3 text-white sm:px-5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10" aria-hidden="true">
+    <section aria-label="برنامه مراقبتی">
+      <div className="overflow-hidden rounded-3xl border border-teal-100 bg-white shadow-[0_12px_32px_-14px_rgba(13,148,136,0.45)]">
+        {/* هدر گرادیانی فشرده: عنوان برنامه و وضعیت در یک ردیف */}
+        <div className="relative flex items-center gap-2.5 bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500 px-4 py-3 text-white sm:px-5">
+          <span className="pointer-events-none absolute -left-6 -top-8 h-24 w-24 rounded-full bg-white/15 blur-2xl" aria-hidden="true" />
+          <span
+            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 backdrop-blur"
+            aria-hidden="true"
+          >
             <CalendarDays className="h-5 w-5" />
           </span>
-          <h2 className="min-w-0 flex-1 truncate text-base font-black">برنامه مراقبتی امروز</h2>
-          <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold", statusBadgeClass)}>
+          <h2 className="relative min-w-0 flex-1 truncate text-base font-black">برنامه مراقبتی</h2>
+          <span className={cn("relative shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black shadow-sm", statusBadgeClass)}>
             {statusLabel}
           </span>
           <Link
             href="/portal/care-plan"
             aria-label="مشاهده برنامه کامل"
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold text-white transition hover:bg-white/20"
+            className="relative inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-white/15 px-2 py-1 text-[11px] font-bold text-white ring-1 ring-inset ring-white/20 transition hover:bg-white/25"
           >
             <span className="hidden sm:inline">برنامه کامل</span>
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -125,26 +130,32 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
 
         <div className="px-4 py-3.5 text-slate-800 sm:px-5">
           {carePlanQuery.isPending ? (
-            <div className="space-y-2.5">
-              <div className="h-1.5 animate-pulse rounded-full bg-slate-100" />
-              <div className="h-4 w-2/3 animate-pulse rounded-full bg-slate-100" />
+            <div className="space-y-3">
+              <div className="h-2 animate-pulse rounded-full bg-slate-100" />
+              <div className="grid grid-cols-3 gap-2">
+                <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
+                <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
+                <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
+              </div>
             </div>
           ) : carePlanQuery.isError ? (
-            <div className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-xs leading-6 text-amber-900" role="status">
+            <div className="rounded-2xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-xs leading-6 text-amber-900" role="status">
               دریافت برنامه مراقبتی با مشکل روبه‌رو شد. کمی بعد دوباره تلاش کنید.
             </div>
           ) : !plan ? (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center">
-              <HeartHandshake className="mx-auto mb-1.5 h-6 w-6 text-slate-300" />
+            <div className="rounded-2xl border border-dashed border-teal-200 bg-teal-50/50 px-4 py-5 text-center">
+              <span className="mx-auto mb-1.5 flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-teal-500 shadow-sm">
+                <HeartHandshake className="h-5 w-5" />
+              </span>
               <p className="text-sm font-bold text-slate-700">برنامه مراقبتی فعالی برای شما ثبت نشده است</p>
               <p className="mt-0.5 text-xs leading-6 text-slate-500">پس از تنظیم برنامه توسط تیم مراقبت، در همین کارت نمایش داده می‌شود.</p>
             </div>
           ) : (
             <>
-              {/* پیشرفت — عدد واضح + نوار باریک */}
+              {/* پیشرفت — عدد واضح + نوار گرادیانی باریک */}
               <div className="flex items-center gap-3">
                 <div
-                  className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100"
+                  className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100"
                   role="progressbar"
                   aria-label="پیشرفت برنامه مراقبتی امروز"
                   aria-valuemin={0}
@@ -152,56 +163,59 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
                   aria-valuenow={progress}
                 >
                   <div
-                    className="h-full rounded-full bg-teal-600 transition-[width] duration-200"
+                    className="h-full rounded-full bg-gradient-to-l from-emerald-400 to-teal-600 transition-[width] duration-300"
                     style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
                   />
                 </div>
                 <span className="shrink-0 text-sm font-black tabular-nums text-teal-700">{progress}٪</span>
               </div>
 
-              {/* آمار فشرده در یک ردیف */}
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  کل
-                  <span className="text-sm font-black tabular-nums text-slate-900">{total}</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  انجام‌شده
-                  <span className="text-sm font-black tabular-nums text-teal-700">{done}</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  باقی‌مانده
-                  <span className={cn("text-sm font-black tabular-nums", remaining > 0 ? "text-amber-700" : "text-slate-500")}>
+              {/* آمار در سه کاشی رنگی فشرده (یک ردیف) */}
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="rounded-2xl bg-slate-50 px-2 py-2 text-center ring-1 ring-inset ring-slate-100">
+                  <p className="text-lg font-black leading-none tabular-nums text-slate-800">{total}</p>
+                  <p className="mt-1 text-[10px] font-bold text-slate-500">کل</p>
+                </div>
+                <div className="rounded-2xl bg-gradient-to-b from-emerald-50 to-emerald-100/70 px-2 py-2 text-center ring-1 ring-inset ring-emerald-100">
+                  <p className="text-lg font-black leading-none tabular-nums text-emerald-700">{done}</p>
+                  <p className="mt-1 text-[10px] font-bold text-emerald-600">انجام‌شده</p>
+                </div>
+                <div
+                  className={cn(
+                    "rounded-2xl px-2 py-2 text-center ring-1 ring-inset",
+                    remaining > 0 ? "bg-gradient-to-b from-amber-50 to-amber-100/70 ring-amber-100" : "bg-slate-50 ring-slate-100"
+                  )}
+                >
+                  <p className={cn("text-lg font-black leading-none tabular-nums", remaining > 0 ? "text-amber-700" : "text-slate-400")}>
                     {remaining}
-                  </span>
-                </span>
+                  </p>
+                  <p className={cn("mt-1 text-[10px] font-bold", remaining > 0 ? "text-amber-600" : "text-slate-500")}>باقی‌مانده</p>
+                </div>
               </div>
 
               {/* اقدام بعدی — تک‌خطی فشرده */}
-              {nextAction && (
-                <p className="mt-3 flex items-center gap-2 text-xs font-bold text-slate-700">
-                  {nextAction.kind === "medication" ? (
-                    <Pill className="h-3.5 w-3.5 shrink-0 text-teal-600" aria-hidden="true" />
-                  ) : (
-                    <CalendarDays className="h-3.5 w-3.5 shrink-0 text-teal-600" aria-hidden="true" />
-                  )}
-                  <span className="min-w-0 flex-1 truncate">اقدام بعدی: {nextAction.title}</span>
-                  <time className="shrink-0 tabular-nums text-slate-500" dir="ltr">
+              {nextAction ? (
+                <p className="mt-3 flex items-center gap-2 rounded-2xl bg-teal-50/70 px-2.5 py-1.5 ring-1 ring-inset ring-teal-100">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-teal-600 shadow-sm" aria-hidden="true">
+                    {nextAction.kind === "medication" ? <Pill className="h-3.5 w-3.5" /> : <CalendarDays className="h-3.5 w-3.5" />}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-700">اقدام بعدی: {nextAction.title}</span>
+                  <time className="shrink-0 text-xs font-black tabular-nums text-teal-700" dir="ltr">
                     {formatTime(nextAction.at)}
                   </time>
+                </p>
+              ) : (
+                <p className="mt-3 flex items-center gap-1.5 rounded-2xl bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-100">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  همهٔ اقدامات امروز انجام شده است.
                 </p>
               )}
 
               {/* هشدارهای فعال به شکل خلاصه */}
-              {(alertsLoading || hasAlerts) && (
-                <p
-                  className={cn(
-                    "mt-3 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold",
-                    hasAlerts ? "bg-rose-50 text-rose-700" : "bg-slate-50 text-slate-500"
-                  )}
-                >
-                  <AlertTriangle className={cn("h-3.5 w-3.5 shrink-0", hasAlerts ? "text-rose-600" : "text-slate-400")} aria-hidden="true" />
-                  {alertsLoading ? "در حال بررسی هشدارهای علائم حیاتی" : `${alertCount} هشدار فعال علائم حیاتی`}
+              {hasAlerts && (
+                <p className="mt-2.5 flex items-center gap-1.5 rounded-2xl bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 ring-1 ring-inset ring-rose-100">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-500" aria-hidden="true" />
+                  {alertCount} هشدار فعال علائم حیاتی
                 </p>
               )}
 
@@ -212,7 +226,7 @@ export function TodayCarePlanCard({ patient }: { patient: Patient }) {
                     جزئیات برنامه
                     <ChevronLeft className="h-3.5 w-3.5 transition-transform group-open:-rotate-90" aria-hidden="true" />
                   </summary>
-                  <div className="mt-2 space-y-0.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-6 text-slate-600">
+                  <div className="mt-2 space-y-0.5 rounded-2xl bg-slate-50 px-3 py-2 text-[11px] leading-6 text-slate-600">
                     <p>شروع: {formatCareDate(plan.startDate)}</p>
                     {plan.primaryCaregiverName && <p>مسئول برنامه: {plan.primaryCaregiverName}</p>}
                     {plan.description && <p>{plan.description}</p>}

@@ -43,6 +43,7 @@ interface VitalCardProps {
   data: Array<{ value: number | null }>;
   statusClassName: string;
   hideBottomChart?: boolean;
+  className?: string;
 }
 
 const VitalCard = ({
@@ -57,9 +58,10 @@ const VitalCard = ({
   data,
   statusClassName,
   hideBottomChart,
+  className,
 }: VitalCardProps) => {
   return (
-    <Link href="/portal/vitals" className="block rounded-2xl focus-visible:outline-teal-600">
+    <Link href="/portal/vitals" className={cn("block h-full rounded-2xl focus-visible:outline-teal-600", className)}>
       <div
         className={cn(
           "relative h-full overflow-hidden rounded-2xl border p-4 transition-colors hover:border-teal-300 sm:p-5",
@@ -198,8 +200,8 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           <div className="h-6 w-32 animate-pulse rounded bg-gray-200"></div>
           <div className="h-4 w-24 animate-pulse rounded bg-gray-200"></div>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
-          {[1, 2, 3, 4].map((i) => (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-4 lg:grid-cols-5">
+          {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="h-32 animate-pulse rounded-2xl bg-gray-100 md:h-40"></div>
           ))}
         </div>
@@ -301,7 +303,12 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
         </PortalCard>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-4">
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-4",
+          latestVital?.bloodSugar != null ? "lg:grid-cols-5" : "lg:grid-cols-4"
+        )}
+      >
         <VitalCard
           title="دمای بدن"
           value={latestVital ? latestVital.bodyTemperature : "--"}
@@ -354,11 +361,8 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
           data={getChartData(sortedVitals, "systolicBloodPressure")}
           hideBottomChart
         />
-      </div>
-
-      {/* Blood sugar card (shown separately when data exists) */}
-      {latestVital?.bloodSugar != null && (
-        <div className="w-[calc(50%-0.375rem)] sm:w-[calc(25%-0.5625rem)]">
+        {/* کارت قند خون: هم‌ردیف با سایر کارت‌ها؛ در موبایل/تبلت عرض باقی‌ماندهٔ ردیف را پر می‌کند */}
+        {latestVital?.bloodSugar != null && (
           <VitalCard
             title="قند خون"
             value={latestVital.bloodSugar}
@@ -371,9 +375,10 @@ export function HealthSnapshot({ patientId }: HealthSnapshotProps) {
             statusLabel={bloodSugarEvaluation?.statusMeta.label ?? "طبیعی"}
             data={getChartData(sortedVitals, "bloodSugar")}
             hideBottomChart
+            className="col-span-2 sm:col-span-4 lg:col-span-1"
           />
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
