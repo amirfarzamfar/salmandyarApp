@@ -153,6 +153,9 @@ public static class DbInitializer
         // Seed Care Plan system action categories (idempotent)
         await SeedCareActionCategoriesAsync(context);
 
+        // Seed Care Action Bank + Template Library (product data; runs in all environments)
+        await CarePlanningSeeder.SeedAsync(context);
+
         // مجوزهای ماژول برنامه مراقبتی برای نقش‌های مراقبتی پنل (دادهٔ محصول؛ در همهٔ محیط‌ها اجرا می‌شود)
         await SeedCarePlanPermissionsAsync(roleManager);
 
@@ -953,19 +956,30 @@ public static class DbInitializer
         var defaults = new (string Code, string Title, string IconKey)[]
         {
             ("MEDICATION", "دارودرمانی", "pill"),
-            ("VITAL_SIGNS", "کنترل علائم حیاتی", "activity"),
-            ("BLOOD_SUGAR", "کنترل قند خون", "droplet"),
-            ("NUTRITION", "تغذیه و رژیم غذایی", "utensils"),
+            ("VITAL_SIGNS", "پایش علائم حیاتی", "activity"),
+            ("BLOOD_SUGAR", "مراقبت دیابت و قند خون", "droplet"),
+            ("NUTRITION", "مراقبت تغذیه‌ای", "utensils"),
             ("NURSING_CARE", "مراقبت‌های پرستاری", "heart-pulse"),
-            ("WOUND_CARE", "پانسمان و مراقبت از زخم", "bandage"),
+            ("WOUND_CARE", "مراقبت پوست و زخم", "bandage"),
             ("INJECTION", "تزریقات و اقدامات درمانی", "syringe"),
-            ("CATHETER_DRAIN", "مراقبت از سوند و درن", "pipette"),
-            ("PHYSIOTHERAPY", "فیزیوتراپی و توانبخشی", "dumbbell"),
-            ("MOBILITY_FALL", "تحرک و پیشگیری از سقوط", "footprints"),
-            ("PERSONAL_HYGIENE", "بهداشت فردی", "sparkles"),
+            ("CATHETER_DRAIN", "مراقبت از بیمار دارای سوند و درن", "pipette"),
+            ("PHYSIOTHERAPY", "تحرک و توانبخشی", "dumbbell"),
+            ("MOBILITY_FALL", "پیشگیری از سقوط", "footprints"),
+            ("PERSONAL_HYGIENE", "مراقبت بهداشتی و فردی", "sparkles"),
             ("ELIMINATION_CARE", "مراقبت از دفع", "toilet"),
             ("MENTAL_COGNITIVE", "سلامت روان و فعالیت شناختی", "brain"),
-            ("FAMILY_EDUCATION", "آموزش خانواده", "users"),
+            ("FAMILY_EDUCATION", "آموزش بیمار و خانواده", "users"),
+            ("RESPIRATORY_CARE", "مراقبت تنفسی", "wind"),
+            ("CARDIO_CARE", "مراقبت قلبی و عروقی", "heart"),
+            ("NEURO_CARE", "مراقبت عصبی", "brain-circuit"),
+            ("GI_CARE", "مراقبت گوارشی", "soup"),
+            ("RENAL_URINARY_CARE", "مراقبت کلیوی و ادراری", "kidney"),
+            ("IMMOBILE_BEDSORE", "مراقبت از بیمار کم‌تحرک و بستری", "bed"),
+            ("ELDERLY_CARE", "مراقبت از سالمندان", "user-round"),
+            ("TRACHEOSTOMY_CARE", "مراقبت از بیمار دارای تراکئوستومی", "circle-dot"),
+            ("MECHANICAL_VENTILATION", "مراقبت از بیمار تحت تهویه مکانیکی", "gauge"),
+            ("PALLIATIVE_CARE", "مراقبت تسکینی", "hand-heart"),
+            ("POST_OP_CARE", "مراقبت پس از عمل جراحی", "scissors"),
             ("OTHER", "سایر اقدامات", "clipboard-list")
         };
 

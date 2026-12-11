@@ -314,10 +314,29 @@ export function StateBlock({
 
 /** استخراج پیام خطای API. */
 export function extractApiError(error: unknown, fallback = 'خطا در انجام عملیات'): string {
-  const anyError = error as { response?: { data?: { error?: string; message?: string } }; message?: string };
+  const anyError = error as {
+    response?: { data?: { error?: string; message?: string; errors?: unknown } };
+    message?: string;
+  };
+  const data = anyError?.response?.data;
+
+  // بدنهٔ اعتبارسنجی می‌تواند آرایه‌ای از پیام‌ها (`errors: string[]`) یا نگاشتی از
+  // نام فیلد به پیام‌ها (`errors: { field: string[] }`) باشد؛ هر دو حالت پوشش داده می‌شود.
+  const validationMessage = (() => {
+    const errors = data?.errors;
+    if (!errors) return '';
+    const parts = Array.isArray(errors)
+      ? errors
+      : typeof errors === 'object'
+        ? Object.values(errors as Record<string, unknown>).flatMap((value) => (Array.isArray(value) ? value : [value]))
+        : [];
+    return parts.filter((part): part is string => typeof part === 'string' && part.trim().length > 0).join('، ');
+  })();
+
   return (
-    anyError?.response?.data?.error ||
-    anyError?.response?.data?.message ||
+    validationMessage ||
+    data?.error ||
+    data?.message ||
     anyError?.message ||
     fallback
   );

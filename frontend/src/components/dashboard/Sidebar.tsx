@@ -46,7 +46,9 @@ const navigation: NavItem[] = [
     subItems: [
       { key: 'care-plans.list', name: 'لیست برنامه‌ها', href: '/dashboard/admin/care-plans', icon: List },
       { key: 'care-plans.new', name: 'ایجاد برنامه جدید', href: '/dashboard/admin/care-plans/new', icon: Plus },
-      { key: 'care-plans.board', name: 'داشبورد اجرای روز', href: '/dashboard/admin/care-plans/board', icon: HeartHandshake }
+      { key: 'care-plans.board', name: 'داشبورد اجرای روز', href: '/dashboard/admin/care-plans/board', icon: HeartHandshake },
+      { key: 'care-plans.action-bank', name: 'بانک اقدامات', href: '/dashboard/admin/care-plans/action-bank', icon: Layers },
+      { key: 'care-plans.templates', name: 'کتابخانه تمپلیت‌ها', href: '/dashboard/admin/care-plans/templates', icon: BookOpen }
     ]
   },
   { key: 'report-config', name: 'پیکربندی گزارشات', href: '/dashboard/admin/report-config', icon: Settings },

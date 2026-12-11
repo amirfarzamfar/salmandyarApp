@@ -240,6 +240,11 @@ public static class DependencyInjection
         services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanDashboardService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanDashboardService>();
         services.AddScoped<Salmandyar.Application.Services.CarePlans.IPortalCarePlanService, Salmandyar.Infrastructure.Services.CarePlans.PortalCarePlanService>();
 
+        // Intelligent Care Planning (بانک اقدامات، کتابخانه تمپلیت، موتور پیشنهاددهنده هوشمند)
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICareActionDefinitionService, Salmandyar.Infrastructure.Services.CarePlans.CareActionDefinitionService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanTemplateService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanTemplateService>();
+        services.AddScoped<Salmandyar.Application.Services.CarePlans.ICareRecommendationService, Salmandyar.Infrastructure.Services.CarePlans.CareRecommendationService>();
+
         // Background Services
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.ReminderBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.MedicationBackgroundService>();

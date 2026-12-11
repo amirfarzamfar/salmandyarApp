@@ -193,6 +193,10 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<CarePlanVersion> CarePlanVersions { get; set; }
     public DbSet<CarePlanChangeLog> CarePlanChangeLogs { get; set; }
     public DbSet<CareTaskNotificationRecord> CareTaskNotificationRecords { get; set; }
+    public DbSet<CareActionDefinition> CareActionDefinitions { get; set; }
+    public DbSet<CarePlanTemplate> CarePlanTemplates { get; set; }
+    public DbSet<CarePlanTemplateItem> CarePlanTemplateItems { get; set; }
+    public DbSet<CareRecommendation> CareRecommendations { get; set; }
 
     // ===== Multi-Tenancy / SaaS =====
     public DbSet<Organization> Organizations { get; set; }
@@ -2495,6 +2499,10 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<CarePlanVersion>().ToTable("CarePlanVersions");
         builder.Entity<CarePlanChangeLog>().ToTable("CarePlanChangeLogs");
         builder.Entity<CareTaskNotificationRecord>().ToTable("CareTaskNotificationRecords");
+        builder.Entity<CareActionDefinition>().ToTable("CareActionDefinitions");
+        builder.Entity<CarePlanTemplate>().ToTable("CarePlanTemplates");
+        builder.Entity<CarePlanTemplateItem>().ToTable("CarePlanTemplateItems");
+        builder.Entity<CareRecommendation>().ToTable("CareRecommendations");
 
         // ---- UTC DateTime conversions (PostgreSQL timestamptz safety) ----
         builder.Entity<CarePlan>().Property(x => x.StartDate)
@@ -2576,6 +2584,24 @@ public class ApplicationDbContext : IdentityDbContext<User>
                            v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
         builder.Entity<CareTaskNotificationRecord>().Property(x => x.CreatedAtUtc)
             .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+        builder.Entity<CareActionDefinition>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CareActionDefinition>().Property(x => x.UpdatedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<CarePlanTemplate>().Property(x => x.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CarePlanTemplate>().Property(x => x.UpdatedAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+
+        builder.Entity<CareRecommendation>().Property(x => x.GeneratedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<CareRecommendation>().Property(x => x.HandledAtUtc)
+            .HasConversion(v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                           v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
 
         // ---- Relationships ----
         builder.Entity<CarePlan>()
@@ -2686,6 +2712,56 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .HasForeignKey(v => v.CarePlanId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // ---- بانک اقدامات و کتابخانه تمپلیت ----
+        builder.Entity<CareActionDefinition>()
+            .HasOne(d => d.Category)
+            .WithMany()
+            .HasForeignKey(d => d.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<CarePlanTemplateItem>()
+            .HasOne(i => i.Template)
+            .WithMany(t => t.Items)
+            .HasForeignKey(i => i.TemplateId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CarePlanTemplateItem>()
+            .HasOne(i => i.ActionDefinition)
+            .WithMany()
+            .HasForeignKey(i => i.ActionDefinitionId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CarePlanTemplateItem>()
+            .HasOne(i => i.Category)
+            .WithMany()
+            .HasForeignKey(i => i.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ---- موتور پیشنهاددهنده (Audit) ----
+        builder.Entity<CareRecommendation>()
+            .HasOne(r => r.CareRecipient)
+            .WithMany()
+            .HasForeignKey(r => r.CareRecipientId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CareRecommendation>()
+            .HasOne(r => r.CarePlan)
+            .WithMany()
+            .HasForeignKey(r => r.CarePlanId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CareRecommendation>()
+            .HasOne(r => r.RelatedActionDefinition)
+            .WithMany()
+            .HasForeignKey(r => r.RelatedActionDefinitionId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<CareRecommendation>()
+            .HasOne(r => r.RelatedTemplate)
+            .WithMany()
+            .HasForeignKey(r => r.RelatedTemplateId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // ---- Indexes ----
         builder.Entity<CareActionCategory>().HasIndex(c => c.Code).IsUnique();
         builder.Entity<CareActionCategory>().HasIndex(c => new { c.CarePlanId, c.SortOrder });
@@ -2732,6 +2808,23 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<CareTaskNotificationRecord>().HasIndex(n => n.IdempotencyKey).IsUnique();
         builder.Entity<CareTaskNotificationRecord>().HasIndex(n => n.OccurrenceId);
         builder.Entity<CareTaskNotificationRecord>().HasIndex(n => n.CarePlanId);
+
+        // ---- Indexes: بانک اقدامات و تمپلیت ----
+        builder.Entity<CareActionDefinition>().HasIndex(d => d.Code).IsUnique();
+        builder.Entity<CareActionDefinition>().HasIndex(d => new { d.CategoryId, d.SortOrder });
+        builder.Entity<CareActionDefinition>().HasIndex(d => new { d.IsSystem, d.IsActive });
+
+        builder.Entity<CarePlanTemplate>().HasIndex(t => t.Code).IsUnique();
+        builder.Entity<CarePlanTemplate>().HasIndex(t => new { t.IsSystem, t.IsActive });
+
+        builder.Entity<CarePlanTemplateItem>().HasIndex(i => new { i.TemplateId, i.OrderIndex });
+        builder.Entity<CarePlanTemplateItem>().HasIndex(i => i.ActionDefinitionId);
+
+        // جلوگیری از ثبت پیشنهاد تکراری برای یک بیمار/برنامه با کلید قاعده یکسان
+        builder.Entity<CareRecommendation>().HasIndex(r => r.DedupKey).IsUnique();
+        builder.Entity<CareRecommendation>().HasIndex(r => r.CareRecipientId);
+        builder.Entity<CareRecommendation>().HasIndex(r => new { r.CarePlanId, r.Status });
+        builder.Entity<CareRecommendation>().HasIndex(r => new { r.CareRecipientId, r.GeneratedAtUtc });
     }
 
     private static void ConfigureMediaModule(ModelBuilder builder)

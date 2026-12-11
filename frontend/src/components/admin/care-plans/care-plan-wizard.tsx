@@ -7,14 +7,17 @@ import toast from "react-hot-toast";
 import { ArrowLeft, ArrowRight, CheckCircle2, Save, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { carePlanService } from "@/services/care-plan.service";
+import { careTaskService } from "@/services/care-task.service";
 import { CarePlanStatus, CreateCarePlanDto } from "@/types/care-plan";
 import { combineDateAndTime } from "@/lib/care-plan-format";
+import { SmartCarePlanner } from "@/components/care-planner/smart-care-planner";
 import { CareAssessmentPanel } from "./care-assessment-panel";
 import { CareGoalsPanel } from "./care-goals-panel";
 import { CareTasksPanel } from "./care-tasks-panel";
 import { CareMedicationsPanel } from "./care-medications-panel";
 import { CareMonitorsPanel } from "./care-monitors-panel";
 import { Card, Field, inputClass, useCaregiverOptions, usePatientOptions } from "./care-plan-shared";
+import { extractApiError } from "@/components/multi-tenancy/MtUi";
 import { useUser } from "@/components/auth/UserContext";
 import JalaliDateInput from "@/components/admin/ads/JalaliDateInput";
 
@@ -90,6 +93,14 @@ export function CarePlanWizard({
     queryFn: () => carePlanService.getById(initialPlanId!),
     enabled: Boolean(initialPlanId),
   });
+
+  // عناوین وظایف فعلی برنامه (برای جلوگیری از افزودن اقدام تکراری در برنامه‌ریزی هوشمند).
+  const planTasks = useQuery({
+    queryKey: ["care-tasks", planId],
+    queryFn: () => careTaskService.getTasks({ planId: planId! }),
+    enabled: Boolean(planId),
+  });
+  const existingTaskTitles = useMemo(() => (planTasks.data ?? []).map((t) => t.title), [planTasks.data]);
 
   // بازیابی پیش‌نویس محلی در حالت ایجاد
   useEffect(() => {
@@ -169,7 +180,7 @@ export function CarePlanWizard({
       toast.success("اطلاعات پایه ذخیره شد");
       setStep(1);
     },
-    onError: () => toast.error("ذخیره اطلاعات پایه انجام نشد"),
+    onError: (error) => toast.error(extractApiError(error, "ذخیره اطلاعات پایه انجام نشد")),
   });
 
   const publish = useMutation({
@@ -179,7 +190,7 @@ export function CarePlanWizard({
       qc.invalidateQueries({ queryKey: ["care-plans"] });
       router.push(`${basePath}/${planId}`);
     },
-    onError: () => toast.error("انتشار برنامه انجام نشد"),
+    onError: (error) => toast.error(extractApiError(error, "انتشار برنامه انجام نشد")),
   });
 
   const canSaveBase = base.careRecipientId !== "" && base.title.trim().length >= 2 && base.startDate !== "";
@@ -309,7 +320,20 @@ export function CarePlanWizard({
             <>
               {step === 1 && <CareAssessmentPanel planId={planId} initial={existing.data?.assessment ?? null} />}
               {step === 2 && <CareGoalsPanel planId={planId} />}
-              {step === 3 && <CareTasksPanel planId={planId} />}
+              {step === 3 && (
+                <div className="space-y-4">
+                  <SmartCarePlanner
+                    planId={planId}
+                    careRecipientId={existing.data?.careRecipientId ?? (base.careRecipientId ? Number(base.careRecipientId) : 0)}
+                    existingTitles={existingTaskTitles}
+                    onPlanChanged={() => {
+                      qc.invalidateQueries({ queryKey: ["care-tasks", planId] });
+                      qc.invalidateQueries({ queryKey: ["care-plan", planId] });
+                    }}
+                  />
+                  <CareTasksPanel planId={planId} />
+                </div>
+              )}
               {step === 4 && (
                 <CareMedicationsPanel
                   planId={planId}

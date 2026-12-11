@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { SmartHeader } from "@/components/portal/smart-header";
-import { DashboardHealthOverview, CareScheduleTimeline } from "@/components/portal/dashboard-health-overview";
+import { TodayCarePlanCard } from "@/components/portal/dashboard-health-overview";
 import { HealthSnapshot } from "@/components/portal/health-snapshot";
 import { DashboardAlertsReport } from "@/components/portal/dashboard-alerts-report";
 import { QuickConnect } from "@/components/portal/quick-connect";
@@ -175,19 +175,14 @@ export default function PortalPageClient() {
         <div
           className="space-y-7 pb-8 sm:space-y-8"
         >
-          {/* Health status card */}
+          {/* Unified today care plan card (status + schedule merged) */}
           <section>
-            <DashboardHealthOverview patient={patient} />
+            <TodayCarePlanCard patient={patient} />
           </section>
 
           {/* Vital signs */}
           <section>
             <HealthSnapshot patientId={patientId} />
-          </section>
-
-          {/* Today's care schedule timeline */}
-          <section>
-            <CareScheduleTimeline patientId={patientId} />
           </section>
 
           {/* Alerts + Latest report */}

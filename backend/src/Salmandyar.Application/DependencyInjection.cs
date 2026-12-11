@@ -39,6 +39,16 @@ public static class DependencyInjection
         services.AddScoped<IValidator<LinkCarePlanMedicationDto>, LinkCarePlanMedicationDtoValidator>();
         services.AddScoped<IValidator<UpsertCarePlanVitalMonitorDto>, UpsertCarePlanVitalMonitorDtoValidator>();
 
+        // Intelligent Care Planning Validators (بانک اقدامات، تمپلیت‌ها، موتور پیشنهاددهنده)
+        services.AddScoped<IValidator<CreateCareActionDefinitionDto>, CreateCareActionDefinitionDtoValidator>();
+        services.AddScoped<IValidator<UpdateCareActionDefinitionDto>, UpdateCareActionDefinitionDtoValidator>();
+        services.AddScoped<IValidator<CreateCarePlanTemplateDto>, CreateCarePlanTemplateDtoValidator>();
+        services.AddScoped<IValidator<UpdateCarePlanTemplateDto>, UpdateCarePlanTemplateDtoValidator>();
+        services.AddScoped<IValidator<ApplyTemplateRequestDto>, ApplyTemplateRequestDtoValidator>();
+        services.AddScoped<IValidator<SavePlanAsTemplateDto>, SavePlanAsTemplateDtoValidator>();
+        services.AddScoped<IValidator<GenerateRecommendationsDto>, GenerateRecommendationsDtoValidator>();
+        services.AddScoped<IValidator<HandleRecommendationDto>, HandleRecommendationDtoValidator>();
+
         return services;
     }
 }

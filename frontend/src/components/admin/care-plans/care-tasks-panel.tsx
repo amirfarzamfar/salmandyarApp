@@ -28,7 +28,8 @@ import {
 import { Card, EmptyState, Field, SectionTitle, inputClass, useCaregiverOptions } from "./care-plan-shared";
 import JalaliDateInput from "@/components/admin/ads/JalaliDateInput";
 
-const normalizeTime = (t: string) => (t.length === 5 ? `${t}:00` : t);
+/** ساعت را در قالب مورد انتظار بک‌اند نگه می‌دارد («HH:mm»). */
+const normalizeTime = (t: string) => t.slice(0, 5);
 
 const defaults: CreateCareTaskDto = {
   carePlanId: 0,
@@ -39,7 +40,7 @@ const defaults: CreateCareTaskDto = {
   assignedRole: null,
   taskStartDate: new Date().toISOString(),
   taskEndDate: null,
-  scheduledTime: "08:00:00",
+  scheduledTime: "08:00",
   windowMinutes: 60,
   recurrenceType: CareTaskRecurrenceType.Daily,
   recurrenceInterval: 1,

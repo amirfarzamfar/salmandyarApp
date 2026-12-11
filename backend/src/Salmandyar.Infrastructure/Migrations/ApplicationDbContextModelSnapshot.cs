@@ -1788,6 +1788,94 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("CareActionCategories", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareActionDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AlertCondition")
+                        .HasColumnType("text");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DefaultAssignedRole")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("DefaultFrequencyPerDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DefaultPriority")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DefaultRecurrenceType")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeSpan?>("DefaultScheduledTime")
+                        .HasColumnType("interval");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Goal")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsVisibleToPatient")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("RecommendedOutputType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecordingCriteria")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("RequiresEvidence")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CategoryId", "SortOrder");
+
+                    b.HasIndex("IsSystem", "IsActive");
+
+                    b.ToTable("CareActionDefinitions", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareGoal", b =>
                 {
                     b.Property<int>("Id")
@@ -2118,6 +2206,142 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("CarePlanMedicationItems", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CarePlanTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ConditionTagsJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetAgeMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetAgeMin")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetCareLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("IsSystem", "IsActive");
+
+                    b.ToTable("CarePlanTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CarePlanTemplateItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActionDefinitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AlertCondition")
+                        .HasColumnType("text");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DefaultAssignedRole")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("DefaultFrequencyPerDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DefaultPriority")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DefaultRecurrenceType")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeSpan?>("DefaultScheduledTime")
+                        .HasColumnType("interval");
+
+                    b.Property<string>("Goal")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Instructions")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsVisibleToPatient")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OutputType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecordingCriteria")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("RequiresEvidence")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActionDefinitionId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("TemplateId", "OrderIndex");
+
+                    b.ToTable("CarePlanTemplateItems", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CarePlanVersion", b =>
                 {
                     b.Property<int>("Id")
@@ -2206,6 +2430,96 @@ namespace Salmandyar.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("CarePlanVitalMonitors", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareRecommendation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("CarePlanId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CareRecipientId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DataLimitation")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DedupKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EvidenceJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("GeneratedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HandleNote")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("HandledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HandledById")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("RelatedActionDefinitionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RelatedMetric")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("RelatedTemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RuleKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SuggestedAction")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CareRecipientId");
+
+                    b.HasIndex("DedupKey")
+                        .IsUnique();
+
+                    b.HasIndex("RelatedActionDefinitionId");
+
+                    b.HasIndex("RelatedTemplateId");
+
+                    b.HasIndex("CarePlanId", "Status");
+
+                    b.HasIndex("CareRecipientId", "GeneratedAtUtc");
+
+                    b.ToTable("CareRecommendations", (string)null);
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareTask", b =>
@@ -12980,6 +13294,17 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("CarePlan");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareActionDefinition", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.CarePlan.CareActionCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareGoal", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.CarePlan.CarePlanAssessment", "CarePlanAssessment")
@@ -13059,6 +13384,32 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("PatientMedication");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CarePlanTemplateItem", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.CarePlan.CareActionDefinition", "ActionDefinition")
+                        .WithMany()
+                        .HasForeignKey("ActionDefinitionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.CarePlan.CareActionCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.CarePlan.CarePlanTemplate", "Template")
+                        .WithMany("Items")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ActionDefinition");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Template");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CarePlanVersion", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.CarePlan.CarePlan", "CarePlan")
@@ -13079,6 +13430,38 @@ namespace Salmandyar.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("CarePlan");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareRecommendation", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.CarePlan.CarePlan", "CarePlan")
+                        .WithMany()
+                        .HasForeignKey("CarePlanId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "CareRecipient")
+                        .WithMany()
+                        .HasForeignKey("CareRecipientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.CarePlan.CareActionDefinition", "RelatedActionDefinition")
+                        .WithMany()
+                        .HasForeignKey("RelatedActionDefinitionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Salmandyar.Domain.Entities.CarePlan.CarePlanTemplate", "RelatedTemplate")
+                        .WithMany()
+                        .HasForeignKey("RelatedTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CarePlan");
+
+                    b.Navigation("CareRecipient");
+
+                    b.Navigation("RelatedActionDefinition");
+
+                    b.Navigation("RelatedTemplate");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareTask", b =>
@@ -15361,6 +15744,11 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("Versions");
 
                     b.Navigation("VitalMonitors");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CarePlanTemplate", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.CarePlan.CareTask", b =>
