@@ -12,8 +12,11 @@ import {
 
 /** سرویس عمومی ماژول نیازمندی‌ها (نمایش آگهی‌های منتشرشده به کاربران). */
 export const adPublicService = {
-  getListings: async (params: AdPublicQueryParams = {}) => {
-    const response = await api.get<PagedResponse<AdListingListItemDto>>('/public/ads', { params });
+  getListings: async (params: AdPublicQueryParams = {}, options?: { signal?: AbortSignal }) => {
+    const response = await api.get<PagedResponse<AdListingListItemDto>>('/public/ads', {
+      params,
+      signal: options?.signal,
+    });
     return response.data;
   },
 

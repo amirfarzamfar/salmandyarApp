@@ -31,10 +31,15 @@ public class AdPublicService : IAdPublicService
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
+            // جست‌وجو روی عنوان، کد، خلاصه، توضیحات و عنوان دسته/زیردسته.
+            // این گسترش «افزایشی» است و قرارداد فعلی API را نمی‌شکند؛ فقط دامنهٔ تطبیق را بازتر می‌کند.
             var term = query.Search.Trim();
             q = q.Where(l => l.Title.Contains(term) ||
                              l.Code.Contains(term) ||
-                             (l.Summary != null && l.Summary.Contains(term)));
+                             (l.Summary != null && l.Summary.Contains(term)) ||
+                             (l.Description != null && l.Description.Contains(term)) ||
+                             (l.Category != null && l.Category.Title.Contains(term)) ||
+                             (l.SubCategory != null && l.SubCategory.Title.Contains(term)));
         }
 
         if (query.CategoryId.HasValue) q = q.Where(l => l.CategoryId == query.CategoryId.Value);
@@ -76,7 +81,7 @@ public class AdPublicService : IAdPublicService
             q = q.Where(l => l.EmploymentDetail != null && l.EmploymentDetail.WorkExperience != null && l.EmploymentDetail.WorkExperience.Contains(exp));
         }
 
-        q = ApplySorting(q, query.SortBy, query.SortDescending);
+        q = ApplySorting(q, query.SortBy, query.SortDescending, query.Search);
 
         var totalCount = await q.CountAsync();
 
@@ -276,9 +281,24 @@ public class AdPublicService : IAdPublicService
             .ToListAsync();
     }
 
-    private static IQueryable<AdListing> ApplySorting(IQueryable<AdListing> query, string? sortBy, bool descending)
+    private static IQueryable<AdListing> ApplySorting(IQueryable<AdListing> query, string? sortBy, bool descending, string? searchTerm)
     {
-        return (sortBy?.ToLowerInvariant()) switch
+        var key = sortBy?.ToLowerInvariant();
+
+        // وقتی عبارت جست‌وجو وجود دارد و کاربر مرتب‌سازی صریحی انتخاب نکرده،
+        // نتایج بر اساس «میزان ارتباط» مرتب می‌شوند: تطابق دقیق عنوان، سپس شروع‌عنوان، سپس عنوان، سپس ویژه و تازگی.
+        if (!string.IsNullOrWhiteSpace(searchTerm) && (key is null or "" or "relevance"))
+        {
+            var term = searchTerm.Trim();
+            return query
+                .OrderByDescending(l => l.Title == term)
+                .ThenByDescending(l => l.Title.StartsWith(term))
+                .ThenByDescending(l => l.Title.Contains(term))
+                .ThenByDescending(l => l.IsFeatured)
+                .ThenByDescending(l => l.PublishedAt);
+        }
+
+        return key switch
         {
             "title" => descending ? query.OrderByDescending(l => l.Title) : query.OrderBy(l => l.Title),
             "salary" => descending

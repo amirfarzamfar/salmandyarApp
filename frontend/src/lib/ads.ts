@@ -10,6 +10,42 @@ export function toFaDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
+const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+/** تبدیل ارقام فارسی/عربی به لاتین (برای تطبیق و مقایسه). */
+export function toLatinDigits(input: string): string {
+  return input
+    .replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)));
+}
+
+/**
+ * نرمال‌سازی متن فارسی صرفاً برای فرایند «تطبیق جست‌وجو».
+ * دادهٔ اصلی آگهی هرگز با این تابع نمایش داده نمی‌شود؛ فقط دو طرف مقایسه یکسان‌سازی می‌شوند.
+ * موارد پوشش‌داده‌شده: ی/ي/ى، ک/ك، ه/ة، ا/آ/أ/إ، اعراب و کشیدگی، نیم‌فاصله و فاصله‌های تکراری، ارقام فارسی/عربی.
+ */
+export function normalizeFaSearch(input: string): string {
+  if (!input) return '';
+  return toLatinDigits(input)
+    .replace(/[يىئ]/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[ةۀ]/g, 'ه')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/[ؤ]/g, 'و')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '') // اعراب و کشیدگی
+    .replace(/[\u200B-\u200F]/g, ' ') // نیم‌فاصله و کنترل‌های جهت
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** آیا متن مقصد شامل عبارت جست‌وجو (با نرمال‌سازی فارسی) هست؟ */
+export function faMatches(haystack: string | null | undefined, needle: string): boolean {
+  const n = normalizeFaSearch(needle);
+  if (!n) return true;
+  return normalizeFaSearch(haystack ?? '').includes(n);
+}
+
 /** عدد با جداکننده هزارگان و ارقام فارسی. */
 export function formatFaNumber(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';

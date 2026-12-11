@@ -1,89 +1,145 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   BadgeCheck,
-  Briefcase,
-  ChevronLeft,
   Compass,
-  Flame,
-  Handshake,
-  HeartHandshake,
   LayoutGrid,
-  Package,
+  ListFilter,
+  Plus,
   Search,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope,
+  SlidersHorizontal,
+  Tag,
+  X,
   Zap,
 } from 'lucide-react';
-import { AdCard } from '@/components/ads/AdCard';
+import { AdCard, AdCardSkeleton } from '@/components/ads/AdCard';
 import { AdsFilters } from '@/components/ads/AdsFilters';
+import { AdsSearchBar } from '@/components/ads/AdsSearchBar';
 import { Button } from '@/components/ui/Button';
 import { adPublicService } from '@/services/ad-public.service';
-import { formatFaNumber } from '@/lib/ads';
+import { formatFaNumber, formatToman } from '@/lib/ads';
 import {
-  AdType,
+  AdCooperationTypeLabels,
+  AdGenderRequirementLabels,
   AdTypeShortLabels,
-  toOptions,
   type AdCategoryDto,
   type AdListingListItemDto,
   type AdPublicQueryParams,
 } from '@/types/ad';
 import type { PagedResponse } from '@/types/guest-request';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 15;
 
 const POPULAR_SEARCHES = ['پرستار سالمند', 'مراقب شبانه', 'فیزیوتراپی در منزل', 'ویلچر', 'بهیار'];
 
-const CATEGORY_THEME: Record<
-  number,
-  { Icon: typeof Briefcase; gradient: string; soft: string; text: string }
-> = {
-  [AdType.Employment]: {
-    Icon: Briefcase,
-    gradient: 'from-blue-500 to-indigo-600',
-    soft: 'bg-blue-50',
-    text: 'text-blue-600',
-  },
-  [AdType.Care]: {
-    Icon: HeartHandshake,
-    gradient: 'from-rose-500 to-pink-600',
-    soft: 'bg-rose-50',
-    text: 'text-rose-600',
-  },
-  [AdType.MedicalService]: {
-    Icon: Stethoscope,
-    gradient: 'from-teal-500 to-emerald-600',
-    soft: 'bg-teal-50',
-    text: 'text-teal-600',
-  },
-  [AdType.Equipment]: {
-    Icon: Package,
-    gradient: 'from-violet-500 to-purple-600',
-    soft: 'bg-violet-50',
-    text: 'text-violet-600',
-  },
-  [AdType.Cooperation]: {
-    Icon: Handshake,
-    gradient: 'from-amber-500 to-orange-600',
-    soft: 'bg-amber-50',
-    text: 'text-amber-600',
-  },
-};
+/* ============================ URL ⇄ params ============================ */
 
-function themeOf(type?: AdType | null) {
-  return (
-    (type != null ? CATEGORY_THEME[type] : undefined) ?? {
-      Icon: LayoutGrid,
-      gradient: 'from-slate-500 to-slate-700',
-      soft: 'bg-slate-100',
-      text: 'text-slate-600',
-    }
-  );
+type SortKey = 'relevance' | 'newest' | 'popular' | 'oldest';
+
+function numOrNull(value: string | null): number | null {
+  if (value == null || value.trim() === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function sortKeyOf(params: AdPublicQueryParams): SortKey {
+  if (params.search && (params.sortBy == null || params.sortBy === '' || params.sortBy === 'relevance')) {
+    return 'relevance';
+  }
+  if (params.sortBy === 'viewCount') return 'popular';
+  if (params.sortBy === 'publishedAt' && params.sortDescending === false) return 'oldest';
+  return 'newest';
+}
+
+/** خواندن وضعیت فیلترها از URL تا صفحه قابل بوک‌مارک و سازگار با دکمهٔ بازگشت باشد. */
+function parseParams(searchParams: URLSearchParams): AdPublicQueryParams {
+  const params: AdPublicQueryParams = { pageNumber: 1 };
+
+  const q = searchParams.get('q');
+  if (q) params.search = q;
+
+  const type = numOrNull(searchParams.get('type'));
+  if (type != null) params.type = type as AdPublicQueryParams['type'];
+
+  const cat = numOrNull(searchParams.get('cat'));
+  if (cat != null) params.categoryId = cat;
+
+  const sub = numOrNull(searchParams.get('sub'));
+  if (sub != null) params.subCategoryId = sub;
+
+  const prov = searchParams.get('prov');
+  if (prov) params.province = prov;
+
+  const coop = numOrNull(searchParams.get('coop'));
+  if (coop != null) params.cooperationType = coop as AdPublicQueryParams['cooperationType'];
+
+  const gender = numOrNull(searchParams.get('gender'));
+  if (gender != null) params.genderRequirement = gender as AdPublicQueryParams['genderRequirement'];
+
+  const min = numOrNull(searchParams.get('min'));
+  if (min != null) params.minSalary = min;
+
+  const max = numOrNull(searchParams.get('max'));
+  if (max != null) params.maxSalary = max;
+
+  const sort = searchParams.get('sort');
+  if (sort === 'popular') {
+    params.sortBy = 'viewCount';
+    params.sortDescending = true;
+  } else if (sort === 'oldest') {
+    params.sortBy = 'publishedAt';
+    params.sortDescending = false;
+  } else if (sort === 'relevance') {
+    params.sortBy = 'relevance';
+    params.sortDescending = true;
+  } else if (sort === 'newest') {
+    params.sortBy = 'publishedAt';
+    params.sortDescending = true;
+  } else {
+    // پیش‌فرض: با عبارت جست‌وجو «مرتبط‌ترین»، بدون آن «جدیدترین».
+    params.sortBy = params.search ? 'relevance' : 'publishedAt';
+    params.sortDescending = true;
+  }
+
+  const page = numOrNull(searchParams.get('page'));
+  if (page != null && page > 0) params.pageNumber = page;
+
+  return params;
+}
+
+/** ساخت QueryString تمیز و پایدار (برای همگام‌سازی URL و کلید تشخیص تغییر). */
+function buildQueryString(params: AdPublicQueryParams): string {
+  const sp = new URLSearchParams();
+  if (params.search) sp.set('q', params.search);
+  if (params.type != null) sp.set('type', String(params.type));
+  if (params.categoryId != null) sp.set('cat', String(params.categoryId));
+  if (params.subCategoryId != null) sp.set('sub', String(params.subCategoryId));
+  if (params.province) sp.set('prov', params.province);
+  if (params.cooperationType != null) sp.set('coop', String(params.cooperationType));
+  if (params.genderRequirement != null) sp.set('gender', String(params.genderRequirement));
+  if (params.minSalary != null) sp.set('min', String(params.minSalary));
+  if (params.maxSalary != null) sp.set('max', String(params.maxSalary));
+
+  const sortKey = sortKeyOf(params);
+  const defaultKey: SortKey = params.search ? 'relevance' : 'newest';
+  if (sortKey !== defaultKey) sp.set('sort', sortKey);
+
+  if (params.pageNumber && params.pageNumber > 1) sp.set('page', String(params.pageNumber));
+  return sp.toString();
+}
+
+function findCategory(categories: AdCategoryDto[], id: number | null | undefined): AdCategoryDto | null {
+  if (id == null) return null;
+  for (const category of categories) {
+    if (category.id === id) return category;
+    const found = findCategory(category.children ?? [], id);
+    if (found) return found;
+  }
+  return null;
 }
 
 function primaryCategories(categories: AdCategoryDto[]): AdCategoryDto[] {
@@ -94,22 +150,10 @@ function primaryCategories(categories: AdCategoryDto[]): AdCategoryDto[] {
   return (primaries.length > 0 ? primaries : roots).slice(0, 6);
 }
 
-function countSubtree(category: AdCategoryDto): number {
-  return (category.children ?? []).reduce((total, child) => total + 1 + countSubtree(child), 0);
-}
-
-function CardSkeleton() {
-  return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-      <div className="aspect-[16/10] w-full animate-pulse bg-slate-100" />
-      <div className="space-y-3 p-4">
-        <div className="h-4 w-4/5 animate-pulse rounded bg-slate-100" />
-        <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
-        <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
-        <div className="h-8 w-full animate-pulse rounded-xl bg-slate-100" />
-      </div>
-    </div>
-  );
+interface ActiveChip {
+  key: string;
+  label: string;
+  clear: Partial<AdPublicQueryParams>;
 }
 
 export default function AdsPageClient({
@@ -120,61 +164,46 @@ export default function AdsPageClient({
   initialCategories?: AdCategoryDto[];
   initialFeatured?: AdListingListItemDto[];
 } = {}) {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [categories, setCategories] = useState<AdCategoryDto[]>(initialCategories ?? []);
-  const [featured, setFeatured] = useState<AdListingListItemDto[]>(initialFeatured ?? []);
-  const [params, setParams] = useState<AdPublicQueryParams>(() => {
-    const raw = searchParams.get('type');
-    const parsed = raw !== null && raw !== '' ? Number(raw) : NaN;
-    const isValidType = Number.isInteger(parsed) && `${parsed}` in AdTypeShortLabels;
-    const province = searchParams.get('province')?.trim() || undefined;
-    return {
-      pageNumber: 1,
-      sortBy: 'publishedAt',
-      sortDescending: true,
-      ...(isValidType ? { type: parsed as AdType } : {}),
-      ...(province ? { province } : {}),
-    };
-  });
-  const [heroQuery, setHeroQuery] = useState('');
+  const [featured] = useState<AdListingListItemDto[]>(initialFeatured ?? []);
+  const [params, setParams] = useState<AdPublicQueryParams>(() =>
+    parseParams(new URLSearchParams(searchParams.toString())),
+  );
   const [data, setData] = useState<PagedResponse<AdListingListItemDto> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
+  // دسته‌بندی‌ها در صورت نبود دادهٔ سرور، سمت کلاینت بارگذاری می‌شوند.
   useEffect(() => {
+    if (initialCategories) return;
     let active = true;
-    // اگر داده از سرور آمده باشد، درخواست تکراری سمت کلاینت زده نمی‌شود.
-    if (!initialCategories) {
-      adPublicService
-        .getCategories()
-        .then((res) => {
-          if (active) setCategories(res);
-        })
-        .catch(() => {
-          /* دسته‌بندی‌ها اختیاری هستند */
-        });
-    }
-    if (!initialFeatured) {
-      adPublicService
-        .getListings({ isFeatured: true, pageSize: 3, sortBy: 'publishedAt', sortDescending: true })
-        .then((res) => {
-          if (active) setFeatured(res.items);
-        })
-        .catch(() => {
-          /* آگهی‌های ویژه اختیاری هستند */
-        });
-    }
+    adPublicService
+      .getCategories()
+      .then((res) => {
+        if (active) setCategories(res);
+      })
+      .catch(() => {
+        /* دسته‌بندی‌ها اختیاری هستند */
+      });
     return () => {
       active = false;
     };
-  }, [initialCategories, initialFeatured]);
+  }, [initialCategories]);
+
+  // کلید پایدارِ وضعیت؛ هر تغییری در فیلترها یک درخواست تازه (و لغو درخواست قبلی) را رقم می‌زند.
+  const queryKey = useMemo(() => buildQueryString(params), [params]);
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     setLoading(true);
+
     const timer = setTimeout(() => {
       adPublicService
-        .getListings({ ...params, pageSize: PAGE_SIZE })
+        .getListings({ ...parseParams(new URLSearchParams(queryKey)), pageSize: PAGE_SIZE }, { signal: controller.signal })
         .then((res) => {
           if (!cancelled) setData(res);
         })
@@ -184,271 +213,334 @@ export default function AdsPageClient({
         .finally(() => {
           if (!cancelled) setLoading(false);
         });
-    }, 320);
+    }, 250);
+
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      controller.abort();
     };
-  }, [params]);
+  }, [queryKey]);
 
-  const categories_ = useMemo(() => primaryCategories(categories), [categories]);
-  const typeTabs = toOptions(AdTypeShortLabels);
+  // همگام‌سازی URL بدون رفرش سرور + پشتیبانی از دکمهٔ بازگشت/جلوی مرورگر.
+  const commit = useCallback(
+    (next: AdPublicQueryParams, mode: 'push' | 'replace' = 'push') => {
+      setParams(next);
+      if (typeof window === 'undefined') return;
+      const qs = buildQueryString(next);
+      const url = qs ? `${pathname}?${qs}` : pathname;
+      if (mode === 'push') window.history.pushState(null, '', url);
+      else window.history.replaceState(null, '', url);
+    },
+    [pathname],
+  );
+
+  useEffect(() => {
+    const onPopState = () => setParams(parseParams(new URLSearchParams(window.location.search)));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // قفل اسکرول بدنه هنگام باز بودن Bottom Sheet موبایل.
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [sheetOpen]);
+
+  const scrollToResults = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    document.getElementById('ads-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  /* ============================ handlers ============================ */
+
+  const handleSearch = (query: string) => {
+    const trimmed = query.trim();
+    const next: AdPublicQueryParams = { ...params, search: trimmed || undefined, pageNumber: 1 };
+    // با جست‌وجوی تازه، اگر کاربر مرتب‌سازی صریحی انتخاب نکرده باشد، «مرتبط‌ترین» می‌شود.
+    if (trimmed && sortKeyOf(params) === 'newest') {
+      next.sortBy = 'relevance';
+      next.sortDescending = true;
+    }
+    commit(next, 'push');
+    scrollToResults();
+  };
+
+  const handleCategorySelect = (categoryId?: number, subCategoryId?: number) => {
+    commit({ ...params, categoryId, subCategoryId, pageNumber: 1 }, 'push');
+    scrollToResults();
+  };
+
+  const handleSortChange = (key: SortKey) => {
+    const next: AdPublicQueryParams = { ...params };
+    if (key === 'relevance') {
+      next.sortBy = 'relevance';
+      next.sortDescending = true;
+    } else if (key === 'popular') {
+      next.sortBy = 'viewCount';
+      next.sortDescending = true;
+    } else if (key === 'oldest') {
+      next.sortBy = 'publishedAt';
+      next.sortDescending = false;
+    } else {
+      next.sortBy = 'publishedAt';
+      next.sortDescending = true;
+    }
+    commit(next, 'push');
+  };
+
+  const goToPage = (page: number) => {
+    commit({ ...params, pageNumber: page }, 'push');
+    scrollToResults();
+  };
+
+  const resetAll = () => {
+    commit({ pageNumber: 1, sortBy: 'publishedAt', sortDescending: true }, 'push');
+    scrollToResults();
+  };
+
+  /* ============================ derived ============================ */
+
+  const quickCategories = useMemo(() => primaryCategories(categories), [categories]);
+
   const totalPages = data?.totalPages ?? 0;
   const currentPage = data?.pageNumber ?? params.pageNumber ?? 1;
-  const goToPage = (page: number) => setParams((prev) => ({ ...prev, pageNumber: page }));
+  const totalCount = data?.totalCount ?? 0;
 
-  const scrollToResults = () => {
-    if (typeof document !== 'undefined') {
-      document.getElementById('ads-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const activeChips = useMemo<ActiveChip[]>(() => {
+    const chips: ActiveChip[] = [];
+    if (params.search) chips.push({ key: 'search', label: `جست‌وجو: ${params.search}`, clear: { search: undefined } });
+    if (params.subCategoryId != null) {
+      chips.push({
+        key: 'sub',
+        label: findCategory(categories, params.subCategoryId)?.title ?? 'زیردسته',
+        clear: { subCategoryId: undefined, categoryId: undefined },
+      });
+    } else if (params.categoryId != null) {
+      chips.push({
+        key: 'cat',
+        label: findCategory(categories, params.categoryId)?.title ?? 'دسته‌بندی',
+        clear: { categoryId: undefined, subCategoryId: undefined },
+      });
     }
+    if (params.type != null) {
+      chips.push({ key: 'type', label: AdTypeShortLabels[params.type], clear: { type: undefined } });
+    }
+    if (params.province) chips.push({ key: 'prov', label: params.province, clear: { province: undefined } });
+    if (params.cooperationType != null) {
+      chips.push({
+        key: 'coop',
+        label: AdCooperationTypeLabels[params.cooperationType],
+        clear: { cooperationType: undefined },
+      });
+    }
+    if (params.genderRequirement != null) {
+      chips.push({
+        key: 'gender',
+        label: AdGenderRequirementLabels[params.genderRequirement],
+        clear: { genderRequirement: undefined },
+      });
+    }
+    if (params.minSalary != null) {
+      chips.push({ key: 'min', label: `حقوق از ${formatToman(params.minSalary)}`, clear: { minSalary: undefined } });
+    }
+    if (params.maxSalary != null) {
+      chips.push({ key: 'max', label: `حقوق تا ${formatToman(params.maxSalary)}`, clear: { maxSalary: undefined } });
+    }
+    return chips;
+  }, [params, categories]);
+
+  const removeChip = (chip: ActiveChip) => {
+    const next: AdPublicQueryParams = { ...params, ...chip.clear, pageNumber: 1 };
+    if (!next.search && next.sortBy === 'relevance') {
+      next.sortBy = 'publishedAt';
+      next.sortDescending = true;
+    }
+    commit(next, 'push');
   };
 
-  const submitHeroSearch = () => {
-    setParams((prev) => ({ ...prev, pageNumber: 1, search: heroQuery.trim() || undefined }));
-    scrollToResults();
-  };
-
-  const selectType = (type: AdType | undefined) => {
-    setParams((prev) => ({ ...prev, pageNumber: 1, type }));
-    scrollToResults();
-  };
-
-  const selectCategory = (categoryId: number) => {
-    setParams((prev) => ({ ...prev, pageNumber: 1, categoryId, subCategoryId: undefined }));
-    scrollToResults();
-  };
-
-  const activeResultsCount = data?.totalCount ?? 0;
+  const showFeatured = activeChips.length === 0 && currentPage === 1 && featured.length > 0;
+  const currentSortKey = sortKeyOf(params);
 
   return (
-    <div dir="rtl">
-      {/* ============================== HERO ============================== */}
-      <section className="relative mt-16 overflow-hidden bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white">
-        <div className="pointer-events-none absolute inset-0 opacity-[0.15]" aria-hidden>
-          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white blur-3xl" />
-          <div className="absolute -bottom-32 left-10 h-80 w-80 rounded-full bg-emerald-300 blur-3xl" />
-        </div>
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          aria-hidden
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)',
-            backgroundSize: '46px 46px',
-          }}
-        />
-
-        <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-10 sm:pb-16 sm:pt-14">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-teal-50 backdrop-blur">
-            <Sparkles size={14} />
-            پلتفرم آگهی‌های مراقبت و سلامت سالمندان
-          </span>
-
-          <h1 className="mt-5 max-w-3xl text-3xl font-black leading-[1.25] sm:text-5xl">
-            آگهی‌های سالمندیار
-            <span className="mt-2 block text-lg font-bold text-teal-100 sm:text-2xl">
-              استخدام، مراقبت، خدمات درمانی، تجهیزات و همکاری — همه در یک‌جا
-            </span>
+    <div dir="rtl" className="pb-24 lg:pb-0">
+      {/* ============================== SEARCH ============================== */}
+      <section className="mt-16 border-b border-slate-100 bg-gradient-to-b from-teal-50/70 to-white">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+          <h1 className="text-xl font-black leading-8 text-slate-900 sm:text-2xl">
+            آگهی‌های استخدام، مراقبت و خدمات سالمندان
           </h1>
-
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-teal-50/90 sm:text-base">
-            آگهی مناسب خود را جست‌وجو کنید و بدون واسطه با ثبت‌کننده ارتباط بگیرید؛ تماس تلفنی یا
-            گفت‌وگوی مستقیم در پیام‌رسان بله.
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-6 text-slate-500 sm:text-sm">
+            آگهی مناسب خود را جست‌وجو کنید و بدون واسطه با ثبت‌کننده ارتباط بگیرید.
           </p>
 
-          {/* Search box */}
-          <div className="mt-7 max-w-3xl">
-            <div className="flex flex-col gap-2 rounded-2xl border border-white/20 bg-white/95 p-2 shadow-2xl shadow-teal-950/20 backdrop-blur sm:flex-row sm:items-center">
-              <div className="flex flex-1 items-center gap-2 px-2">
-                <Search size={18} className="shrink-0 text-teal-600" />
-                <input
-                  value={heroQuery}
-                  onChange={(e) => setHeroQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') submitHeroSearch();
-                  }}
-                  placeholder="چه آگهی‌ای می‌خواهید؟ (مثلاً پرستار سالمند در تهران)"
-                  className="h-11 w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
-                />
-              </div>
-              <Button onClick={submitHeroSearch} className="h-11 shrink-0 px-6">
-                <Search size={16} />
-                جست‌وجو
-              </Button>
-            </div>
+          <div className="mt-4 max-w-3xl">
+            <AdsSearchBar
+              initialValue={params.search ?? ''}
+              categories={categories}
+              popular={POPULAR_SEARCHES}
+              onSubmit={handleSearch}
+              onSelectCategory={(categoryId) => handleCategorySelect(categoryId, undefined)}
+            />
+          </div>
+        </div>
+      </section>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-teal-100/80">جست‌وجوهای پرطرفدار:</span>
-              {POPULAR_SEARCHES.map((term) => (
+      {/* ============================== CATEGORY BAR ============================== */}
+      <section id="ads-categories" className="scroll-mt-20 border-b border-slate-100 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              type="button"
+              onClick={() => handleCategorySelect(undefined, undefined)}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition ${
+                params.categoryId == null
+                  ? 'border-teal-600 bg-teal-600 text-white shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:bg-teal-50'
+              }`}
+            >
+              <LayoutGrid size={14} />
+              همه آگهی‌ها
+            </button>
+            {quickCategories.map((category) => {
+              const active =
+                params.categoryId === category.id || findCategory(categories, params.categoryId)?.parentId === category.id;
+              return (
                 <button
-                  key={term}
+                  key={category.id}
                   type="button"
-                  onClick={() => {
-                    setHeroQuery(term);
-                    setParams((prev) => ({ ...prev, pageNumber: 1, search: term }));
-                    scrollToResults();
-                  }}
-                  className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-white/90 transition hover:bg-white/20"
+                  onClick={() => handleCategorySelect(category.id, undefined)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition ${
+                    active
+                      ? 'border-teal-600 bg-teal-600 text-white shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:bg-teal-50'
+                  }`}
                 >
-                  {term}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="mt-8 grid max-w-2xl grid-cols-3 gap-3">
-            {[
-              { icon: Flame, label: 'آگهی فعال', value: formatFaNumber(activeResultsCount) },
-              { icon: LayoutGrid, label: 'دسته‌بندی', value: formatFaNumber(categories.length) },
-              { icon: ShieldCheck, label: 'بررسی‌شده', value: '۱۰۰٪' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border border-white/15 bg-white/10 px-3 py-3 text-center backdrop-blur"
-              >
-                <stat.icon size={16} className="mx-auto text-teal-100" />
-                <p className="mt-1.5 text-lg font-black leading-none">{stat.value}</p>
-                <p className="mt-1 text-[11px] font-medium text-teal-100/80">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================== CATEGORY GRID ============================== */}
-      <section className="relative mx-auto mt-8 max-w-6xl px-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {categories_.map((category) => {
-            const theme = themeOf(category.adType);
-            const active = params.categoryId === category.id;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => selectCategory(category.id)}
-                className={`group flex flex-col items-center gap-3 rounded-2xl border bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${
-                  active ? 'border-teal-400 ring-2 ring-teal-500/30' : 'border-slate-200'
-                }`}
-              >
-                <span
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${theme.gradient} text-white shadow-md`}
-                >
-                  <theme.Icon size={22} strokeWidth={2.2} />
-                </span>
-                <span className="text-[13px] font-black leading-5 text-slate-800 group-hover:text-teal-700">
                   {category.title}
-                </span>
-                <span className="text-[11px] font-bold text-slate-400">
-                  {formatFaNumber(category.activeListingCount ?? 0)} آگهی
-                  {countSubtree(category) > 0 && ` · ${formatFaNumber(countSubtree(category))} زیرشاخه`}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ============================== FEATURED ============================== */}
-      {featured.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 pt-10">
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow">
-                <Zap size={17} fill="currentColor" />
-              </span>
-              <div>
-                <h2 className="text-lg font-black text-slate-900">آگهی‌های ویژه</h2>
-                <p className="text-xs text-slate-500">منتخب تیم سالمندیار — پیشنهاد ویژه برای شما</p>
-              </div>
-            </div>
+                  <span
+                    className={`rounded-full px-1.5 text-[10px] font-black ${
+                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {formatFaNumber(category.activeListingCount ?? 0)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((item) => (
-              <AdCard key={item.id} item={item} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ============================== TYPE CHIPS ============================== */}
-      <section className="mx-auto max-w-6xl px-4 pt-10">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => selectType(undefined)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition ${
-              params.type == null
-                ? 'border-teal-600 bg-teal-600 text-white shadow-sm'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:bg-teal-50'
-            }`}
-          >
-            <LayoutGrid size={15} />
-            همه آگهی‌ها
-          </button>
-          {typeTabs.map((tab) => {
-            const theme = themeOf(tab.value);
-            const active = params.type === tab.value;
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => selectType(tab.value)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition ${
-                  active
-                    ? 'border-teal-600 bg-teal-600 text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:bg-teal-50'
-                }`}
-              >
-                <theme.Icon size={15} className={active ? 'text-white' : theme.text} />
-                {tab.label}
-              </button>
-            );
-          })}
         </div>
       </section>
 
       {/* ============================== RESULTS ============================== */}
-      <section id="ads-results" className="mx-auto max-w-6xl px-4 py-8">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_1fr]">
-          <aside className="order-2 lg:order-1">
-            <div className="lg:sticky lg:top-24">
-              <AdsFilters categories={categories} value={params} onChange={setParams} />
+      <section id="ads-results" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+          {/* سایدبار فیلتر — دسکتاپ (سمت راست در RTL) */}
+          <aside className="order-2 hidden lg:order-1 lg:block">
+            <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
+              <AdsFilters categories={categories} value={params} onChange={commit} />
             </div>
           </aside>
 
+          {/* ستون فهرست آگهی */}
           <div className="order-1 lg:order-2">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm">
                 <Compass size={17} className="text-teal-600" />
                 <span className="font-bold text-slate-700">
-                  {params.search ? `نتایج «${params.search}»` : 'همه آگهی‌ها'}
+                  {params.search ? `نتایج «${params.search}»` : 'آگهی‌ها'}
                 </span>
                 {data && (
                   <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-black text-teal-700">
-                    {formatFaNumber(data.totalCount)} مورد
+                    {formatFaNumber(totalCount)} مورد
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-3 text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1">
-                  <BadgeCheck size={14} className="text-teal-500" />
-                  همه آگهی‌ها بررسی شده‌اند
-                </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSheetOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 lg:hidden"
+                >
+                  <SlidersHorizontal size={14} />
+                  فیلترها
+                  {activeChips.length > 0 && (
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-black text-white">
+                      {formatFaNumber(activeChips.length)}
+                    </span>
+                  )}
+                </button>
+
+                <select
+                  value={currentSortKey}
+                  onChange={(event) => handleSortChange(event.target.value as SortKey)}
+                  aria-label="مرتب‌سازی"
+                  className="h-9 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 outline-none transition hover:border-teal-300 focus:border-teal-500"
+                >
+                  {params.search && <option value="relevance">مرتبط‌ترین</option>}
+                  <option value="newest">جدیدترین</option>
+                  <option value="popular">پربازدیدترین</option>
+                  <option value="oldest">قدیمی‌ترین</option>
+                </select>
               </div>
             </div>
 
+            {activeChips.length > 0 && (
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={() => removeChip(chip)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 transition hover:border-teal-300 hover:bg-teal-100"
+                  >
+                    {chip.label}
+                    <X size={13} />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={resetAll}
+                  className="text-xs font-bold text-slate-400 transition hover:text-rose-500"
+                >
+                  حذف همه
+                </button>
+              </div>
+            )}
+
+            {showFeatured && (
+              <div className="mb-5">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white">
+                    <Zap size={15} fill="currentColor" />
+                  </span>
+                  <h2 className="text-sm font-black text-slate-800">آگهی‌های ویژه</h2>
+                </div>
+                <div className="flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
+                  {featured.slice(0, 6).map((item) => (
+                    <div key={item.id} className="w-[300px] shrink-0 snap-start">
+                      <AdCard item={item} variant="list" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {loading ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="space-y-3">
                 {Array.from({ length: 6 }).map((_, index) => (
-                  <CardSkeleton key={index} />
+                  <AdCardSkeleton key={index} />
                 ))}
               </div>
             ) : data && data.items.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="space-y-3">
                   {data.items.map((item) => (
-                    <AdCard key={item.id} item={item} />
+                    <AdCard key={item.id} item={item} variant="list" />
                   ))}
                 </div>
 
@@ -487,10 +579,7 @@ export default function AdsPageClient({
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setHeroQuery('');
-                    setParams({ pageNumber: 1, sortBy: 'publishedAt', sortDescending: true });
-                  }}
+                  onClick={resetAll}
                   className="mt-5 inline-flex items-center gap-1.5 text-sm font-black text-teal-600 hover:text-teal-700"
                 >
                   نمایش همه آگهی‌ها
@@ -503,7 +592,7 @@ export default function AdsPageClient({
       </section>
 
       {/* ============================== TRUST STRIP ============================== */}
-      <section className="mx-auto max-w-6xl px-4 pb-14">
+      <section className="mx-auto max-w-6xl px-4 pb-10">
         <div className="grid grid-cols-1 gap-4 rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-6 sm:grid-cols-3">
           {[
             {
@@ -512,7 +601,7 @@ export default function AdsPageClient({
               desc: 'هر آگهی پیش از انتشار توسط تیم سالمندیار بازبینی می‌شود.',
             },
             {
-              icon: Handshake,
+              icon: Tag,
               title: 'ارتباط بدون واسطه',
               desc: 'مستقیماً با ثبت‌کننده تماس بگیرید یا در بله گفت‌وگو کنید.',
             },
@@ -533,17 +622,98 @@ export default function AdsPageClient({
             </div>
           ))}
         </div>
+      </section>
 
-        <div className="mt-8 text-center">
-          <Link
-            href="/ads"
-            className="inline-flex items-center gap-1 text-sm font-bold text-teal-600 hover:text-teal-700"
+      {/* ============================== MOBILE BOTTOM NAV ============================== */}
+      <nav
+        aria-label="ناوبری آگهی‌ها"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        <div className="grid grid-cols-4">
+          <button
+            type="button"
+            onClick={scrollToResults}
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold text-teal-600"
           >
-            <ChevronLeft size={16} />
-            بازگشت به بالای صفحه
+            <Compass size={19} />
+            آگهی‌ها
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              document.getElementById('ads-categories')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold text-slate-500"
+          >
+            <LayoutGrid size={19} />
+            دسته‌بندی‌ها
+          </button>
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className="relative flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold text-slate-500"
+          >
+            <SlidersHorizontal size={19} />
+            فیلترها
+            {activeChips.length > 0 && (
+              <span className="absolute right-[22%] top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-black text-white">
+                {formatFaNumber(activeChips.length)}
+              </span>
+            )}
+          </button>
+          <Link
+            href="/dashboard/admin/ads/listings/create"
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold text-slate-500"
+          >
+            <Plus size={19} />
+            ثبت آگهی
           </Link>
         </div>
-      </section>
+      </nav>
+
+      {/* ============================== MOBILE FILTER SHEET ============================== */}
+      {sheetOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="فیلترها">
+          <button
+            type="button"
+            aria-label="بستن فیلترها"
+            onClick={() => setSheetOpen(false)}
+            className="absolute inset-0 bg-black/40"
+          />
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-3xl bg-slate-50 shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+              <span className="inline-flex items-center gap-2 text-sm font-black text-slate-900">
+                <ListFilter size={17} className="text-teal-600" />
+                فیلترها
+              </span>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                aria-label="بستن"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+              <AdsFilters
+                categories={categories}
+                value={params}
+                onChange={commit}
+                className="rounded-2xl border border-slate-200 bg-white p-4"
+              />
+            </div>
+
+            <div className="border-t border-slate-200 bg-white px-4 py-3">
+              <Button className="w-full justify-center" onClick={() => setSheetOpen(false)}>
+                نمایش نتایج
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
