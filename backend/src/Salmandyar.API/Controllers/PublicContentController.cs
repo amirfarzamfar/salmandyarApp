@@ -841,10 +841,11 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             "city" => FAQEntityType.City,
             "guide" => FAQEntityType.Guide,
             "tool" => FAQEntityType.Tool,
+            "adcategory" => FAQEntityType.AdCategory,
             _ => (FAQEntityType?)null
         };
 
-        if (!type.HasValue) return BadRequest("Invalid entityType. Use: article, service, disease, city, guide, tool.");
+        if (!type.HasValue) return BadRequest("Invalid entityType. Use: article, service, disease, city, guide, tool, adcategory.");
 
         var items = await _db.FAQs.AsNoTracking()
             .Where(f => f.EntityType == type.Value && f.EntityId == entityId && f.IsActive)

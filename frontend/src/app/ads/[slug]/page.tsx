@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import {
   BadgeCheck,
@@ -25,7 +25,16 @@ import { AdTypeBadge } from '@/components/admin/ads/AdBadges';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import { Button } from '@/components/ui/Button';
-import { getPublicAdBySlug, getPublicAdListings } from '@/lib/ads-api';
+import AdCategoryPageView, {
+  buildAdCategoryMetadata,
+} from '@/components/ads/category/AdCategoryPageView';
+import {
+  buildAdCategoryPath,
+  findAdCategoryBySlug,
+  getPublicAdBySlug,
+  getPublicAdCategories,
+  getPublicAdListings,
+} from '@/lib/ads-api';
 import { buildAdJsonLd, buildBreadcrumbList } from '@/lib/seo/ad-json-ld';
 import { buildBaleLink, formatFaDate, formatFaNumber, formatToman, toFaDigits } from '@/lib/ads';
 import {
@@ -208,6 +217,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+
+  // تشخیص خودکار: اگر سگمنت نخست یک دسته‌بندی باشد، متادیتای صفحهٔ دسته تولید می‌شود.
+  const categories = await getPublicAdCategories();
+  if (findAdCategoryBySlug(categories, slug)) {
+    return buildAdCategoryMetadata(slug);
+  }
+
   const result = await getPublicAdBySlug(slug);
 
   // آگهی ناموجود: متادیتای صفحه توسط not-found.tsx مدیریت می‌شود (noindex).
@@ -284,8 +300,25 @@ function AdExpiredView() {
   );
 }
 
-export default async function AdDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function AdDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string; city?: string; sub?: string }>;
+}) {
   const { slug } = await params;
+
+  // تشخیص خودکار: سگمنت نخست ابتدا با نامک دسته‌ها تطبیق داده می‌شود.
+  // اگر دسته بود، صفحهٔ دسته (و برای زیردسته، مسیر درست با ریدایرکت دائمی) نمایش داده می‌شود.
+  const categories = await getPublicAdCategories();
+  const category = findAdCategoryBySlug(categories, slug);
+  if (category) {
+    const canonicalPath = buildAdCategoryPath(categories, category);
+    if (canonicalPath !== `/ads/${slug}`) permanentRedirect(canonicalPath);
+    return <AdCategoryPageView categorySlug={slug} searchParams={await searchParams} />;
+  }
+
   const result = await getPublicAdBySlug(slug);
 
   if (result.kind === 'notFound') notFound();
@@ -334,7 +367,7 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
     { name: 'خانه', item: `${SITE_URL}/` },
     { name: 'آگهی‌ها', item: `${SITE_URL}/ads` },
     ...(detail.categorySlug
-      ? [{ name: detail.categoryTitle, item: `${SITE_URL}/ads/category/${detail.categorySlug}` }]
+      ? [{ name: detail.categoryTitle, item: `${SITE_URL}/ads/${detail.categorySlug}` }]
       : []),
     { name: detail.title, item: `${SITE_URL}/ads/${detail.slug}` },
   ]);
@@ -368,7 +401,7 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
               آگهی‌ها
             </Link>
             <span>/</span>
-            <Link href={`/ads/category/${detail.categorySlug}`} className="transition hover:text-white">
+            <Link href={`/ads/${detail.categorySlug}`} className="transition hover:text-white">
               {detail.categoryTitle}
             </Link>
             <span>/</span>
@@ -561,7 +594,7 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
               <h2 className="text-lg font-black text-slate-900">سایر آگهی‌های {detail.categoryTitle}</h2>
               {detail.categorySlug && (
                 <Link
-                  href={`/ads/category/${detail.categorySlug}`}
+                  href={`/ads/${detail.categorySlug}`}
                   className="text-sm font-bold text-teal-600 hover:text-teal-700"
                 >
                   مشاهده همه
@@ -607,7 +640,7 @@ export default async function AdDetailPage({ params }: { params: Promise<{ slug:
           </Link>
           {detail.categorySlug && (
             <Link
-              href={`/ads/category/${detail.categorySlug}`}
+              href={`/ads/${detail.categorySlug}`}
               className="inline-flex items-center gap-1 text-sm font-black text-teal-600 hover:text-teal-700"
             >
               <ChevronLeft size={16} />

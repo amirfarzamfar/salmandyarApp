@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Salmandyar.Application.DTOs.Ads;
 using Salmandyar.Domain.Entities.Ads;
 using Salmandyar.Domain.Enums;
 
@@ -148,4 +151,162 @@ public static class AdHelpers
         AdStatus.Cancelled => "لغوشده",
         _ => status.ToString()
     };
+
+    /* -------------------- بلوک‌های محتوایی صفحهٔ فرود -------------------- */
+
+    private const int MaxLandingBlocks = 40;
+
+    private static readonly HashSet<string> AllowedLandingBlockTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "text", "heading", "list", "table", "image", "callout", "cta"
+    };
+
+    private static readonly HashSet<string> AllowedCalloutTones = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "info", "warning", "success"
+    };
+
+    private static readonly JsonSerializerOptions LandingBlockJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    /// <summary>
+    /// اعتبارسنجی و نرمال‌سازی بلوک‌ها و تبدیل به JSON برای ذخیره در ستون LandingLayoutJson.
+    /// ورودی‌های نامعتبر (نوع ناشناخته، بلوک خالی، آدرس غیرمجاز) حذف می‌شوند و در صورت خالی‌بودن نتیجه، null برگردانده می‌شود.
+    /// </summary>
+    public static string? SerializeLandingBlocks(List<AdLandingBlockDto>? blocks)
+    {
+        var normalized = NormalizeLandingBlocks(blocks);
+        return normalized.Count == 0 ? null : JsonSerializer.Serialize(normalized, LandingBlockJsonOptions);
+    }
+
+    /// <summary>خواندن بلوک‌های محتوایی از JSON ذخیره‌شده؛ در صورت خرابی داده، لیست خالی برمی‌گرداند.</summary>
+    public static List<AdLandingBlockDto> ParseLandingBlocks(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return new List<AdLandingBlockDto>();
+        }
+
+        try
+        {
+            var blocks = JsonSerializer.Deserialize<List<AdLandingBlockDto>>(json, LandingBlockJsonOptions);
+            return NormalizeLandingBlocks(blocks);
+        }
+        catch (JsonException)
+        {
+            return new List<AdLandingBlockDto>();
+        }
+    }
+
+    private static List<AdLandingBlockDto> NormalizeLandingBlocks(List<AdLandingBlockDto>? blocks)
+    {
+        var result = new List<AdLandingBlockDto>();
+        if (blocks == null) return result;
+
+        foreach (var block in blocks)
+        {
+            if (result.Count >= MaxLandingBlocks) break;
+            if (block == null) continue;
+
+            var type = (block.Type ?? string.Empty).Trim().ToLowerInvariant();
+            if (!AllowedLandingBlockTypes.Contains(type)) continue;
+
+            var tone = (block.Tone ?? string.Empty).Trim().ToLowerInvariant();
+            var normalized = new AdLandingBlockDto
+            {
+                Type = type,
+                Title = ClampText(block.Title, 300),
+                Text = ClampText(block.Text, 5000),
+                Level = block.Level is 2 or 3 ? block.Level : null,
+                Items = CleanItems(block.Items, 50, 300),
+                Ordered = block.Ordered == true ? true : null,
+                TableHeaders = CleanItems(block.TableHeaders, 12, 200),
+                TableRows = CleanTableRows(block.TableRows),
+                ImageUrl = SanitizeUrl(block.ImageUrl),
+                ImageAlt = ClampText(block.ImageAlt, 300),
+                Caption = ClampText(block.Caption, 500),
+                Tone = AllowedCalloutTones.Contains(tone) ? tone : null,
+                ButtonLabel = ClampText(block.ButtonLabel, 100),
+                ButtonHref = SanitizeUrl(block.ButtonHref)
+            };
+
+            if (IsLandingBlockEmpty(normalized)) continue;
+            result.Add(normalized);
+        }
+
+        return result;
+    }
+
+    private static bool IsLandingBlockEmpty(AdLandingBlockDto block) => block.Type switch
+    {
+        "heading" => string.IsNullOrWhiteSpace(block.Title),
+        "text" => string.IsNullOrWhiteSpace(block.Text),
+        "list" => block.Items == null || block.Items.Count == 0,
+        "table" => (block.TableHeaders == null || block.TableHeaders.Count == 0) &&
+                   (block.TableRows == null || block.TableRows.Count == 0),
+        "image" => string.IsNullOrWhiteSpace(block.ImageUrl),
+        "callout" => string.IsNullOrWhiteSpace(block.Title) && string.IsNullOrWhiteSpace(block.Text),
+        "cta" => string.IsNullOrWhiteSpace(block.Title) && string.IsNullOrWhiteSpace(block.ButtonLabel),
+        _ => true
+    };
+
+    private static List<List<string>>? CleanTableRows(List<List<string>>? rows)
+    {
+        if (rows == null) return null;
+
+        var cleaned = new List<List<string>>();
+        foreach (var row in rows)
+        {
+            var cells = CleanItems(row, 12, 200);
+            if (cells != null && cells.Count > 0) cleaned.Add(cells);
+            if (cleaned.Count >= 50) break;
+        }
+
+        return cleaned.Count == 0 ? null : cleaned;
+    }
+
+    private static List<string>? CleanItems(IEnumerable<string>? items, int maxCount, int maxLength)
+    {
+        if (items == null) return null;
+
+        var cleaned = new List<string>();
+        foreach (var item in items)
+        {
+            var value = ClampText(item, maxLength);
+            if (value != null) cleaned.Add(value);
+            if (cleaned.Count >= maxCount) break;
+        }
+
+        return cleaned.Count == 0 ? null : cleaned;
+    }
+
+    private static string? ClampText(string? value, int maxLength)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return null;
+        return trimmed.Length > maxLength ? trimmed[..maxLength] : trimmed;
+    }
+
+    /// <summary>
+    /// فقط مسیر نسبی (شروع با «/») یا آدرس مطلق http/https پذیرفته می‌شود تا از XSS
+    /// و مقادیر خطرناکی مثل javascript: در دکمه‌ها و تصاویر جلوگیری شود.
+    /// </summary>
+    private static string? SanitizeUrl(string? url)
+    {
+        var value = url?.Trim();
+        if (string.IsNullOrEmpty(value)) return null;
+        if (value.StartsWith('/')) return value;
+
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        {
+            return value;
+        }
+
+        return null;
+    }
 }

@@ -12,6 +12,7 @@ using Salmandyar.Domain.Entities.Contracts;
 using Salmandyar.Domain.Entities.Academy;
 using Salmandyar.Domain.Entities.Media;
 using Salmandyar.Domain.Entities.Ads;
+using Salmandyar.Domain.Entities.Seo;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Entities.MultiTenancy;
 using Salmandyar.Domain.Entities.Marketplace;
@@ -166,6 +167,8 @@ public class ApplicationDbContext : IdentityDbContext<User>
 
     // Ads / Requirements Module (سامانه نیازمندی‌ها)
     public DbSet<AdCategory> AdCategories { get; set; }
+    public DbSet<AdCategoryCity> AdCategoryCities { get; set; }
+    public DbSet<SeoRedirect> SeoRedirects { get; set; }
     public DbSet<AdListing> AdListings { get; set; }
     public DbSet<AdEmploymentDetail> AdEmploymentDetails { get; set; }
     public DbSet<AdCareRecipientDetail> AdCareRecipientDetails { get; set; }
@@ -3039,11 +3042,35 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<ContractField>().HasData(fields);
 
         ConfigureAdsModule(builder);
+        ConfigureSeoModule(builder);
+    }
+
+    /// <summary>پیکربندی ماژول سئو: ریدایرکت‌های داخلی سایت.</summary>
+    private static void ConfigureSeoModule(ModelBuilder builder)
+    {
+        builder.Entity<SeoRedirect>().ToTable("SeoRedirects");
+
+        builder.Entity<SeoRedirect>()
+            .HasIndex(r => r.FromPath)
+            .IsUnique();
+
+        builder.Entity<SeoRedirect>()
+            .Property(r => r.FromPath)
+            .HasMaxLength(1000);
+
+        builder.Entity<SeoRedirect>()
+            .Property(r => r.ToPath)
+            .HasMaxLength(1000);
+
+        builder.Entity<SeoRedirect>()
+            .Property(r => r.Notes)
+            .HasMaxLength(500);
     }
 
     private static void ConfigureAdsModule(ModelBuilder builder)
     {
         builder.Entity<AdCategory>().ToTable("AdCategories");
+        builder.Entity<AdCategoryCity>().ToTable("AdCategoryCities");
         builder.Entity<AdListing>().ToTable("AdListings");
         builder.Entity<AdEmploymentDetail>().ToTable("AdEmploymentDetails");
         builder.Entity<AdCareRecipientDetail>().ToTable("AdCareRecipientDetails");
@@ -3059,9 +3086,17 @@ public class ApplicationDbContext : IdentityDbContext<User>
         builder.Entity<AdBaleTemplate>().ToTable("AdBaleTemplates");
 
         // ===== AdCategory =====
+        // یکتایی اسلاگ «در هر سطح» (نه سراسری): اسلاگ در ریشه و میان زیرمجموعه‌های یک والد یکتاست.
+        // PostgreSQL در ایندکس یکتای مرکب، NULL را متمایز می‌شمارد؛ پس برای ریشه‌ها از ایندکس شرطی استفاده می‌شود.
         builder.Entity<AdCategory>()
             .HasIndex(c => c.Slug)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("\"ParentId\" IS NULL");
+
+        builder.Entity<AdCategory>()
+            .HasIndex(c => new { c.ParentId, c.Slug })
+            .IsUnique()
+            .HasFilter("\"ParentId\" IS NOT NULL");
 
         builder.Entity<AdCategory>()
             .Property(c => c.Title)
@@ -3084,6 +3119,64 @@ public class ApplicationDbContext : IdentityDbContext<User>
             .HasMaxLength(500);
 
         builder.Entity<AdCategory>()
+            .Property(c => c.H1)
+            .HasMaxLength(300);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.NameEn)
+            .HasMaxLength(200);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.CoverImageUrl)
+            .HasMaxLength(1000);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.CoverImageAlt)
+            .HasMaxLength(300);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.CanonicalUrl)
+            .HasMaxLength(1000);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.PrimaryKeyword)
+            .HasMaxLength(200);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.SchemaType)
+            .HasMaxLength(100);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.ReviewerName)
+            .HasMaxLength(200);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.FaqSectionTitle)
+            .HasMaxLength(300);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.OgTitle)
+            .HasMaxLength(200);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.OgDescription)
+            .HasMaxLength(500);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.OgImageUrl)
+            .HasMaxLength(1000);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.ColorHex)
+            .HasMaxLength(9);
+
+        builder.Entity<AdCategory>()
+            .Property(c => c.PageTemplate)
+            .HasMaxLength(50);
+
+        // فیلدهای HTML محتوا بدون محدودیت طول (نوع text) نگه‌داری می‌شوند.
+
+        builder.Entity<AdCategory>()
             .HasOne(c => c.Parent)
             .WithMany(c => c.Children)
             .HasForeignKey(c => c.ParentId)
@@ -3094,6 +3187,23 @@ public class ApplicationDbContext : IdentityDbContext<User>
 
         builder.Entity<AdCategory>()
             .HasIndex(c => c.IsPrimary);
+
+        // ===== AdCategoryCity (ارتباط دسته آگهی با شهر) =====
+        builder.Entity<AdCategoryCity>()
+            .HasOne(cc => cc.AdCategory)
+            .WithMany(c => c.Cities)
+            .HasForeignKey(cc => cc.AdCategoryId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdCategoryCity>()
+            .HasOne(cc => cc.City)
+            .WithMany()
+            .HasForeignKey(cc => cc.CityId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdCategoryCity>()
+            .HasIndex(cc => new { cc.AdCategoryId, cc.CityId })
+            .IsUnique();
 
         // ===== AdListing =====
         builder.Entity<AdListing>()

@@ -130,6 +130,7 @@ const navigation: NavItem[] = [
       { key: 'ads.listings', name: 'لیست آگهی‌ها', href: '/dashboard/admin/ads/listings', icon: List },
       { key: 'ads.listings-create', name: 'ثبت آگهی جدید', href: '/dashboard/admin/ads/listings/create', icon: Plus },
       { key: 'ads.categories', name: 'دسته‌بندی‌ها', href: '/dashboard/admin/ads/categories', icon: Tag },
+      { key: 'ads.redirects', name: 'ریدایرکت‌های داخلی', href: '/dashboard/admin/ads/redirects', icon: Repeat },
       { key: 'ads.contact-requests', name: 'درخواست‌های ارتباط', href: '/dashboard/admin/ads/contact-requests', icon: MessageSquareMore },
       { key: 'ads.publications', name: 'انتشار بله', href: '/dashboard/admin/ads/publications', icon: Send },
       { key: 'ads.settings', name: 'تنظیمات و قالب‌ها', href: '/dashboard/admin/ads/settings', icon: Settings },

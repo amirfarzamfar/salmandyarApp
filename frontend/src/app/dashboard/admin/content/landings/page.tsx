@@ -26,6 +26,7 @@ import adminContentApi, {
   type ServiceLandingOverrideListItem,
 } from '@/lib/content-admin-api';
 import { sitePageProfiles } from '@/lib/data/content-data';
+import AdCategoryLandingsPanel from '@/components/admin/content/AdCategoryLandingsPanel';
 import { resolveApiUrl } from '@/lib/network';
 import {
   Dialog,
@@ -118,6 +119,7 @@ function avgRating(row: LandingRow): string {
 
 export default function LandingsAdminPage() {
   const [rows, setRows] = useState<LandingRow[]>(() => buildRows([]));
+  const [tab, setTab] = useState<'services' | 'ads'>('services');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [resettingSlug, setResettingSlug] = useState<string | null>(null);
@@ -236,6 +238,31 @@ export default function LandingsAdminPage() {
         </div>
       </div>
 
+      <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setTab('services')}
+          className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+            tab === 'services' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          لندینگ خدمات و صفحات سایت
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('ads')}
+          className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+            tab === 'ads' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          لندینگ دسته‌های آگهی
+        </button>
+      </div>
+
+      {tab === 'ads' ? (
+        <AdCategoryLandingsPanel />
+      ) : (
+        <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="کل لندینگ‌ها"
@@ -638,6 +665,8 @@ export default function LandingsAdminPage() {
           </>
         )}
       </div>
+        </>
+      )}
 
       <Dialog open={!!resetTarget} onOpenChange={(open) => !open && setResetTarget(null)}>
         <DialogContent className="max-w-md" dir="rtl">

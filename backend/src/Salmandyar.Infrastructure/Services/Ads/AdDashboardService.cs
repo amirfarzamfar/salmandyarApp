@@ -82,6 +82,25 @@ public class AdDashboardService : IAdDashboardService
             row.CategoryTitle = categoryTitles.GetValueOrDefault(row.CategoryId, string.Empty);
         }
 
+        // آمار سئو و انتشار صفحات دسته‌بندی (بر پایهٔ فیلدهای CMS).
+        var categories = _context.AdCategories.AsNoTracking();
+        stats.TotalCategories = await categories.CountAsync();
+        stats.ActiveCategories = await categories.CountAsync(c => c.IsActive);
+        stats.PublishedCategoryPages = await categories.CountAsync(c => c.IsActive && c.IsPublished);
+        stats.IndexableCategoryPages = await categories.CountAsync(c => c.IsActive && c.IsPublished && c.IsIndexable);
+        stats.NoindexCategoryPages = await categories.CountAsync(c => c.IsActive && !c.IsIndexable);
+        stats.CategoriesWithoutMetaDescription = await categories.CountAsync(
+            c => c.IsActive && (c.MetaDescription == null || c.MetaDescription == string.Empty));
+
+        var categoryIdsWithListings = await _context.AdListings
+            .AsNoTracking()
+            .Where(l => !l.IsDeleted)
+            .Select(l => l.CategoryId)
+            .Distinct()
+            .ToListAsync();
+        stats.CategoriesWithoutListings = await categories
+            .CountAsync(c => c.IsActive && !categoryIdsWithListings.Contains(c.Id));
+
         var createdRows = await _context.AdListings
             .AsNoTracking()
             .Where(l => !l.IsDeleted && l.CreatedAt >= trendStart)

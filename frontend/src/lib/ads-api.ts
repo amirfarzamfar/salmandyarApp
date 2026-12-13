@@ -217,3 +217,46 @@ export function findAdCategoryBySlug(
   }
   return null;
 }
+
+/** یافتن یک دسته بر اساس شناسه در کل درخت دسته‌بندی‌ها. */
+export function findAdCategoryById(
+  categories: AdCategoryDto[],
+  id: number,
+): AdCategoryDto | null {
+  for (const category of categories) {
+    if (category.id === id) return category;
+    const found = findAdCategoryById(category.children ?? [], id);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** دستهٔ والد یک دسته (بر اساس ParentId) یا null اگر دستهٔ اصلی باشد. */
+export function findAdCategoryParent(
+  categories: AdCategoryDto[],
+  category: AdCategoryDto,
+): AdCategoryDto | null {
+  return category.parentId != null ? findAdCategoryById(categories, category.parentId) : null;
+}
+
+/** مسیر درخت دو سطحی دسته‌ها به flatten (والدها به‌ترتیب و سپس فرزندان آن‌ها). */
+export function flattenAdCategories(categories: AdCategoryDto[]): AdCategoryDto[] {
+  const out: AdCategoryDto[] = [];
+  for (const category of categories) {
+    out.push(category);
+    out.push(...flattenAdCategories(category.children ?? []));
+  }
+  return out;
+}
+
+/**
+ * مسیر عمومی یک دسته مطابق ساختار URL تأییدشده:
+ * دستهٔ اصلی → `/ads/{slug}` و زیردسته → `/ads/{والد}/{زیردسته}`.
+ */
+export function buildAdCategoryPath(
+  categories: AdCategoryDto[],
+  category: AdCategoryDto,
+): string {
+  const parent = findAdCategoryParent(categories, category);
+  return parent ? `/ads/${parent.slug}/${category.slug}` : `/ads/${category.slug}`;
+}

@@ -9,7 +9,8 @@ public enum FAQEntityType
     Disease = 2,
     City = 3,
     Guide = 4,
-    Tool = 5
+    Tool = 5,
+    AdCategory = 6
 }
 
 public class FAQ

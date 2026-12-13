@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { articles, authors, contentCategories, cities, diseases, guides, healthTools } from '@/lib/data/content-data';
 import { serviceSeoProfiles } from '@/lib/data/content-data';
-import { getPublicAdCategories, getPublicAdSitemap } from '@/lib/ads-api';
+import { buildAdCategoryPath, getPublicAdCategories, getPublicAdSitemap } from '@/lib/ads-api';
 import { getMarketplaceSitemap } from '@/lib/marketplace-api';
 import type { AdCategoryDto } from '@/types/ad';
 
@@ -112,14 +112,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return out;
   };
 
+  // فقط صفحات دسته‌بندی منتشرشده، ایندکس‌پذیر و علامت‌خورده برای نقشهٔ سایت وارد می‌شوند
+  // (پیش‌نویس‌ها و صفحات Noindex نباید در Sitemap باشند).
   flattenAdCategories(adCategories)
-    .filter(c => c.isActive !== false && c.slug)
-    .forEach(c => routes.push({
-      url: `${baseUrl}/ads/category/${c.slug}`,
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    }));
+    .filter(
+      (c) =>
+        c.isActive !== false &&
+        c.slug &&
+        c.isPublished !== false &&
+        c.isIndexable !== false &&
+        c.showInSitemap !== false,
+    )
+    .forEach((c) => {
+      const categoryPath = buildAdCategoryPath(adCategories, c);
+      routes.push({
+        url: `${baseUrl}${categoryPath}`,
+        lastModified: c.lastReviewedAt || c.publishedAt || lastModified,
+        changeFrequency: 'weekly',
+        priority: 0.6,
+      });
+      // صفحات «دسته × شهر» با فرمت تمیز جدید `/ads/{دسته}?city={شهر}` فیلتر می‌شوند.
+      (c.cities ?? [])
+        .filter((city) => city.isActive !== false && city.citySlug)
+        .forEach((city) =>
+          routes.push({
+            url: `${baseUrl}${categoryPath}?city=${encodeURIComponent(city.citySlug)}`,
+            lastModified: c.lastReviewedAt || c.publishedAt || lastModified,
+            changeFrequency: 'weekly',
+            priority: 0.5,
+          }),
+        );
+    });
 
   adListings
     .filter(a => a.slug)

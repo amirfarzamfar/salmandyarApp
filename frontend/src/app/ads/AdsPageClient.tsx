@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,6 +23,7 @@ import { AdsSearchBar } from '@/components/ads/AdsSearchBar';
 import { Button } from '@/components/ui/Button';
 import { adPublicService } from '@/services/ad-public.service';
 import { ADS_LIST_PAGE_SIZE, formatFaNumber, formatToman } from '@/lib/ads';
+import { buildAdCategoryPath } from '@/lib/ads-api';
 import {
   AdCooperationTypeLabels,
   AdGenderRequirementLabels,
@@ -176,6 +177,7 @@ export default function AdsPageClient({
 } = {}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   const [categories, setCategories] = useState<AdCategoryDto[]>(initialCategories ?? []);
   const [featured] = useState<AdListingListItemDto[]>(initialFeatured ?? []);
@@ -287,6 +289,21 @@ export default function AdsPageClient({
     document.getElementById('ads-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
+  /**
+   * هدایت به مسیر تمیز دسته: `/ads/{دسته}` برای دستهٔ اصلی و `/ads/{والد}/{زیردسته}` برای زیردسته.
+   * انتخاب دسته/زیردسته در این صفحه دیگر با `?cat=` انجام نمی‌شود و به مسیر SEO-پسند می‌رود.
+   */
+  const goToCategoryRoute = useCallback(
+    (targetId: number | null | undefined): boolean => {
+      if (targetId == null) return false;
+      const target = findCategory(categories, targetId);
+      if (!target?.slug) return false;
+      router.push(buildAdCategoryPath(categories, target));
+      return true;
+    },
+    [categories, router],
+  );
+
   /* ============================ handlers ============================ */
 
   const handleSearch = (query: string) => {
@@ -302,9 +319,25 @@ export default function AdsPageClient({
   };
 
   const handleCategorySelect = (categoryId?: number, subCategoryId?: number) => {
+    // انتخاب دسته/زیردسته به مسیر تمیز `/ads/{دسته}` یا `/ads/{والد}/{زیردسته}` می‌رود؛ نه کوئری `?cat=`.
+    if (goToCategoryRoute(subCategoryId ?? categoryId)) return;
     commit({ ...params, categoryId, subCategoryId, pageNumber: 1 }, 'push');
     scrollToResults();
   };
+
+  /**
+   * تغییر فیلترهای سایدبار: اگر تغییر مربوط به دسته/زیردسته باشد، همان مسیر تمیز باز می‌شود؛
+   * سایر فیلترها (استان، نوع همکاری، حقوق و...) مثل قبل در کوئری همین صفحه می‌مانند.
+   */
+  const handleFiltersChange = useCallback(
+    (next: AdPublicQueryParams) => {
+      const targetId = next.subCategoryId ?? next.categoryId;
+      const currentId = params.subCategoryId ?? params.categoryId;
+      if (targetId != null && targetId !== currentId && goToCategoryRoute(targetId)) return;
+      commit(next);
+    },
+    [params, commit, goToCategoryRoute],
+  );
 
   const handleSortChange = (key: SortKey) => {
     const next: AdPublicQueryParams = { ...params };
@@ -472,7 +505,7 @@ export default function AdsPageClient({
           {/* سایدبار فیلتر — دسکتاپ (سمت راست در RTL) */}
           <aside className="order-2 hidden lg:order-1 lg:block">
             <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
-              <AdsFilters categories={categories} value={params} onChange={commit} />
+              <AdsFilters categories={categories} value={params} onChange={handleFiltersChange} />
             </div>
           </aside>
 
@@ -748,7 +781,7 @@ export default function AdsPageClient({
               <AdsFilters
                 categories={categories}
                 value={params}
-                onChange={commit}
+                onChange={handleFiltersChange}
                 className="rounded-2xl border border-slate-200 bg-white p-4"
               />
             </div>

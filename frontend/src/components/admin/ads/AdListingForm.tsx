@@ -10,6 +10,7 @@ import { listCities } from '@/lib/content-api';
 import { MediaField } from '@/components/media/MediaPicker';
 import JalaliDateInput from '@/components/admin/ads/JalaliDateInput';
 import { serviceCatalogService } from '@/services/service-catalog.service';
+import { iranProvinces, getCitiesByProvince } from '@/data/iran-locations';
 import type { City } from '@/lib/types/content';
 import type { ServiceDefinition } from '@/types/service';
 import {
@@ -454,6 +455,31 @@ export default function AdListingForm({ initial, submitting = false, onSubmit, o
     return categories.filter((c) => c.parentId === parentId);
   }, [categories, form.categoryId]);
 
+  /** فهرست استان‌ها: فهرست رسمی کشور + استان‌های موجود در داده‌های شهر + مقدار فعلی (برای ویرایش آگهی‌های قدیمی). */
+  const provinceOptions = useMemo(() => {
+    const set = new Set<string>(iranProvinces.map((p) => p.name));
+    cities.forEach((c) => {
+      const p = c.province?.trim();
+      if (p) set.add(p);
+    });
+    const current = form.province.trim();
+    if (current) set.add(current);
+    return Array.from(set);
+  }, [cities, form.province]);
+
+  /** شهرهای وابسته به استان انتخاب‌شده؛ در نبود اطلاعات استان در دیتابیس، تطبیق بر اساس نام انجام می‌شود. */
+  const cityOptions = useMemo(() => {
+    const province = form.province.trim();
+    if (!province) return cities;
+
+    const byProvince = cities.filter((c) => (c.province ?? '').trim() === province);
+    if (byProvince.length > 0) return byProvince;
+
+    const names = new Set(getCitiesByProvince(province));
+    const byName = cities.filter((c) => names.has(c.name));
+    return byName.length > 0 ? byName : cities;
+  }, [cities, form.province]);
+
   const handleTypeChange = (value: AdType) => {
     patch({ type: value, categoryId: '', subCategoryId: '', serviceDefinitionId: '' });
   };
@@ -732,7 +758,7 @@ export default function AdListingForm({ initial, submitting = false, onSubmit, o
             <Field label="عنوان آگهی *" className="sm:col-span-2">
               <input value={form.title} onChange={(e) => patch({ title: e.target.value })} className={inputCls} />
             </Field>
-            <Field label="نامک (slug)" hint="در صورت خالی بودن به‌صورت خودکار ساخته می‌شود.">
+            <Field label="نامک (slug)" hint="خالی بگذارید تا به‌صورت خودکار از دسته، زیردسته و شهر ساخته شود.">
               <input value={form.slug} onChange={(e) => patch({ slug: e.target.value })} className={inputCls} dir="ltr" />
             </Field>
             <Field label="نوع آگهی *">
@@ -841,16 +867,27 @@ export default function AdListingForm({ initial, submitting = false, onSubmit, o
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="استان">
-                <input value={form.province} onChange={(e) => patch({ province: e.target.value })} className={inputCls} />
+                <select
+                  value={form.province}
+                  onChange={(e) => patch({ province: e.target.value, cityId: '' })}
+                  className={inputCls}
+                >
+                  <option value="">— انتخاب کنید —</option>
+                  {provinceOptions.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
               </Field>
-              <Field label="شهر">
+              <Field label="شهر" hint="پس از انتخاب استان، فهرست شهرهای همان استان نمایش داده می‌شود.">
                 <select
                   value={form.cityId}
                   onChange={(e) => patch({ cityId: e.target.value })}
                   className={inputCls}
                 >
                   <option value="">— انتخاب کنید —</option>
-                  {cities.map((c) => (
+                  {cityOptions.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>

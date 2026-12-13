@@ -88,7 +88,8 @@ public class AdListingService : IAdListingService
         await ValidateReferencesAsync(dto);
 
         var code = await GenerateUniqueCodeAsync();
-        var slug = await EnsureUniqueSlugAsync(AdHelpers.BuildSlug(dto.Title, code), null);
+        var slug = await EnsureUniqueSlugAsync(
+            await BuildListingSlugAsync(dto.CategoryId, dto.SubCategoryId, dto.CityId, dto.Title, code), null);
 
         var listing = new AdListing
         {
@@ -354,7 +355,8 @@ public class AdListingService : IAdListingService
 
         var code = await GenerateUniqueCodeAsync();
         var title = string.IsNullOrWhiteSpace(newTitle) ? $"{source.Title} (کپی)" : newTitle!.Trim();
-        var slug = await EnsureUniqueSlugAsync(AdHelpers.BuildSlug(title, code), null);
+        var slug = await EnsureUniqueSlugAsync(
+            await BuildListingSlugAsync(source.CategoryId, source.SubCategoryId, source.CityId, title, code), null);
 
         var copy = new AdListing
         {
@@ -563,6 +565,42 @@ public class AdListingService : IAdListingService
         }
 
         return DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// ساخت نامک آگهی بر پایهٔ نامک دسته، زیردسته و شهر (به‌همراه کد یکتای آگهی).
+    /// اگر هیچ‌کدام از این مقادیر موجود نباشد، از عنوان آگهی استفاده می‌شود.
+    /// </summary>
+    private async Task<string> BuildListingSlugAsync(int categoryId, int? subCategoryId, int? cityId, string fallbackTitle, string code)
+    {
+        var parts = new List<string>();
+
+        var categorySlug = await _context.AdCategories
+            .Where(c => c.Id == categoryId)
+            .Select(c => c.Slug)
+            .FirstOrDefaultAsync();
+        if (!string.IsNullOrWhiteSpace(categorySlug)) parts.Add(categorySlug!);
+
+        if (subCategoryId.HasValue)
+        {
+            var subCategorySlug = await _context.AdCategories
+                .Where(c => c.Id == subCategoryId.Value)
+                .Select(c => c.Slug)
+                .FirstOrDefaultAsync();
+            if (!string.IsNullOrWhiteSpace(subCategorySlug)) parts.Add(subCategorySlug!);
+        }
+
+        if (cityId.HasValue)
+        {
+            var citySlug = await _context.Cities
+                .Where(c => c.Id == cityId.Value)
+                .Select(c => c.Slug)
+                .FirstOrDefaultAsync();
+            if (!string.IsNullOrWhiteSpace(citySlug)) parts.Add(citySlug!);
+        }
+
+        var basis = parts.Count > 0 ? string.Join("-", parts) : fallbackTitle;
+        return AdHelpers.BuildSlug(basis, code);
     }
 
     private async Task<string> EnsureUniqueSlugAsync(string baseSlug, Guid? excludeId)

@@ -205,6 +205,9 @@ public static class DependencyInjection
         services.AddScoped<Salmandyar.Application.Services.Ads.IAdBaleClient, Salmandyar.Infrastructure.Services.Ads.AdBaleClient>();
         services.AddSingleton<Salmandyar.Application.Services.Ads.IAdBaleMessageComposer, Salmandyar.Infrastructure.Services.Ads.AdBaleMessageComposer>();
 
+        // SEO Module (مدیریت ریدایرکت داخلی)
+        services.AddScoped<Salmandyar.Application.Services.Seo.ISeoRedirectService, Salmandyar.Infrastructure.Services.Seo.SeoRedirectService>();
+
         // Marketplace Module (یار بازار)
         services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceCategoryService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceCategoryService>();
         services.AddScoped<Salmandyar.Application.Services.Marketplace.IMarketplaceProviderService, Salmandyar.Infrastructure.Services.Marketplace.MarketplaceProviderService>();

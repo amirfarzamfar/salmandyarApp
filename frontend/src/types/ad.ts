@@ -344,6 +344,56 @@ export function toOptions<T extends number>(
 
 /* ============================ DTOs ============================ */
 
+export interface AdCategoryCityDto {
+  cityId: number;
+  cityName: string;
+  citySlug: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
+/** نوع بلوک محتوایی صفحه فرود دسته. */
+export type AdLandingBlockType =
+  | 'text'
+  | 'heading'
+  | 'list'
+  | 'table'
+  | 'image'
+  | 'callout'
+  | 'cta';
+
+export type AdLandingCalloutTone = 'info' | 'warning' | 'success';
+
+/**
+ * بلوک محتوایی صفحه فرود دسته. فیلدهای هر بلوک بسته به `type` معنا دارند و
+ * بلوک‌های ناقص توسط بک‌اند نرمال‌سازی و فیلتر می‌شوند.
+ */
+export interface AdLandingBlockDto {
+  type: AdLandingBlockType;
+  title?: string | null;
+  text?: string | null;
+  /** سطح تیتر (۲ یا ۳)؛ فقط برای heading. */
+  level?: number | null;
+  /** آیتم‌های لیست؛ فقط برای list. */
+  items?: string[] | null;
+  /** لیست شماره‌دار؟ فقط برای list. */
+  ordered?: boolean | null;
+  /** سرستون‌های جدول؛ فقط برای table. */
+  tableHeaders?: string[] | null;
+  /** سطرهای جدول؛ فقط برای table. */
+  tableRows?: string[][] | null;
+  /** آدرس تصویر؛ فقط برای image. */
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  caption?: string | null;
+  /** لحن باکس نکات؛ فقط برای callout. */
+  tone?: AdLandingCalloutTone | null;
+  /** برچسب دکمه؛ فقط برای cta. */
+  buttonLabel?: string | null;
+  /** مقصد دکمه؛ فقط برای cta. */
+  buttonHref?: string | null;
+}
+
 export interface AdCategoryDto {
   id: number;
   title: string;
@@ -357,8 +407,39 @@ export interface AdCategoryDto {
   displayOrder: number;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  h1?: string | null;
+  nameEn?: string | null;
+  coverImageUrl?: string | null;
+  coverImageAlt?: string | null;
+  canonicalUrl?: string | null;
+  primaryKeyword?: string | null;
+  secondaryKeywords?: string[];
+  schemaType?: string | null;
+  isIndexable: boolean;
+  isPublished: boolean;
+  publishedAt?: string | null;
+  reviewerName?: string | null;
+  lastReviewedAt?: string | null;
+  showInSitemap: boolean;
   activeListingCount: number;
+  cities: AdCategoryCityDto[];
   children: AdCategoryDto[];
+  landingBlocks: AdLandingBlockDto[];
+  /* ------- محتوای اختصاصی صفحه و تنظیمات نمایش (Category CMS) ------- */
+  introHtml?: string | null;
+  contentHtml?: string | null;
+  outroHtml?: string | null;
+  faqSectionTitle?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  ogImageUrl?: string | null;
+  colorHex?: string | null;
+  isFeatured: boolean;
+  showInMenu: boolean;
+  showSubCategories: boolean;
+  showListingCount: boolean;
+  showFilters: boolean;
+  pageTemplate?: string | null;
 }
 
 export interface AdCategoryOptionDto {
@@ -381,6 +462,46 @@ export interface CreateAdCategoryPayload {
   displayOrder: number;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  h1?: string | null;
+  nameEn?: string | null;
+  coverImageUrl?: string | null;
+  coverImageAlt?: string | null;
+  canonicalUrl?: string | null;
+  primaryKeyword?: string | null;
+  secondaryKeywords?: string[] | null;
+  schemaType?: string | null;
+  isIndexable: boolean;
+  isPublished: boolean;
+  reviewerName?: string | null;
+  lastReviewedAt?: string | null;
+  showInSitemap: boolean;
+  cityIds?: number[] | null;
+  /** بلوک‌های محتوایی صفحه فرود (ترتیب همان ترتیب نمایش است). */
+  landingBlocks?: AdLandingBlockDto[] | null;
+  /* ------- محتوای اختصاصی صفحه و تنظیمات نمایش (Category CMS) ------- */
+  introHtml?: string | null;
+  contentHtml?: string | null;
+  outroHtml?: string | null;
+  faqSectionTitle?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  ogImageUrl?: string | null;
+  colorHex?: string | null;
+  isFeatured: boolean;
+  showInMenu: boolean;
+  showSubCategories: boolean;
+  showListingCount: boolean;
+  showFilters: boolean;
+  pageTemplate?: string | null;
+}
+
+/** سوال متداول صفحه فرود دسته آگهی (جدول FAQ ماژول محتوا). */
+export interface AdCategoryFaqDto {
+  id?: number;
+  question: string;
+  answer: string;
+  displayOrder: number;
+  isActive: boolean;
 }
 
 export interface ReorderAdCategoryPayload {
@@ -977,6 +1098,13 @@ export interface AdDashboardStatsDto {
   baleFailedCount: number;
   publishedTodayCount: number;
   createdThisWeekCount: number;
+  totalCategories: number;
+  activeCategories: number;
+  publishedCategoryPages: number;
+  indexableCategoryPages: number;
+  noindexCategoryPages: number;
+  categoriesWithoutListings: number;
+  categoriesWithoutMetaDescription: number;
   byCategory: AdDashboardCategoryStatDto[];
   trend: AdDashboardTrendPointDto[];
 }

@@ -145,7 +145,7 @@ export default async function AdsPage({
                 {categoryLinks.map((category) => (
                   <li key={category.id}>
                     <Link
-                      href={`/ads/category/${category.slug}`}
+                      href={`/ads/${category.slug}`}
                       className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
                     >
                       <span>{category.title}</span>

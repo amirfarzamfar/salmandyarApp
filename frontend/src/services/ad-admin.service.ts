@@ -6,6 +6,7 @@ import {
   AdBaleTemplateDto,
   AdBaleTestSendResultDto,
   AdCategoryDto,
+  AdCategoryFaqDto,
   AdCategoryOptionDto,
   AdContactRequestDto,
   AdContactRequestQueryParams,
@@ -72,6 +73,24 @@ export const adAdminService = {
 
   reorderCategory: async (data: ReorderAdCategoryPayload) => {
     const response = await api.patch<AdCategoryDto[]>('/admin/ads/categories/reorder', data);
+    return response.data;
+  },
+
+  /** سوالات متداول صفحه فرود دسته (از جدول FAQ ماژول محتوا). */
+  getCategoryFaqs: async (categoryId: number) => {
+    const response = await api.get<AdCategoryFaqDto[]>(`/admin/ads/categories/${categoryId}/faqs`);
+    return response.data;
+  },
+
+  saveCategoryFaqs: async (categoryId: number, items: AdCategoryFaqDto[]) => {
+    await api.put(`/admin/ads/categories/${categoryId}/faqs`, items);
+  },
+
+  /** فهرست شهرهای فعال برای انتخاب شهرهای هدف دسته (از CMS موجود). */
+  getCityOptions: async () => {
+    const response = await api.get<Array<{ id: number; name: string; slug: string; province?: string | null; isActive: boolean }>>(
+      '/public/content/cities',
+    );
     return response.data;
   },
 

@@ -18,6 +18,16 @@ public class AdDashboardStatsDto
     public int BaleFailedCount { get; set; }
     public int PublishedTodayCount { get; set; }
     public int CreatedThisWeekCount { get; set; }
+
+    // آمار سئو و صفحات دسته‌بندی (بر پایهٔ فیلدهای انتشار/ایندکس در CMS).
+    public int TotalCategories { get; set; }
+    public int ActiveCategories { get; set; }
+    public int PublishedCategoryPages { get; set; }
+    public int IndexableCategoryPages { get; set; }
+    public int NoindexCategoryPages { get; set; }
+    public int CategoriesWithoutListings { get; set; }
+    public int CategoriesWithoutMetaDescription { get; set; }
+
     public List<AdDashboardCategoryStatDto> ByCategory { get; set; } = new();
     public List<AdDashboardTrendPointDto> Trend { get; set; } = new();
 }

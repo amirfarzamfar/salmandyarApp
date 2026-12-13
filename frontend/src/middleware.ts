@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getJwtRoles, getPrimaryJwtRole, isJwtExpired } from '@/lib/auth-jwt';
 import { resolveRoleHomePath } from '@/utils/role-routing';
+import { getSeoRedirectMap } from '@/lib/seo-redirects';
 
 const authCookieName = 'salmandyar_auth_token';
 const protectedPrefixes = ['/dashboard', '/nurse-portal', '/portal'];
@@ -47,12 +48,45 @@ function getProtectedPrefix(pathname: string) {
   return protectedPrefixes.find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) ?? null;
 }
 
-export function middleware(request: NextRequest) {
+/**
+ * اعمال ریدایرکت‌های داخلی فقط برای مسیرهای زیر «/ads».
+ * این محدوده (matcher محدود) تضمین می‌کند منطق دیگر بخش‌های سایت دست‌نخورده بماند؛
+ * اگر API ریدایرکت در دسترس نباشد، نقشهٔ خالی برمی‌گردد و صفحه بدون تغییر سرو می‌شود.
+ */
+async function resolveInternalRedirect(request: NextRequest): Promise<NextResponse | null> {
+  const { pathname } = request.nextUrl;
+  if (pathname !== '/ads' && !pathname.startsWith('/ads/')) return null;
+
+  const origins: string[] = [];
+  const internalOrigin = process.env.API_INTERNAL_ORIGIN;
+  if (internalOrigin) origins.push(internalOrigin);
+  origins.push(request.nextUrl.origin);
+
+  const map = await getSeoRedirectMap(origins);
+  const match = map.get(pathname);
+  if (!match || match.to === pathname) return null;
+
+  const target = match.to.startsWith('http')
+    ? new URL(match.to)
+    : new URL(match.to, request.nextUrl.origin);
+
+  // حفظ پارامترهای query اصلی در آدرس مقصد.
+  if (!target.search && request.nextUrl.search) {
+    target.search = request.nextUrl.search;
+  }
+
+  const status = match.status === 302 || match.status === 308 ? match.status : 301;
+  return NextResponse.redirect(target, status);
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isLoginPage = pathname === '/login';
   const protectedPrefix = getProtectedPrefix(pathname);
 
   if (!isLoginPage && !protectedPrefix) {
+    const redirectResponse = await resolveInternalRedirect(request);
+    if (redirectResponse) return redirectResponse;
     return NextResponse.next();
   }
 
@@ -102,5 +136,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/login', '/dashboard/:path*', '/nurse-portal/:path*', '/portal/:path*'],
+  matcher: ['/login', '/dashboard/:path*', '/nurse-portal/:path*', '/portal/:path*', '/ads', '/ads/:path*'],
 };

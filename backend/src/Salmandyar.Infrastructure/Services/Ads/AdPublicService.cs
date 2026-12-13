@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.DTOs.Ads;
 using Salmandyar.Application.DTOs.Common;
@@ -185,6 +186,25 @@ public class AdPublicService : IAdPublicService
             }
         }
 
+        var cityLinks = await _context.AdCategoryCities
+            .AsNoTracking()
+            .Include(cc => cc.City)
+            .OrderBy(cc => cc.DisplayOrder)
+            .ToListAsync();
+
+        var cityMap = cityLinks
+            .GroupBy(cc => cc.AdCategoryId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(cc => new AdCategoryCityDto
+                {
+                    CityId = cc.CityId,
+                    CityName = cc.City != null ? cc.City.Name : string.Empty,
+                    CitySlug = cc.City != null ? cc.City.Slug : string.Empty,
+                    IsActive = cc.IsActive,
+                    DisplayOrder = cc.DisplayOrder
+                }).ToList());
+
         var nodes = categories.ToDictionary(
             c => c.Id,
             c => new AdCategoryDto
@@ -201,7 +221,37 @@ public class AdPublicService : IAdPublicService
                 DisplayOrder = c.DisplayOrder,
                 MetaTitle = c.MetaTitle,
                 MetaDescription = c.MetaDescription,
-                ActiveListingCount = counts.GetValueOrDefault(c.Id)
+                H1 = c.H1,
+                NameEn = c.NameEn,
+                CoverImageUrl = c.CoverImageUrl,
+                CoverImageAlt = c.CoverImageAlt,
+                CanonicalUrl = c.CanonicalUrl,
+                PrimaryKeyword = c.PrimaryKeyword,
+                SecondaryKeywords = ParseKeywords(c.SecondaryKeywordsJson),
+                SchemaType = c.SchemaType,
+                IsIndexable = c.IsIndexable,
+                IsPublished = c.IsPublished,
+                PublishedAt = c.PublishedAt,
+                ReviewerName = c.ReviewerName,
+                LastReviewedAt = c.LastReviewedAt,
+                ShowInSitemap = c.ShowInSitemap,
+                ActiveListingCount = counts.GetValueOrDefault(c.Id),
+                Cities = cityMap.GetValueOrDefault(c.Id) ?? new List<AdCategoryCityDto>(),
+                IntroHtml = c.IntroHtml,
+                ContentHtml = c.ContentHtml,
+                OutroHtml = c.OutroHtml,
+                FaqSectionTitle = c.FaqSectionTitle,
+                OgTitle = c.OgTitle,
+                OgDescription = c.OgDescription,
+                OgImageUrl = c.OgImageUrl,
+                ColorHex = c.ColorHex,
+                IsFeatured = c.IsFeatured,
+                ShowInMenu = c.ShowInMenu,
+                ShowSubCategories = c.ShowSubCategories,
+                ShowListingCount = c.ShowListingCount,
+                ShowFilters = c.ShowFilters,
+                PageTemplate = c.PageTemplate,
+                LandingBlocks = AdHelpers.ParseLandingBlocks(c.LandingLayoutJson)
             });
 
         var roots = new List<AdCategoryDto>();
@@ -269,6 +319,19 @@ public class AdPublicService : IAdPublicService
             .Where(l => !l.IsDeleted &&
                         l.Status == AdStatus.Published &&
                         (l.ExpiresAt == null || l.ExpiresAt > now));
+
+    private static List<string> ParseKeywords(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new List<string>();
+        try
+        {
+            return JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
+        }
+        catch (JsonException)
+        {
+            return new List<string>();
+        }
+    }
 
     private async Task<List<AdListingListItemDto>> GetRelatedAsync(AdListing listing, DateTime now)
     {
