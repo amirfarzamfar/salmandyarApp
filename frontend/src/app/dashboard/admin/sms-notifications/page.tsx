@@ -516,6 +516,7 @@ export default function SmsNotificationsPage() {
       <div className="flex flex-wrap gap-2">
         {rules.map((rule) => {
           const active = rule.eventKey === activeEventKey;
+          const isRuleActive = rule.isEnabled || rule.sendToBale;
           return (
             <button
               key={rule.eventKey}
@@ -531,10 +532,10 @@ export default function SmsNotificationsPage() {
               {rule.displayName}
               <span
                 className={`rounded-full px-2 py-0.5 text-xs ${
-                  rule.isEnabled ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                  isRuleActive ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
                 }`}
               >
-                {rule.isEnabled ? 'فعال' : 'غیرفعال'}
+                {isRuleActive ? 'فعال' : 'غیرفعال'}
               </span>
             </button>
           );

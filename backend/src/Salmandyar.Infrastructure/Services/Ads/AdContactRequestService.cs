@@ -18,11 +18,16 @@ public class AdContactRequestService : IAdContactRequestService
 {
     private readonly ApplicationDbContext _context;
     private readonly INotificationService _notificationService;
+    private readonly ISmsNotificationDispatcher _smsNotificationDispatcher;
 
-    public AdContactRequestService(ApplicationDbContext context, INotificationService notificationService)
+    public AdContactRequestService(
+        ApplicationDbContext context,
+        INotificationService notificationService,
+        ISmsNotificationDispatcher smsNotificationDispatcher)
     {
         _context = context;
         _notificationService = notificationService;
+        _smsNotificationDispatcher = smsNotificationDispatcher;
     }
 
     public async Task<AdContactRequestCreatedDto> SubmitAsync(CreateAdContactRequestDto dto, string? ipAddress, string? userAgent)
@@ -89,6 +94,8 @@ public class AdContactRequestService : IAdContactRequestService
         await _context.SaveChangesAsync();
 
         await SafeNotifyInternalAsync(listing, request);
+
+        await SafeDispatchContactRequestSmsAsync(listing, request);
 
         return new AdContactRequestCreatedDto
         {
@@ -283,6 +290,38 @@ public class AdContactRequestService : IAdContactRequestService
         catch
         {
             // خطای پیامک نباید ثبت درخواست را با شکست مواجه کند.
+        }
+    }
+
+    /// <summary>
+    /// ارسال اعلان پیامکی/بله «ثبت درخواست ارتباط» به گیرندگان تنظیم‌شده در ماژول مدیریت اعلان‌های پیامکی.
+    /// خطای ارسال هرگز باعث شکست ثبت درخواست ارتباط نمی‌شود.
+    /// </summary>
+    private async Task SafeDispatchContactRequestSmsAsync(AdListing listing, AdContactRequest request)
+    {
+        try
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["FullName"] = request.FullName ?? string.Empty,
+                ["PhoneNumber"] = request.PhoneNumber ?? string.Empty,
+                ["AdTitle"] = listing.Title ?? string.Empty,
+                ["AdCode"] = listing.Code ?? string.Empty,
+                ["Message"] = request.Message ?? string.Empty,
+                ["RequestDate"] = ServiceNotificationFormatting.FormatJalaliDateTime(request.CreatedAt),
+                ["RequestId"] = BuildTrackingCode(request.Id)
+            };
+
+            await _smsNotificationDispatcher.DispatchAsync(new SmsDispatchContext
+            {
+                EventKey = NotificationEventKeys.AdContactRequestAdminAlert,
+                ReferenceId = request.Id.ToString(),
+                TemplateValues = values
+            });
+        }
+        catch
+        {
+            // ماژول اعلان پیامکی جانبی است و نباید ثبت درخواست ارتباط را متوقف کند.
         }
     }
 

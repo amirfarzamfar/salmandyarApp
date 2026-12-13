@@ -756,14 +756,10 @@ public class CaregiverProfileService : ICaregiverProfileService
             completedSteps++;
         }
 
-        if (!string.IsNullOrWhiteSpace(profile.LatestDegree) &&
-            !string.IsNullOrWhiteSpace(profile.Major) &&
-            !string.IsNullOrWhiteSpace(profile.University) &&
-            profile.GraduationYear.HasValue)
-        {
-            completedSteps++;
-        }
+        // مرحله تحصیلات اختیاری است؛ برخی نقش‌ها مانند مراقب سالمند، سالمندیار و کمک‌پرستار فاقد مدرک تحصیلی هستند.
+        completedSteps++;
 
+        // مرحله دوره‌ها و گواهینامه‌ها اختیاری است.
         completedSteps++;
 
         var uploadedTypes = profile.Documents

@@ -58,6 +58,23 @@ public static class SmsNotificationEventCatalog
             }),
 
         new SmsNotificationEventDefinition(
+            NotificationEventKeys.AdContactRequestAdminAlert,
+            "اعلان درخواست ارتباط آگهی",
+            "ارسال پیامک به مدیران هنگام ثبت درخواست ارتباط جدید روی آگهی‌های نیازمندی‌ها.",
+            "درخواست ارتباط جدید در نیازمندی‌های سالمندیار\nآگهی: {AdTitle}\nکد آگهی: {AdCode}\nنام: {FullName}\nشماره تماس: {PhoneNumber}\nپیام: {Message}\nزمان: {RequestDate}\nشناسه: {RequestId}",
+            SupportsTriggerRoles: false,
+            new[]
+            {
+                new SmsTemplateVariableDto { Key = "FullName", Description = "نام متقاضی", SampleValue = "مریم احمدی" },
+                new SmsTemplateVariableDto { Key = "PhoneNumber", Description = "شماره تماس متقاضی", SampleValue = "09121234567" },
+                new SmsTemplateVariableDto { Key = "AdTitle", Description = "عنوان آگهی", SampleValue = "پرستار خانم برای مراقبت از سالمند" },
+                new SmsTemplateVariableDto { Key = "AdCode", Description = "کد آگهی", SampleValue = "AD-1024" },
+                new SmsTemplateVariableDto { Key = "Message", Description = "پیام متقاضی (در صورت ثبت)", SampleValue = "سلام، برای مراقبت روزانه نیاز دارم." },
+                new SmsTemplateVariableDto { Key = "RequestDate", Description = "تاریخ و ساعت ثبت درخواست", SampleValue = "1405/01/15 14:30" },
+                new SmsTemplateVariableDto { Key = "RequestId", Description = "کد پیگیری درخواست ارتباط", SampleValue = "AR-1A2B3C4D5E" }
+            }),
+
+        new SmsNotificationEventDefinition(
             NotificationEventKeys.UserRegistered,
             "اعلان ثبت‌نام کاربر جدید",
             "ارسال پیامک به مدیران هنگام ثبت‌نام کاربر جدید در سیستم (بر اساس نقش‌های انتخابی).",

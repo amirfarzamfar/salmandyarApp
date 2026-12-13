@@ -54,8 +54,9 @@ public class SmsNotificationDispatcher : ISmsNotificationDispatcher
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.EventKey == definition.EventKey, cancellationToken);
 
-            // رویداد تنظیم‌نشده یا غیرفعال → هیچ ارسالی انجام نمی‌شود.
-            if (rule == null || !rule.IsEnabled)
+            // رویداد تنظیم‌نشده یا بدون هیچ کانال فعال → هیچ ارسالی انجام نمی‌شود.
+            // فعال بودن هر کدام از کانال‌ها (پیامک یا بله) به‌تنهایی کافی است.
+            if (rule == null || (!rule.IsEnabled && !rule.SendToBale))
             {
                 return 0;
             }

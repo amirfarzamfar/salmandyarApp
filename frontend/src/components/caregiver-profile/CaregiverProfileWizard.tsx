@@ -184,10 +184,7 @@ const validateStep = (step: number, profile: CaregiverProfileDto): StepErrors =>
   }
 
   if (step === 5) {
-    if (!profile.latestDegree) errors.latestDegree = 'مدرک تحصیلی الزامی است.';
-    if (!profile.major?.trim()) errors.major = 'رشته الزامی است.';
-    if (!profile.university?.trim()) errors.university = 'دانشگاه الزامی است.';
-    if (!profile.graduationYear) errors.graduationYear = 'سال فارغ‌التحصیلی الزامی است.';
+    // مرحله تحصیلات اختیاری است؛ برخی نقش‌ها مانند مراقب سالمند، سالمندیار و کمک‌پرستار فاقد مدرک تحصیلی هستند.
   }
 
   if (step === 6) {
@@ -892,12 +889,15 @@ export default function CaregiverProfileWizard({ adminUserId }: Props) {
           )}
 
           {currentStep === 5 && (
-            <div className="grid gap-4 xl:grid-cols-2">
-              <Field label="آخرین مدرک" error={errors.latestDegree}><Select value={form.latestDegree ?? ''} options={degreeOptions} onChange={(value) => setField('latestDegree', value)} /></Field>
-              <Field label="رشته" error={errors.major}><Input value={form.major ?? ''} onChange={(value) => setField('major', value)} /></Field>
-              <Field label="دانشگاه" error={errors.university}><Input value={form.university ?? ''} onChange={(value) => setField('university', value)} /></Field>
-              <Field label="سال فارغ‌التحصیلی" error={errors.graduationYear}><Input type="number" value={String(form.graduationYear ?? '')} onChange={(value) => setField('graduationYear', value ? Number(value) : undefined)} /></Field>
-              <Field label="معدل"><Input type="number" value={String(form.gpa ?? '')} onChange={(value) => setField('gpa', value ? Number(value) : undefined)} /></Field>
+            <div className="space-y-4">
+              <div className="text-xs text-slate-500 dark:text-slate-400">این بخش اختیاری است؛ در صورت نداشتن مدرک تحصیلی می‌توانید بدون تکمیل آن ادامه دهید.</div>
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Field label="آخرین مدرک" error={errors.latestDegree}><Select value={form.latestDegree ?? ''} options={degreeOptions} onChange={(value) => setField('latestDegree', value)} /></Field>
+                <Field label="رشته" error={errors.major}><Input value={form.major ?? ''} onChange={(value) => setField('major', value)} /></Field>
+                <Field label="دانشگاه" error={errors.university}><Input value={form.university ?? ''} onChange={(value) => setField('university', value)} /></Field>
+                <Field label="سال فارغ‌التحصیلی" error={errors.graduationYear}><Input type="number" value={String(form.graduationYear ?? '')} onChange={(value) => setField('graduationYear', value ? Number(value) : undefined)} /></Field>
+                <Field label="معدل"><Input type="number" value={String(form.gpa ?? '')} onChange={(value) => setField('gpa', value ? Number(value) : undefined)} /></Field>
+              </div>
             </div>
           )}
 
