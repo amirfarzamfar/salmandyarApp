@@ -158,7 +158,11 @@ public class UserManagementService : IUserManagementService
             !_context.UserRoles.Any(ur => ur.UserId == user.Id &&
                 _context.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.SuperAdmin)) &&
             (_context.OrganizationMembers.Any(m => m.OrganizationId == organizationId && m.UserId == user.Id && m.RemovedAt == null) ||
-             _context.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == user.Id && e.LeftAt == null)));
+             _context.EmployeeOrganizations.Any(e => e.OrganizationId == organizationId && e.UserId == user.Id && e.LeftAt == null) ||
+             // کاربران پورتال (بیمار/سالمند/خانواده) از طریق ارتباط بیمار–سازمان به سازمان متصل می‌شوند.
+             _context.PatientOrganizations.Any(po => po.OrganizationId == organizationId && po.UnlinkedAt == null &&
+                 _context.CareRecipients.Any(cr => cr.Id == po.CareRecipientId &&
+                     (cr.UserId == user.Id || cr.FamilyMemberId == user.Id)))));
     }
 
     /// <summary>
@@ -182,8 +186,17 @@ public class UserManagementService : IUserManagementService
             return true;
         }
 
-        return await _context.EmployeeOrganizations
-            .AnyAsync(e => e.OrganizationId == organizationId && e.UserId == userId && e.LeftAt == null);
+        if (await _context.EmployeeOrganizations
+            .AnyAsync(e => e.OrganizationId == organizationId && e.UserId == userId && e.LeftAt == null))
+        {
+            return true;
+        }
+
+        // کاربران پورتال (بیمار/سالمند/خانواده) از طریق ارتباط بیمار–سازمان به سازمان متصل می‌شوند.
+        return await _context.PatientOrganizations
+            .AnyAsync(po => po.OrganizationId == organizationId && po.UnlinkedAt == null &&
+                _context.CareRecipients.Any(cr => cr.Id == po.CareRecipientId &&
+                    (cr.UserId == userId || cr.FamilyMemberId == userId)));
     }
 
     /// <summary>
@@ -200,8 +213,12 @@ public class UserManagementService : IUserManagementService
 
         if (IsPortalOnly(roles))
         {
-            await EnsurePatientOrganizationLinkAsync(userId, organizationId);
-            return;
+            // بیمار/سالمند از طریق ارتباط بیمار–سازمان به سازمان متصل می‌شوند. اگر پرونده بیماری وجود
+            // نداشته باشد (مثل «خانواده بیمار») برای اطمینان از دسترسی، عضویت سازمانی ثبت می‌شود.
+            if (await EnsurePatientOrganizationLinkAsync(userId, organizationId))
+            {
+                return;
+            }
         }
 
         var alreadyLinked = await _context.OrganizationMembers
@@ -232,7 +249,7 @@ public class UserManagementService : IUserManagementService
     }
 
     /// <summary>ثبت ارتباط بیمار–سازمان (PatientOrganization) برای کاربران پورتال در سازمان فعال.</summary>
-    private async Task EnsurePatientOrganizationLinkAsync(string userId, int organizationId)
+    private async Task<bool> EnsurePatientOrganizationLinkAsync(string userId, int organizationId)
     {
         var careRecipientId = await _context.CareRecipients
             .Where(c => c.UserId == userId)
@@ -241,14 +258,14 @@ public class UserManagementService : IUserManagementService
 
         if (careRecipientId is not int crId)
         {
-            return;
+            return false;
         }
 
         var alreadyLinked = await _context.PatientOrganizations
             .AnyAsync(po => po.OrganizationId == organizationId && po.CareRecipientId == crId && po.UnlinkedAt == null);
         if (alreadyLinked)
         {
-            return;
+            return true;
         }
 
         var hasAnyLink = await _context.PatientOrganizations
@@ -266,6 +283,7 @@ public class UserManagementService : IUserManagementService
         });
 
         await _context.SaveChangesAsync();
+        return true;
     }
 
     /// <summary>آیا نقش‌های کاربر صرفاً نقش‌های پورتال (بیمار/سالمند/خانواده) هستند؟</summary>
