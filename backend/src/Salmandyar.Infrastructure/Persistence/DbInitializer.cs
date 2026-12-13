@@ -674,6 +674,9 @@ public static class DbInitializer
             await SeedAdCategoriesAsync(context);
             await SeedAdCategoryContentAsync(context);
             await SeedAdsAsync(context);
+            // آگهی‌های سئو-محور برای همهٔ دسته‌ها و زیردسته‌ها (۳ آگهی به‌ازای هر گره).
+            // در همهٔ محیط‌ها (از جمله سرور/تولید) ساخته می‌شود تا هنگام استقرار، آگهی‌ها نیز منتقل شوند.
+            await SeedAdListingsForAllCategoriesAsync(context);
             return;
         }
 
@@ -854,6 +857,8 @@ public static class DbInitializer
         await SeedAdsAsync(context);
         // آگهی‌های نمونهٔ تکمیلی برای پوشش انواع مختلف آگهی (استخدام، خدمات، تجهیزات، همکاری).
         await SeedAdditionalSampleAdsAsync(context);
+        // آگهی‌های سئو-محور برای همهٔ دسته‌ها و زیردسته‌ها (۳ آگهی به‌ازای هر گره).
+        await SeedAdListingsForAllCategoriesAsync(context);
 
         // Seed پلتفرم چندسازمانی (پلن‌ها، سازمان پیش‌فرض و مهاجرت داده‌های موجود). Idempotent.
         await MultiTenancySeed.SeedAsync(context, userManager);
@@ -3486,6 +3491,373 @@ public static class DbInitializer
         {
             context.AdListings.AddRange(extraAds);
             await context.SaveChangesAsync();
+        }
+    }
+
+    private sealed record SeedAdContent(string Title, string Summary, string Description);
+
+    /// <summary>عنوان مرجع هر دستهٔ اصلی برای ساخت آگهی‌های نمونهٔ سئو-محور.</summary>
+    private static readonly Dictionary<string, string> SeedAdPrimaryHeadlines = new(StringComparer.Ordinal)
+    {
+        ["employment"] = "استخدام نیروی متخصص حوزه سلامت",
+        ["care"] = "درخواست پرستار و مراقب سالمند",
+        ["medical"] = "خدمات پزشکی و پرستاری",
+        ["equipment"] = "تجهیزات و ملزومات پزشکی",
+        ["cooperation"] = "همکاری با مراکز و کسب‌وکارهای سلامت"
+    };
+
+    private static readonly Dictionary<AdType, string> SeedAdAdvertiserNames = new()
+    {
+        [AdType.Employment] = "مرکز درمانی معتبر",
+        [AdType.Care] = "خانوادهٔ محترم",
+        [AdType.MedicalService] = "تیم پرستاری سیار سالمندیار",
+        [AdType.Equipment] = "فروشگاه تجهیزات پزشکی",
+        [AdType.Cooperation] = "مرکز همکار سالمندیار"
+    };
+
+    private static readonly string[] SeedAdPreferredCities = { "تهران", "کرج", "اصفهان", "شیراز", "مشهد" };
+
+    /// <summary>
+    /// آگهی‌های منتشرشدهٔ حرفه‌ای و سئو-محور برای هر دسته و زیردستهٔ آگهی (۳ آگهی برای هر گره).
+    /// عنوان و خلاصهٔ هر آگهی بر پایهٔ عنوان همان دسته و شهر توزیع‌شده ساخته می‌شود تا کلیدواژهٔ
+    /// «دسته + شهر» پوشش داده شود. Idempotent است (بر اساس Code) و در همهٔ محیط‌ها اجرا می‌شود؛
+    /// بنابراین هنگام استقرار روی سرور این آگهی‌ها نیز به‌صورت خودکار درج می‌شوند.
+    /// </summary>
+    private static async Task SeedAdListingsForAllCategoriesAsync(ApplicationDbContext context)
+    {
+        var categories = await context.AdCategories
+            .AsNoTracking()
+            .OrderBy(c => c.DisplayOrder)
+            .ThenBy(c => c.Id)
+            .ToListAsync();
+
+        if (categories.Count == 0)
+        {
+            return;
+        }
+
+        var cities = await context.Cities.AsNoTracking().ToListAsync();
+        if (cities.Count == 0)
+        {
+            return;
+        }
+
+        // ترتیب ترجیحی شهرها؛ اگر شهری نبود از بقیهٔ شهرهای موجود استفاده می‌شود.
+        var cityPool = new List<City>();
+        foreach (var name in SeedAdPreferredCities)
+        {
+            var match = cities.FirstOrDefault(c => c.Name == name);
+            if (match != null && !cityPool.Contains(match)) cityPool.Add(match);
+        }
+        foreach (var city in cities)
+        {
+            if (!cityPool.Contains(city)) cityPool.Add(city);
+        }
+        if (cityPool.Count == 0)
+        {
+            return;
+        }
+
+        var byId = categories.ToDictionary(c => c.Id);
+        var existingCodes = (await context.AdListings.Select(a => a.Code).ToListAsync())
+            .ToHashSet(StringComparer.Ordinal);
+        var now = DateTime.UtcNow;
+        var newAds = new List<AdListing>();
+
+        for (var nodeIndex = 0; nodeIndex < categories.Count; nodeIndex++)
+        {
+            var node = categories[nodeIndex];
+            if (!node.IsActive || node.AdType is null)
+            {
+                continue;
+            }
+
+            AdCategory? parent = null;
+            if (node.ParentId.HasValue && byId.TryGetValue(node.ParentId.Value, out var foundParent))
+            {
+                parent = foundParent;
+            }
+
+            var rootId = parent?.Id ?? node.Id;
+            var headline = ResolveSeedAdHeadline(node);
+
+            for (var variant = 0; variant < 3; variant++)
+            {
+                var code = (900000 + node.Id * 3 + variant).ToString();
+                if (existingCodes.Contains(code))
+                {
+                    continue;
+                }
+
+                var city = cityPool[(nodeIndex + variant) % cityPool.Count];
+                var content = BuildSeedAdContent(node.AdType.Value, headline, city.Name, variant);
+
+                var listing = new AdListing
+                {
+                    Code = code,
+                    Slug = AdHelpers.BuildSlug(content.Title, code),
+                    Title = content.Title,
+                    CategoryId = rootId,
+                    SubCategoryId = parent != null ? node.Id : null,
+                    Type = node.AdType.Value,
+                    Summary = content.Summary,
+                    Description = content.Description,
+                    Status = AdStatus.Published,
+                    IsFeatured = node.IsPrimary && variant == 0,
+                    IsContactPhonePublic = true,
+                    Province = city.Province,
+                    CityId = city.Id,
+                    AdvertiserName = SeedAdAdvertiserNames.TryGetValue(node.AdType.Value, out var advertiser)
+                        ? advertiser
+                        : "سالمندیار",
+                    PublicPhone = "09128718237",
+                    BaleUsername = "salmandyar_support",
+                    ValidFrom = now.AddDays(-1),
+                    ExpiresAt = now.AddDays(120),
+                    ApprovedAt = now,
+                    PublishedAt = now.AddMinutes(-(nodeIndex * 3 + variant)),
+                    CreatedAt = now,
+                    UpdatedAt = now
+                };
+
+                ApplySeedAdDetails(listing, node.AdType.Value, headline, variant, city.Name);
+                newAds.Add(listing);
+            }
+        }
+
+        if (newAds.Count > 0)
+        {
+            context.AdListings.AddRange(newAds);
+            await context.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>عنوان مرجع یک گرهٔ دسته‌بندی؛ برای دسته‌های اصلی از عنوان اختصاصی و برای زیردسته‌ها از عنوان خودشان.</summary>
+    private static string ResolveSeedAdHeadline(AdCategory node)
+    {
+        if (node.IsPrimary && SeedAdPrimaryHeadlines.TryGetValue(node.Slug, out var subject))
+        {
+            return subject;
+        }
+
+        return node.Title?.Trim() ?? string.Empty;
+    }
+
+    /// <summary>در پایان عنوان، نام شهر را با حرف‌اضافهٔ مناسب اضافه می‌کند (برای عبارت‌های «در منزل/در محل» از خط تیره استفاده می‌شود).</summary>
+    private static string SeedCitySuffix(string text, string city) =>
+        text.Contains(" در منزل") || text.Contains(" در محل") ? $" — {city}" : $" در {city}";
+
+    private static SeedAdContent BuildSeedAdContent(AdType type, string headline, string city, int variant)
+    {
+        var hc = $"{headline}{SeedCitySuffix(headline, city)}";
+
+        switch (type)
+        {
+            case AdType.Employment:
+                {
+                    var b0 = $"{headline} با بیمه و مزایای کامل";
+                    var b1 = $"{headline} با شیفت شبانه و حقوق توافقی";
+                    var b2 = $"{headline} تمام‌وقت با فرصت رشد شغلی";
+                    return variant switch
+                    {
+                        0 => new SeedAdContent(
+                            b0 + SeedCitySuffix(b0, city),
+                            $"آگهی {hc} با بیمه، مزایای قانونی و محیط کاری استاندارد. شرایط استخدام و جزئیات شیفت را در سالمندیار ببینید و بدون واسطه با کارفرما ارتباط بگیرید.",
+                            $"فرصت شغلی «{headline}» در {city} با بیمه، مزایای قانونی و محیط کاری استاندارد فراهم است. شرایط استخدام، سابقه و مهارت‌های موردنیاز در همین صفحه آمده است. برای ثبت درخواست، از طریق سالمندیار بدون واسطه با کارفرما ارتباط بگیرید."),
+                        1 => new SeedAdContent(
+                            b1 + SeedCitySuffix(b1, city),
+                            $"فرصت {hc} در شیفت شبانه با حقوق توافقی و پرداخت منظم. شرایط شیفت، مزایا و نحوهٔ درخواست را در سالمندیار مشاهده کنید.",
+                            $"مرکزی در {city} برای پوشش شیفت شبانه، «{headline}» را در اولویت استخدام قرار داده است. این موقعیت با نوبت‌کاری شبانه، حقوق توافقی و پرداخت منظم ارائه می‌شود. جزئیات ساعت کار و مزایا را بررسی کرده و درخواست خود را ثبت کنید."),
+                        _ => new SeedAdContent(
+                            b2 + SeedCitySuffix(b2, city),
+                            $"فرصت شغلی تمام‌وقت {hc} با فرصت رشد شغلی و مزایای مکمل. جزئیات کامل را در سالمندیار بخوانید.",
+                            $"فرصت شغلی تمام‌وقت «{headline}» در {city} با برنامهٔ آموزشی، فرصت رشد شغلی و مزایای مکمل فراهم شده است. برای آشنایی با وظایف و شرایط، شرح کامل آگهی را مطالعه کنید و از طریق سالمندیار درخواست بفرستید.")
+                    };
+                }
+
+            case AdType.Care:
+                {
+                    var b0 = $"{headline} با حقوق توافقی";
+                    var b1 = $"{headline} با شرایط انعطاف‌پذیر";
+                    var b2 = $"{headline} با نیروی مجرب و کارآزموده";
+                    return variant switch
+                    {
+                        0 => new SeedAdContent(
+                            b0 + SeedCitySuffix(b0, city),
+                            $"{hc}؛ خانواده‌ای محترم به نیرویی مسئولیت‌پذیر و دلسوز نیازمند است. شرح وظایف، شیفت و حقوق را در سالمندیار ببینید.",
+                            $"خانواده‌ای محترم در {city} برای «{headline}» به نیرویی مسئولیت‌پذیر، دلسوز و خوش‌برخورد نیازمند است. شرح وظایف، شرایط شیفت و نحوهٔ هماهنگی در همین صفحه آمده است. برای ارتباط، از طریق سالمندیار درخواست خود را ثبت کنید."),
+                        1 => new SeedAdContent(
+                            b1 + SeedCitySuffix(b1, city),
+                            $"{hc} با شرایط انعطاف‌پذیر و حقوق توافقی؛ مناسب نیروهایی که به دنبال همکاری بلندمدت هستند. جزئیات را در سالمندیار ببینید.",
+                            $"نیاز به «{headline}» در {city} با شرایط انعطاف‌پذیر و حقوق توافقی؛ مناسب نیروهایی که به دنبال همکاری بلندمدت هستند. جزئیات وظایف و شرایط همکاری را مطالعه کرده و درخواست خود را ثبت کنید."),
+                        _ => new SeedAdContent(
+                            b2 + SeedCitySuffix(b2, city),
+                            $"{hc} با اولویت تجربه و سابقهٔ مراقبت. شرح کامل وظایف و شرایط را در سالمندیار مطالعه کنید.",
+                            $"درخواست «{headline}» در {city} با اولویت تجربه و سابقهٔ مراقبت. مراقبی مجرب و مسئولیت‌پذیر برای همراهی و رسیدگی به سالمند موردنیاز است. برای بررسی شرایط، شرح کامل آگهی را در سالمندیار بخوانید.")
+                    };
+                }
+
+            case AdType.MedicalService:
+                {
+                    var b0 = $"{headline} با اعزام پرستار به محل";
+                    var b1 = $"{headline} با رزرو آنی و پوشش ۲۴ ساعته";
+                    var b2 = $"{headline} تخصصی با تعرفهٔ شفاف";
+                    return variant switch
+                    {
+                        0 => new SeedAdContent(
+                            b0 + SeedCitySuffix(b0, city),
+                            $"{hc} توسط پرستار مجرب و با رعایت اصول بهداشتی؛ اعزام به محل و پوشش تمام مناطق. برای رزرو در سالمندیار اقدام کنید.",
+                            $"ارائهٔ «{headline}» در {city} توسط پرستار مجرب و با رعایت کامل اصول بهداشتی. اعزام به محل و پوشش تمام مناطق با هماهنگی قبلی انجام می‌شود. برای رزرو، از طریق سالمندیار درخواست خود را ثبت کنید."),
+                        1 => new SeedAdContent(
+                            b1 + SeedCitySuffix(b1, city),
+                            $"{hc} با رزرو آنی و پشتیبانی ۲۴ ساعته؛ حضور سریع در محل و تعرفهٔ شفاف. برای رزرو در سالمندیار اقدام کنید.",
+                            $"خدمات «{headline}» در {city} با رزرو آنی و پشتیبانی ۲۴ ساعته. تیم پرستاری ما در کوتاه‌ترین زمان در محل حاضر می‌شود. تعرفهٔ شفاف و بدون هزینهٔ پنهان؛ برای رزرو اقدام کنید."),
+                        _ => new SeedAdContent(
+                            b2 + SeedCitySuffix(b2, city),
+                            $"{hc} با تعرفهٔ شفاف و توسط کادر مجرب؛ کیفیت خدمات و پیگیری وضعیت بیمار در اولویت است.",
+                            $"«{headline}» به‌صورت تخصصی در {city} با تعرفهٔ شفاف و توسط کادر مجرب ارائه می‌شود. کیفیت خدمات، رعایت بهداشت و پیگیری وضعیت بیمار در اولویت ماست. برای دریافت مشاوره و رزرو، با سالمندیار در تماس باشید.")
+                    };
+                }
+
+            case AdType.Equipment:
+                {
+                    var b0 = $"{headline} با تحویل و نصب در محل";
+                    var b1 = $"{headline} نو و کارکرده";
+                    var b2 = $"{headline} با قیمت مناسب و تضمین کیفیت";
+                    return variant switch
+                    {
+                        0 => new SeedAdContent(
+                            b0 + SeedCitySuffix(b0, city),
+                            $"{hc} با تحویل و نصب در محل، بازدید حضوری و مشاورهٔ تخصصی. قیمت رقابتی و تضمین کیفیت؛ برای درخواست در سالمندیار اقدام کنید.",
+                            $"آگهی «{headline}» در {city} با امکان تحویل و نصب در محل، بازدید حضوری و مشاورهٔ تخصصی. تجهیزات با تضمین کیفیت و قیمت رقابتی عرضه می‌شوند. برای ثبت درخواست، از طریق سالمندیار اقدام کنید."),
+                        1 => new SeedAdContent(
+                            b1 + SeedCitySuffix(b1, city),
+                            $"{hc} به‌صورت نو و کارکرده؛ با امکان بازدید، بررسی سلامت دستگاه و تحویل در محل. برای اطلاع از قیمت در سالمندیار اقدام کنید.",
+                            $"«{headline}» به‌صورت نو و کارکرده در {city} عرضه می‌شود. امکان بازدید، بررسی سلامت دستگاه و تحویل در محل فراهم است. برای اطلاع از قیمت و موجودی، درخواست خود را ثبت کنید."),
+                        _ => new SeedAdContent(
+                            b2 + SeedCitySuffix(b2, city),
+                            $"{hc} با قیمت مناسب، تضمین کیفیت و پشتیبانی پس از فروش. برای مشاوره و ثبت درخواست با سالمندیار در تماس باشید.",
+                            $"«{headline}» در {city} با قیمت مناسب و تضمین کیفیت ارائه می‌شود. انتخاب گسترده‌ای از تجهیزات و ملزومات پزشکی با پشتیبانی پس از فروش در دسترس است. برای مشاوره و ثبت درخواست با سالمندیار در تماس باشید.")
+                    };
+                }
+
+            default:
+                {
+                    var b0 = $"{headline} — فرصت همکاری";
+                    var b1 = $"{headline} با شرایط توافقی";
+                    var b2 = $"{headline} با امکان رشد مشترک";
+                    return variant switch
+                    {
+                        0 => new SeedAdContent(
+                            b0 + SeedCitySuffix(b0, city),
+                            $"{hc}؛ فرصت همکاری برای مراکز، کلینیک‌ها و کسب‌وکارهای حوزهٔ سلامت با شرایط انعطاف‌پذیر. برای دریافت جزئیات درخواست دهید.",
+                            $"فرصت «{headline}» در {city} برای مراکز، کلینیک‌ها و کسب‌وکارهای حوزهٔ سلامت. همکاری در ارائهٔ خدمات مشترک با شرایط انعطاف‌پذیر فراهم است. برای دریافت جزئیات، درخواست همکاری خود را ثبت کنید."),
+                        1 => new SeedAdContent(
+                            b1 + SeedCitySuffix(b1, city),
+                            $"{hc} با شرایط توافقی؛ مناسب مراکزی که به دنبال گسترش همکاری و ارائهٔ خدمات مکمل هستند. برای شروع در سالمندیار درخواست دهید.",
+                            $"«{headline}» در {city} با شرایط توافقی؛ مناسب مراکزی که به دنبال گسترش همکاری و ارائهٔ خدمات مکمل هستند. جزئیات همکاری در همین صفحه آمده است؛ برای شروع، درخواست خود را ثبت کنید."),
+                        _ => new SeedAdContent(
+                            b2 + SeedCitySuffix(b2, city),
+                            $"{hc} با هدف رشد مشترک و ارائهٔ خدمات باکیفیت؛ مناسب کسب‌وکارهای حوزهٔ سلامت سالمندان.",
+                            $"«{headline}» در {city} با هدف رشد مشترک و ارائهٔ خدمات باکیفیت. این فرصت برای مراکز و کسب‌وکارهای فعال در حوزهٔ سلامت سالمندان مناسب است. برای بررسی شرایط، درخواست همکاری خود را ارسال کنید.")
+                    };
+                }
+        }
+    }
+
+    private static void ApplySeedAdDetails(AdListing listing, AdType type, string headline, int variant, string city)
+    {
+        switch (type)
+        {
+            case AdType.Employment:
+                listing.EmploymentDetail = new AdEmploymentDetail
+                {
+                    JobTitle = headline,
+                    RequiredCount = 1,
+                    GenderRequirement = AdGenderRequirement.Any,
+                    MinAge = 22,
+                    MaxAge = 55,
+                    EducationLevel = "دیپلم تا کارشناسی",
+                    WorkExperience = "حداقل ۱ سال سابقه",
+                    Skills = "مسئولیت‌پذیری، نظم کاری و مهارت ارتباطی",
+                    CooperationType = variant == 1 ? AdCooperationType.NightShift : AdCooperationType.FullTime,
+                    WorkingDays = "شنبه تا پنجشنبه",
+                    ShiftStartTime = variant == 1 ? "20:00" : "08:00",
+                    ShiftEndTime = variant == 1 ? "08:00" : "16:00",
+                    AccommodationProvided = false,
+                    InsuranceProvided = true,
+                    Benefits = "بیمه، مزایای قانونی و امکان رشد شغلی",
+                    SalaryType = AdSalaryType.Negotiable,
+                    SalaryUnit = AdSalaryUnit.Monthly,
+                    ExtraNotes = $"محل کار: {city}"
+                };
+                listing.Duties = new List<AdDuty>
+                {
+                    new() { DutyType = AdDutyType.GeneralCare },
+                    new() { DutyType = AdDutyType.DailyStatusReport }
+                };
+                break;
+
+            case AdType.Care:
+                listing.CareRecipientDetail = new AdCareRecipientDetail
+                {
+                    RecipientType = AdCareRecipientType.Elderly,
+                    Gender = AdGenderRequirement.Any,
+                    ApproximateAge = 78,
+                    ConsciousnessLevel = AdConsciousnessLevel.Alert,
+                    MobilityStatus = AdMobilityStatus.NeedsAssistance,
+                    CanWalk = true,
+                    NeedsNightCare = variant != 1,
+                    NeedsSpecializedCare = false,
+                    RecipientCount = 1,
+                    ExtraNotes = $"موضوع درخواست: {headline}"
+                };
+                listing.Duties = new List<AdDuty>
+                {
+                    new() { DutyType = AdDutyType.GeneralCare },
+                    new() { DutyType = AdDutyType.MedicationManagement },
+                    new() { DutyType = AdDutyType.ElderlyCompanionship }
+                };
+                break;
+
+            case AdType.MedicalService:
+                listing.ServiceDetail = new AdServiceDetail
+                {
+                    ServiceType = headline,
+                    ServicePlace = AdServicePlace.Home,
+                    SessionCount = 1,
+                    PatientStatus = "پایدار",
+                    PaymentType = AdPaymentType.Cash,
+                    ExtraNotes = $"پوشش خدمات در {city} و حومه"
+                };
+                break;
+
+            case AdType.Equipment:
+                listing.EquipmentDetail = new AdEquipmentDetail
+                {
+                    ProductName = headline,
+                    Condition = AdEquipmentCondition.New,
+                    TransactionType = AdEquipmentTransactionType.Sale,
+                    IsRentable = true,
+                    RentDuration = "ماهانه",
+                    DeliveryTerms = $"تحویل و نصب در {city}",
+                    ExtraNotes = "امکان مشاورهٔ تخصصی و بازدید حضوری"
+                };
+                break;
+
+            case AdType.Cooperation:
+                listing.CooperationDetail = new AdCooperationDetail
+                {
+                    CenterName = "مرکز همکار سالمندیار",
+                    CenterType = "مرکز مراقبت و خدمات سلامت",
+                    CooperationKind = "همکاری و مشارکت",
+                    ActivityScope = city,
+                    ServicesOffered = "خدمات پرستاری، مراقبت از سالمند و توانبخشی",
+                    Capacity = 50,
+                    ContactPhone = "09128718237",
+                    ExtraNotes = $"ثبت درخواست همکاری برای {city}"
+                };
+                break;
         }
     }
 

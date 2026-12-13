@@ -268,7 +268,10 @@ export default async function AdCategoryPageView({
       ) : null}
       <Navbar />
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-28 sm:pt-32">
-        <nav aria-label="breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+        <nav
+          aria-label="breadcrumb"
+          className="mb-4 hidden flex-wrap items-center gap-1.5 text-xs text-slate-500 sm:flex"
+        >
           <Link href="/" className="transition hover:text-teal-600">
             خانه
           </Link>
@@ -386,9 +389,9 @@ export default async function AdCategoryPageView({
         <div className="mt-6">
           {items.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-3">
                 {items.map((item) => (
-                  <AdCard key={item.id} item={item} />
+                  <AdCard key={item.id} item={item} variant="list" />
                 ))}
               </div>
 
