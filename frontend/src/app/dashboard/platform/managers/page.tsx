@@ -17,6 +17,7 @@ import {
   type OrganizationManagerListItemDto,
   type UpdateOrganizationManagerProfileDto,
 } from '@/types/multi-tenancy';
+import { translateRole } from '@/utils/role-translation';
 import {
   Badge,
   PageHeader,
@@ -296,14 +297,17 @@ export default function PlatformManagersPage() {
     },
     {
       key: 'roles',
-      header: 'نقش سازمانی',
+      header: 'نقش سازمانی / سازمان',
       mobileHidden: true,
       cell: (manager) => (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-col gap-1">
           {manager.organizations.slice(0, 2).map((link) => (
-            <Badge key={link.memberId} tone={link.isOwner ? 'info' : 'default'}>
-              {link.isOwner ? 'مالک' : link.roleDisplayName ?? 'مدیر'}
-            </Badge>
+            <span key={link.memberId} className="text-xs text-slate-600">
+              <Badge tone={link.isOwner ? 'info' : 'default'}>
+                {link.isOwner ? 'مالک' : link.roleDisplayName ?? 'مدیر'}
+              </Badge>
+              <span className="text-slate-400"> {link.organizationName}</span>
+            </span>
           ))}
           {manager.organizations.length > 2 ? (
             <span className="text-xs text-slate-400">+{manager.organizations.length - 2}</span>
@@ -503,7 +507,7 @@ export default function PlatformManagersPage() {
                 <Info label="تلفن" value={detail.phoneNumber ?? '—'} />
                 <Info label="ایمیل" value={detail.email ?? '—'} />
                 <Info label="وضعیت حساب" value={detail.isActive ? 'فعال' : 'غیرفعال'} />
-                <Info label="نقش‌های هویتی" value={detail.identityRoles.join('، ') || '—'} />
+                <Info label="نقش‌های هویتی" value={detail.identityRoles.map(translateRole).join('، ') || '—'} />
                 <Info
                   label="آخرین ورود"
                   value={detail.lastLoginDate ? new Date(detail.lastLoginDate).toLocaleDateString('fa-IR') : '—'}

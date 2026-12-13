@@ -12,7 +12,9 @@ namespace Salmandyar.Infrastructure.Services;
 
 public class LabService(ApplicationDbContext db, IPatientService patients, ITenantContext tenant) : ILabService
 {
-    private static bool IsAdmin(LabActor actor) => actor.Roles.Contains(Roles.Admin) || actor.Roles.Contains(Roles.SuperAdmin);
+    private static bool IsAdmin(LabActor actor) =>
+        actor.Roles.Contains(Roles.Admin) || actor.Roles.Contains(Roles.SuperAdmin) ||
+        actor.Roles.Contains(Roles.OrganizationOwner) || actor.Roles.Contains(Roles.OrganizationAdmin);
     private static bool IsPatient(LabActor actor) => actor.Roles.Contains(Roles.Patient) || actor.Roles.Contains(Roles.Elderly);
     private static void Admin(LabActor actor)
     {

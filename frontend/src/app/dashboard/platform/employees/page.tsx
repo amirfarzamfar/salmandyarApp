@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { Search, UserCog } from 'lucide-react';
 import { globalDirectoryService, organizationService } from '@/services/multi-tenancy';
 import { type GlobalEmployeeListItemDto } from '@/types/multi-tenancy';
+import { translateRole } from '@/utils/role-translation';
 import {
   PageHeader,
   SectionCard,
@@ -93,7 +94,19 @@ export default function PlatformEmployeesPage() {
       header: 'نقش‌های هویتی',
       mobileHidden: true,
       cell: (employee) => (
-        <span className="text-xs text-slate-500">{employee.identityRoles.join('، ') || '—'}</span>
+        <span className="text-xs text-slate-500">
+          {employee.identityRoles.map(translateRole).join('، ') || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'organizations',
+      header: 'سازمان‌ها',
+      mobileHidden: true,
+      cell: (employee) => (
+        <span className="text-xs text-slate-500">
+          {employee.organizations.map((link) => link.organizationName).join('، ') || '—'}
+        </span>
       ),
     },
     {
@@ -227,7 +240,7 @@ export default function PlatformEmployeesPage() {
                 <Info label="کد ملی" value={detail.nationalCode ?? '—'} />
                 <Info label="تلفن" value={detail.phoneNumber ?? '—'} />
                 <Info label="ایمیل" value={detail.email ?? '—'} />
-                <Info label="نقش‌های هویتی" value={detail.identityRoles.join('، ') || '—'} />
+                <Info label="نقش‌های هویتی" value={detail.identityRoles.map(translateRole).join('، ') || '—'} />
                 <Info label="عضویت سازمانی" value={numberFormat.format(detail.organizationCount)} />
                 <Info
                   label="اولین همکاری"

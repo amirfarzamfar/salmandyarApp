@@ -186,11 +186,21 @@ public class UserManagementService : IUserManagementService
             .AnyAsync(e => e.OrganizationId == organizationId && e.UserId == userId && e.LeftAt == null);
     }
 
-    /// <summary>اتصال کاربر تازه‌ساخته‌شده به سازمان فعال تا در فهرست سازمان ظاهر شود.</summary>
-    private async Task EnsureUserLinkedToActiveOrganizationAsync(string userId)
+    /// <summary>
+    /// اتصال کاربر تازه‌ساخته‌شده به سازمان فعال تا در فهرست سازمان ظاهر شود.
+    /// کاربران پورتال (بیمار/سالمند/خانواده) عضو سازمان محسوب نمی‌شوند و فقط از طریق
+    /// ارتباط بیمار–سازمان (PatientOrganization) به سازمان فعال متصل می‌شوند.
+    /// </summary>
+    private async Task EnsureUserLinkedToActiveOrganizationAsync(string userId, IReadOnlyCollection<string> roles)
     {
         if (ScopedOrganizationId is not int organizationId)
         {
+            return;
+        }
+
+        if (IsPortalOnly(roles))
+        {
+            await EnsurePatientOrganizationLinkAsync(userId, organizationId);
             return;
         }
 
@@ -220,6 +230,47 @@ public class UserManagementService : IUserManagementService
 
         await _context.SaveChangesAsync();
     }
+
+    /// <summary>ثبت ارتباط بیمار–سازمان (PatientOrganization) برای کاربران پورتال در سازمان فعال.</summary>
+    private async Task EnsurePatientOrganizationLinkAsync(string userId, int organizationId)
+    {
+        var careRecipientId = await _context.CareRecipients
+            .Where(c => c.UserId == userId)
+            .Select(c => (int?)c.Id)
+            .FirstOrDefaultAsync();
+
+        if (careRecipientId is not int crId)
+        {
+            return;
+        }
+
+        var alreadyLinked = await _context.PatientOrganizations
+            .AnyAsync(po => po.OrganizationId == organizationId && po.CareRecipientId == crId && po.UnlinkedAt == null);
+        if (alreadyLinked)
+        {
+            return;
+        }
+
+        var hasAnyLink = await _context.PatientOrganizations
+            .AnyAsync(po => po.CareRecipientId == crId && po.UnlinkedAt == null);
+
+        _context.PatientOrganizations.Add(new PatientOrganization
+        {
+            OrganizationId = organizationId,
+            CareRecipientId = crId,
+            Status = PatientOrganizationStatus.Active,
+            IsPrimary = !hasAnyLink,
+            AccessLevel = PatientRecordAccessLevel.Full,
+            LinkedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+    }
+
+    /// <summary>آیا نقش‌های کاربر صرفاً نقش‌های پورتال (بیمار/سالمند/خانواده) هستند؟</summary>
+    private static bool IsPortalOnly(IReadOnlyCollection<string> roles) =>
+        roles.Count > 0 && roles.All(r => Roles.PortalRoleSet.Contains(r));
 
     public async Task<PaginatedResult<UserListDto>> GetUsersAsync(UserFilterDto filter)
     {
@@ -371,7 +422,7 @@ public class UserManagementService : IUserManagementService
         EnsureIdentitySucceeded(updateResult, "ذخیره اطلاعات کاربر");
 
         await EnsurePatientRecordForRolesAsync(user, roles);
-        await EnsureUserLinkedToActiveOrganizationAsync(user.Id);
+        await EnsureUserLinkedToActiveOrganizationAsync(user.Id, roles);
         await _auditLogService.LogAsync(adminId, "CreateUser", "User", user.Id, $"کاربر '{user.FirstName} {user.LastName}'. نقش‌ها: {string.Join(", ", roles)}", null);
 
         return await GetUserByIdAsync(user.Id) ?? throw new InvalidOperationException("دریافت کاربر ایجادشده ممکن نشد.");
@@ -415,6 +466,7 @@ public class UserManagementService : IUserManagementService
 
         await SyncRolesAsync(user, normalizedRoles);
         await EnsurePatientRecordForRolesAsync(user, normalizedRoles);
+        await EnsureUserLinkedToActiveOrganizationAsync(user.Id, normalizedRoles);
 
         if (!dto.IsActive)
         {

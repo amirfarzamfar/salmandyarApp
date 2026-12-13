@@ -53,6 +53,12 @@ public sealed class OrganizationManagerDirectoryService : IOrganizationManagerDi
         var memberQuery = BuildManagerMemberQuery(filter);
         var usersQuery = _db.Users.AsNoTracking().Where(u => memberQuery.Any(m => m.UserId == u.Id));
 
+        // کاربران پورتال (بیمار/سالمند/خانواده) مدیر یا ادمین سازمان محسوب نمی‌شوند.
+        usersQuery = usersQuery.Where(u =>
+            !_db.UserRoles.Any(ur => ur.UserId == u.Id
+                && _db.Roles.Any(r => r.Id == ur.RoleId
+                    && (r.Name == Roles.Patient || r.Name == Roles.Elderly || r.Name == Roles.PatientFamily))));
+
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var s = filter.Search.Trim();
@@ -511,7 +517,10 @@ public sealed class OrganizationManagerDirectoryService : IOrganizationManagerDi
             .AnyAsync(m => m.UserId == userId
                            && m.Status != OrganizationMemberStatus.Removed
                            && (m.IsOwner
-                               || (m.OrganizationRole != null && ManagerRoleNames.Contains(m.OrganizationRole.Name))));
+                               || (m.OrganizationRole != null && ManagerRoleNames.Contains(m.OrganizationRole.Name)))
+                           && !_db.UserRoles.Any(ur => ur.UserId == m.UserId
+                               && _db.Roles.Any(r => r.Id == ur.RoleId
+                                   && (r.Name == Roles.Patient || r.Name == Roles.Elderly || r.Name == Roles.PatientFamily))));
 
         if (!isManager)
         {

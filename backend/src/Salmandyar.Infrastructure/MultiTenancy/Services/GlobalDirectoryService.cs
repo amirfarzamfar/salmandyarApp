@@ -3,6 +3,7 @@ using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.DTOs.MultiTenancy;
 using Salmandyar.Application.Services.MultiTenancy;
+using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
 
@@ -30,54 +31,79 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
         var pageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
         var pageSize = filter.PageSize is < 1 or > 200 ? 20 : filter.PageSize;
 
-        var links = _db.PatientOrganizations.AsNoTracking().AsQueryable();
+        // ارتباط بیمار با سازمان از سه منبع استخراج می‌شود:
+        // ۱) ارتباط صریح بیمار–سازمان (PatientOrganizations)،
+        // ۲) عضویت کاربرِ صاحب پرونده در سازمان (OrganizationMembers)،
+        // ۳) سابقه همکاری پرسنلی کاربرِ صاحب پرونده (EmployeeOrganizations).
+        var explicitPairs = _db.PatientOrganizations
+            .Where(l => l.UnlinkedAt == null)
+            .Select(l => new { l.CareRecipientId, l.OrganizationId });
+
+        var memberPairs = _db.OrganizationMembers
+            .Where(m => m.Status != OrganizationMemberStatus.Removed)
+            .Join(_db.CareRecipients, m => m.UserId, cr => cr.UserId,
+                (m, cr) => new { CareRecipientId = cr.Id, OrganizationId = m.OrganizationId });
+
+        var employeePairs = _db.EmployeeOrganizations
+            .Where(e => e.LeftAt == null)
+            .Join(_db.CareRecipients, e => e.UserId, cr => cr.UserId,
+                (e, cr) => new { CareRecipientId = cr.Id, OrganizationId = e.OrganizationId });
+
+        var pairQuery = explicitPairs.Concat(memberPairs).Concat(employeePairs);
 
         if (filter.OrganizationId.HasValue)
         {
-            links = links.Where(l => l.OrganizationId == filter.OrganizationId.Value);
+            var organizationId = filter.OrganizationId.Value;
+            pairQuery = pairQuery.Where(p => p.OrganizationId == organizationId);
         }
 
         if (filter.OrganizationType.HasValue)
         {
-            links = links.Where(l => l.Organization.Type == filter.OrganizationType.Value);
+            var organizationType = filter.OrganizationType.Value;
+            pairQuery = pairQuery.Where(p =>
+                _db.Organizations.Any(o => o.Id == p.OrganizationId && o.Type == organizationType));
         }
 
         if (filter.LinkStatus.HasValue)
         {
-            links = links.Where(l => l.Status == filter.LinkStatus.Value);
+            var linkStatus = filter.LinkStatus.Value;
+            pairQuery = pairQuery.Where(p => _db.PatientOrganizations.Any(l =>
+                l.CareRecipientId == p.CareRecipientId && l.OrganizationId == p.OrganizationId && l.Status == linkStatus));
         }
-
-        var joined = from l in links
-                     join cr in _db.CareRecipients.AsNoTracking() on l.CareRecipientId equals cr.Id
-                     select new { l, cr };
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var s = filter.Search.Trim();
-            joined = joined.Where(x =>
-                EF.Functions.ILike(x.cr.FirstName, $"%{s}%")
-                || EF.Functions.ILike(x.cr.LastName, $"%{s}%")
-                || (x.cr.User != null && x.cr.User.NationalCode != null && EF.Functions.ILike(x.cr.User.NationalCode, $"%{s}%"))
-                || (x.l.OrganizationPatientCode != null && EF.Functions.ILike(x.l.OrganizationPatientCode, $"%{s}%")));
+            pairQuery = pairQuery.Where(p => _db.CareRecipients.Any(cr => cr.Id == p.CareRecipientId &&
+                (EF.Functions.ILike(cr.FirstName, $"%{s}%")
+                 || EF.Functions.ILike(cr.LastName, $"%{s}%")
+                 || (cr.User != null && cr.User.NationalCode != null && EF.Functions.ILike(cr.User.NationalCode, $"%{s}%"))
+                 || _db.PatientOrganizations.Any(l => l.CareRecipientId == cr.Id && l.OrganizationId == p.OrganizationId
+                        && l.OrganizationPatientCode != null && EF.Functions.ILike(l.OrganizationPatientCode, $"%{s}%")))));
         }
+
+        var careRecipientIds = pairQuery.Select(p => p.CareRecipientId).Distinct();
 
         if (filter.MultiOrganizationOnly == true)
         {
-            joined = joined.Where(x => _db.PatientOrganizations.Count(p2 => p2.CareRecipientId == x.cr.Id) > 1);
+            careRecipientIds = pairQuery
+                .Select(p => new { p.CareRecipientId, p.OrganizationId })
+                .Distinct()
+                .GroupBy(p => p.CareRecipientId)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key);
         }
 
-        var patientQuery = joined
-            .Select(x => new { x.cr.Id, x.cr.FirstName, x.cr.LastName })
-            .Distinct();
+        var totalCount = await careRecipientIds.CountAsync();
 
-        var totalCount = await patientQuery.CountAsync();
-
-        var pageIds = await patientQuery
+        var pageIds = await careRecipientIds
+            .Join(_db.CareRecipients.AsNoTracking(), id => id, cr => cr.Id,
+                (id, cr) => new { CareRecipientId = id, cr.LastName, cr.FirstName })
             .OrderBy(x => x.LastName)
             .ThenBy(x => x.FirstName)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
-            .Select(x => x.Id)
+            .Select(x => x.CareRecipientId)
             .ToListAsync();
 
         if (pageIds.Count == 0)
@@ -110,24 +136,7 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
             })
             .ToListAsync();
 
-        var allLinks = await _db.PatientOrganizations.AsNoTracking()
-            .Where(l => pageIds.Contains(l.CareRecipientId))
-            .Select(l => new
-            {
-                l.CareRecipientId,
-                l.OrganizationId,
-                OrganizationName = l.Organization.Name,
-                l.Organization.Type,
-                l.OrganizationPatientCode,
-                l.Status,
-                l.IsPrimary,
-                l.AccessLevel,
-                l.LinkedAt
-            })
-            .ToListAsync();
-
-        var linksByPatient = allLinks.GroupBy(l => l.CareRecipientId)
-            .ToDictionary(g => g.Key, g => g.ToList());
+        var linksByPatient = await BuildPatientOrganizationLinksAsync(pageIds);
 
         var items = new List<GlobalPatientListItemDto>(careRecipients.Count);
 
@@ -152,23 +161,10 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
                 PrimaryDiagnosis = cr.PrimaryDiagnosis,
                 IsRemovedFromPatientsList = cr.IsRemovedFromPatientsList,
                 CreatedAt = cr.UserCreatedAt ?? fallbackCreatedAt,
-                OrganizationCount = patientLinks.Select(l => l.OrganizationId).Distinct().Count(),
+                OrganizationCount = patientLinks.Count,
                 Organizations = patientLinks
                     .OrderByDescending(l => l.IsPrimary)
                     .ThenBy(l => l.OrganizationName)
-                    .Select(l => new GlobalPatientOrganizationLinkDto
-                    {
-                        OrganizationId = l.OrganizationId,
-                        OrganizationName = l.OrganizationName,
-                        OrganizationType = l.Type,
-                        OrganizationTypeTitle = MultiTenancyMappings.TypeTitle(l.Type),
-                        OrganizationPatientCode = l.OrganizationPatientCode,
-                        Status = l.Status,
-                        StatusTitle = MultiTenancyMappings.PatientLinkStatusTitle(l.Status),
-                        IsPrimary = l.IsPrimary,
-                        AccessLevel = l.AccessLevel,
-                        LinkedAt = l.LinkedAt
-                    })
                     .ToList()
             });
         }
@@ -213,20 +209,10 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
             return null;
         }
 
-        var links = await _db.PatientOrganizations.AsNoTracking()
-            .Where(l => l.CareRecipientId == careRecipientId)
-            .Select(l => new
-            {
-                l.OrganizationId,
-                OrganizationName = l.Organization.Name,
-                l.Organization.Type,
-                l.OrganizationPatientCode,
-                l.Status,
-                l.IsPrimary,
-                l.AccessLevel,
-                l.LinkedAt
-            })
-            .ToListAsync();
+        var linksByPatient = await BuildPatientOrganizationLinksAsync(new[] { careRecipientId });
+        var links = linksByPatient.TryGetValue(careRecipientId, out var patientLinks)
+            ? patientLinks
+            : new List<GlobalPatientOrganizationLinkDto>();
 
         var vitalSignCount = await _db.VitalSigns.AsNoTracking().CountAsync(v => v.CareRecipientId == careRecipientId);
         var nursingReportCount = await _db.NursingReports.AsNoTracking().CountAsync(r => r.CareRecipientId == careRecipientId);
@@ -245,7 +231,7 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
             PrimaryDiagnosis = cr.PrimaryDiagnosis,
             IsRemovedFromPatientsList = cr.IsRemovedFromPatientsList,
             CreatedAt = cr.UserCreatedAt ?? fallbackCreatedAt,
-            OrganizationCount = links.Select(l => l.OrganizationId).Distinct().Count(),
+            OrganizationCount = links.Count,
             MedicalHistory = cr.MedicalHistory,
             Needs = cr.Needs,
             Address = cr.Address,
@@ -256,19 +242,6 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
             Organizations = links
                 .OrderByDescending(l => l.IsPrimary)
                 .ThenBy(l => l.OrganizationName)
-                .Select(l => new GlobalPatientOrganizationLinkDto
-                {
-                    OrganizationId = l.OrganizationId,
-                    OrganizationName = l.OrganizationName,
-                    OrganizationType = l.Type,
-                    OrganizationTypeTitle = MultiTenancyMappings.TypeTitle(l.Type),
-                    OrganizationPatientCode = l.OrganizationPatientCode,
-                    Status = l.Status,
-                    StatusTitle = MultiTenancyMappings.PatientLinkStatusTitle(l.Status),
-                    IsPrimary = l.IsPrimary,
-                    AccessLevel = l.AccessLevel,
-                    LinkedAt = l.LinkedAt
-                })
                 .ToList()
         };
     }
@@ -283,6 +256,12 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
         var usersQuery = _db.Users.AsNoTracking().Where(u =>
             _db.EmployeeOrganizations.Any(e => e.UserId == u.Id)
             || _db.OrganizationMembers.Any(m => m.UserId == u.Id && m.Status != OrganizationMemberStatus.Removed));
+
+        // کاربران پورتال (بیمار/سالمند/خانواده) پرسنل محسوب نمی‌شوند و در دایرکتوری پرسنل نمایش داده نمی‌شوند.
+        usersQuery = usersQuery.Where(u =>
+            !_db.UserRoles.Any(ur => ur.UserId == u.Id
+                && _db.Roles.Any(r => r.Id == ur.RoleId
+                    && (r.Name == Roles.Patient || r.Name == Roles.Elderly || r.Name == Roles.PatientFamily))));
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
@@ -590,6 +569,132 @@ public sealed class GlobalDirectoryService : IGlobalDirectoryService
             FirstJoinedAt = links.Count == 0 ? null : links.Values.Min(l => l.JoinedAt),
             Organizations = links.Values.OrderBy(l => l.OrganizationName).ToList()
         };
+    }
+
+    /// <summary>
+    /// ساخت فهرست سازمان‌های مرتبط با هر بیمار از سه منبع:
+    /// ارتباط صریح بیمار–سازمان، عضویت کاربرِ صاحب پرونده در سازمان و سابقه همکاری پرسنلی او.
+    /// ارتباط صریح بر سایر منابع اولویت دارد.
+    /// </summary>
+    private async Task<Dictionary<int, List<GlobalPatientOrganizationLinkDto>>> BuildPatientOrganizationLinksAsync(
+        IReadOnlyCollection<int> careRecipientIds)
+    {
+        var result = new Dictionary<int, List<GlobalPatientOrganizationLinkDto>>();
+        if (careRecipientIds.Count == 0)
+        {
+            return result;
+        }
+
+        var explicitLinks = await _db.PatientOrganizations.AsNoTracking()
+            .Where(l => careRecipientIds.Contains(l.CareRecipientId))
+            .Select(l => new
+            {
+                l.CareRecipientId,
+                l.OrganizationId,
+                OrganizationName = l.Organization.Name,
+                l.Organization.Type,
+                l.OrganizationPatientCode,
+                l.Status,
+                l.IsPrimary,
+                l.AccessLevel,
+                l.LinkedAt
+            })
+            .ToListAsync();
+
+        var memberLinks = await _db.OrganizationMembers.AsNoTracking()
+            .Where(m => m.Status != OrganizationMemberStatus.Removed)
+            .Join(_db.CareRecipients.AsNoTracking(), m => m.UserId, cr => cr.UserId,
+                (m, cr) => new
+                {
+                    CareRecipientId = cr.Id,
+                    m.OrganizationId,
+                    OrganizationName = m.Organization.Name,
+                    Type = m.Organization.Type,
+                    JoinedAt = m.JoinedAt
+                })
+            .Where(x => careRecipientIds.Contains(x.CareRecipientId))
+            .ToListAsync();
+
+        var employeeLinks = await _db.EmployeeOrganizations.AsNoTracking()
+            .Where(e => e.LeftAt == null)
+            .Join(_db.CareRecipients.AsNoTracking(), e => e.UserId, cr => cr.UserId,
+                (e, cr) => new
+                {
+                    CareRecipientId = cr.Id,
+                    e.OrganizationId,
+                    OrganizationName = e.Organization.Name,
+                    Type = e.Organization.Type,
+                    JoinedAt = e.JoinedAt
+                })
+            .Where(x => careRecipientIds.Contains(x.CareRecipientId))
+            .ToListAsync();
+
+        var lookup = new Dictionary<(int CareRecipientId, int OrganizationId), GlobalPatientOrganizationLinkDto>();
+
+        // ارتباط صریح (اولویت اول)
+        foreach (var l in explicitLinks)
+        {
+            lookup[(l.CareRecipientId, l.OrganizationId)] = new GlobalPatientOrganizationLinkDto
+            {
+                OrganizationId = l.OrganizationId,
+                OrganizationName = l.OrganizationName,
+                OrganizationType = l.Type,
+                OrganizationTypeTitle = MultiTenancyMappings.TypeTitle(l.Type),
+                OrganizationPatientCode = l.OrganizationPatientCode,
+                Status = l.Status,
+                StatusTitle = MultiTenancyMappings.PatientLinkStatusTitle(l.Status),
+                IsPrimary = l.IsPrimary,
+                AccessLevel = l.AccessLevel,
+                LinkedAt = l.LinkedAt
+            };
+        }
+
+        // عضویت سازمانی کاربرِ صاحب پرونده (اولویت دوم)
+        foreach (var m in memberLinks)
+        {
+            lookup.TryAdd((m.CareRecipientId, m.OrganizationId), new GlobalPatientOrganizationLinkDto
+            {
+                OrganizationId = m.OrganizationId,
+                OrganizationName = m.OrganizationName,
+                OrganizationType = m.Type,
+                OrganizationTypeTitle = MultiTenancyMappings.TypeTitle(m.Type),
+                Status = PatientOrganizationStatus.Active,
+                StatusTitle = MultiTenancyMappings.PatientLinkStatusTitle(PatientOrganizationStatus.Active),
+                IsPrimary = false,
+                AccessLevel = PatientRecordAccessLevel.Full,
+                LinkedAt = m.JoinedAt
+            });
+        }
+
+        // سابقه همکاری پرسنلی کاربرِ صاحب پرونده (اولویت سوم)
+        foreach (var e in employeeLinks)
+        {
+            lookup.TryAdd((e.CareRecipientId, e.OrganizationId), new GlobalPatientOrganizationLinkDto
+            {
+                OrganizationId = e.OrganizationId,
+                OrganizationName = e.OrganizationName,
+                OrganizationType = e.Type,
+                OrganizationTypeTitle = MultiTenancyMappings.TypeTitle(e.Type),
+                Status = PatientOrganizationStatus.Active,
+                StatusTitle = MultiTenancyMappings.PatientLinkStatusTitle(PatientOrganizationStatus.Active),
+                IsPrimary = false,
+                AccessLevel = PatientRecordAccessLevel.Full,
+                LinkedAt = e.JoinedAt
+            });
+        }
+
+        foreach (var kvp in lookup)
+        {
+            if (!result.TryGetValue(kvp.Key.CareRecipientId, out var list))
+            {
+                list = new List<GlobalPatientOrganizationLinkDto>();
+                result[kvp.Key.CareRecipientId] = list;
+            }
+
+            list.Add(kvp.Value);
+        }
+
+        return result;
     }
 
     private void EnsureSuperAdmin(string message)
