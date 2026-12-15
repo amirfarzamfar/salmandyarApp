@@ -7,14 +7,89 @@ import type {
   AlertEvent,
   AlertDelivery,
   FamilyMessage,
+  UnifiedHistoryItem,
   AlertTemplate,
   AlertMessageTemplate,
   BaselineRange,
   TemplateListFilters,
   MessageTemplateListFilters,
 } from '@/types/patient-alerts';
+import { NotificationChannel, Severity } from '@/lib/patient-alerts';
 
 const base = (patientId: number) => `/patient-alerts/${patientId}`;
+
+// ---------------------------------------------------------------
+// سرور کانال/شدت را به‌صورت «نام شمارشی» (رشته مثل "InApp") مبادله می‌کند،
+// در حالی که کلاینت از مقادیر عددی استفاده می‌کند. این نقشه‌ها تبدیل را در مرز
+// سرویس انجام می‌دهند تا قرارداد سرور دست‌نخورده بماند.
+// ---------------------------------------------------------------
+const channelNames: Record<number, string> = {
+  [NotificationChannel.InApp]: 'InApp',
+  [NotificationChannel.Sms]: 'Sms',
+  [NotificationChannel.Email]: 'Email',
+  [NotificationChannel.Bale]: 'Bale',
+};
+
+const severityNames: Record<number, string> = {
+  [Severity.Info]: 'Info',
+  [Severity.Low]: 'Low',
+  [Severity.Medium]: 'Medium',
+  [Severity.High]: 'High',
+  [Severity.Critical]: 'Critical',
+};
+
+function nameToValue(names: Record<number, string>, raw: unknown): number | null {
+  if (typeof raw === 'number') return raw;
+  if (typeof raw !== 'string') return null;
+  const hit = Object.entries(names).find(([, name]) => name.toLowerCase() === raw.toLowerCase());
+  return hit ? Number(hit[0]) : null;
+}
+
+/** نام‌های رشته‌ای سرور → مقادیر عددی کلاینت (برای پاسخ‌های GET). */
+function namesToValues(names: Record<number, string>, values: unknown): number[] {
+  if (!Array.isArray(values)) return [];
+  const out: number[] = [];
+  for (const value of values) {
+    const parsed = nameToValue(names, value);
+    if (parsed !== null) out.push(parsed);
+  }
+  return out;
+}
+
+/** مقادیر عددی کلاینت → نام‌های رشته‌ای سرور (برای ارسال POST/PUT). */
+function valuesToNames(names: Record<number, string>, values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  const out: string[] = [];
+  for (const value of values) {
+    const parsed = nameToValue(names, value);
+    if (parsed !== null && names[parsed]) out.push(names[parsed]);
+  }
+  return out;
+}
+
+function normalizeRecipient(raw: AlertRecipient): AlertRecipient {
+  return {
+    ...raw,
+    allowedChannels: namesToValues(channelNames, raw.allowedChannels) as NotificationChannel[],
+    allowedSeverities: namesToValues(severityNames, raw.allowedSeverities) as Severity[],
+  };
+}
+
+function normalizeRule(raw: AlertRule): AlertRule {
+  return { ...raw, channels: namesToValues(channelNames, raw.channels) as NotificationChannel[] };
+}
+
+function recipientBody(data: Partial<AlertRecipient>) {
+  return {
+    ...data,
+    allowedChannels: valuesToNames(channelNames, data.allowedChannels),
+    allowedSeverities: valuesToNames(severityNames, data.allowedSeverities),
+  };
+}
+
+function ruleBody(data: Partial<AlertRule>) {
+  return { ...data, channels: valuesToNames(channelNames, data.channels) };
+}
 
 export const patientAlertsService = {
   // --- پروفایل و نمای کلی ---
@@ -53,15 +128,15 @@ export const patientAlertsService = {
   // --- قوانین ---
   getRules: async (patientId: number): Promise<AlertRule[]> => {
     const response = await api.get<AlertRule[]>(`${base(patientId)}/rules`);
-    return response.data;
+    return response.data.map(normalizeRule);
   },
   createRule: async (patientId: number, data: Partial<AlertRule>): Promise<AlertRule> => {
-    const response = await api.post<AlertRule>(`${base(patientId)}/rules`, data);
-    return response.data;
+    const response = await api.post<AlertRule>(`${base(patientId)}/rules`, ruleBody(data));
+    return normalizeRule(response.data);
   },
   updateRule: async (patientId: number, ruleId: number, data: Partial<AlertRule>): Promise<AlertRule> => {
-    const response = await api.put<AlertRule>(`${base(patientId)}/rules/${ruleId}`, data);
-    return response.data;
+    const response = await api.put<AlertRule>(`${base(patientId)}/rules/${ruleId}`, ruleBody(data));
+    return normalizeRule(response.data);
   },
   deleteRule: async (patientId: number, ruleId: number) => {
     await api.delete(`${base(patientId)}/rules/${ruleId}`);
@@ -70,19 +145,22 @@ export const patientAlertsService = {
   // --- گیرندگان ---
   getRecipients: async (patientId: number): Promise<AlertRecipient[]> => {
     const response = await api.get<AlertRecipient[]>(`${base(patientId)}/recipients`);
-    return response.data;
+    return response.data.map(normalizeRecipient);
   },
   createRecipient: async (patientId: number, data: Partial<AlertRecipient>): Promise<AlertRecipient> => {
-    const response = await api.post<AlertRecipient>(`${base(patientId)}/recipients`, data);
-    return response.data;
+    const response = await api.post<AlertRecipient>(`${base(patientId)}/recipients`, recipientBody(data));
+    return normalizeRecipient(response.data);
   },
   updateRecipient: async (
     patientId: number,
     recipientId: number,
     data: Partial<AlertRecipient>
   ): Promise<AlertRecipient> => {
-    const response = await api.put<AlertRecipient>(`${base(patientId)}/recipients/${recipientId}`, data);
-    return response.data;
+    const response = await api.put<AlertRecipient>(
+      `${base(patientId)}/recipients/${recipientId}`,
+      recipientBody(data)
+    );
+    return normalizeRecipient(response.data);
   },
   deleteRecipient: async (patientId: number, recipientId: number) => {
     await api.delete(`${base(patientId)}/recipients/${recipientId}`);
@@ -111,6 +189,14 @@ export const patientAlertsService = {
   // --- ارسال‌ها ---
   getDeliveries: async (patientId: number): Promise<AlertDelivery[]> => {
     const response = await api.get<AlertDelivery[]>(`${base(patientId)}/deliveries`);
+    return response.data;
+  },
+
+  // --- تاریخچهٔ یکپارچه (هشدارها + پیام‌های خانواده + ارسال‌های مستقل) ---
+  getHistory: async (patientId: number, take = 100): Promise<UnifiedHistoryItem[]> => {
+    const response = await api.get<UnifiedHistoryItem[]>(`${base(patientId)}/history`, {
+      params: { take },
+    });
     return response.data;
   },
 

@@ -9,6 +9,7 @@ import {
   metricLabels,
   comparisonOperatorLabels,
   sourceTypeLabels,
+  eventOptionsForSource,
 } from '@/lib/patient-alerts';
 import {
   AlertSeverityBadge,
@@ -144,7 +145,7 @@ export default function RulesSection({ patientId }: { patientId: number }) {
                       {rule.isCriticalSafety && <Pill className="border-red-200 bg-red-50 text-red-700">ایمنی حیاتی</Pill>}
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      {sourceTypeLabels[rule.sourceType]} · {metricLabels[rule.metric]} · {conditionText(rule)}
+                      {sourceTypeLabels[rule.sourceType]} · {ruleDetailText(rule)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -189,6 +190,15 @@ export default function RulesSection({ patientId }: { patientId: number }) {
       )}
     </div>
   );
+}
+
+function ruleDetailText(rule: AlertRule): string {
+  // قواعد غیرعلائم حیاتی شاخص عددی ندارند؛ به‌جای آن نوع رویداد را نمایش می‌دهیم.
+  if (rule.metric == null) {
+    const option = eventOptionsForSource(rule.sourceType).find((o) => o.value === rule.eventKey);
+    return option ? `رویداد: ${option.label}` : 'رویداد';
+  }
+  return `${metricLabels[rule.metric] ?? '—'} · ${conditionText(rule)}`;
 }
 
 function conditionText(rule: AlertRule): string {

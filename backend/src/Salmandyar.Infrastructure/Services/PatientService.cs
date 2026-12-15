@@ -591,6 +591,17 @@ public class PatientService : IPatientService
         entity.CareLevel = (CareLevel)dto.CareLevel;
         entity.Needs = dto.SpecialNeeds ?? string.Empty;
 
+        // فیلدهای اختیاری نمای کلی؛ فقط در صورت ارسال مقدار به‌روزرسانی می‌شوند تا سایر فراخوانی‌ها دست‌نخورده بمانند
+        if (dto.MedicalHistory is not null)
+        {
+            entity.MedicalHistory = dto.MedicalHistory;
+        }
+
+        if (dto.Address is not null)
+        {
+            entity.Address = dto.Address;
+        }
+
         await _context.SaveChangesAsync();
 
         var linkedUserId = entity.UserId ?? entity.FamilyMemberId;

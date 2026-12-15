@@ -27,6 +27,10 @@ interface Props {
   careLevel?: CareLevel;
 }
 
+// فاصله زمانی ثبت علائم حیاتی بر اساس سطح مراقبت (ساعت)
+const getCareLevelIntervalHours = (level: CareLevel): number =>
+  level === CareLevel.Level3 ? 3 : level;
+
 export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 }: Props) {
   const [vitals, setVitals] = useState<VitalSign[]>([]);
   const [vitalsError, setVitalsError] = useState(false);
@@ -41,7 +45,7 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
     const latestVital = [...vitals].sort(
       (left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime()
     )[0];
-    return new Date(new Date(latestVital.measuredAt).getTime() + selectedCareLevel * 60 * 60 * 1000);
+    return new Date(new Date(latestVital.measuredAt).getTime() + getCareLevelIntervalHours(selectedCareLevel) * 60 * 60 * 1000);
   }, [vitals, selectedCareLevel]);
   const expectedTime = useMemo(() => nextDue || new Date(), [nextDue]);
   const vitalsDesc = useMemo(
@@ -160,7 +164,7 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
       if (!prev) return { label: 'اولین ثبت', color: 'bg-gray-100 text-gray-600' };
 
       const diffMs = new Date(current.measuredAt).getTime() - new Date(prev.measuredAt).getTime();
-      const intervalMs = selectedCareLevel * 60 * 60 * 1000;
+      const intervalMs = getCareLevelIntervalHours(selectedCareLevel) * 60 * 60 * 1000;
       const tolerance = 30 * 60 * 1000; // 30 mins tolerance
 
       // Just for display logic: 
@@ -234,7 +238,7 @@ export default function VitalSignsTab({ patientId, careLevel = CareLevel.Level2 
               >
                 <option value={CareLevel.Level1}>سطح ۱ — هر ۱۲ ساعت</option>
                 <option value={CareLevel.Level2}>سطح ۲ — هر ۶ ساعت</option>
-                <option value={CareLevel.Level3}>سطح ۳ — هر ۴ ساعت</option>
+                <option value={CareLevel.Level3}>سطح ۳ — هر ۳ ساعت</option>
                 <option value={CareLevel.Level4}>سطح ۴ — هر ۲ ساعت</option>
                 <option value={CareLevel.Level5}>سطح ۵ — هر ۱ ساعت</option>
               </select>

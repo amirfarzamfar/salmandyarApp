@@ -73,12 +73,22 @@ export interface AlertOverview {
   conflicts: AlertConflict[];
 }
 
-export interface AlertConflict {
-  id: string;
+/** یکی از طرف‌های درگیر در تعارض تنظیمات هشدار. */
+export interface AlertConflictCandidate {
+  origin: string;
+  value: string;
   severity: Severity;
-  title: string;
-  description?: string | null;
-  relatedRuleId?: number | null;
+}
+
+/**
+ * تعارض تنظیمات هشدار — مطابق شکل واقعی پاسخ سرور
+ * (`sourceType`، `metricOrEventKey`، `message`، `candidates`).
+ */
+export interface AlertConflict {
+  sourceType: SourceType;
+  metricOrEventKey?: string | null;
+  message: string;
+  candidates: AlertConflictCandidate[];
 }
 
 /** قانون هشدار بیمار. */
@@ -87,7 +97,8 @@ export interface AlertRule {
   title: string;
   sourceType: SourceType;
   eventKey: string;
-  metric: AlertMetric;
+  /** فقط برای قواعد علائم حیاتی مقدار دارد؛ هشدارهای دارو/مراقبتی شاخص عددی ندارند. */
+  metric: AlertMetric | null;
   measurementType?: number | null;
   comparisonOperator: ComparisonOperator;
   thresholdLow?: number | null;
@@ -164,7 +175,8 @@ export interface AlertEvent {
   careRecipientId: number;
   sourceType: SourceType;
   eventKey: string;
-  metric: AlertMetric;
+  /** فقط برای رخدادهای علائم حیاتی مقدار دارد. */
+  metric: AlertMetric | null;
   measuredValue?: number | null;
   unit?: string | null;
   severity: Severity;
@@ -213,25 +225,89 @@ export interface FamilyMessage {
   recipients: FamilyMessageRecipient[];
 }
 
-/** الگوی هشدار (قالب گروهی سراسری/سازمانی). */
+/**
+ * یک قلم از تاریخچه‌ی یکپارچه‌ی اعلان‌های بیمار.
+ * این نما، هشدارهای موتور، پیام‌های خانواده و ارسال‌های مستقل را در یک فهرست ادغام می‌کند.
+ */
+export interface UnifiedHistoryItem {
+  /** کلید یکتای منطقی قلم؛ مثلاً `event:12` یا `family:5` یا `delivery:9`. */
+  id: string;
+  /** نوع قلم: alert (هشدار) | family (پیام خانواده) | delivery (ارسال مستقل). */
+  entryType: string;
+  careRecipientId: number;
+  title: string;
+  message?: string | null;
+  sourceType?: SourceType | null;
+  /** توضیح انسانی منبع تولیدکننده؛ مثلاً «هشدار از تنظیمات عدم مصرف دارو در Kardex». */
+  sourceLabel?: string | null;
+  eventKey?: string | null;
+  category: MessageCategory;
+  severity?: Severity | null;
+  metric?: AlertMetric | null;
+  measuredValue?: number | null;
+  unit?: string | null;
+  recipient?: string | null;
+  recipientName?: string | null;
+  channel?: NotificationChannel | null;
+  channels: NotificationChannel[];
+  createdAtUtc: string;
+  sentAtUtc?: string | null;
+  deliveryStatus?: DeliveryStatus | null;
+  deliveryCount: number;
+  failedCount: number;
+  eventStatus?: AlertEventStatus | null;
+  acknowledgedByUserId?: string | null;
+  acknowledgedAtUtc?: string | null;
+  eventId?: number | null;
+  referenceId?: string | null;
+  link?: string | null;
+  deliveries: AlertDelivery[];
+}
+
+/** یک قاعده‌ی شاخص درون یک الگوی هشدار (سراسری/سازمانی). */
+export interface AlertTemplateItem {
+  id: number;
+  sourceType: SourceType;
+  eventKey?: string | null;
+  metric: AlertMetric;
+  measurementType?: string | null;
+  comparisonOperator: ComparisonOperator;
+  thresholdLow?: number | null;
+  thresholdHigh?: number | null;
+  baselineValue?: number | null;
+  unit: string;
+  severity: Severity;
+  sustainedMinutes: number;
+  confirmationCount: number;
+  cooldownMinutes: number;
+  repeatIntervalMinutes?: number | null;
+  alertInstruction?: string | null;
+  isCriticalSafety: boolean;
+  sortOrder: number;
+}
+
+/**
+ * الگوی هشدار (قالب گروهی سراسری/سازمانی).
+ * نکته: شکل این مدل با DTO بک‌اند (`AlertRuleTemplateDto`) هم‌راستاست؛
+ * هر الگو می‌تواند چند «قاعده» (`items`) داشته باشد.
+ */
 export interface AlertTemplate {
   id: number;
-  groupKey: string;
+  templateGroupKey: string;
+  organizationId?: number | null;
+  code: string;
   name: string;
   description?: string | null;
   category: TemplateCategory;
-  sourceType: SourceType;
-  eventKey?: string | null;
-  metric?: AlertMetric | null;
-  unit?: string | null;
-  lowerBound?: number | null;
-  upperBound?: number | null;
-  criticalLower?: number | null;
-  criticalUpper?: number | null;
+  diseaseTag?: string | null;
   version: number;
+  isLatest: boolean;
+  isActive: boolean;
   isGlobal: boolean;
   approvalStatus: ApprovalStatus;
+  approvedByUserId?: string | null;
   updatedAtUtc?: string | null;
+  items: AlertTemplateItem[];
 }
 
 /** الگوی متن پیام. */
@@ -242,6 +318,8 @@ export interface AlertMessageTemplate {
   eventKey?: string | null;
   severity?: Severity | null;
   channel?: NotificationChannel | null;
+  /** مخاطب هدف الگو؛ null یعنی برای همهٔ نقش‌ها. */
+  targetRelationship?: Relationship | null;
   sourceType: SourceType;
   subject?: string | null;
   body: string;

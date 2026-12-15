@@ -7,7 +7,7 @@ import Swal from 'sweetalert2';
 import { toast } from 'react-hot-toast';
 import { patientService } from '@/services/patient.service';
 import { CareLevel, PatientList } from '@/types/patient';
-import { Search, Filter, Pencil, Trash2 } from 'lucide-react';
+import { Search, Filter, Pencil, Trash2, Eye } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { formatPatientAge } from '@/utils/patient-display';
 
@@ -177,9 +177,9 @@ export default function PatientsPage() {
         </button>
       </div>
 
-      {/* Table */}
+      {/* Table (desktop) */}
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto lg:block">
           <table className="table-grid min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
@@ -240,7 +240,7 @@ export default function PatientsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center gap-3">
-                        <Link href={`/dashboard/patients/${patient.id}`} className="text-teal-600 hover:text-teal-900">
+                        <Link href={`/dashboard/patients/${patient.id}`} className="inline-flex items-center whitespace-nowrap text-teal-600 hover:text-teal-900">
                           مشاهده پرونده
                         </Link>
                         <button
@@ -271,6 +271,95 @@ export default function PatientsPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile card list */}
+        <div className="divide-y divide-gray-200 lg:hidden">
+          {loading ? (
+            <div className="px-4 py-10 text-center text-gray-500">در حال بارگذاری...</div>
+          ) : filteredPatients.length === 0 ? (
+            <div className="px-4 py-10 text-center text-gray-500">بیماری یافت نشد.</div>
+          ) : (
+            filteredPatients.map((patient) => (
+              <div key={patient.id} className="space-y-4 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-700">
+                      {patient.firstName ? patient.firstName[0] : '?'}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold text-gray-900">
+                        {patient.firstName || 'نامشخص'} {patient.lastName || ''}
+                      </div>
+                      <div className="mt-0.5 text-xs text-gray-500">{formatPatientAge(patient.age)}</div>
+                    </div>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${
+                    patient.currentStatus === 'Critical' ? 'bg-red-100 text-red-800' :
+                    patient.currentStatus === 'Stable' ? 'bg-green-100 text-green-800' :
+                    'bg-yellow-100 text-yellow-800'
+                  }`}>
+                    {patient.currentStatus === 'Critical' ? 'بحرانی' :
+                     patient.currentStatus === 'Stable' ? 'پایدار' : 'در حال بهبود'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="col-span-2 rounded-xl bg-gray-50 p-3">
+                    <div className="text-xs text-gray-500">تشخیص اصلی</div>
+                    <div className="mt-1 text-gray-900">{patient.primaryDiagnosis || 'نامشخص'}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-xs text-gray-500">پرستار مسئول</div>
+                    <div className="mt-1 text-gray-900">{patient.responsibleNurseName || 'تعیین نشده'}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-xs text-gray-500">وضعیت پروفایل</div>
+                    <div className="mt-1">
+                      {patient.isProfileCompleted ? (
+                        <span className="inline-flex rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-800">تکمیل شده</span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-800">ناقص</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Link
+                    href={`/dashboard/patients/${patient.id}`}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-700"
+                  >
+                    <Eye className="h-4 w-4" />
+                    مشاهده پرونده
+                  </Link>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(patient)}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                      title="ویرایش تشخیص، سطح مراقبت و نیازهای ویژه"
+                    >
+                      <Pencil className="h-4 w-4" />
+                      ویرایش
+                    </button>
+                    {isSuperAdmin && patient.userId && (
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveFromList(patient)}
+                        disabled={removingId === patient.id}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                        title="حذف از لیست بیماران (کاربر در سیستم و مدیریت کاربران باقی می‌ماند)"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        {removingId === patient.id ? 'در حال حذف...' : 'حذف'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

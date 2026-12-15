@@ -7,10 +7,12 @@ import { patientAlertsService } from '@/services/patient-alerts.service';
 import { cn } from '@/lib/utils';
 import {
   metricLabels,
+  comparisonOperatorLabels,
   templateCategoryLabels,
   sourceTypeLabels,
 } from '@/lib/patient-alerts';
 import {
+  AlertSeverityBadge,
   ApprovalBadge,
   DemoNotice,
   Card,
@@ -20,7 +22,7 @@ import {
   useAlertQuery,
 } from './ui';
 import { mockProfile, mockAlertTemplates } from './mock-data';
-import type { AlertProfile, AlertTemplate, TemplateAssignment } from '@/types/patient-alerts';
+import type { AlertProfile, AlertTemplate, AlertTemplateItem, TemplateAssignment } from '@/types/patient-alerts';
 
 export default function TemplatesSection({ patientId }: { patientId: number }) {
   const profileFallback = useMemo(() => mockProfile(patientId), [patientId]);
@@ -137,6 +139,11 @@ export default function TemplatesSection({ patientId }: { patientId: number }) {
           <div className="space-y-2">
             {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-50" />)}
           </div>
+        ) : templatesQ.data.length === 0 ? (
+          <EmptyState
+            title="الگویی یافت نشد"
+            description="اطلاعات الگوهای سراسری یا سازمانی قابل دریافت نیست."
+          />
         ) : (
           <div className="space-y-4">
             {categories.map((category) => (
@@ -164,8 +171,11 @@ export default function TemplatesSection({ patientId }: { patientId: number }) {
                                     ? <Pill className="border-sky-200 bg-sky-50 text-sky-700">سراسری</Pill>
                                     : <Pill className="border-violet-200 bg-violet-50 text-violet-700">سازمانی</Pill>}
                                   <ApprovalBadge status={template.approvalStatus} />
+                                  {!template.isActive && <Pill className="border-slate-200 bg-slate-50 text-slate-500">غیرفعال</Pill>}
                                 </div>
-                                <p className="mt-0.5 text-[11px] text-slate-500">نسخه {template.version} · {sourceTypeLabels[template.sourceType] ?? '—'}</p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  نسخه {template.version} · {template.items.length} قاعده
+                                </p>
                               </div>
                             </button>
                             <button
@@ -184,24 +194,7 @@ export default function TemplatesSection({ patientId }: { patientId: number }) {
                           </div>
 
                           {isOpen && (
-                            <div className="border-t border-dashed bg-slate-50/60 p-3 text-[11px] text-slate-600">
-                              {template.description && <p className="mb-2 leading-6">{template.description}</p>}
-                              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                {template.metric != null && <RangeItem label="شاخص" value={metricLabels[template.metric] ?? '—'} />}
-                                {template.unit && <RangeItem label="واحد" value={template.unit} />}
-                                <RangeItem label="بازه‌ی هدف" value={rangeText(template.lowerBound, template.upperBound)} />
-                                <RangeItem label="بازه‌ی هشدار" value={rangeText(template.criticalLower, template.criticalUpper)} />
-                              </dl>
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => copyToPatientSpecific(template)}
-                                  className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-700 transition hover:border-teal-300 hover:text-teal-700"
-                                >
-                                  <Copy className="h-3.5 w-3.5" /> کپی به اختصاصی بیمار
-                                </button>
-                              </div>
-                            </div>
+                            <TemplateDetails template={template} onCopy={() => copyToPatientSpecific(template)} />
                           )}
                         </li>
                       );
@@ -253,13 +246,83 @@ export default function TemplatesSection({ patientId }: { patientId: number }) {
   );
 }
 
-function RangeItem({ label, value }: { label: string; value: string }) {
+/** جزئیات کامل یک الگوی هشدار: توضیح، فراداده و فهرست قواعد شاخص. */
+function TemplateDetails({ template, onCopy }: { template: AlertTemplate; onCopy: () => void }) {
+  const items = [...template.items].sort((a, b) => a.sortOrder - b.sortOrder);
   return (
-    <div className="rounded-xl border border-slate-100 bg-white p-2">
-      <dt className="text-[10px] font-bold text-slate-400">{label}</dt>
-      <dd className="mt-0.5 font-mono text-[11px] text-slate-700" dir="ltr">{value}</dd>
+    <div className="border-t border-slate-100 bg-slate-50/60 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          {template.description && (
+            <p className="text-[11px] leading-relaxed text-slate-600">{template.description}</p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+            <span>کد: <span className="font-mono" dir="ltr">{template.code}</span></span>
+            <span>·</span>
+            <span>{templateCategoryLabels[template.category] ?? '—'}</span>
+            <span>·</span>
+            <span>نسخه {template.version}</span>
+            {template.diseaseTag && (
+              <>
+                <span>·</span>
+                <span>برچسب بیماری: {template.diseaseTag}</span>
+              </>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onCopy}
+          className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"
+        >
+          <Copy className="h-3.5 w-3.5" /> نسخه اختصاصی
+        </button>
+      </div>
+
+      <p className="mb-1 mt-3 text-[11px] font-black text-slate-400">قواعد شاخص ({items.length})</p>
+      {items.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-center text-[11px] text-slate-400">
+          این الگو هنوز قاعده‌ای ندارد.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((item) => (
+            <li key={item.id} className="rounded-xl border border-slate-100 bg-white p-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold text-slate-700">{metricLabels[item.metric] ?? '—'}</span>
+                <AlertSeverityBadge severity={item.severity} />
+                {item.isCriticalSafety && <Pill className="border-red-200 bg-red-50 text-red-700">ایمنی حیاتی</Pill>}
+                <Pill className="border-slate-200 bg-slate-50 text-slate-500">{sourceTypeLabels[item.sourceType] ?? '—'}</Pill>
+              </div>
+              <p className="mt-1 font-mono text-[11px] text-slate-600" dir="ltr">{templateItemConditionText(item)}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-400">
+                <span>پایداری {item.sustainedMinutes} دقیقه</span>
+                <span>تأیید {item.confirmationCount} بار</span>
+                <span>خنک‌شدن {item.cooldownMinutes} دقیقه</span>
+                {item.repeatIntervalMinutes != null && <span>تکرار {item.repeatIntervalMinutes} دقیقه</span>}
+              </div>
+              {item.alertInstruction && (
+                <p className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1 text-[10px] text-amber-700">{item.alertInstruction}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
+}
+
+/** متن خوانای شرط یک قاعده شاخص بر اساس عملگر و آستانه‌ها. */
+function templateItemConditionText(item: AlertTemplateItem): string {
+  const operator = comparisonOperatorLabels[item.comparisonOperator] ?? '';
+  const unit = item.unit ?? '';
+  if (item.thresholdLow != null && item.thresholdHigh != null) {
+    return `${operator} ${item.thresholdLow} تا ${item.thresholdHigh} ${unit}`.trim();
+  }
+  if (item.thresholdHigh != null) return `${operator} ${item.thresholdHigh} ${unit}`.trim();
+  if (item.thresholdLow != null) return `${operator} ${item.thresholdLow} ${unit}`.trim();
+  if (item.baselineValue != null) return `${operator} (پایه ${item.baselineValue} ${unit})`.trim();
+  return operator;
 }
 
 function rangeText(lower?: number | null, upper?: number | null): string {

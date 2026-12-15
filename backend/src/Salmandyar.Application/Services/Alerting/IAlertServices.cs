@@ -121,6 +121,13 @@ public interface IPatientAlertCenterService
     Task<AlertEventDto> AcknowledgeEventAsync(int patientId, long eventId, AcknowledgeEventRequest request, string? actorUserId, string? actorName, CancellationToken ct = default);
 
     Task<List<AlertDeliveryDto>> GetDeliveriesAsync(int patientId, int take, CancellationToken ct = default);
+
+    /// <summary>
+    /// تاریخچهٔ یکپارچهٔ تمام اعلان‌های بیمار: هشدارهای موتور + پیام‌های خانواده +
+    /// ارسال‌های مستقل صف اعلان، ادغام‌شده در یک فهرست مرتب بر اساس زمان ایجاد.
+    /// این متد فقط می‌خواند و هیچ ارسال دوباره‌ای انجام نمی‌دهد.
+    /// </summary>
+    Task<List<UnifiedHistoryItemDto>> GetUnifiedHistoryAsync(int patientId, int take, CancellationToken ct = default);
 }
 
 /// <summary>CRUD و نسخه‌بندی الگوهای قواعد و الگوهای پیام.</summary>

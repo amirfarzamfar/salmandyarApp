@@ -11,6 +11,7 @@ using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Domain.Entities.Alerting;
+using Salmandyar.Domain.Entities.Medications;
 using Salmandyar.Domain.Entities.MultiTenancy;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
@@ -796,6 +797,163 @@ public sealed class PatientAlertCenterTests : IDisposable
         // فراخوانی دوم نباید رکورد تکراری بسازد (idempotent).
         var again = await center.GetRecipientsAsync(patient.Id);
         Assert.Equal(recipients.Count, again.Count);
+    }
+
+    // ================================================== معیار ۱۷
+
+    [Fact]
+    public async Task Criterion17_MessageBank_CoversAllCategoriesAndSeverities()
+    {
+        await AlertingContentSeeder.SeedAsync(_db);
+
+        var templates = await _db.NotificationMessageTemplates.AsNoTracking().ToListAsync();
+
+        // همهٔ دسته‌های اصلی پیام در بانک حاضر باشند.
+        foreach (var category in new[]
+        {
+            AlertMessageCategory.VitalSignAlert,
+            AlertMessageCategory.MedicationAlert,
+            AlertMessageCategory.CarePlanAlert,
+            AlertMessageCategory.FamilyMessage,
+        })
+        {
+            Assert.Contains(templates, t => t.Category == category);
+        }
+
+        // علائم حیاتی برای همهٔ سطوح شدت پیام دارد.
+        foreach (var severity in new[]
+        {
+            AlertSeverity.Info, AlertSeverity.Low, AlertSeverity.Medium,
+            AlertSeverity.High, AlertSeverity.Critical
+        })
+        {
+            Assert.Contains(templates, t =>
+                t.Category == AlertMessageCategory.VitalSignAlert && t.Severity == severity);
+        }
+
+        // «عدم مصرف دارو توسط بیمار» و «عدم ثبت مصرف توسط پرستار» دو الگوی مجزا برای دو مخاطب‌اند.
+        Assert.Contains(templates, t =>
+            t.EventKey == NotificationEventKeys.MedicationMissedDose &&
+            t.TargetRelationship == AlertRecipientRelationship.Patient);
+        Assert.Contains(templates, t =>
+            t.EventKey == NotificationEventKeys.MedicationMissedDose &&
+            t.TargetRelationship == AlertRecipientRelationship.ResponsibleNurse);
+
+        // هیچ الگوی پیامی با متن خالی ثبت نشده باشد.
+        Assert.All(templates, t => Assert.False(string.IsNullOrWhiteSpace(t.Body)));
+    }
+
+    // ================================================== معیار ۱۸ (تاریخچهٔ یکپارچه)
+
+    [Fact]
+    public async Task Criterion18_UnifiedHistory_IncludesMedicationAndServiceNotifications()
+    {
+        var recipient = SeedRecipient("p18", "گلناز", "فرهنگ");
+        var profile = AddProfile(recipient.Id);
+        AddRule(profile.Id, recipient.Id, "سیستول بالا", metric: AlertMetric.SystolicBloodPressure,
+            thresholdHigh: 160, unit: "mmHg", severity: AlertSeverity.High);
+
+        // ۱) هشدار موتور علائم حیاتی.
+        await Engine().EvaluateAsync(new AlertEvaluationInput
+        {
+            CareRecipientId = recipient.Id,
+            SourceType = AlertEventSourceType.VitalSign,
+            Metric = AlertMetric.SystolicBloodPressure,
+            MeasuredValue = 175,
+            Unit = "mmHg",
+            OccurredAtUtc = DateTime.UtcNow
+        });
+
+        // ۲) پیام اختصاصی خانواده.
+        var caregiver = AddRecipient(profile.Id, recipient.Id, "دختر گلناز", userId: "fam18", phone: "09120000018");
+        await Family().SendAsync(recipient.Id, new SendFamilyMessageRequest
+        {
+            RecipientIds = new List<long> { caregiver.Id },
+            Channel = NotificationDeliveryChannel.Sms,
+            Body = "سلامت باشید."
+        }, senderUserId: "doctor18", senderName: "دکتر هجده");
+
+        // ۳) اعلان پیشرفتهٔ دارو از ویزارد ثبت دارو (Kardex) — در جدول مستقل خود ثبت می‌شود.
+        var medication = new PatientMedication
+        {
+            CareRecipientId = recipient.Id,
+            Name = "متوپرولول",
+            Form = "Tablet",
+            Dosage = "50mg",
+            Route = "Oral",
+            FrequencyType = MedicationFrequencyType.Daily,
+            StartDate = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.PatientMedications.Add(medication);
+        await _db.SaveChangesAsync();
+
+        _db.MedicationNotificationRecords.Add(new MedicationNotificationRecord
+        {
+            PatientMedicationId = medication.Id,
+            Title = "یادآوری مصرف دارو",
+            Message = "لطفاً داروی متوپرولول را مصرف کنید.",
+            RecipientType = ServiceNotificationRecipientType.Patient,
+            RecipientDisplayName = "گلناز فرهنگ",
+            Channel = ServiceNotificationChannel.Sms,
+            Status = ServiceNotificationStatus.Sent,
+            EventKey = NotificationEventKeys.MedicationMissedDose,
+            SentAt = DateTime.UtcNow,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        // ۴) اعلان از مدیریت خدمات بیمار.
+        var definition = new ServiceDefinition
+        {
+            Code = "svc18",
+            Title = "تزریقات",
+            Category = ServiceCategory.Nursing,
+            IsActive = true
+        };
+        _db.ServiceDefinitions.Add(definition);
+        await _db.SaveChangesAsync();
+
+        var careService = new CareService
+        {
+            CareRecipientId = recipient.Id,
+            ServiceDefinitionId = definition.Id,
+            ScheduledDate = DateTime.UtcNow,
+            Status = CareServiceStatus.Scheduled,
+            Description = "سرویس آزمون",
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.CareServices.Add(careService);
+        await _db.SaveChangesAsync();
+
+        _db.ServiceNotificationRecords.Add(new ServiceNotificationRecord
+        {
+            CareServiceId = careService.Id,
+            Title = "یادآوری سرویس",
+            Message = "سرویس تزریقات فردا انجام می‌شود.",
+            RecipientType = ServiceNotificationRecipientType.PatientFamily,
+            RecipientDisplayName = "خانواده گلناز",
+            Channel = ServiceNotificationChannel.Email,
+            Status = ServiceNotificationStatus.Delivered,
+            SentAt = DateTime.UtcNow,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+
+        var history = await Center().GetUnifiedHistoryAsync(recipient.Id, take: 50);
+
+        // همهٔ منابع (هشدار، خانواده، دارو، خدمات) در نمای واحد حاضر باشند.
+        Assert.Contains(history, h => h.EntryType == "alert");
+        Assert.Contains(history, h => h.EntryType == "family");
+
+        var medItem = Assert.Single(history, h => h.EntryType == "medication");
+        Assert.Equal("اعلان دارو از ویزارد ثبت دارو (Kardex)", medItem.SourceLabel);
+        Assert.Equal($"medication:{medication.Id}", medItem.ReferenceId);
+        Assert.Equal(NotificationDeliveryChannel.Sms, medItem.Channel);
+
+        var svcItem = Assert.Single(history, h => h.EntryType == "service");
+        Assert.Equal("اعلان از مدیریت خدمات بیمار", svcItem.SourceLabel);
+        Assert.Equal($"service:{careService.Id}", svcItem.ReferenceId);
+        Assert.Equal(NotificationDeliveryChannel.Email, svcItem.Channel);
     }
 
     // ------------------------------------------------------------- بذرکاری چندمستاجری

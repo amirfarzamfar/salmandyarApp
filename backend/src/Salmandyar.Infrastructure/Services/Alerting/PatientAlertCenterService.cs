@@ -7,6 +7,10 @@ using Salmandyar.Domain.Entities.Alerting;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
+using MedicationNotificationRecord = Salmandyar.Domain.Entities.Medications.MedicationNotificationRecord;
+using ServiceNotificationChannel = Salmandyar.Domain.Entities.ServiceNotificationChannel;
+using ServiceNotificationRecord = Salmandyar.Domain.Entities.ServiceNotificationRecord;
+using ServiceNotificationStatus = Salmandyar.Domain.Entities.ServiceNotificationStatus;
 
 namespace Salmandyar.Infrastructure.Services.Alerting;
 
@@ -269,6 +273,12 @@ public class PatientAlertCenterService : IPatientAlertCenterService
 
         _db.PatientAlertTemplateAssignments.Add(assignment);
         await _db.SaveChangesAsync(ct);
+
+        // هنگام تخصیص الگو، محدوده‌های پایهٔ بالینی مؤثر بیمار از قواعد شاخص‌های علائم حیاتی
+        // همان الگو استخراج و — تنها برای شاخص‌هایی که قبلاً محدوده‌ای ندارند — ثبت می‌شوند.
+        // محدوده‌های موجود (به‌ویژه موارد تأییدشدهٔ بالینی) هرگز بازنویسی نمی‌شوند.
+        await SeedBaselineRangesFromTemplateAsync(profile, template.Id, template.Name, ct);
+
         await AuditAsync(actorUserId, "Create", AuditEntityAssignment, assignment.Id.ToString(), patientId);
 
         return new AlertTemplateAssignmentDto
@@ -575,6 +585,311 @@ public class PatientAlertCenterService : IPatientAlertCenterService
         return deliveries.Select(ToDeliveryDto).ToList();
     }
 
+    // ======================= تاریخچهٔ یکپارچه =======================
+
+    /// <summary>کلید رویداد پیام‌های خانواده در صف Outbox؛ برای تفکیک از ارسال‌های مستقل.</summary>
+    private const string FamilyMessageEventKey = "family_message";
+
+    /// <summary>
+    /// تاریخچهٔ یکپارچهٔ همهٔ اعلان‌های بیمار. این متد فقط می‌خواند و صرفاً داده‌های
+    /// موجود را ادغام می‌کند؛ هیچ اعلانی دوباره ساخته یا ارسال نمی‌شود.
+    /// </summary>
+    public async Task<List<UnifiedHistoryItemDto>> GetUnifiedHistoryAsync(
+        int patientId, int take, CancellationToken ct = default)
+    {
+        await EnsureVisibleAsync(patientId, ct);
+        var limit = Math.Clamp(take, 1, 200);
+
+        // ۱) هشدارهای موتور به همراه تحویل‌های هر رویداد (منابع: علائم حیاتی/دارو/برنامه مراقبتی/سفارشی).
+        var events = await _db.AlertEvents.AsNoTracking()
+            .Where(e => e.CareRecipientId == patientId)
+            .Include(e => e.Deliveries).ThenInclude(d => d.Attempts)
+            .OrderByDescending(e => e.TriggeredAtUtc)
+            .Take(limit)
+            .ToListAsync(ct);
+
+        // ۲) پیام‌های اختصاصی تیم درمان به خانواده.
+        var familyMessages = await _db.PatientFamilyMessages.AsNoTracking()
+            .Where(m => m.CareRecipientId == patientId)
+            .Include(m => m.Recipients)
+            .OrderByDescending(m => m.CreatedAtUtc)
+            .Take(limit)
+            .ToListAsync(ct);
+
+        // ۳) ارسال‌های مستقل Outbox که به هشدار یا پیام خانواده متصل نیستند
+        //    (اعلان‌های داخلی/پیامک/ایمیل تولیدشده توسط سایر ماژول‌های سامانه).
+        var standaloneDeliveries = await _db.NotificationDeliveries.AsNoTracking()
+            .Where(d => d.CareRecipientId == patientId
+                        && d.AlertEventId == null
+                        && d.EventKey != FamilyMessageEventKey)
+            .Include(d => d.Attempts)
+            .OrderByDescending(d => d.CreatedAtUtc)
+            .Take(limit)
+            .ToListAsync(ct);
+
+        // ۴) اعلان‌های پیشرفتهٔ دارو (پیامک/ایمیل/درون‌برنامه) که از ویزارد ثبت دارو
+        //    (Kardex) ارسال یا زمان‌بندی شده‌اند و در جدول مخصوص خود ثبت می‌شوند.
+        var medicationNotifications = await _db.MedicationNotificationRecords.AsNoTracking()
+            .Where(n => n.PatientMedication.CareRecipientId == patientId)
+            .Include(n => n.PatientMedication)
+            .OrderByDescending(n => n.CreatedAtUtc)
+            .Take(limit)
+            .ToListAsync(ct);
+
+        // ۵) اعلان‌های مدیریت خدمات بیمار (پیامک/ایمیل/درون‌برنامه) که در جدول
+        //    ServiceNotificationRecords ثبت می‌شوند.
+        var serviceNotifications = await _db.ServiceNotificationRecords.AsNoTracking()
+            .Where(n => n.CareService.CareRecipientId == patientId)
+            .Include(n => n.CareService)
+            .OrderByDescending(n => n.CreatedAtUtc)
+            .Take(limit)
+            .ToListAsync(ct);
+
+        return events.Select(ToHistoryItem)
+            .Concat(familyMessages.Select(ToHistoryItem))
+            .Concat(standaloneDeliveries.Select(ToHistoryItem))
+            .Concat(medicationNotifications.Select(ToHistoryItem))
+            .Concat(serviceNotifications.Select(ToHistoryItem))
+            .OrderByDescending(i => i.CreatedAtUtc)
+            .Take(limit)
+            .ToList();
+    }
+
+    private static UnifiedHistoryItemDto ToHistoryItem(AlertEvent e)
+    {
+        var deliveries = e.Deliveries.Select(ToDeliveryDto).ToList();
+        var sentTimes = deliveries.Where(d => d.SentAtUtc.HasValue).Select(d => d.SentAtUtc!.Value).ToList();
+        return new UnifiedHistoryItemDto
+        {
+            Id = $"event:{e.Id}",
+            EntryType = "alert",
+            CareRecipientId = e.CareRecipientId,
+            Title = e.Title,
+            Message = e.Message,
+            SourceType = e.SourceType,
+            SourceLabel = BuildSourceLabel(e.SourceType, e.EventKey),
+            EventKey = e.EventKey,
+            Category = CategoryFor(e.SourceType),
+            Severity = e.Severity,
+            Metric = e.Metric,
+            MeasuredValue = e.MeasuredValue,
+            Unit = e.Unit,
+            Channels = deliveries.Select(d => d.Channel).Distinct().ToList(),
+            CreatedAtUtc = e.TriggeredAtUtc,
+            SentAtUtc = sentTimes.Count > 0 ? sentTimes.Max() : null,
+            DeliveryStatus = AggregateDeliveryStatus(deliveries),
+            DeliveryCount = deliveries.Count,
+            FailedCount = deliveries.Count(d => d.Status == AlertDeliveryStatus.Failed),
+            EventStatus = e.Status,
+            AcknowledgedByUserId = e.AcknowledgedByUserId,
+            AcknowledgedAtUtc = e.AcknowledgedAtUtc,
+            EventId = e.Id,
+            ReferenceId = e.ReferenceId,
+            Link = e.Link,
+            Deliveries = deliveries
+        };
+    }
+
+    private static UnifiedHistoryItemDto ToHistoryItem(PatientFamilyMessage m)
+    {
+        var firstRecipient = m.Recipients.FirstOrDefault();
+        return new UnifiedHistoryItemDto
+        {
+            Id = $"family:{m.Id}",
+            EntryType = "family",
+            CareRecipientId = m.CareRecipientId,
+            Title = string.IsNullOrWhiteSpace(m.Subject) ? "پیام تیم درمان به خانواده" : m.Subject!,
+            Message = m.Body,
+            SourceType = AlertEventSourceType.Custom,
+            SourceLabel = string.IsNullOrWhiteSpace(m.SenderName)
+                ? "پیام اختصاصی تیم درمان"
+                : $"پیام اختصاصی تیم درمان — فرستنده: {m.SenderName}",
+            EventKey = FamilyMessageEventKey,
+            Category = AlertMessageCategory.FamilyMessage,
+            Severity = AlertSeverity.Info,
+            Recipient = firstRecipient?.DisplayName,
+            RecipientName = firstRecipient?.DisplayName,
+            Channel = m.Channel,
+            Channels = new List<NotificationDeliveryChannel> { m.Channel },
+            CreatedAtUtc = m.CreatedAtUtc,
+            SentAtUtc = m.SentAtUtc,
+            DeliveryStatus = m.Status,
+            DeliveryCount = m.Recipients.Count,
+            FailedCount = m.Recipients.Count(r => r.Status == AlertDeliveryStatus.Failed),
+            ReferenceId = $"family:{m.Id}",
+            Link = $"/dashboard/patients/{m.CareRecipientId}?tab=alerts"
+        };
+    }
+
+    private static UnifiedHistoryItemDto ToHistoryItem(NotificationDelivery d)
+    {
+        var delivery = ToDeliveryDto(d);
+        return new UnifiedHistoryItemDto
+        {
+            Id = $"delivery:{d.Id}",
+            EntryType = "delivery",
+            CareRecipientId = d.CareRecipientId ?? 0,
+            Title = string.IsNullOrWhiteSpace(d.Subject) ? EventKeyLabel(d.EventKey) : d.Subject!,
+            Message = d.Message,
+            SourceType = null,
+            SourceLabel = "اعلان خودکار سامانه",
+            EventKey = d.EventKey,
+            Category = AlertMessageCategory.Custom,
+            Severity = ParseSeverity(d.Severity),
+            Recipient = d.Recipient,
+            RecipientName = d.RecipientName,
+            Channel = d.Channel,
+            Channels = new List<NotificationDeliveryChannel> { d.Channel },
+            CreatedAtUtc = d.CreatedAtUtc,
+            SentAtUtc = d.SentAtUtc,
+            DeliveryStatus = d.Status,
+            DeliveryCount = 1,
+            FailedCount = d.Status == AlertDeliveryStatus.Failed ? 1 : 0,
+            ReferenceId = d.ReferenceId,
+            Link = d.Link,
+            Deliveries = new List<AlertDeliveryDto> { delivery }
+        };
+    }
+
+    /// <summary>اعلان پیشرفتهٔ دارو از ویزارد ثبت دارو؛ در تاریخچه با منبع دارو نمایش داده می‌شود.</summary>
+    private static UnifiedHistoryItemDto ToHistoryItem(MedicationNotificationRecord n)
+    {
+        var channel = MapChannel(n.Channel);
+        var recipientId = n.PatientMedication?.CareRecipientId;
+        return new UnifiedHistoryItemDto
+        {
+            Id = $"mednotif:{n.Id}",
+            EntryType = "medication",
+            CareRecipientId = recipientId ?? 0,
+            Title = string.IsNullOrWhiteSpace(n.Title) ? EventKeyLabel(n.EventKey) : n.Title,
+            Message = n.Message,
+            SourceType = AlertEventSourceType.Medication,
+            SourceLabel = "اعلان دارو از ویزارد ثبت دارو (Kardex)",
+            EventKey = n.EventKey,
+            Category = AlertMessageCategory.MedicationAlert,
+            Severity = null,
+            Recipient = n.RecipientUserId ?? n.RecipientPhoneNumber ?? n.RecipientEmail,
+            RecipientName = n.RecipientDisplayName,
+            Channel = channel,
+            Channels = new List<NotificationDeliveryChannel> { channel },
+            CreatedAtUtc = n.CreatedAtUtc,
+            SentAtUtc = n.SentAt,
+            DeliveryStatus = MapServiceNotificationStatus(n.Status),
+            DeliveryCount = 1,
+            FailedCount = n.Status == ServiceNotificationStatus.Failed ? 1 : 0,
+            ReferenceId = $"medication:{n.PatientMedicationId}",
+            Link = recipientId.HasValue
+                ? $"/dashboard/patients/{recipientId.Value}?tab=medications&medicationId={n.PatientMedicationId}"
+                : null
+        };
+    }
+
+    /// <summary>اعلان مدیریت خدمات بیمار؛ در تاریخچه با منبع «خدمات بیماران» نمایش داده می‌شود.</summary>
+    private static UnifiedHistoryItemDto ToHistoryItem(ServiceNotificationRecord n)
+    {
+        var channel = MapChannel(n.Channel);
+        var recipientId = n.CareService?.CareRecipientId;
+        return new UnifiedHistoryItemDto
+        {
+            Id = $"svcnotif:{n.Id}",
+            EntryType = "service",
+            CareRecipientId = recipientId ?? 0,
+            Title = string.IsNullOrWhiteSpace(n.Title) ? EventKeyLabel(n.EventKey) : n.Title,
+            Message = n.Message,
+            SourceType = null,
+            SourceLabel = "اعلان از مدیریت خدمات بیمار",
+            EventKey = n.EventKey,
+            Category = AlertMessageCategory.CareTeamNotice,
+            Severity = null,
+            Recipient = n.RecipientUserId ?? n.RecipientPhoneNumber ?? n.RecipientEmail,
+            RecipientName = n.RecipientDisplayName,
+            Channel = channel,
+            Channels = new List<NotificationDeliveryChannel> { channel },
+            CreatedAtUtc = n.CreatedAtUtc,
+            SentAtUtc = n.SentAt,
+            DeliveryStatus = MapServiceNotificationStatus(n.Status),
+            DeliveryCount = 1,
+            FailedCount = n.Status == ServiceNotificationStatus.Failed ? 1 : 0,
+            ReferenceId = $"service:{n.CareServiceId}",
+            Link = $"/dashboard/admin/patient-services/{n.CareServiceId}"
+        };
+    }
+
+    /// <summary>نگاشت کانال اعلان خدمات/دارو به کانال استاندارد مرکز.</summary>
+    private static NotificationDeliveryChannel MapChannel(ServiceNotificationChannel channel) => channel switch
+    {
+        ServiceNotificationChannel.Sms => NotificationDeliveryChannel.Sms,
+        ServiceNotificationChannel.Email => NotificationDeliveryChannel.Email,
+        // Push در مرکز معادل اعلان درون‌برنامه است.
+        _ => NotificationDeliveryChannel.InApp
+    };
+
+    /// <summary>نگاشت وضعیت اعلان خدمات/دارو به وضعیت تحویل مرکز.</summary>
+    private static AlertDeliveryStatus? MapServiceNotificationStatus(ServiceNotificationStatus status) => status switch
+    {
+        ServiceNotificationStatus.Sent => AlertDeliveryStatus.Succeeded,
+        ServiceNotificationStatus.Delivered => AlertDeliveryStatus.Succeeded,
+        ServiceNotificationStatus.Read => AlertDeliveryStatus.Succeeded,
+        ServiceNotificationStatus.Failed => AlertDeliveryStatus.Failed,
+        ServiceNotificationStatus.Scheduled => AlertDeliveryStatus.Queued,
+        ServiceNotificationStatus.Draft => AlertDeliveryStatus.Pending,
+        _ => null
+    };
+
+    private static AlertMessageCategory CategoryFor(AlertEventSourceType sourceType) => sourceType switch
+    {
+        AlertEventSourceType.VitalSign => AlertMessageCategory.VitalSignAlert,
+        AlertEventSourceType.Medication => AlertMessageCategory.MedicationAlert,
+        AlertEventSourceType.CarePlan => AlertMessageCategory.CarePlanAlert,
+        _ => AlertMessageCategory.Custom
+    };
+
+    /// <summary>توضیح انسانی منبع تولید اعلان برای نمایش اینکه «این اعلان از کجا آمده است».</summary>
+    private static string BuildSourceLabel(AlertEventSourceType sourceType, string? eventKey) => sourceType switch
+    {
+        AlertEventSourceType.VitalSign => "هشدار خودکار از پایش علائم حیاتی بیمار",
+        AlertEventSourceType.Medication => eventKey == NotificationEventKeys.MedicationLowStock
+            ? "هشدار از کمبود موجودی دارو در Kardex"
+            : "هشدار از تنظیمات عدم مصرف دارو در Kardex",
+        AlertEventSourceType.CarePlan => eventKey switch
+        {
+            NotificationEventKeys.CarePlanTaskOverdue => "هشدار از تأخیر/انجام‌نشدن وظیفهٔ برنامهٔ مراقبتی",
+            NotificationEventKeys.CarePlanTaskSkipped => "هشدار از نادیده‌گرفتن وظیفهٔ برنامهٔ مراقبتی",
+            NotificationEventKeys.CarePlanTaskReminder => "یادآور وظیفهٔ برنامهٔ مراقبتی",
+            _ => "اعلان از برنامهٔ مراقبتی"
+        },
+        _ => "اعلان سفارشی"
+    };
+
+    private static string EventKeyLabel(string? eventKey) => eventKey switch
+    {
+        NotificationEventKeys.ServiceReminder => "یادآور خدمت",
+        NotificationEventKeys.ServiceNotification => "اطلاع‌رسانی خدمت",
+        NotificationEventKeys.VitalSignDanger => "هشدار علائم حیاتی",
+        NotificationEventKeys.MedicationLowStock => "هشدار کمبود موجودی دارو",
+        NotificationEventKeys.MedicationMissedDose => "هشدار عدم مصرف دارو",
+        NotificationEventKeys.MedicationNotification => "اطلاع‌رسانی دارو",
+        NotificationEventKeys.CarePlanTaskReminder => "یادآور وظیفهٔ مراقبتی",
+        NotificationEventKeys.CarePlanTaskOverdue => "هشدار تأخیر وظیفهٔ مراقبتی",
+        NotificationEventKeys.CarePlanTaskSkipped => "هشدار انجام‌نشدن وظیفه",
+        NotificationEventKeys.CarePlanChanged => "تغییر برنامهٔ مراقبتی",
+        FamilyMessageEventKey => "پیام خانواده",
+        _ => "اعلان سامانه"
+    };
+
+    private static AlertSeverity? ParseSeverity(string? value) =>
+        Enum.TryParse<AlertSeverity>(value, ignoreCase: true, out var severity) ? severity : null;
+
+    private static AlertDeliveryStatus? AggregateDeliveryStatus(IReadOnlyCollection<AlertDeliveryDto> deliveries)
+    {
+        if (deliveries.Count == 0) return null;
+        if (deliveries.Any(d => d.Status == AlertDeliveryStatus.Failed)) return AlertDeliveryStatus.Failed;
+        if (deliveries.All(d => d.Status == AlertDeliveryStatus.Succeeded)) return AlertDeliveryStatus.Succeeded;
+        if (deliveries.Any(d => d.Status == AlertDeliveryStatus.Pending)) return AlertDeliveryStatus.Pending;
+        if (deliveries.Any(d => d.Status == AlertDeliveryStatus.Queued)) return AlertDeliveryStatus.Queued;
+        return AlertDeliveryStatus.Skipped;
+    }
+
     // ======================= کمکی‌ها =======================
 
     private async Task EnsureVisibleAsync(int patientId, CancellationToken ct)
@@ -732,6 +1047,85 @@ public class PatientAlertCenterService : IPatientAlertCenterService
 
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// محدوده‌های پایهٔ بیمار را از قواعد علائم حیاتی یک الگو استخراج و — تنها برای شاخص‌هایی
+    /// که هنوز محدوده‌ای ندارند — ثبت می‌کند. محدوده‌های موجود دست‌نخورده می‌مانند و
+    /// محدوده‌های مشتق‌شده تا تأیید بالینی، «تأیید‌نشده» علامت می‌خورند.
+    /// </summary>
+    private async Task SeedBaselineRangesFromTemplateAsync(
+        PatientNotificationProfile profile, int templateId, string templateName, CancellationToken ct)
+    {
+        var items = await _db.AlertRuleTemplateItems.AsNoTracking()
+            .Where(i => i.TemplateId == templateId && i.SourceType == AlertEventSourceType.VitalSign)
+            .ToListAsync(ct);
+        if (items.Count == 0) return;
+
+        var existing = await _db.PatientBaselineRanges
+            .Where(b => b.ProfileId == profile.Id)
+            .ToListAsync(ct);
+
+        foreach (var group in items.GroupBy(i => (i.Metric, i.MeasurementType)))
+        {
+            var metric = group.Key.Metric;
+            var measurementType = group.Key.MeasurementType;
+
+            var alreadyDefined = existing.Any(b =>
+                b.Metric == metric &&
+                string.Equals(b.MeasurementType, measurementType, StringComparison.OrdinalIgnoreCase));
+            if (alreadyDefined) continue;
+
+            double? alertLower = null, alertUpper = null;
+            double? criticalLower = null, criticalUpper = null, baselineValue = null;
+            var unit = group.Select(i => i.Unit).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)) ?? string.Empty;
+
+            foreach (var item in group)
+            {
+                var (lower, upper) = ThresholdBounds(item);
+                if (item.IsCriticalSafety)
+                {
+                    criticalLower ??= lower;
+                    criticalUpper ??= upper;
+                }
+                else
+                {
+                    alertLower ??= lower;
+                    alertUpper ??= upper;
+                }
+                baselineValue ??= item.BaselineValue;
+            }
+
+            _db.PatientBaselineRanges.Add(new PatientBaselineRange
+            {
+                ProfileId = profile.Id,
+                CareRecipientId = profile.CareRecipientId,
+                Metric = metric,
+                MeasurementType = measurementType,
+                Unit = unit,
+                AlertLower = alertLower,
+                AlertUpper = alertUpper,
+                CriticalLower = criticalLower,
+                CriticalUpper = criticalUpper,
+                BaselineValue = baselineValue,
+                IsClinicallyApproved = false,
+                Notes = $"استخراج‌شده از الگوی «{templateName}» — نیازمند تأیید بالینی.",
+                CreatedAtUtc = DateTime.UtcNow
+            });
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>حدود پایین/بالای یک قاعدهٔ شاخص را بر اساس عملگر و آستانه‌ها تعیین می‌کند.</summary>
+    private static (double? Lower, double? Upper) ThresholdBounds(AlertRuleTemplateItem item) =>
+        item.ComparisonOperator switch
+        {
+            AlertComparisonOperator.GreaterThan or AlertComparisonOperator.GreaterOrEqual
+                => (null, item.ThresholdHigh ?? item.ThresholdLow),
+            AlertComparisonOperator.LessThan or AlertComparisonOperator.LessOrEqual
+                => (item.ThresholdLow ?? item.ThresholdHigh, null),
+            _ => (item.ThresholdLow, item.ThresholdHigh)
+        };
 
     private async Task<PatientNotificationProfile> GetOrCreateProfileAsync(
         int patientId, string? actorUserId, CancellationToken ct)

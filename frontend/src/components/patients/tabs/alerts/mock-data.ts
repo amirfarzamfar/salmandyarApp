@@ -23,6 +23,7 @@ import type {
   AlertEvent,
   AlertDelivery,
   FamilyMessage,
+  UnifiedHistoryItem,
   AlertTemplate,
   AlertMessageTemplate,
   BaselineRange,
@@ -528,13 +529,131 @@ export function mockFamilyMessages(patientId: number): FamilyMessage[] {
   ];
 }
 
+export function mockUnifiedHistory(patientId: number): UnifiedHistoryItem[] {
+  const events: UnifiedHistoryItem[] = mockEvents(patientId).map((e) => {
+    const sentTimes = e.deliveries
+      .map((d) => d.sentAtUtc)
+      .filter((v): v is string => Boolean(v));
+    const category =
+      e.sourceType === SourceType.VitalSign
+        ? MessageCategory.VitalSignAlert
+        : e.sourceType === SourceType.Medication
+          ? MessageCategory.MedicationAlert
+          : MessageCategory.CarePlanAlert;
+    const sourceLabel =
+      e.sourceType === SourceType.VitalSign
+        ? 'هشدار خودکار از پایش علائم حیاتی بیمار'
+        : e.sourceType === SourceType.Medication
+          ? 'هشدار از تنظیمات عدم مصرف دارو در Kardex'
+          : 'اعلان از برنامه مراقبتی';
+    return {
+      id: `event:${e.id}`,
+      entryType: 'alert',
+      careRecipientId: e.careRecipientId,
+      title: e.title,
+      message: e.message,
+      sourceType: e.sourceType,
+      sourceLabel,
+      eventKey: e.eventKey,
+      category,
+      severity: e.severity,
+      metric: e.metric,
+      measuredValue: e.measuredValue,
+      unit: e.unit,
+      recipient: e.deliveries[0]?.recipient ?? null,
+      recipientName: e.deliveries[0]?.recipientName ?? null,
+      channel: e.deliveries[0]?.channel ?? null,
+      channels: Array.from(new Set(e.deliveries.map((d) => d.channel))),
+      createdAtUtc: e.triggeredAtUtc,
+      sentAtUtc: sentTimes.length ? sentTimes.reduce((a, b) => (a > b ? a : b)) : null,
+      deliveryStatus: e.deliveries.some((d) => d.status === DeliveryStatus.Failed)
+        ? DeliveryStatus.Failed
+        : e.deliveries.length > 0 && e.deliveries.every((d) => d.status === DeliveryStatus.Succeeded)
+          ? DeliveryStatus.Succeeded
+          : (e.deliveries[0]?.status ?? null),
+      deliveryCount: e.deliveries.length,
+      failedCount: e.deliveries.filter((d) => d.status === DeliveryStatus.Failed).length,
+      eventStatus: e.status,
+      acknowledgedByUserId: e.acknowledgedByUserId,
+      acknowledgedAtUtc: e.acknowledgedAtUtc,
+      eventId: e.id,
+      referenceId: e.referenceId,
+      link: e.link,
+      deliveries: e.deliveries,
+    };
+  });
+
+  const family: UnifiedHistoryItem[] = mockFamilyMessages(patientId).map((m) => ({
+    id: `family:${m.id}`,
+    entryType: 'family',
+    careRecipientId: m.careRecipientId,
+    title: m.subject ?? 'پیام تیم درمان به خانواده',
+    message: m.body,
+    sourceType: SourceType.Custom,
+    sourceLabel: `پیام اختصاصی تیم درمان — فرستنده: ${m.senderName ?? '—'}`,
+    eventKey: 'family_message',
+    category: MessageCategory.FamilyMessage,
+    severity: Severity.Info,
+    recipient: m.recipients[0]?.displayName ?? null,
+    recipientName: m.recipients[0]?.displayName ?? null,
+    channel: m.channel,
+    channels: [m.channel],
+    createdAtUtc: m.createdAtUtc ?? new Date().toISOString(),
+    sentAtUtc: m.sentAtUtc ?? null,
+    deliveryStatus: m.status,
+    deliveryCount: m.recipients.length,
+    failedCount: m.recipients.filter((r) => r.status === DeliveryStatus.Failed).length,
+    eventStatus: null,
+    referenceId: `family:${m.id}`,
+    link: `/dashboard/patients/${m.careRecipientId}?tab=alerts`,
+    deliveries: [],
+  }));
+
+  return [...events, ...family].sort((a, b) => (a.createdAtUtc < b.createdAtUtc ? 1 : -1));
+}
+
 export function mockAlertTemplates(): AlertTemplate[] {
   return [
-    { id: 12, groupKey: 'bp-elderly', name: 'پایش فشار خون سالمندان', description: 'آستانه‌های فشار خون برای بیماران سالمند', category: TemplateCategory.Hypertension, sourceType: SourceType.VitalSign, eventKey: 'vital.systolic.high', metric: AlertMetric.SystolicBP, unit: 'mmHg', lowerBound: 90, upperBound: 160, criticalLower: 80, criticalUpper: 180, version: 3, isGlobal: true, approvalStatus: ApprovalStatus.Approved, updatedAtUtc: daysAgo(5) },
-    { id: 18, groupKey: 'glucose-diabetes', name: 'کنترل قند خون دیابت', description: 'بازه‌های قند خون ناشتا و تصادفی', category: TemplateCategory.Diabetes, sourceType: SourceType.VitalSign, eventKey: 'vital.glucose.high', metric: AlertMetric.BloodSugar, unit: 'mg/dL', lowerBound: 70, upperBound: 250, criticalLower: 50, criticalUpper: 300, version: 2, isGlobal: true, approvalStatus: ApprovalStatus.Approved, updatedAtUtc: daysAgo(8) },
-    { id: 21, groupKey: 'spo2-resp', name: 'پایش تنفسی و اکسیژن', description: 'آستانه افت SpO2', category: TemplateCategory.Respiratory, sourceType: SourceType.VitalSign, eventKey: 'vital.spo2.low', metric: AlertMetric.OxygenSaturation, unit: '%', lowerBound: 92, upperBound: null, criticalLower: 88, criticalUpper: null, version: 1, isGlobal: false, approvalStatus: ApprovalStatus.PendingApproval, updatedAtUtc: daysAgo(2) },
-    { id: 30, groupKey: 'post-op-care', name: 'مراقبت پس از عمل', description: 'پایش علائم حیاتی پس از جراحی', category: TemplateCategory.PostOperative, sourceType: SourceType.CarePlan, eventKey: 'careplan.postop', metric: AlertMetric.BodyTemperature, unit: '°C', lowerBound: 36, upperBound: 38, criticalLower: 35, criticalUpper: 39, version: 4, isGlobal: true, approvalStatus: ApprovalStatus.Approved, updatedAtUtc: daysAgo(20) },
-    { id: 35, groupKey: 'org-general', name: 'قواعد عمومی سازمان', description: 'هشدارهای پایه‌ی سازمانی', category: TemplateCategory.Organization, sourceType: SourceType.Custom, eventKey: 'custom.org', metric: null, unit: null, lowerBound: null, upperBound: null, criticalLower: null, criticalUpper: null, version: 1, isGlobal: false, approvalStatus: ApprovalStatus.Draft, updatedAtUtc: daysAgo(1) },
+    {
+      id: 12, templateGroupKey: 'bp-elderly', organizationId: null, code: 'alert_tpl_hypertension',
+      name: 'پایش فشار خون سالمندان', description: 'آستانه‌های فشار خون برای بیماران سالمند',
+      category: TemplateCategory.Hypertension, diseaseTag: 'hypertension', version: 3, isLatest: true,
+      isActive: true, isGlobal: true, approvalStatus: ApprovalStatus.Approved, approvedByUserId: 'dr-1',
+      updatedAtUtc: daysAgo(5),
+      items: [
+        { id: 1, sourceType: SourceType.VitalSign, eventKey: null, metric: AlertMetric.SystolicBP, measurementType: null, comparisonOperator: ComparisonOperator.GreaterOrEqual, thresholdHigh: 160, unit: 'mmHg', severity: Severity.High, sustainedMinutes: 0, confirmationCount: 1, cooldownMinutes: 60, isCriticalSafety: false, sortOrder: 1 },
+        { id: 2, sourceType: SourceType.VitalSign, eventKey: null, metric: AlertMetric.SystolicBP, measurementType: null, comparisonOperator: ComparisonOperator.GreaterOrEqual, thresholdHigh: 180, unit: 'mmHg', severity: Severity.Critical, sustainedMinutes: 0, confirmationCount: 1, cooldownMinutes: 15, isCriticalSafety: true, sortOrder: 2 },
+      ],
+    },
+    {
+      id: 18, templateGroupKey: 'glucose-diabetes', organizationId: null, code: 'alert_tpl_diabetes',
+      name: 'کنترل قند خون دیابت', description: 'بازه‌های قند خون ناشتا و تصادفی',
+      category: TemplateCategory.Diabetes, diseaseTag: 'diabetes', version: 2, isLatest: true,
+      isActive: true, isGlobal: true, approvalStatus: ApprovalStatus.Approved, approvedByUserId: 'dr-1',
+      updatedAtUtc: daysAgo(8),
+      items: [
+        { id: 3, sourceType: SourceType.VitalSign, eventKey: null, metric: AlertMetric.BloodSugar, measurementType: 'Fasting', comparisonOperator: ComparisonOperator.GreaterOrEqual, thresholdHigh: 250, unit: 'mg/dL', severity: Severity.High, sustainedMinutes: 0, confirmationCount: 1, cooldownMinutes: 60, isCriticalSafety: false, sortOrder: 1 },
+        { id: 4, sourceType: SourceType.VitalSign, eventKey: null, metric: AlertMetric.BloodSugar, measurementType: 'Fasting', comparisonOperator: ComparisonOperator.LessOrEqual, thresholdLow: 54, unit: 'mg/dL', severity: Severity.Critical, sustainedMinutes: 0, confirmationCount: 1, cooldownMinutes: 15, isCriticalSafety: true, sortOrder: 2 },
+      ],
+    },
+    {
+      id: 21, templateGroupKey: 'spo2-resp', organizationId: 7, code: 'alert_tpl_respiratory',
+      name: 'پایش تنفسی و اکسیژن', description: 'آستانه افت SpO2',
+      category: TemplateCategory.Respiratory, diseaseTag: 'respiratory', version: 1, isLatest: true,
+      isActive: true, isGlobal: false, approvalStatus: ApprovalStatus.PendingApproval, approvedByUserId: null,
+      updatedAtUtc: daysAgo(2),
+      items: [
+        { id: 5, sourceType: SourceType.VitalSign, eventKey: null, metric: AlertMetric.OxygenSaturation, measurementType: null, comparisonOperator: ComparisonOperator.LessThan, thresholdLow: 92, unit: '%', severity: Severity.High, sustainedMinutes: 0, confirmationCount: 1, cooldownMinutes: 30, isCriticalSafety: false, sortOrder: 1 },
+      ],
+    },
+    {
+      id: 35, templateGroupKey: 'org-general', organizationId: 7, code: 'alert_tpl_org_general',
+      name: 'قواعد عمومی سازمان', description: 'هشدارهای پایه‌ی سازمانی',
+      category: TemplateCategory.Organization, diseaseTag: null, version: 1, isLatest: true,
+      isActive: true, isGlobal: false, approvalStatus: ApprovalStatus.Draft, approvedByUserId: null,
+      updatedAtUtc: daysAgo(1),
+      items: [],
+    },
   ];
 }
 
@@ -565,18 +684,22 @@ export function mockOverview(patientId: number): AlertOverview {
     recentDeliveries: events.flatMap((e) => e.deliveries).slice(0, 4),
     conflicts: [
       {
-        id: 'c1',
-        severity: Severity.High,
-        title: 'تعارض بین قاعده بیمار و الگوی سازمانی',
-        description: 'آستانه فشار سیستول در قاعده «فشار سیستول بالا» (۱۶۰) با الگوی سازمانی فعال (۱۵۰) در تعارض است.',
-        relatedRuleId: 101,
+        sourceType: SourceType.VitalSign,
+        metricOrEventKey: 'SystolicBloodPressure',
+        message: 'چند قاعده با آستانه/شدت متفاوت یک شاخص یکسان را هدف گرفته‌اند؛ لطفاً تعارض را برطرف کنید.',
+        candidates: [
+          { origin: 'قاعده بیمار', value: 'سیستول ≥ ۱۶۰ (بالا)', severity: Severity.High },
+          { origin: 'الگوی سازمانی', value: 'سیستول ≥ ۱۵۰ (متوسط)', severity: Severity.Medium },
+        ],
       },
       {
-        id: 'c2',
-        severity: Severity.Medium,
-        title: 'گیرنده بدون رضایت معتبر',
-        description: 'گیرنده «حسن نوری» وضعیت رضایت نامشخص دارد اما در مسیر ارجاع قرار گرفته است.',
-        relatedRuleId: null,
+        sourceType: SourceType.Medication,
+        metricOrEventKey: 'medication_missed_dose',
+        message: 'چند قاعده با آستانه/شدت متفاوت یک شاخص یکسان را هدف گرفته‌اند؛ لطفاً تعارض را برطرف کنید.',
+        candidates: [
+          { origin: 'قاعده بیمار', value: 'عدم مصرف دارو (بالا)', severity: Severity.High },
+          { origin: 'الگوی سازمانی', value: 'عدم مصرف دارو (متوسط)', severity: Severity.Medium },
+        ],
       },
     ],
   };

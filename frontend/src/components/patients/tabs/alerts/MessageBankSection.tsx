@@ -14,6 +14,7 @@ import {
   severityLabels,
   channelLabels,
   sourceTypeLabels,
+  relationshipLabels,
 } from '@/lib/patient-alerts';
 import {
   AlertSeverityBadge,
@@ -64,7 +65,14 @@ export default function MessageBankSection({ patientId }: { patientId: number })
   );
 
   const rules = rulesQ.data;
-  const eventKeyOptions = Array.from(new Set(rules.map((r) => r.eventKey).filter(Boolean)));
+  // گزینه‌های فیلتر رویداد از اجتماع رویدادهای بانک پیام و قوانین بیمار ساخته می‌شود
+  // تا همهٔ رویدادهای موجود در بانک قابل فیلتر باشند.
+  const eventKeyOptions = Array.from(
+    new Set([
+      ...query.data.map((m) => m.eventKey),
+      ...rules.map((r) => r.eventKey),
+    ].filter((key): key is string => Boolean(key)))
+  );
 
   const list = useMemo(() => {
     return query.data
@@ -216,6 +224,7 @@ export default function MessageBankSection({ patientId }: { patientId: number })
                         </div>
                         <p className="mt-0.5 text-[11px] text-slate-500">
                           {messageCategoryLabels[template.category]} · {sourceTypeLabels[template.sourceType]} · {template.channel != null ? channelLabels[template.channel] : 'همه کانال‌ها'}
+                          {template.targetRelationship != null && ` · مخاطب: ${relationshipLabels[template.targetRelationship] ?? '—'}`}
                         </p>
                       </div>
                     </button>
@@ -240,7 +249,8 @@ export default function MessageBankSection({ patientId }: { patientId: number })
                       <p className="text-xs leading-6 text-slate-600">{template.body}</p>
                       <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-slate-400">
                         <span>رویداد: {template.eventKey ?? '—'}</span>
-                        <span>وضعیت: {severityLabels[template.severity ?? -1] ?? '—'}</span>
+                        <span>شدت: {severityLabels[template.severity ?? -1] ?? 'همه'}</span>
+                        {template.targetRelationship != null && <span>مخاطب: {relationshipLabels[template.targetRelationship] ?? '—'}</span>}
                       </div>
                     </div>
                   )}

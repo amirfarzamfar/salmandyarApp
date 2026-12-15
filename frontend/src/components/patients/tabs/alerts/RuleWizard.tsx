@@ -14,6 +14,8 @@ import {
   channelOptions,
   sourceTypeLabels,
   comparisonOperatorLabels,
+  eventOptionsForSource,
+  vitalSignEventKey,
 } from '@/lib/patient-alerts';
 import {
   SourceType,
@@ -45,23 +47,58 @@ interface Draft {
   messageTemplateId: number | null;
 }
 
-const STEPS = [
-  'نوع رویداد',
-  'شاخص پایش',
-  'شرط و بازه',
-  'شدت هشدار',
-  'تکرار و زمان انتظار',
-  'گیرندگان',
-  'کانال‌های ارسال',
-  'الگوی پیام',
-  'پیش‌نمایش و ذخیره',
-];
+/**
+ * کلید هر مرحله از ویزارد. فهرست مراحل بر اساس «نوع رویداد» انتخاب می‌شود تا
+ * هشدارهای دارو و برنامه مراقبتی مراحل و فیلدهای مختص خود را داشته باشند و
+ * فیلدهای نامرتبط (مثل شاخص فشار خون) نمایش داده نشوند.
+ */
+type StepKey =
+  | 'source'
+  | 'metric'
+  | 'condition'
+  | 'eventType'
+  | 'severity'
+  | 'timing'
+  | 'recipients'
+  | 'channels'
+  | 'message'
+  | 'preview';
+
+function stepKeysFor(sourceType: SourceType): { key: StepKey; label: string }[] {
+  const common = { key: 'source' as StepKey, label: 'نوع رویداد' };
+  const tail: { key: StepKey; label: string }[] = [
+    { key: 'severity', label: 'شدت هشدار' },
+    { key: 'timing', label: 'تکرار و زمان انتظار' },
+    { key: 'recipients', label: 'گیرندگان' },
+    { key: 'channels', label: 'کانال‌های ارسال' },
+    { key: 'message', label: 'الگوی پیام' },
+    { key: 'preview', label: 'پیش‌نمایش و ذخیره' },
+  ];
+
+  if (sourceType === SourceType.VitalSign) {
+    return [
+      common,
+      { key: 'metric', label: 'شاخص پایش' },
+      { key: 'condition', label: 'شرط و بازه' },
+      ...tail,
+    ];
+  }
+
+  return [common, { key: 'eventType', label: 'نوع هشدار' }, ...tail];
+}
+
+/** کلید رویداد پیش‌فرض متناسب با نوع منبع هشدار. */
+function defaultEventKey(sourceType: SourceType): string {
+  if (sourceType === SourceType.VitalSign) return vitalSignEventKey;
+  return eventOptionsForSource(sourceType)[0]?.value ?? 'custom_message';
+}
 
 function buildDraft(initial: AlertRule | null | undefined, activeRecipientIds: number[]): Draft {
+  const sourceType = initial?.sourceType ?? SourceType.VitalSign;
   return {
     title: initial?.title ?? '',
-    sourceType: initial?.sourceType ?? SourceType.VitalSign,
-    eventKey: initial?.eventKey ?? '',
+    sourceType,
+    eventKey: initial?.eventKey ?? defaultEventKey(sourceType),
     metric: initial?.metric ?? AlertMetric.SystolicBP,
     comparisonOperator: initial?.comparisonOperator ?? ComparisonOperator.GreaterOrEqual,
     thresholdLow: initial?.thresholdLow ?? null,
@@ -106,6 +143,11 @@ export default function RuleWizard({
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((prev) => ({ ...prev, [key]: value }));
 
+  const steps = useMemo(() => stepKeysFor(draft.sourceType), [draft.sourceType]);
+  const stepIndex = Math.min(step, steps.length - 1);
+  const currentKey = steps[stepIndex].key;
+  const isVital = draft.sourceType === SourceType.VitalSign;
+
   const toggleChannel = (channel: number) =>
     setDraft((prev) => ({
       ...prev,
@@ -117,6 +159,16 @@ export default function RuleWizard({
       ...prev,
       recipientIds: prev.recipientIds.includes(id) ? prev.recipientIds.filter((r) => r !== id) : [...prev.recipientIds, id],
     }));
+
+  // با تغییر نوع رویداد، مرحله به ابتدا برمی‌گردد و کلید رویداد متناسب با همان نوع تنظیم می‌شود.
+  const selectSource = (value: SourceType) => {
+    setDraft((prev) => ({
+      ...prev,
+      sourceType: value,
+      eventKey: defaultEventKey(value),
+    }));
+    setStep(0);
+  };
 
   const needsRange =
     draft.comparisonOperator === ComparisonOperator.OutsideRange ||
@@ -131,11 +183,14 @@ export default function RuleWizard({
     draft.comparisonOperator === ComparisonOperator.GreaterOrEqual;
 
   const unit = metricUnits[draft.metric] ?? '';
-  const isLast = step === STEPS.length - 1;
+  const eventLabel =
+    eventOptionsForSource(draft.sourceType).find((o) => o.value === draft.eventKey)?.label ?? '—';
+  const isLast = stepIndex === steps.length - 1;
 
   const canNext = (() => {
-    if (step === 2) return draft.title.trim().length > 0;
-    if (step === 6) return draft.channels.length > 0;
+    if (currentKey === 'condition') return draft.title.trim().length > 0;
+    if (currentKey === 'eventType') return draft.title.trim().length > 0 && draft.eventKey.length > 0;
+    if (currentKey === 'channels') return draft.channels.length > 0;
     return true;
   })();
 
@@ -144,12 +199,12 @@ export default function RuleWizard({
       id: initialRule?.id ?? Date.now(),
       title: draft.title.trim() || 'قاعده بدون عنوان',
       sourceType: draft.sourceType,
-      eventKey: draft.eventKey || `custom.${draft.metric}`,
-      metric: draft.metric,
-      comparisonOperator: draft.comparisonOperator,
-      thresholdLow: needsLow ? draft.thresholdLow : null,
-      thresholdHigh: needsHigh ? draft.thresholdHigh : null,
-      unit,
+      eventKey: isVital ? vitalSignEventKey : draft.eventKey || defaultEventKey(draft.sourceType),
+      metric: isVital ? draft.metric : null,
+      comparisonOperator: isVital ? draft.comparisonOperator : ComparisonOperator.GreaterOrEqual,
+      thresholdLow: isVital && needsLow ? draft.thresholdLow : null,
+      thresholdHigh: isVital && needsHigh ? draft.thresholdHigh : null,
+      unit: isVital ? unit : '',
       severity: draft.severity,
       sustainedMinutes: draft.sustainedMinutes,
       confirmationCount: draft.confirmationCount,
@@ -174,22 +229,22 @@ export default function RuleWizard({
           <div className="flex items-start justify-between gap-3 bg-gradient-to-l from-teal-600 to-teal-700 p-4 text-white sm:p-5">
             <div>
               <h3 className="text-base font-black sm:text-lg">{initialRule ? 'ویرایش قاعده هشدار' : 'ساخت قاعده هشدار بیمار'}</h3>
-              <p className="mt-1 text-xs text-teal-50">گام {step + 1} از {STEPS.length}: {STEPS[step]}</p>
+              <p className="mt-1 text-xs text-teal-50">گام {stepIndex + 1} از {steps.length}: {steps[stepIndex].label}</p>
             </div>
             <button type="button" onClick={onClose} className="rounded-full bg-white/10 p-1.5 transition hover:bg-white/20" aria-label="بستن">
               <X className="h-4 w-4" />
             </button>
           </div>
           <div className="h-1 w-full bg-gray-100">
-            <div className="h-full bg-teal-500 transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+            <div className="h-full bg-teal-500 transition-all duration-500" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-            {step === 0 && (
-              <StepBlock title="نوع رویداد را انتخاب کنید" hint="منبعی که باعث فعال‌شدن این قاعده می‌شود.">
+            {currentKey === 'source' && (
+              <StepBlock title="نوع رویداد را انتخاب کنید" hint="هر نوع هشدار مراحل و فیلدهای اختصاصی خود را دارد.">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {sourceTypeOptions.map((option) => (
-                    <PillButton key={option.value} active={draft.sourceType === option.value} onClick={() => set('sourceType', option.value as SourceType)}>
+                    <PillButton key={option.value} active={draft.sourceType === option.value} onClick={() => selectSource(option.value as SourceType)}>
                       {option.label}
                     </PillButton>
                   ))}
@@ -197,8 +252,8 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 1 && (
-              <StepBlock title="شاخص پایش" hint="شاخصی که مقدار آن بررسی می‌شود.">
+            {currentKey === 'metric' && (
+              <StepBlock title="شاخص پایش" hint="شاخص علائم حیاتی که مقدار آن بررسی می‌شود.">
                 <Field label="شاخص">
                   <select className={inputClass} value={draft.metric} onChange={(e) => set('metric', Number(e.target.value))}>
                     {metricOptions.map((option) => (
@@ -210,8 +265,8 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 2 && (
-              <StepBlock title="عنوان، شرط و بازه" hint="عنوان کوتاه و شرط عددی فعال‌شدن هشدار.">
+            {currentKey === 'condition' && (
+              <StepBlock title="عنوان، شرط و بازه" hint="عنوان کوتاه و شرط عددی فعال‌شدن هشدار علائم حیاتی.">
                 <Field label="عنوان قاعده">
                   <input className={inputClass} value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder="مثلاً فشار سیستول بالا" />
                 </Field>
@@ -239,7 +294,29 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 3 && (
+            {currentKey === 'eventType' && (
+              <StepBlock title="عنوان و نوع هشدار" hint="رویدادی که این قاعده به آن پاسخ می‌دهد.">
+                <Field label="عنوان قاعده">
+                  <input className={inputClass} value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder="مثلاً یادآور عدم ثبت مصرف دارو" />
+                </Field>
+                <Field label="نوع هشدار">
+                  <select className={inputClass} value={draft.eventKey} onChange={(e) => set('eventKey', e.target.value)}>
+                    {eventOptionsForSource(draft.sourceType).map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </Field>
+                <p className="rounded-xl border border-slate-100 bg-slate-50 p-2.5 text-[11px] leading-5 text-slate-500">
+                  {draft.sourceType === SourceType.Medication
+                    ? 'این قاعده به رویدادهای واقعی دارو متصل می‌شود و زمانی فعال می‌گردد که موتور دارو همان رویداد را ثبت کند.'
+                    : draft.sourceType === SourceType.CarePlan
+                      ? 'این قاعده بر اساس وضعیت واقعی وظایف برنامهٔ مراقبتی فعال می‌شود.'
+                      : 'این مسیر برای پیام و اطلاع‌رسانی اختصاصی تیم درمان به بیمار یا خانواده است.'}
+                </p>
+              </StepBlock>
+            )}
+
+            {currentKey === 'severity' && (
               <StepBlock title="شدت هشدار" hint="شدت تعیین‌کننده‌ی اولویت و مسیر ارجاع است.">
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {severityOptions.map((option) => (
@@ -265,7 +342,7 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 4 && (
+            {currentKey === 'timing' && (
               <StepBlock title="تکرار و زمان انتظار" hint="مدت پایداری، تعداد تأیید و بازه‌ی فعال‌بودن قاعده.">
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="مدت پایداری (دقیقه)">
@@ -298,7 +375,7 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 5 && (
+            {currentKey === 'recipients' && (
               <StepBlock title="گیرندگان" hint="گیرندگانی که این قاعده برایشان ارسال می‌شود.">
                 {recipients.length === 0 ? (
                   <p className="text-xs text-slate-500">گیرنده‌ای ثبت نشده است. ابتدا از بخش «مدیریت گیرندگان» گیرنده اضافه کنید.</p>
@@ -320,7 +397,7 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 6 && (
+            {currentKey === 'channels' && (
               <StepBlock title="کانال‌های ارسال" hint="حداقل یک کانال انتخاب کنید.">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {channelOptions.map((option) => (
@@ -332,7 +409,7 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 7 && (
+            {currentKey === 'message' && (
               <StepBlock title="الگوی پیام" hint="متن پیام ارسالی هنگام فعال‌شدن هشدار.">
                 <Field label="الگوی متن پیام">
                   <select className={inputClass} value={draft.messageTemplateId ?? ''} onChange={(e) => set('messageTemplateId', e.target.value === '' ? null : Number(e.target.value))}>
@@ -350,7 +427,7 @@ export default function RuleWizard({
               </StepBlock>
             )}
 
-            {step === 8 && (
+            {currentKey === 'preview' && (
               <StepBlock title="پیش‌نمایش قاعده" hint="پیش از ذخیره، خلاصه‌ی قاعده را بررسی کنید.">
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
                   <div className="flex items-center justify-between gap-2">
@@ -359,9 +436,15 @@ export default function RuleWizard({
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-3 text-[11px]">
                     <SummaryRow label="نوع رویداد" value={sourceTypeLabels[draft.sourceType]} />
-                    <SummaryRow label="شاخص" value={metricOptions.find((m) => m.value === draft.metric)?.label ?? '—'} />
-                    <SummaryRow label="شرط" value={comparisonOperatorLabels[draft.comparisonOperator]} />
-                    <SummaryRow label="بازه" value={describeRange(draft, needsLow, needsHigh, unit)} />
+                    {isVital ? (
+                      <>
+                        <SummaryRow label="شاخص" value={metricOptions.find((m) => m.value === draft.metric)?.label ?? '—'} />
+                        <SummaryRow label="شرط" value={comparisonOperatorLabels[draft.comparisonOperator]} />
+                        <SummaryRow label="بازه" value={describeRange(draft, needsLow, needsHigh, unit)} />
+                      </>
+                    ) : (
+                      <SummaryRow label="نوع هشدار" value={eventLabel} />
+                    )}
                     <SummaryRow label="تکرار" value={`هر ${draft.repeatIntervalMinutes} دقیقه · خنک‌شدن ${draft.cooldownMinutes} دقیقه`} />
                     <SummaryRow label="زمان فعال" value={draft.allDay ? 'تمام شبانه‌روز' : `${draft.activeFromTime} – ${draft.activeToTime}`} />
                     <SummaryRow label="تعداد گیرنده" value={`${draft.recipientIds.length} نفر`} />
@@ -379,7 +462,7 @@ export default function RuleWizard({
             <button
               type="button"
               onClick={() => setStep((s) => Math.max(0, s - 1))}
-              disabled={step === 0}
+              disabled={stepIndex === 0}
               className="flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
@@ -407,7 +490,7 @@ export default function RuleWizard({
             ) : (
               <button
                 type="button"
-                onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
+                onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))}
                 disabled={!canNext}
                 className="flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-teal-200 transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
               >

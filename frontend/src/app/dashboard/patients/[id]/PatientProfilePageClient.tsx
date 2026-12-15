@@ -131,7 +131,12 @@ export default function PatientProfilePageClient() {
         </div>
 
         <div className="p-6">
-          {activeTab === 'overview' && <OverviewTab patient={patient} />}
+          {activeTab === 'overview' && (
+            <OverviewTab
+              patient={patient}
+              onUpdated={(patch) => setPatient((prev) => (prev ? { ...prev, ...patch } : prev))}
+            />
+          )}
           {activeTab === 'profile' && (
             <PatientProfileTab
               userId={patient.userId}

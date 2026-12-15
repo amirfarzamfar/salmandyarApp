@@ -8,6 +8,13 @@ import { formatJalaliDateTime } from '@/lib/utils';
 import {
   metricLabels,
   channelLabels,
+  sourceTypeLabels,
+  severityLabels,
+  medicationEventOptions,
+  carePlanEventOptions,
+  customEventOptions,
+  SourceType,
+  Severity,
 } from '@/lib/patient-alerts';
 import {
   AlertSeverityBadge,
@@ -22,7 +29,42 @@ import {
   useAlertQuery,
 } from './ui';
 import { mockOverview } from './mock-data';
-import type { AlertOverview } from '@/types/patient-alerts';
+import type { AlertOverview, AlertConflict, AlertConflictCandidate } from '@/types/patient-alerts';
+
+/** نام انگلیسی شاخص علائم حیاتی (خروجی سرور) → اندیس شمارشی برای برچسب فارسی. */
+const backendMetricIndex: Record<string, number> = {
+  SystolicBloodPressure: 0,
+  DiastolicBloodPressure: 1,
+  MeanArterialPressure: 2,
+  PulseRate: 3,
+  RespiratoryRate: 4,
+  BodyTemperature: 5,
+  OxygenSaturation: 6,
+  BloodSugar: 7,
+  Weight: 8,
+  GlasgowComaScale: 9,
+};
+
+const eventKeyLabels: Record<string, string> = Object.fromEntries(
+  [...medicationEventOptions, ...carePlanEventOptions, ...customEventOptions].map((o) => [o.value, o.label])
+);
+
+/** برچسب خوانا برای شاخص/رویداد هدفِ تعارض. */
+function conflictTargetLabel(conflict: AlertConflict): string {
+  const sourceLabel = sourceTypeLabels[conflict.sourceType] ?? 'تنظیمات هشدار';
+  const key = conflict.metricOrEventKey;
+  if (!key) return sourceLabel;
+  if (conflict.sourceType === SourceType.VitalSign) {
+    const metricIndex = backendMetricIndex[key];
+    if (metricIndex !== undefined) return `${sourceLabel} · ${metricLabels[metricIndex]}`;
+  }
+  return `${sourceLabel} · ${eventKeyLabels[key] ?? key}`;
+}
+
+/** بالاترین شدت میان طرف‌های درگیر در تعارض. */
+function maxConflictSeverity(candidates: AlertConflictCandidate[]): Severity {
+  return candidates.reduce<Severity>((max, c) => (c.severity > max ? c.severity : max), Severity.Info);
+}
 
 export default function OverviewSection({
   patientId,
@@ -61,13 +103,28 @@ export default function OverviewSection({
             {conflicts.length} تعارض در تنظیمات هشدار شناسایی شد
           </div>
           <ul className="mt-3 space-y-2">
-            {conflicts.map((conflict) => (
-              <li key={conflict.id} className="flex flex-col gap-1 rounded-xl border border-amber-100 bg-white/70 p-3">
+            {conflicts.map((conflict, index) => (
+              <li
+                key={`${conflict.sourceType}-${conflict.metricOrEventKey ?? 'x'}-${index}`}
+                className="flex flex-col gap-1.5 rounded-xl border border-amber-100 bg-white/70 p-3"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-amber-900">{conflict.title}</span>
-                  <AlertSeverityBadge severity={conflict.severity} />
+                  <span className="text-xs font-bold text-amber-900">{conflictTargetLabel(conflict)}</span>
+                  <AlertSeverityBadge severity={maxConflictSeverity(conflict.candidates)} />
                 </div>
-                {conflict.description && <p className="text-[11px] leading-6 text-amber-800/90">{conflict.description}</p>}
+                {conflict.message && <p className="text-[11px] leading-6 text-amber-800/90">{conflict.message}</p>}
+                {conflict.candidates.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {conflict.candidates.map((candidate, ci) => (
+                      <li
+                        key={`${candidate.origin}-${ci}`}
+                        className="rounded-lg bg-amber-100/70 px-2 py-0.5 text-[10px] font-bold text-amber-900"
+                      >
+                        {candidate.origin}: {candidate.value} · {severityLabels[candidate.severity] ?? ''}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
@@ -132,7 +189,7 @@ export default function OverviewSection({
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                     <EventStatusBadge status={event.status} />
-                    <span>{metricLabels[event.metric] ?? '—'}</span>
+                    {event.metric != null && <span>{metricLabels[event.metric] ?? '—'}</span>}
                     {event.measuredValue != null && (
                       <span dir="ltr" className="font-mono text-slate-700">{event.measuredValue} {event.unit ?? ''}</span>
                     )}

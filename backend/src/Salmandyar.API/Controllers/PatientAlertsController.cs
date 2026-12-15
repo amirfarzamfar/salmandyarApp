@@ -144,6 +144,13 @@ public class PatientAlertsController : ControllerBase
         int patientId, [FromQuery] int take = 50, CancellationToken ct = default)
         => Ok(await _service.GetDeliveriesAsync(patientId, take, ct));
 
+    // ======================= تاریخچهٔ یکپارچه =======================
+
+    [HttpGet("{patientId:int}/history")]
+    public async Task<ActionResult<List<UnifiedHistoryItemDto>>> GetUnifiedHistory(
+        int patientId, [FromQuery] int take = 100, CancellationToken ct = default)
+        => Ok(await _service.GetUnifiedHistoryAsync(patientId, take, ct));
+
     // ======================= پیام‌های خانواده =======================
 
     [HttpGet("{patientId:int}/family-messages")]

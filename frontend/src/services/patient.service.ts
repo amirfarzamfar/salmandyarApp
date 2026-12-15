@@ -59,7 +59,7 @@ export const patientService = {
     const response = await api.get<PatientSelfServiceAccessSummary>(`/patients/${id}/self-service-access`);
     return response.data;
   },
-  updateAdminInfo: async (id: number, data: { primaryDiagnosis: string; careLevel: number; specialNeeds?: string | null }) => {
+  updateAdminInfo: async (id: number, data: { primaryDiagnosis: string; careLevel: number; specialNeeds?: string | null; medicalHistory?: string | null; address?: string | null }) => {
     const response = await api.put<Patient>(`/patients/${id}/admin-info`, data);
     return response.data;
   },

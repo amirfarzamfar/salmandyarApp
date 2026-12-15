@@ -306,3 +306,42 @@ export function channelShortLabel(channel: number): string {
       return '—';
   }
 }
+
+/**
+ * رویدادهای قابل انتخاب برای هر نوع هشدار. تنها رویدادهایی که موتور هشدار
+ * واقعاً پشتیبانی می‌کند در این فهرست آمده‌اند تا قاعده‌ی بدون عملکرد ساخته نشود.
+ */
+export interface AlertEventOption {
+  value: string;
+  label: string;
+}
+
+export const vitalSignEventKey = 'vital_sign';
+
+export const medicationEventOptions: AlertEventOption[] = [
+  { value: 'medication_missed_dose', label: 'عدم مصرف دارو / عدم ثبت دوز' },
+];
+
+export const carePlanEventOptions: AlertEventOption[] = [
+  { value: 'care_plan_task_overdue', label: 'تأخیر یا انجام‌نشدن وظیفه' },
+  { value: 'care_plan_task_skipped', label: 'رد یا نادیده‌گرفتن وظیفه' },
+];
+
+export const customEventOptions: AlertEventOption[] = [
+  { value: 'custom_message', label: 'پیام اختصاصی به بیمار یا خانواده' },
+];
+
+/** گزینه‌های رویداد متناسب با یک نوع منبع هشدار. */
+export function eventOptionsForSource(sourceType: SourceType): AlertEventOption[] {
+  switch (sourceType) {
+    case SourceType.Medication:
+      return medicationEventOptions;
+    case SourceType.CarePlan:
+      return carePlanEventOptions;
+    case SourceType.Custom:
+      return customEventOptions;
+    default:
+      return [];
+  }
+}
+

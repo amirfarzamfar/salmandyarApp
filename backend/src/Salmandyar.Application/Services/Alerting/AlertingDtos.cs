@@ -172,6 +172,74 @@ public class AlertDeliveryAttemptDto
     public DateTime AttemptedAtUtc { get; set; }
 }
 
+// ======================= تاریخچهٔ یکپارچه =======================
+
+/// <summary>
+/// یک قلم در تاریخچهٔ یکپارچهٔ اعلان‌های بیمار. این نمای واحد، هشدارهای موتور
+/// (<see cref="Domain.Entities.Alerting.AlertEvent"/>), پیام‌های اختصاصی خانواده و
+/// ارسال‌های مستقل Outbox را در یک فهرست ادغام می‌کند تا مرکز هشدار، مرجع واحد
+/// همهٔ اعلان‌های بیمار باشد.
+/// </summary>
+public class UnifiedHistoryItemDto
+{
+    /// <summary>کلید یکتای منطقی قلم؛ مثلاً <c>event:12</c>، <c>family:5</c> یا <c>delivery:9</c>.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>نوع قلم: <c>alert</c> (هشدار)، <c>family</c> (پیام خانواده) یا <c>delivery</c> (ارسال مستقل).</summary>
+    public string EntryType { get; set; } = "alert";
+
+    public int CareRecipientId { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+    public string? Message { get; set; }
+
+    /// <summary>نوع منبع تولیدکننده (فقط برای اقلام هشدار و پیام خانواده مقدار دارد).</summary>
+    public AlertEventSourceType? SourceType { get; set; }
+
+    /// <summary>توضیح انسانی منبع تولیدکننده؛ مثلاً «هشدار از تنظیمات عدم مصرف دارو در Kardex».</summary>
+    public string? SourceLabel { get; set; }
+
+    public string? EventKey { get; set; }
+    public AlertMessageCategory Category { get; set; }
+    public AlertSeverity? Severity { get; set; }
+
+    /// <summary>شاخص بالینی و مقدار اندازه‌گیری‌شده (فقط برای هشدارهای علائم حیاتی).</summary>
+    public AlertMetric? Metric { get; set; }
+    public double? MeasuredValue { get; set; }
+    public string? Unit { get; set; }
+
+    public string? Recipient { get; set; }
+    public string? RecipientName { get; set; }
+
+    /// <summary>کانال اصلی قلم (برای اقلام تک‌کاناله).</summary>
+    public NotificationDeliveryChannel? Channel { get; set; }
+
+    /// <summary>همهٔ کانال‌های درگیر در این قلم.</summary>
+    public List<NotificationDeliveryChannel> Channels { get; set; } = new();
+
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? SentAtUtc { get; set; }
+
+    public AlertDeliveryStatus? DeliveryStatus { get; set; }
+    public int DeliveryCount { get; set; }
+    public int FailedCount { get; set; }
+
+    /// <summary>وضعیت تأیید هشدار (فقط برای اقلام هشدار).</summary>
+    public AlertEventStatus? EventStatus { get; set; }
+    public string? AcknowledgedByUserId { get; set; }
+    public DateTime? AcknowledgedAtUtc { get; set; }
+
+    /// <summary>شناسهٔ رویداد هشدار برای عملیات تأیید (در صورت هشدار بودن).</summary>
+    public long? EventId { get; set; }
+
+    /// <summary>مرجع رویداد/ارسال اصلی برای پرهیز از ارسال یا ثبت تکراری.</summary>
+    public string? ReferenceId { get; set; }
+    public string? Link { get; set; }
+
+    /// <summary>جزئیات ارسال به‌تفکیک کانال (برای اقلام هشدار و ارسال مستقل).</summary>
+    public List<AlertDeliveryDto> Deliveries { get; set; } = new();
+}
+
 // ======================= تعارض/قواعد مؤثر =======================
 
 public class AlertRuleConflictDto

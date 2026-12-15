@@ -66,5 +66,7 @@ public record CreatePatientDto(
 public record UpdatePatientAdminInfoDto(
     string PrimaryDiagnosis,
     int CareLevel,
-    string? SpecialNeeds
+    string? SpecialNeeds,
+    string? MedicalHistory = null,
+    string? Address = null
 );

@@ -14,12 +14,6 @@ export default function DashboardPatientProfileWizardPage() {
       adminBackLabel="بازگشت به پروفایل درمانی بیمار"
       adminCompleteRedirectHref={patientDetailHref}
       adminCompleteConfirmButtonText="بازگشت به پرونده بیمار"
-      adminBreadcrumbs={[
-        { label: 'داشبورد', href: '/dashboard' },
-        { label: 'مدیریت بیماران', href: '/dashboard/patients' },
-        { label: 'جزئیات بیمار', href: patientDetailHref },
-        { label: 'ویرایش پروفایل درمانی' },
-      ]}
     />
   );
 }
