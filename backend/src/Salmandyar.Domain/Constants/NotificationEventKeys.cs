@@ -21,6 +21,7 @@ public static class NotificationEventKeys
     // ---- ماژول برنامه مراقبتی (Care Plan) ----
     public const string CarePlanTaskReminder = "care_plan_task_reminder";
     public const string CarePlanTaskOverdue = "care_plan_task_overdue";
+    public const string CarePlanTaskSkipped = "care_plan_task_skipped";
     public const string CarePlanApprovalRequired = "care_plan_approval_required";
     public const string CarePlanChanged = "care_plan_changed";
     public const string CarePlanDailyReport = "care_plan_daily_report";

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Medications;
+using Salmandyar.Application.Services.Alerting;
 using Salmandyar.Application.Services.Medications;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
@@ -26,6 +27,12 @@ public class MedicationService : IMedicationService
     private readonly IMedicationNotificationDispatcher _medicationNotificationDispatcher;
     private readonly ITenantContext _tenant;
 
+    /// <summary>
+    /// موتور هشدار مرکز اعلان بیمار (اختیاری). در صورت وجود، رویداد «مصرف‌نشدن دارو» پس از ثبت
+    /// مستقل به موتور ارزیابی سپرده می‌شود؛ این اتصال افزودنی است و منطق موجود دارو را تغییر نمی‌دهد.
+    /// </summary>
+    private readonly IAlertEvaluationService? _alertEvaluation;
+
     private static readonly JsonSerializerOptions NotificationJsonOptions = new(JsonSerializerDefaults.Web);
 
     public MedicationService(
@@ -36,7 +43,8 @@ public class MedicationService : IMedicationService
         IMedicationAlertSettingsService medicationAlertSettingsService,
         INotificationSettingsService notificationSettingsService,
         IMedicationNotificationDispatcher medicationNotificationDispatcher,
-        ITenantContext tenant)
+        ITenantContext tenant,
+        IAlertEvaluationService? alertEvaluation = null)
     {
         _context = context;
         _notificationService = notificationService;
@@ -46,6 +54,7 @@ public class MedicationService : IMedicationService
         _notificationSettingsService = notificationSettingsService;
         _medicationNotificationDispatcher = medicationNotificationDispatcher;
         _tenant = tenant;
+        _alertEvaluation = alertEvaluation;
     }
 
     /// <summary>محدودکردن کوئری داروها به بیماران قابل‌مشاهده سازمان جاری.</summary>
@@ -1487,6 +1496,9 @@ public class MedicationService : IMedicationService
         var missedDoseConfig = await _notificationSettingsService.GetEventConfigurationAsync(NotificationEventKeys.MedicationMissedDose);
         var missedDoseRoleRecipients = await _notificationSettingsService.GetRoleRecipientsAsync(NotificationEventKeys.MedicationMissedDose);
 
+        // دوزهایی که در این چرخه «مصرف‌نشده» ثبت می‌شوند، پس از ذخیره‌سازی به موتور هشدار مرکز اعلان سپرده می‌شوند.
+        var alertCandidates = new List<(int CareRecipientId, long DoseId, DateTime OccurredAt)>();
+
         var overdueDoses = await _context.MedicationDoses
             .Include(d => d.PatientMedication)
                 .ThenInclude(m => m.CareRecipient)
@@ -1536,6 +1548,8 @@ public class MedicationService : IMedicationService
                 {
                     allowedUntil = graceTime
                 });
+
+                alertCandidates.Add((careRecipient.Id, dose.Id, now));
             }
 
             var assignedPrimaryCaregiverIds = await _context.CareAssignments
@@ -1724,6 +1738,31 @@ public class MedicationService : IMedicationService
         if (overdueDoses.Any())
         {
             await _context.SaveChangesAsync();
+        }
+
+        // اتصال افزودنی به موتور هشدار مرکز اعلان: پس از ثبت قطعی «مصرف‌نشده»، برای هر دوز یک‌بار
+        // ارزیابی انجام می‌شود. این فراخوانی خارج از تراکنش اصلی و مقاوم به خطاست تا منطق موجود دارو
+        // هرگز تحت تأثیر قرار نگیرد.
+        if (_alertEvaluation is not null && alertCandidates.Count > 0)
+        {
+            foreach (var (careRecipientId, doseId, occurredAt) in alertCandidates)
+            {
+                try
+                {
+                    await _alertEvaluation.EvaluateAsync(new AlertEvaluationInput
+                    {
+                        CareRecipientId = careRecipientId,
+                        SourceType = AlertEventSourceType.Medication,
+                        EventKey = NotificationEventKeys.MedicationMissedDose,
+                        OccurredAtUtc = occurredAt,
+                        ReferenceId = doseId.ToString()
+                    });
+                }
+                catch
+                {
+                    // خطای موتور هشدار نباید منطق موجود دارو را متوقف کند.
+                }
+            }
         }
     }
 

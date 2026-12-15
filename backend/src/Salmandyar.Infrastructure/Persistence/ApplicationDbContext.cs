@@ -14,13 +14,14 @@ using Salmandyar.Domain.Entities.Media;
 using Salmandyar.Domain.Entities.Ads;
 using Salmandyar.Domain.Entities.Seo;
 using Salmandyar.Domain.Entities.CarePlan;
+using Salmandyar.Domain.Entities.Alerting;
 using Salmandyar.Domain.Entities.MultiTenancy;
 using Salmandyar.Domain.Entities.Marketplace;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Infrastructure.Persistence;
 
-public class ApplicationDbContext : IdentityDbContext<User>
+public partial class ApplicationDbContext : IdentityDbContext<User>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
     {
@@ -201,6 +202,22 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<CarePlanTemplateItem> CarePlanTemplateItems { get; set; }
     public DbSet<CareRecommendation> CareRecommendations { get; set; }
 
+    // ===== Patient Alert & Notification Center (مرکز مدیریت هشدار و ارتباطات بیمار) =====
+    public DbSet<AlertRuleTemplate> AlertRuleTemplates { get; set; }
+    public DbSet<AlertRuleTemplateItem> AlertRuleTemplateItems { get; set; }
+    public DbSet<PatientNotificationProfile> PatientNotificationProfiles { get; set; }
+    public DbSet<PatientAlertTemplateAssignment> PatientAlertTemplateAssignments { get; set; }
+    public DbSet<PatientAlertRule> PatientAlertRules { get; set; }
+    public DbSet<PatientAlertRecipient> PatientAlertRecipients { get; set; }
+    public DbSet<PatientBaselineRange> PatientBaselineRanges { get; set; }
+    public DbSet<NotificationMessageTemplate> NotificationMessageTemplates { get; set; }
+    public DbSet<AlertEvent> AlertEvents { get; set; }
+    public DbSet<AlertAcknowledgement> AlertAcknowledgements { get; set; }
+    public DbSet<NotificationDelivery> NotificationDeliveries { get; set; }
+    public DbSet<NotificationDeliveryAttempt> NotificationDeliveryAttempts { get; set; }
+    public DbSet<PatientFamilyMessage> PatientFamilyMessages { get; set; }
+    public DbSet<PatientFamilyMessageRecipient> PatientFamilyMessageRecipients { get; set; }
+
     // ===== Multi-Tenancy / SaaS =====
     public DbSet<Organization> Organizations { get; set; }
     public DbSet<OrganizationSettings> OrganizationSettings { get; set; }
@@ -256,6 +273,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        ConfigureAlertingModel(builder);
         LabModelConfiguration.Configure(builder);
         MultiTenancyModelConfiguration.Configure(builder);
         MarketplaceModelConfiguration.Configure(builder);

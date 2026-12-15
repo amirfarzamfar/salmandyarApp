@@ -249,12 +249,23 @@ public static class DependencyInjection
         services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanTemplateService, Salmandyar.Infrastructure.Services.CarePlans.CarePlanTemplateService>();
         services.AddScoped<Salmandyar.Application.Services.CarePlans.ICareRecommendationService, Salmandyar.Infrastructure.Services.CarePlans.CareRecommendationService>();
 
+        // Patient Alert & Notification Center (مرکز مدیریت هشدار و ارتباطات بیمار)
+        services.AddScoped<Salmandyar.Application.Services.Alerting.IAlertRuleResolver, Salmandyar.Infrastructure.Services.Alerting.AlertRuleResolver>();
+        services.AddScoped<Salmandyar.Application.Services.Alerting.IAlertMessageRenderer, Salmandyar.Application.Services.Alerting.AlertMessageRenderer>();
+        services.AddScoped<Salmandyar.Application.Services.Alerting.IAlertEvaluationService, Salmandyar.Infrastructure.Services.Alerting.AlertEvaluationService>();
+        services.AddScoped<Salmandyar.Application.Services.Alerting.IPatientAlertCenterService, Salmandyar.Infrastructure.Services.Alerting.PatientAlertCenterService>();
+        services.AddScoped<Salmandyar.Application.Services.Alerting.IAlertTemplateLibraryService, Salmandyar.Infrastructure.Services.Alerting.AlertTemplateLibraryService>();
+        services.AddScoped<Salmandyar.Application.Services.Alerting.IPatientFamilyMessageService, Salmandyar.Infrastructure.Services.Alerting.PatientFamilyMessageService>();
+        services.AddScoped<Salmandyar.Application.Services.Alerting.IAlertEscalationService, Salmandyar.Infrastructure.Services.Alerting.AlertEscalationService>();
+        services.AddScoped<Salmandyar.Infrastructure.Services.Alerting.AlertNotificationQueue>();
+
         // Background Services
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.ReminderBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.MedicationBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.AdBalePublishBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.AdExpiryBackgroundService>();
         services.AddHostedService<Salmandyar.Infrastructure.BackgroundServices.CarePlanTaskSchedulerService>();
+        services.AddHostedService<Salmandyar.Infrastructure.Services.Alerting.NotificationOutboxBackgroundService>();
 
         services.AddAuthentication(options =>
         {

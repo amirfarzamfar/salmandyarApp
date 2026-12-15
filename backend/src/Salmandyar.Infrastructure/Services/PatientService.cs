@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.PatientServices;
+using Salmandyar.Application.Services.Alerting;
 using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.Patients.Dtos;
@@ -25,6 +26,7 @@ public class PatientService : IPatientService
     private readonly INotificationService _notificationService;
     private readonly INotificationSettingsService _notificationSettingsService;
     private readonly IServiceNotificationDispatcher _serviceNotificationDispatcher;
+    private readonly IAlertEvaluationService _alertEvaluationService;
     private readonly ITenantContext _tenant;
 
     public PatientService(
@@ -34,6 +36,7 @@ public class PatientService : IPatientService
         INotificationService notificationService,
         INotificationSettingsService notificationSettingsService,
         IServiceNotificationDispatcher serviceNotificationDispatcher,
+        IAlertEvaluationService alertEvaluationService,
         ITenantContext tenant)
     {
         _context = context;
@@ -42,6 +45,7 @@ public class PatientService : IPatientService
         _notificationService = notificationService;
         _notificationSettingsService = notificationSettingsService;
         _serviceNotificationDispatcher = serviceNotificationDispatcher;
+        _alertEvaluationService = alertEvaluationService;
         _tenant = tenant;
     }
 
@@ -720,6 +724,40 @@ public class PatientService : IPatientService
 
         _context.VitalSigns.Add(entity);
         await _context.SaveChangesAsync();
+
+        // ارزیابی موتور هشدار ماژول «مرکز مدیریت هشدار و ارتباطات بیمار».
+        // این فراخوانی افزودنی است و نباید فرآیند ثبت علائم حیاتی را تحت تأثیر قرار دهد.
+        try
+        {
+            var metricValues = new Dictionary<AlertMetric, double>();
+            if (entity.SystolicBloodPressure != 0) metricValues[AlertMetric.SystolicBloodPressure] = entity.SystolicBloodPressure;
+            if (entity.DiastolicBloodPressure != 0) metricValues[AlertMetric.DiastolicBloodPressure] = entity.DiastolicBloodPressure;
+            if (entity.MeanArterialPressure != 0) metricValues[AlertMetric.MeanArterialPressure] = entity.MeanArterialPressure;
+            if (entity.PulseRate != 0) metricValues[AlertMetric.PulseRate] = entity.PulseRate;
+            if (entity.RespiratoryRate != 0) metricValues[AlertMetric.RespiratoryRate] = entity.RespiratoryRate;
+            if (entity.BodyTemperature != 0) metricValues[AlertMetric.BodyTemperature] = entity.BodyTemperature;
+            if (entity.OxygenSaturation != 0) metricValues[AlertMetric.OxygenSaturation] = entity.OxygenSaturation;
+            if (entity.BloodSugar is int bloodSugar && bloodSugar != 0) metricValues[AlertMetric.BloodSugar] = bloodSugar;
+            if (entity.GlasgowComaScale is int gcs && gcs != 0) metricValues[AlertMetric.GlasgowComaScale] = gcs;
+
+            if (metricValues.Count > 0)
+            {
+                await _alertEvaluationService.EvaluateAsync(new AlertEvaluationInput
+                {
+                    CareRecipientId = dto.CareRecipientId,
+                    SourceType = AlertEventSourceType.VitalSign,
+                    EventKey = "vital_sign",
+                    OccurredAtUtc = DateTime.UtcNow,
+                    ReferenceId = entity.Id.ToString(),
+                    ActorUserId = recorderId,
+                    MetricValues = metricValues
+                });
+            }
+        }
+        catch
+        {
+            // شکست ارزیابی هشدار نباید ثبت علائم حیاتی را ناموفق کند.
+        }
 
         var patient = await _context.CareRecipients
             .AsNoTracking()

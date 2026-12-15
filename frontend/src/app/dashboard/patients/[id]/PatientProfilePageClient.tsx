@@ -12,8 +12,9 @@ import NursingReportsTab from '@/components/patients/tabs/NursingReportsTab';
 import PatientProfileTab from '@/components/patients/tabs/PatientProfileTab';
 import TimelineTab from '@/components/patients/tabs/TimelineTab';
 import PatientCarePlanTab from '@/components/patients/tabs/PatientCarePlanTab';
+import AlertCenterTab from '@/components/patients/tabs/alerts/AlertCenterTab';
 import { PatientLabsTab } from '@/features/labs/PatientLabsTab';
-import { Activity, ClipboardList, Clock, FileText, User, Pill, ClipboardCheck, FlaskConical, HeartPulse } from 'lucide-react';
+import { Activity, ClipboardList, Clock, FileText, User, Pill, ClipboardCheck, FlaskConical, HeartPulse, BellRing } from 'lucide-react';
 import { formatPatientAge } from '@/utils/patient-display';
 
 const tabs = [
@@ -26,6 +27,7 @@ const tabs = [
   { id: 'labs', label: 'آزمایش‌ها', icon: FlaskConical },
   { id: 'reports', label: 'گزارش‌های پرستاری', icon: FileText },
   { id: 'timeline', label: 'تایم‌لاین', icon: Clock },
+  { id: 'alerts', label: 'هشدارها و اعلان‌ها', icon: BellRing },
 ];
 
 export default function PatientProfilePageClient() {
@@ -143,6 +145,7 @@ export default function PatientProfilePageClient() {
           {activeTab === 'labs' && <PatientLabsTab patientId={patient.id} canManage={true} />}
           {activeTab === 'reports' && <NursingReportsTab patientId={patient.id} />}
           {activeTab === 'timeline' && <TimelineTab patientId={patient.id} />}
+          {activeTab === 'alerts' && <AlertCenterTab patientId={patient.id} />}
         </div>
       </div>
     </div>

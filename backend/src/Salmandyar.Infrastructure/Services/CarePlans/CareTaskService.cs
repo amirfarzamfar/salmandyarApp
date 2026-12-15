@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.CarePlan;
+using Salmandyar.Application.Services.Alerting;
 using Salmandyar.Application.Services.CarePlans;
 using Salmandyar.Application.Services.Patients;
+using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities.CarePlan;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.MultiTenancy;
@@ -17,11 +19,18 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
     private readonly ICarePlanRealtimeDispatcher? _realtime;
     private readonly ITenantContext _tenant;
 
-    public CareTaskService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant, ICarePlanRealtimeDispatcher? realtime = null)
+    /// <summary>
+    /// موتور هشدار مرکز اعلان بیمار (اختیاری). در صورت وجود، تغییر وضعیت واقعی وظیفه
+    /// (تأخیر در تکمیل یا عدم اجرا) به موتور ارزیابی سپرده می‌شود. اتصال افزودنی است و منطق موجود را تغییر نمی‌دهد.
+    /// </summary>
+    private readonly IAlertEvaluationService? _alertEvaluation;
+
+    public CareTaskService(ApplicationDbContext context, IPatientService patientService, ITenantContext tenant, ICarePlanRealtimeDispatcher? realtime = null, IAlertEvaluationService? alertEvaluation = null)
         : base(context, patientService, tenant)
     {
         _tenant = tenant;
         _realtime = realtime;
+        _alertEvaluation = alertEvaluation;
     }
 
     /// <summary>اطلاع‌رسانی RealTime تغییر وضعیت وظیفه به گروه بیمار (خطا نباید عملیات اصلی را متوقف کند).</summary>
@@ -40,6 +49,30 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
         catch
         {
             // نادیده گرفتن خطای ارسال RealTime
+        }
+    }
+
+    /// <summary>
+    /// اتصال افزودنی به موتور هشدار مرکز اعلان: یک رویداد برنامهٔ مراقبتی را برای بیمار ارزیابی می‌کند.
+    /// فراخوانی پس از ذخیرهٔ اصلی و مقاوم به خطاست تا منطق موجود برنامهٔ مراقبتی هرگز تحت تأثیر قرار نگیرد.
+    /// </summary>
+    private async Task EvaluateCareAlertAsync(int careRecipientId, string eventKey, string referenceId, CancellationToken ct)
+    {
+        if (_alertEvaluation is null || careRecipientId <= 0) return;
+        try
+        {
+            await _alertEvaluation.EvaluateAsync(new AlertEvaluationInput
+            {
+                CareRecipientId = careRecipientId,
+                SourceType = AlertEventSourceType.CarePlan,
+                EventKey = eventKey,
+                OccurredAtUtc = DateTime.UtcNow,
+                ReferenceId = referenceId
+            }, ct);
+        }
+        catch
+        {
+            // خطای موتور هشدار نباید منطق موجود برنامهٔ مراقبتی را متوقف کند.
         }
     }
 
@@ -363,6 +396,13 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
         AddAudit(actor, "CompleteCareTaskOccurrence", nameof(CareTaskOccurrence), occurrence.Id.ToString());
         await SaveAsync(ct);
 
+        // اجرای خارج از بازهٔ مجاز، رویداد «تأخیر در انجام وظیفه» را به موتور هشدار می‌سپارد.
+        if (isLate)
+        {
+            await EvaluateCareAlertAsync(task.CarePlan.CareRecipientId, NotificationEventKeys.CarePlanTaskOverdue,
+                $"task:{task.Id}:occ:{occurrence.Id}", ct);
+        }
+
         await NotifyPatientAsync(task.CarePlanId, occurrence.Id, "Completed", null);
         var list = await MapOccurrencesAsync(new List<CareTaskOccurrence> { occurrence }, ct);
         return list[0];
@@ -388,6 +428,10 @@ public class CareTaskService : CarePlanServiceBase, ICareTaskService
         AddChangeLog(occurrence.Task.CarePlanId, nameof(CareTaskOccurrence), occurrence.Id.ToString(), "Skip",
             null, JsonSerializer.Serialize(new { occurrence.SkipReason }, JsonOptions), dto.SkipReason, actor);
         await SaveAsync(ct);
+
+        // عدم اجرای وظیفه، رویداد «انجام‌نشدن مراقبت» را به موتور هشدار می‌سپارد.
+        await EvaluateCareAlertAsync(occurrence.Task.CarePlan.CareRecipientId, NotificationEventKeys.CarePlanTaskSkipped,
+            $"skip:{occurrence.Id}", ct);
 
         await NotifyPatientAsync(occurrence.Task.CarePlanId, occurrence.Id, "Skipped", occurrence.SkipReason);
         var list = await MapOccurrencesAsync(new List<CareTaskOccurrence> { occurrence }, ct);
