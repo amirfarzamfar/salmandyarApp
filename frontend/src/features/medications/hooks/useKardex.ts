@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { medicationService } from '@/services/medication.service';
 import { medicationAlertSettingsService } from '@/services/medication-alert-settings.service';
-import { CreateMedicationChangeNoteDto, MedicationAdministrationOutcome, MedicationAdministrationReportFilters, MedicationChangeHistoryFilters, PatientMedicationHistoryFilters, ShiftSlot } from '@/types/medication';
+import { CreateMedicationChangeNoteDto, MedicationAdministrationOutcome, MedicationAdministrationReportFilters, MedicationChangeHistoryFilters, PatientMedicationHistoryFilters, ShiftSlot, BulkRecordMedicationDosesDto } from '@/types/medication';
 
 export const useKardex = (patientId: number, date: string) => {
   return useQuery({
@@ -151,6 +151,7 @@ export const useRecordDoseByNurse = () => {
       clinicalNotes,
       patientComment,
       missedReason,
+      delayReason,
     }: {
       doseId: number;
       outcome: MedicationAdministrationOutcome;
@@ -159,6 +160,7 @@ export const useRecordDoseByNurse = () => {
       clinicalNotes?: string;
       patientComment?: string;
       missedReason?: string;
+      delayReason?: string;
     }) =>
       medicationService.recordDoseByNurse(doseId, {
         outcome,
@@ -167,8 +169,20 @@ export const useRecordDoseByNurse = () => {
         clinicalNotes,
         patientComment,
         missedReason,
+        delayReason,
         sideEffectSeverity: 0,
       }),
+    onSuccess: () => invalidateMedicationQueries(queryClient),
+  });
+};
+
+/** ثبت گروهی دارودهی همه داروهای یک ساعت مشخص. */
+export const useBulkRecordDoses = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: BulkRecordMedicationDosesDto) =>
+      medicationService.bulkRecordDosesByNurse(data),
     onSuccess: () => invalidateMedicationQueries(queryClient),
   });
 };

@@ -36,9 +36,15 @@ public interface IMedicationService
     Task RecordDoseAsync(int doseId, RecordDoseDto dto, string userId, bool preventBeforeScheduledTime);
     Task<MedicationDoseDto> ConfirmDoseByPatientAsync(int doseId, PatientConfirmMedicationDoseDto dto, string userId);
     Task<MedicationDoseDto> SkipDoseByPatientAsync(int doseId, PatientSkipMedicationDoseDto dto, string userId);
-    Task<MedicationDoseDto> RecordDoseByNurseAsync(int doseId, NurseRecordMedicationDoseDto dto, string userId, bool isAdminLike);
+    Task<MedicationDoseDto> RecordDoseByNurseAsync(int doseId, NurseRecordMedicationDoseDto dto, string userId, bool isAdminLike, bool applyNurseShiftRules = true);
+
+    /// <summary>ثبت گروهی دارودهی برای همه داروهای یک ساعت مشخص (اتمیک با نتیجه مستقل هر دارو).</summary>
+    Task<BulkRecordMedicationDosesResultDto> BulkRecordDosesByNurseAsync(BulkRecordMedicationDosesDto dto, string userId, bool isAdminLike);
+
     Task<MedicationDoseDto> ReviewDoseAsync(int doseId, ReviewMedicationDoseDto dto, string userId, bool isAdminLike);
-    Task<MedicationDoseDto> CorrectDoseAsync(int doseId, CorrectMedicationDoseDto dto, string userId);
+
+    /// <summary>اصلاح ثبت نوبت دارویی؛ در صورت نبود دسترسی مدیریتی، محدودیت شیفت پرستار اعمال می‌شود.</summary>
+    Task<MedicationDoseDto> CorrectDoseAsync(int doseId, CorrectMedicationDoseDto dto, string userId, bool isAdminLike = true);
     Task ResetDoseAsync(int doseId, string userId);
     Task<List<MedicationInventoryTransactionDto>> GetInventoryTransactionsAsync(int medicationId);
     Task<List<MedicationAlertHistoryDto>> GetAlertHistoriesAsync(int medicationId);

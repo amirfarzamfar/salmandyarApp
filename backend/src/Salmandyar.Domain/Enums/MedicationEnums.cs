@@ -41,7 +41,10 @@ public enum MedicationVerificationStatus
     Pending = 0,
     ConfirmedByNurse = 1,
     CorrectedByAdmin = 2,
-    RejectedByNurse = 3
+    RejectedByNurse = 3,
+
+    /// <summary>ثبت/اصلاح وضعیت نوبت توسط پرستار شیفت (متمایز از اصلاح مدیریتی).</summary>
+    CorrectedByNurse = 4
 }
 
 public enum MedicationAdministrationSourceType

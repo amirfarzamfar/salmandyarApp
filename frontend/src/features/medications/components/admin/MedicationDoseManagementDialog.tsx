@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, History, Pencil, RotateCcw
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MedicationAdministrationOutcome, MedicationAdministrationReportRow, MedicationTimingStatus } from "@/types/medication";
 import { useCorrectDose, useDoseHistory, useResetDoseLog, useReviewDose } from "@/features/medications/hooks/useKardex";
-import { getMedicationDoseStatusPresentation, getShiftSlotLabel } from "@/features/medications/lib/administration-ui";
+import { getDoseHistoryActionLabel, getMedicationDoseStatusPresentation, getShiftSlotLabel } from "@/features/medications/lib/administration-ui";
 import { toast } from "react-hot-toast";
 
 type Mode = "review" | "correct";
@@ -420,7 +420,7 @@ export function MedicationDoseManagementDialog({
                         <span>{new Date(item.changedAtUtc).toLocaleString("fa-IR")}</span>
                         <span>{item.changedByName || "-"}</span>
                       </div>
-                      <div className="mt-2 text-sm font-bold text-slate-900">{item.action}</div>
+                      <div className="mt-2 text-sm font-bold text-slate-900">{getDoseHistoryActionLabel(item.action)}</div>
                       {(item.reason || item.notes) ? (
                         <div className="mt-2 rounded-2xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
                           {item.reason ? <div>دلیل: {item.reason}</div> : null}

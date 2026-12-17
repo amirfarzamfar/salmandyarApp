@@ -76,7 +76,8 @@ export enum MedicationVerificationStatus {
     Pending = 0,
     ConfirmedByNurse = 1,
     CorrectedByAdmin = 2,
-    RejectedByNurse = 3
+    RejectedByNurse = 3,
+    CorrectedByNurse = 4
 }
 
 export enum MedicationAdministrationSourceType {
@@ -379,9 +380,43 @@ export interface NurseRecordMedicationDoseDto {
     clinicalNotes?: string;
     patientComment?: string;
     missedReason?: string;
+    /** دلیل تأخیر؛ برای ثبت بیش از یک ساعت پس از زمان مقرر الزامی است. */
+    delayReason?: string;
     sideEffectSeverity: SideEffectSeverity;
     sideEffectDescription?: string;
     attachmentPath?: string;
+}
+
+/** یک قلم از ثبت گروهی دارودهی (داروهای یک ساعت مشخص). */
+export interface BulkRecordMedicationDoseItemDto {
+    doseId: number;
+    outcome: MedicationAdministrationOutcome;
+    actualAdministrationAt?: string;
+    /** دلیل تأخیر؛ برای ثبت دیرهنگام (بیش از یک ساعت) الزامی است. */
+    delayReason?: string;
+    notes?: string;
+    clinicalNotes?: string;
+}
+
+export interface BulkRecordMedicationDosesDto {
+    items: BulkRecordMedicationDoseItemDto[];
+}
+
+/** نتیجهٔ ثبت گروهی برای هر دارو به‌صورت مستقل. */
+export interface BulkRecordMedicationDoseResultDto {
+    doseId: number;
+    success: boolean;
+    skipped: boolean;
+    dose?: MedicationDose;
+    message?: string;
+}
+
+export interface BulkRecordMedicationDosesResultDto {
+    totalCount: number;
+    recordedCount: number;
+    skippedCount: number;
+    failedCount: number;
+    results: BulkRecordMedicationDoseResultDto[];
 }
 
 export interface ReviewMedicationDoseDto {

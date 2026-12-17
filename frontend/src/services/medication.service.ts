@@ -11,6 +11,8 @@ import {
   NurseRecordMedicationDoseDto,
   ReviewMedicationDoseDto,
   CorrectMedicationDoseDto,
+  BulkRecordMedicationDosesDto,
+  BulkRecordMedicationDosesResultDto,
   MedicationDoseStatusHistory,
   MedicationAdministrationOverviewReport,
   MedicationAdministrationTrendPoint,
@@ -127,6 +129,12 @@ export const medicationService = {
 
   recordDoseByNurse: async (doseId: number, data: NurseRecordMedicationDoseDto) => {
     const response = await api.post<MedicationDose>(`/medications/doses/${doseId}/record-by-nurse`, data);
+    return response.data;
+  },
+
+  /** ثبت گروهی دارودهی همه داروهای یک ساعت مشخص. */
+  bulkRecordDosesByNurse: async (data: BulkRecordMedicationDosesDto) => {
+    const response = await api.post<BulkRecordMedicationDosesResultDto>(`/medications/doses/bulk-record-by-nurse`, data);
     return response.data;
   },
 

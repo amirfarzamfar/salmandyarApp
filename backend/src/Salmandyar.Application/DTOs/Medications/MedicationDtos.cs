@@ -208,6 +208,9 @@ public class NurseRecordMedicationDoseDto
     public string? ClinicalNotes { get; set; }
     public string? PatientComment { get; set; }
     public string? MissedReason { get; set; }
+
+    /// <summary>دلیل تأخیر؛ برای ثبت دارودهی بیش از یک ساعت پس از زمان مقرر الزامی است.</summary>
+    public string? DelayReason { get; set; }
     public SideEffectSeverity SideEffectSeverity { get; set; }
     public string? SideEffectDescription { get; set; }
     public string? AttachmentPath { get; set; }
@@ -218,6 +221,52 @@ public class ReviewMedicationDoseDto
     public bool Approve { get; set; }
     public string? Reason { get; set; }
     public string? ClinicalNotes { get; set; }
+}
+
+/// <summary>یک قلم از عملیات ثبت گروهی دارودهی (داروهای یک ساعت مشخص).</summary>
+public class BulkRecordMedicationDoseItemDto
+{
+    public int DoseId { get; set; }
+    public MedicationAdministrationOutcome Outcome { get; set; } = MedicationAdministrationOutcome.Taken;
+    public DateTime? ActualAdministrationAt { get; set; }
+
+    /// <summary>دلیل تأخیر؛ برای ثبت دیرهنگام (بیش از یک ساعت پس از زمان مقرر) الزامی است.</summary>
+    public string? DelayReason { get; set; }
+    public string? Notes { get; set; }
+    public string? ClinicalNotes { get; set; }
+}
+
+/// <summary>درخواست ثبت گروهی دارودهی برای چند نوبت دارویی.</summary>
+public class BulkRecordMedicationDosesDto
+{
+    public List<BulkRecordMedicationDoseItemDto> Items { get; set; } = new();
+}
+
+/// <summary>نتیجه ثبت گروهی برای هر نوبت دارویی به‌صورت مستقل.</summary>
+public class BulkRecordMedicationDoseResultDto
+{
+    public int DoseId { get; set; }
+
+    /// <summary>ثبت با موفقیت انجام شد.</summary>
+    public bool Success { get; set; }
+
+    /// <summary>نوبت قبلاً ثبت شده بود و دوباره ثبت نشد.</summary>
+    public bool Skipped { get; set; }
+
+    public MedicationDoseDto? Dose { get; set; }
+
+    /// <summary>پیام موفقیت یا علت عدم ثبت برای نمایش به کاربر.</summary>
+    public string? Message { get; set; }
+}
+
+/// <summary>خلاصه نتیجه ثبت گروهی دارودهی.</summary>
+public class BulkRecordMedicationDosesResultDto
+{
+    public int TotalCount { get; set; }
+    public int RecordedCount { get; set; }
+    public int SkippedCount { get; set; }
+    public int FailedCount { get; set; }
+    public List<BulkRecordMedicationDoseResultDto> Results { get; set; } = new();
 }
 
 public class CorrectMedicationDoseDto

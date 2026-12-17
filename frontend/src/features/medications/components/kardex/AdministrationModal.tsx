@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ClipboardCheck, History, RefreshCcw, ShieldAlert, X } from "lucide-react";
-import { MedicationAdministrationOutcome, MedicationDose } from "@/types/medication";
+import { Check, ClipboardCheck, Clock, History, RefreshCcw, ShieldAlert, X } from "lucide-react";
+import { MedicationAdministrationOutcome, MedicationAdministrationSourceType, MedicationDose, MedicationVerificationStatus } from "@/types/medication";
 import { useDoseHistory } from "../../hooks/useKardex";
-import { getMedicationDoseStatusPresentation, isDosePendingReview } from "../../lib/administration-ui";
+import { getDoseHistoryActionLabel, getMedicationDoseStatusPresentation, isDoseCompleted, isDosePendingReview } from "../../lib/administration-ui";
 
 const FallbackDialog = ({ open, children }: { open: boolean; children: React.ReactNode }) => {
   if (!open) return null;
@@ -38,6 +38,7 @@ interface AdministrationModalProps {
     notes?: string;
     clinicalNotes?: string;
     missedReason?: string;
+    delayReason?: string;
   }) => Promise<void> | void;
   onReview: (approve: boolean, reason?: string, clinicalNotes?: string) => Promise<void> | void;
   onCorrect?: (payload: {
@@ -55,7 +56,8 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
   const [note, setNote] = useState("");
   const [clinicalNotes, setClinicalNotes] = useState("");
   const [correctionReason, setCorrectionReason] = useState("");
-  const [action, setAction] = useState<'recordTaken' | 'recordMissed' | 'approve' | 'reject' | 'correctTaken' | 'correctMissed' | null>(null);
+  const [delayReason, setDelayReason] = useState("");
+  const [action, setAction] = useState<'recordTaken' | 'recordLate' | 'recordMissed' | 'approve' | 'reject' | 'correctTaken' | 'correctMissed' | null>(null);
   const { data: historyItems, isLoading: isLoadingHistory } = useDoseHistory(dose?.id);
 
   useEffect(() => {
@@ -64,17 +66,38 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
       setNote("");
       setClinicalNotes("");
       setCorrectionReason("");
+      setDelayReason("");
     }
   }, [isOpen]);
 
   const statusPresentation = dose ? getMedicationDoseStatusPresentation(dose) : null;
   const pendingReview = dose ? isDosePendingReview(dose) : false;
-  const canReset = Boolean(dose && onReset && (dose.status !== 0 || dose.actualAdministrationAt || dose.notes || dose.missedReason));
+  const recorded = dose ? isDoseCompleted(dose) : false;
+  // ثبت دیرهنگام (بیش از یک ساعت پس از زمان مقرر) نیازمند دلیل تأخیر است.
+  const isLateDose = dose ? (Date.now() - new Date(dose.scheduledTime).getTime()) / 60000 > 60 : false;
+  // «بازگردانی ثبت» فقط در پنل مدیر (admin) در دسترس است؛ پرستار به‌جای آن «ثبت دارودهی با تأخیر» دارد.
+  const canReset = Boolean(mode === 'admin' && dose && onReset && (dose.status !== 0 || dose.actualAdministrationAt || dose.notes || dose.missedReason));
+  const canCorrect = Boolean(onCorrect && dose && (recorded || dose.verificationStatus === MedicationVerificationStatus.RejectedByNurse));
+  // «اصلاح به مصرف‌شده» فقط در پنل مدیر نمایش داده می‌شود (در پنل پرستار پنهان است).
+  const canCorrectTaken = Boolean(canCorrect && mode === 'admin');
+  // نوبتی که به‌صورت خودکار (سیستمی) «مصرف‌نشده» ثبت شده است.
+  const isAutoMissedDose = Boolean(
+    dose &&
+      dose.administrationOutcome === MedicationAdministrationOutcome.Missed &&
+      dose.sourceType === MedicationAdministrationSourceType.System
+  );
+  // در پنل پرستار، به‌جای بازگردانی ثبت، امکان ثبت دارودهی با تأخیر فراهم می‌شود.
+  const showLateRecord = isAutoMissedDose && mode !== 'admin';
+  // «تأیید/رد ثبت بیمار» فقط برای نقش‌های مدیریتی (و پنل بیمار) است و در پنل پرستار پنهان می‌شود.
+  const showPatientReview = pendingReview && mode === 'admin';
+  const showRecordActions = !recorded;
 
   const actionTitle = useMemo(() => {
     switch (action) {
       case 'recordTaken':
-        return 'ثبت مصرف توسط پرستار';
+        return 'ثبت دارودهی (مصرف‌شده)';
+      case 'recordLate':
+        return 'ثبت دارودهی با تأخیر';
       case 'recordMissed':
         return 'ثبت مصرف‌نشده';
       case 'approve':
@@ -93,12 +116,13 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
   if (!dose || !statusPresentation) return null;
 
   const handleConfirm = async () => {
-    if (action === 'recordTaken') {
+    if (action === 'recordTaken' || action === 'recordLate') {
       await onRecord({
         outcome: MedicationAdministrationOutcome.Taken,
         actualAdministrationAt: new Date().toISOString(),
         notes: note,
         clinicalNotes,
+        delayReason: delayReason.trim() || undefined,
       });
     } else if (action === 'recordMissed') {
       await onRecord({
@@ -208,69 +232,93 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
           </div>
         )}
 
+        {showLateRecord && (
+          <div className="mb-4 rounded-xl border border-amber-100 bg-amber-50 p-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm text-amber-800">
+                این نوبت به‌صورت خودکار «مصرف‌نشده» ثبت شده است. در صورت دارودهی با تأخیر، می‌توانید ثبت را با درج دلیل تأخیر انجام دهید.
+              </div>
+              <FallbackButton
+                variant="warning"
+                onClick={() => setAction('recordLate')}
+                className="shrink-0 w-full sm:w-auto"
+              >
+                <Clock className="w-4 h-4" />
+                ثبت دارودهی با تأخیر
+              </FallbackButton>
+            </div>
+          </div>
+        )}
+
         {!action ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              {!pendingReview && (
-                <>
-                  <button
-                    onClick={() => setAction('recordTaken')}
-                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-teal-100 bg-teal-50/50 rounded-2xl hover:border-teal-500 hover:bg-teal-50 transition-all group"
-                  >
-                    <div className="p-3 bg-teal-100 text-teal-600 rounded-full group-hover:scale-110 transition-transform">
-                      <Check className="w-6 h-6" />
-                    </div>
-                    <span className="font-bold text-teal-900 text-center text-sm sm:text-base">ثبت مصرف</span>
-                  </button>
-
-                  <button
-                    onClick={() => setAction('recordMissed')}
-                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-red-100 bg-red-50/50 rounded-2xl hover:border-red-500 hover:bg-red-50 transition-all group"
-                  >
-                    <div className="p-3 bg-red-100 text-red-600 rounded-full group-hover:scale-110 transition-transform">
-                      <ShieldAlert className="w-6 h-6" />
-                    </div>
-                    <span className="font-bold text-red-900 text-center text-sm sm:text-base">ثبت مصرف‌نشده</span>
-                  </button>
-                </>
-              )}
-
-              {pendingReview && (
-                <>
-                  <button
-                    onClick={() => setAction('approve')}
-                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-emerald-100 bg-emerald-50/50 rounded-2xl hover:border-emerald-500 transition-all group"
-                  >
-                    <div className="p-3 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform">
-                      <Check className="w-6 h-6" />
-                    </div>
-                    <span className="font-bold text-emerald-900 text-center text-sm sm:text-base">تأیید ثبت بیمار</span>
-                  </button>
-
-                  <button
-                    onClick={() => setAction('reject')}
-                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-rose-100 bg-rose-50/50 rounded-2xl hover:border-rose-500 transition-all group"
-                  >
-                    <div className="p-3 bg-rose-100 text-rose-600 rounded-full group-hover:scale-110 transition-transform">
-                      <X className="w-6 h-6" />
-                    </div>
-                    <span className="font-bold text-rose-900 text-center text-sm sm:text-base">رد ثبت بیمار</span>
-                  </button>
-                </>
-              )}
-            </div>
-
-            {mode === 'admin' && onCorrect && (
+            {showRecordActions && (
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <button
-                  onClick={() => setAction('correctTaken')}
-                  className="flex flex-col items-center gap-2 sm:gap-3 p-4 border border-violet-200 bg-violet-50 rounded-2xl"
+                  onClick={() => setAction('recordTaken')}
+                  className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-teal-100 bg-teal-50/50 rounded-2xl hover:border-teal-500 hover:bg-teal-50 transition-all group"
                 >
-                  <div className="rounded-full bg-violet-100 p-3 text-violet-600">
-                    <ClipboardCheck className="w-5 h-5" />
+                  <div className="p-3 bg-teal-100 text-teal-600 rounded-full group-hover:scale-110 transition-transform">
+                    <Check className="w-6 h-6" />
                   </div>
-                  <span className="font-bold text-violet-900 text-center text-sm sm:text-base">اصلاح به مصرف‌شده</span>
+                  <span className="font-bold text-teal-900 text-center text-sm sm:text-base">ثبت دارودهی</span>
                 </button>
+
+                <button
+                  onClick={() => setAction('recordMissed')}
+                  className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-red-100 bg-red-50/50 rounded-2xl hover:border-red-500 hover:bg-red-50 transition-all group"
+                >
+                  <div className="p-3 bg-red-100 text-red-600 rounded-full group-hover:scale-110 transition-transform">
+                    <ShieldAlert className="w-6 h-6" />
+                  </div>
+                  <span className="font-bold text-red-900 text-center text-sm sm:text-base">ثبت مصرف‌نشده</span>
+                </button>
+              </div>
+            )}
+
+            {showPatientReview && (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <button
+                  onClick={() => setAction('approve')}
+                  className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-emerald-100 bg-emerald-50/50 rounded-2xl hover:border-emerald-500 transition-all group"
+                >
+                  <div className="p-3 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform">
+                    <Check className="w-6 h-6" />
+                  </div>
+                  <span className="font-bold text-emerald-900 text-center text-sm sm:text-base">تأیید ثبت بیمار</span>
+                </button>
+
+                <button
+                  onClick={() => setAction('reject')}
+                  className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 border-2 border-rose-100 bg-rose-50/50 rounded-2xl hover:border-rose-500 transition-all group"
+                >
+                  <div className="p-3 bg-rose-100 text-rose-600 rounded-full group-hover:scale-110 transition-transform">
+                    <X className="w-6 h-6" />
+                  </div>
+                  <span className="font-bold text-rose-900 text-center text-sm sm:text-base">رد ثبت بیمار</span>
+                </button>
+              </div>
+            )}
+
+            {pendingReview && mode !== 'admin' && (
+              <div className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-800">
+                این نوبت توسط بیمار ثبت شده و در انتظار تأیید سوپروایزر است.
+              </div>
+            )}
+
+            {canCorrect && (
+              <div className={`grid gap-3 sm:gap-4 ${canCorrectTaken ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {canCorrectTaken && (
+                  <button
+                    onClick={() => setAction('correctTaken')}
+                    className="flex flex-col items-center gap-2 sm:gap-3 p-4 border border-violet-200 bg-violet-50 rounded-2xl"
+                  >
+                    <div className="rounded-full bg-violet-100 p-3 text-violet-600">
+                      <ClipboardCheck className="w-5 h-5" />
+                    </div>
+                    <span className="font-bold text-violet-900 text-center text-sm sm:text-base">اصلاح به مصرف‌شده</span>
+                  </button>
+                )}
                 <button
                   onClick={() => setAction('correctMissed')}
                   className="flex flex-col items-center gap-2 sm:gap-3 p-4 border border-violet-200 bg-violet-50 rounded-2xl"
@@ -297,7 +345,7 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
                   {historyItems.map((item) => (
                     <div key={item.id} className="rounded-xl bg-white p-3 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <span className="font-bold text-slate-800 break-all">{item.action}</span>
+                        <span className="font-bold text-slate-800 break-all">{getDoseHistoryActionLabel(item.action)}</span>
                         <span className="text-xs text-slate-500">{new Date(item.changedAtUtc).toLocaleString('fa-IR')}</span>
                       </div>
                       <div className="mt-1 text-xs text-slate-600 break-words">توسط: {item.changedByName || 'سیستم'}</div>
@@ -331,10 +379,28 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
               onChange={(e) => setClinicalNotes(e.target.value)}
             />
 
+            {action === 'recordLate' && (
+              <input
+                className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-amber-200 outline-none"
+                placeholder="دلیل تأخیر (الزامی)"
+                value={delayReason}
+                onChange={(e) => setDelayReason(e.target.value)}
+              />
+            )}
+
+            {action === 'recordTaken' && isLateDose && (
+              <input
+                className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-amber-200 outline-none"
+                placeholder="دلیل تأخیر (الزامی — بیش از یک ساعت از زمان مقرر گذشته است)"
+                value={delayReason}
+                onChange={(e) => setDelayReason(e.target.value)}
+              />
+            )}
+
             {(action === 'correctTaken' || action === 'correctMissed') && (
               <input
                 className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-teal-200 outline-none"
-                placeholder="دلیل اصلاح توسط ادمین"
+                placeholder="دلیل اصلاح (الزامی)"
                 value={correctionReason}
                 onChange={(e) => setCorrectionReason(e.target.value)}
               />
@@ -345,11 +411,12 @@ export const AdministrationModal = ({ isOpen, onClose, mode = 'staff', dose, onR
                 بازگشت
               </FallbackButton>
               <FallbackButton
-                variant={action === 'approve' ? 'primary' : action === 'recordTaken' || action === 'correctTaken' ? 'primary' : 'destructive'}
+                variant={action === 'recordLate' ? 'warning' : action === 'recordMissed' || action === 'reject' || action === 'correctMissed' ? 'destructive' : 'primary'}
                 className="flex-1"
                 disabled={
                   ((action === 'recordMissed' || action === 'reject' || action === 'correctMissed') && !note.trim()) ||
-                  ((action === 'correctTaken' || action === 'correctMissed') && !correctionReason.trim())
+                  ((action === 'correctTaken' || action === 'correctMissed') && !correctionReason.trim()) ||
+                  ((action === 'recordTaken' && isLateDose) || action === 'recordLate') && !delayReason.trim()
                 }
                 onClick={() => void handleConfirm()}
               >

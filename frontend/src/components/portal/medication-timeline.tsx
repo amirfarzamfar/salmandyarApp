@@ -51,6 +51,7 @@ import { cn } from "@/lib/utils";
 import { StockStatusBadge } from "@/features/medications/components/shared/StockStatusBadge";
 import { MedicationChangeHistoryTimeline } from "@/features/medications/components/history/MedicationChangeHistoryTimeline";
 import {
+  getDoseHistoryActionLabel,
   getMedicationDoseStatusPresentation,
   isDoseCompleted,
   isDosePendingReview,
@@ -407,7 +408,7 @@ export function MedicationTimeline({ patientId, highlightedDoseId }: MedicationT
                   {historyItems.map((item) => (
                     <div key={item.id} className="rounded-3xl border border-slate-200 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-bold text-slate-900">{item.action}</div>
+                        <div className="font-bold text-slate-900">{getDoseHistoryActionLabel(item.action)}</div>
                         <div className="text-xs text-slate-500">
                           {new Date(item.changedAtUtc).toLocaleString('fa-IR')}
                         </div>
@@ -603,7 +604,7 @@ function DoseSection({
             const isExpired = !isDoseCompleted(dose) && !!doseWindow && new Date() > doseWindow.latest;
             const isCompleted = isDoseCompleted(dose);
             const isBusy = isLoadingAction && activeDoseId === dose.id;
-            const statusPresentation = getMedicationDoseStatusPresentation(dose);
+            const statusPresentation = getMedicationDoseStatusPresentation(dose, { audience: 'patient' });
             const pendingReview = isDosePendingReview(dose);
 
             return (
@@ -907,7 +908,7 @@ function MedicationHistoryPanel({
               <option value="">همه وضعیت‌های زمانی</option>
               <option value={MedicationTimingStatus.OnTime}>به‌موقع</option>
               <option value={MedicationTimingStatus.Late}>با تأخیر</option>
-              <option value={MedicationTimingStatus.Missed}>Missed</option>
+              <option value={MedicationTimingStatus.Missed}>مصرف‌نشده</option>
             </select>
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-teal-200 hover:bg-teal-50/50">
               <input
@@ -931,7 +932,7 @@ function MedicationHistoryPanel({
       ) : (
         <div className="space-y-3">
           {doses.map((dose) => {
-            const statusPresentation = getMedicationDoseStatusPresentation(dose);
+            const statusPresentation = getMedicationDoseStatusPresentation(dose, { audience: 'patient' });
 
             return (
               <PortalCard key={dose.id} className="border border-slate-100 bg-white transition hover:shadow-soft-md">

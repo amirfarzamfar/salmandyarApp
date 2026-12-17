@@ -595,7 +595,7 @@ public class MedicationsController : ControllerBase
     [HttpPost("doses/{doseId}/correct")]
     public async Task<ActionResult<MedicationDoseDto>> CorrectDose(int doseId, [FromBody] CorrectMedicationDoseDto dto)
     {
-        if (!IsAdminLikeActor())
+        if (IsPatientSelfServiceActor())
         {
             return Forbid();
         }
@@ -605,7 +605,58 @@ public class MedicationsController : ControllerBase
 
         try
         {
-            return Ok(await _medicationService.CorrectDoseAsync(doseId, dto, userId));
+            // پرستار شیفت نیز مجاز به اصلاح سوابق شیفت خود تا یک ساعت پس از پایان شیفت است؛
+            // محدودیت زمانی/دسترسی در لایهٔ سرویس (Backend) اعمال می‌شود.
+            var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+            if (!string.IsNullOrEmpty(restrictedCaregiverId))
+            {
+                var careRecipientId = await _medicationService.GetDoseCareRecipientIdAsync(doseId);
+                if (!careRecipientId.HasValue) return NotFound(new { error = "Dose not found" });
+
+                var patient = await _patientService.GetPatientByIdAsync(careRecipientId.Value, restrictedCaregiverId);
+                if (patient == null) return Forbid();
+            }
+
+            return Ok(await _medicationService.CorrectDoseAsync(doseId, dto, userId, IsAdminLikeActor()));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+    }
+
+    /// <summary>ثبت گروهی دارودهی برای همه داروهای یک ساعت مشخص (خروجی مستقل برای هر دارو).</summary>
+    [HttpPost("doses/bulk-record-by-nurse")]
+    public async Task<ActionResult<BulkRecordMedicationDosesResultDto>> BulkRecordByNurse([FromBody] BulkRecordMedicationDosesDto dto)
+    {
+        if (IsPatientSelfServiceActor())
+        {
+            return Forbid();
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+
+        try
+        {
+            var restrictedCaregiverId = GetCaregiverIdIfRestricted();
+            if (!string.IsNullOrEmpty(restrictedCaregiverId) && dto.Items is { Count: > 0 })
+            {
+                foreach (var item in dto.Items)
+                {
+                    var careRecipientId = await _medicationService.GetDoseCareRecipientIdAsync(item.DoseId);
+                    if (!careRecipientId.HasValue) continue;
+
+                    var patient = await _patientService.GetPatientByIdAsync(careRecipientId.Value, restrictedCaregiverId);
+                    if (patient == null) return Forbid();
+                }
+            }
+
+            return Ok(await _medicationService.BulkRecordDosesByNurseAsync(dto, userId, IsAdminLikeActor()));
         }
         catch (InvalidOperationException ex)
         {

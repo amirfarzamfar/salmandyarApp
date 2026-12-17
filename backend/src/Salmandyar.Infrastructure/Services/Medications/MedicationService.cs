@@ -1004,7 +1004,7 @@ public class MedicationService : IMedicationService
             SideEffectSeverity = dto.SideEffectSeverity,
             SideEffectDescription = dto.SideEffectDescription,
             AttachmentPath = dto.AttachmentPath
-        }, userId, isAdminLike: false);
+        }, userId, isAdminLike: false, applyNurseShiftRules: false);
     }
 
     public async Task<MedicationDoseDto> ConfirmDoseByPatientAsync(int doseId, PatientConfirmMedicationDoseDto dto, string userId)
@@ -1114,22 +1114,144 @@ public class MedicationService : IMedicationService
         return MapToDoseDto(dose);
     }
 
-    public async Task<MedicationDoseDto> RecordDoseByNurseAsync(int doseId, NurseRecordMedicationDoseDto dto, string userId, bool isAdminLike)
+    public async Task<MedicationDoseDto> RecordDoseByNurseAsync(int doseId, NurseRecordMedicationDoseDto dto, string userId, bool isAdminLike, bool applyNurseShiftRules = true)
     {
         var dose = await GetDoseForRecordingAsync(doseId);
         if (dose == null) throw new KeyNotFoundException("Dose not found");
 
+        await ApplyNurseDoseRecordingAsync(dose, dto, userId, isAdminLike, applyNurseShiftRules);
+
+        await EvaluateLowStockAlertAsync(dose.PatientMedication);
+        await _context.SaveChangesAsync();
+        return MapToDoseDto(dose);
+    }
+
+    /// <summary>
+    /// ثبت گروهی دارودهی برای همه داروهای یک ساعت مشخص. هر نوبت مستقل پردازش می‌شود و نتیجه
+    /// (موفق/رد‌شده به‌دلیل تکراری یا محدودیت) برای هر دارو برگردانده می‌شود. کل عملیات در یک
+    /// تراکنش ذخیره می‌شود تا ثبت ناقص رخ ندهد.
+    /// </summary>
+    public async Task<BulkRecordMedicationDosesResultDto> BulkRecordDosesByNurseAsync(BulkRecordMedicationDosesDto dto, string userId, bool isAdminLike)
+    {
+        var result = new BulkRecordMedicationDosesResultDto
+        {
+            TotalCount = dto.Items?.Count ?? 0
+        };
+
+        if (dto.Items == null || dto.Items.Count == 0)
+        {
+            return result;
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        var touchedMedications = new List<PatientMedication>();
+
+        foreach (var item in dto.Items)
+        {
+            var itemResult = new BulkRecordMedicationDoseResultDto { DoseId = item.DoseId };
+
+            try
+            {
+                var dose = await GetDoseForRecordingAsync(item.DoseId);
+                if (dose == null)
+                {
+                    itemResult.Message = "نوبت دارویی یافت نشد.";
+                    result.FailedCount++;
+                    result.Results.Add(itemResult);
+                    continue;
+                }
+
+                if (IsDoseAlreadyRecorded(dose))
+                {
+                    itemResult.Skipped = true;
+                    itemResult.Message = "این نوبت قبلاً ثبت شده است.";
+                    result.SkippedCount++;
+                    result.Results.Add(itemResult);
+                    continue;
+                }
+
+                var nurseDto = new NurseRecordMedicationDoseDto
+                {
+                    Outcome = item.Outcome,
+                    ActualAdministrationAt = item.ActualAdministrationAt,
+                    Notes = item.Notes,
+                    ClinicalNotes = item.ClinicalNotes,
+                    MissedReason = item.Outcome == MedicationAdministrationOutcome.Missed ? item.DelayReason : null,
+                    DelayReason = item.DelayReason
+                };
+
+                await ApplyNurseDoseRecordingAsync(dose, nurseDto, userId, isAdminLike, applyNurseShiftRules: true);
+
+                if (!touchedMedications.Contains(dose.PatientMedication))
+                {
+                    touchedMedications.Add(dose.PatientMedication);
+                }
+
+                itemResult.Success = true;
+                itemResult.Message = "دارودهی ثبت شد.";
+                itemResult.Dose = MapToDoseDto(dose);
+                result.RecordedCount++;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
+            {
+                itemResult.Message = ex.Message;
+                result.FailedCount++;
+            }
+
+            result.Results.Add(itemResult);
+        }
+
+        foreach (var medication in touchedMedications)
+        {
+            await EvaluateLowStockAlertAsync(medication);
+        }
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return result;
+    }
+
+    /// <summary>
+    /// منطق مشترک ثبت دارودهی توسط پرستار/ادمین بدون ذخیره‌سازی (برای ثبت تکی و گروهی).
+    /// قوانین زمانی، محدودیت شیفت و جلوگیری از ثبت تکراری در همین متد اعمال می‌شوند.
+    /// </summary>
+    private async Task ApplyNurseDoseRecordingAsync(
+        MedicationDose dose,
+        NurseRecordMedicationDoseDto dto,
+        string userId,
+        bool isAdminLike,
+        bool applyNurseShiftRules)
+    {
         EnsureDoseSnapshots(dose);
 
-        var actualAdministrationAt = dto.Outcome == MedicationAdministrationOutcome.Taken
+        var recordedMoment = dto.Outcome == MedicationAdministrationOutcome.Taken
             ? NormalizeUtc(dto.ActualAdministrationAt ?? DateTime.UtcNow)
             : (DateTime?)null;
-        var timingStatus = dto.Outcome switch
+
+        if (applyNurseShiftRules)
         {
-            MedicationAdministrationOutcome.Taken => CalculateTimingStatus(dose.ScheduledTime, actualAdministrationAt!.Value, dto.Outcome),
-            MedicationAdministrationOutcome.Missed => MedicationTimingStatus.Missed,
-            _ => MedicationTimingStatus.Unknown
-        };
+            if (!isAdminLike && !IsAutoMissedBySystemDose(dose))
+            {
+                EnsureDoseNotAlreadyRecorded(dose);
+            }
+
+            EnsureDelayReasonWhenLate(dose, dto, recordedMoment, isAdminLike);
+        }
+
+        var timingStatus = ResolveNurseTimingStatus(dose, dto.Outcome, recordedMoment, applyNurseShiftRules);
+
+        // در بازه مجاز (یک ساعت قبل تا یک ساعت بعد) زمان ثبت، برابر زمان مقررشدهٔ دارو در کاردکس
+        // ذخیره می‌شود؛ زمان واقعی ثبت هرگز جایگزین زمان برنامه‌ریزی‌شده نمی‌شود.
+        var actualAdministrationAt = dto.Outcome == MedicationAdministrationOutcome.Taken
+            && applyNurseShiftRules
+            && timingStatus == MedicationTimingStatus.OnTime
+                ? NormalizeUtc(dose.ScheduledTime)
+                : recordedMoment;
+
+        var delayReason = string.IsNullOrWhiteSpace(dto.DelayReason) ? dto.MissedReason : dto.DelayReason;
+
         var verificationStatus = isAdminLike
             ? MedicationVerificationStatus.CorrectedByAdmin
             : MedicationVerificationStatus.ConfirmedByNurse;
@@ -1159,17 +1281,99 @@ public class MedicationService : IMedicationService
             updatedByUserId: userId);
 
         await ApplyDoseInventoryImpactAsync(dose, dose.PatientMedication, previousStatus.Status, nextStatus, userId);
-        await AddDoseHistoryAsync(dose, previousStatus, isAdminLike ? "AdminRecorded" : "NurseRecorded", userId, sourceType, dto.MissedReason, dto.ClinicalNotes ?? dto.Notes);
+        await AddDoseHistoryAsync(dose, previousStatus, isAdminLike ? "AdminRecorded" : "NurseRecorded", userId, sourceType,
+            delayReason ?? dto.MissedReason, dto.ClinicalNotes ?? dto.Notes);
         AddDoseAuditLog(dose.Id, userId, isAdminLike ? "MedicationDose:AdminRecorded" : "MedicationDose:NurseRecorded", new
         {
             dto.Outcome,
             timingStatus,
-            verificationStatus
+            verificationStatus,
+            delayReason,
+            actualAdministrationAt,
+            scheduledTime = NormalizeUtc(dose.ScheduledTime),
+            dose.ScheduledShiftSlot,
+            dose.RecordedShiftSlot
         });
+    }
 
-        await EvaluateLowStockAlertAsync(dose.PatientMedication);
-        await _context.SaveChangesAsync();
-        return MapToDoseDto(dose);
+    /// <summary>حد آستانهٔ ثبت «سر وقت» (دقیقه): یک ساعت پیش/پس از زمان مقرر.</summary>
+    private const int NurseOnTimeThresholdMinutes = 60;
+
+    /// <summary>آیا این نوبت دارویی قبلاً ثبت دارودهی/مصرف شده است (نه در وضعیت در انتظار).</summary>
+    private static bool IsDoseAlreadyRecorded(MedicationDose dose)
+    {
+        if (dose.AdministrationOutcome != MedicationAdministrationOutcome.Unknown)
+        {
+            return true;
+        }
+
+        return dose.Status is DoseStatus.Taken or DoseStatus.Late or DoseStatus.Missed or DoseStatus.Skipped or DoseStatus.Cancelled;
+    }
+
+    private static void EnsureDoseNotAlreadyRecorded(MedicationDose dose)
+    {
+        if (IsDoseAlreadyRecorded(dose))
+        {
+            throw new InvalidOperationException("برای این نوبت دارویی قبلاً دارودهی ثبت شده است و ثبت مجدد مجاز نیست.");
+        }
+    }
+
+    /// <summary>
+    /// آیا این نوبت به‌صورت خودکار توسط سیستم «مصرف‌نشده» ثبت شده است؟ در این حالت پرستار مجاز است
+    /// دارودهی واقعی (با تأخیر) را جایگزین ثبت خودکار کند و نیازی به بازگردانی دستی ثبت نیست.
+    /// </summary>
+    private static bool IsAutoMissedBySystemDose(MedicationDose dose) =>
+        dose.AdministrationOutcome == MedicationAdministrationOutcome.Missed
+        && dose.SourceType == MedicationAdministrationSourceType.System;
+
+    /// <summary>ثبت دیرهنگام (بیش از یک ساعت پس از زمان مقرر) نیازمند دلیل تأخیر است.</summary>
+    private static void EnsureDelayReasonWhenLate(
+        MedicationDose dose,
+        NurseRecordMedicationDoseDto dto,
+        DateTime? recordedMoment,
+        bool isAdminLike)
+    {
+        if (isAdminLike || dto.Outcome != MedicationAdministrationOutcome.Taken || !recordedMoment.HasValue)
+        {
+            return;
+        }
+
+        var delayMinutes = (recordedMoment.Value - NormalizeUtc(dose.ScheduledTime)).TotalMinutes;
+        if (delayMinutes <= NurseOnTimeThresholdMinutes)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.DelayReason) && string.IsNullOrWhiteSpace(dto.MissedReason))
+        {
+            throw new InvalidOperationException(
+                "ثبت دارودهی با تأخیر بیش از یک ساعت پس از زمان مقرر فقط با وارد کردن دلیل تأخیر مجاز است.");
+        }
+    }
+
+    /// <summary>
+    /// وضعیت زمانی ثبت توسط پرستار: در بازهٔ یک ساعت پیش/پس از زمان مقرر «سر وقت» و بیش از آن «دیرهنگام».
+    /// </summary>
+    private static MedicationTimingStatus ResolveNurseTimingStatus(
+        MedicationDose dose,
+        MedicationAdministrationOutcome outcome,
+        DateTime? recordedMoment,
+        bool applyNurseShiftRules)
+    {
+        if (outcome != MedicationAdministrationOutcome.Taken || !recordedMoment.HasValue)
+        {
+            return CalculateTimingStatus(dose.ScheduledTime, recordedMoment ?? NormalizeUtc(dose.ScheduledTime), outcome);
+        }
+
+        if (!applyNurseShiftRules)
+        {
+            return CalculateTimingStatus(dose.ScheduledTime, recordedMoment.Value, outcome);
+        }
+
+        var delayMinutes = (recordedMoment.Value - NormalizeUtc(dose.ScheduledTime)).TotalMinutes;
+        return delayMinutes > NurseOnTimeThresholdMinutes
+            ? MedicationTimingStatus.Late
+            : MedicationTimingStatus.OnTime;
     }
 
     public async Task<MedicationDoseDto> ReviewDoseAsync(int doseId, ReviewMedicationDoseDto dto, string userId, bool isAdminLike)
@@ -1230,17 +1434,26 @@ public class MedicationService : IMedicationService
         return MapToDoseDto(dose);
     }
 
-    public async Task<MedicationDoseDto> CorrectDoseAsync(int doseId, CorrectMedicationDoseDto dto, string userId)
+    public async Task<MedicationDoseDto> CorrectDoseAsync(int doseId, CorrectMedicationDoseDto dto, string userId, bool isAdminLike = true)
     {
         var dose = await GetDoseForRecordingAsync(doseId);
         if (dose == null) throw new KeyNotFoundException("Dose not found");
 
         if (string.IsNullOrWhiteSpace(dto.CorrectionReason))
         {
-            throw new InvalidOperationException("دلیل اصلاح توسط ادمین الزامی است.");
+            throw new InvalidOperationException("دلیل اصلاح ثبت دارو الزامی است.");
         }
 
+        // محدودیت زمانی/شیفت پرستار در لایهٔ API و بر مبنای تخصیص فعال پرستار (CareAssignment) اعمال می‌شود؛
+        // زمان شروع/پایان شیفت از خود تخصیص خوانده می‌شود و در سرویس هاردکد نمی‌گردد.
         EnsureDoseSnapshots(dose);
+
+        var verificationStatus = isAdminLike
+            ? MedicationVerificationStatus.CorrectedByAdmin
+            : MedicationVerificationStatus.CorrectedByNurse;
+        var sourceType = isAdminLike
+            ? MedicationAdministrationSourceType.Admin
+            : MedicationAdministrationSourceType.Nurse;
 
         var previousStatus = CaptureSnapshot(dose);
         var actualAdministrationAt = dto.Outcome == MedicationAdministrationOutcome.Taken
@@ -1258,8 +1471,8 @@ public class MedicationService : IMedicationService
             dose,
             dto.Outcome,
             timingStatus,
-            MedicationVerificationStatus.CorrectedByAdmin,
-            MedicationAdministrationSourceType.Admin,
+            verificationStatus,
+            sourceType,
             actualAdministrationAt,
             userId,
             notes: dto.Notes,
@@ -1274,12 +1487,17 @@ public class MedicationService : IMedicationService
             updatedByUserId: userId);
 
         await ApplyDoseInventoryImpactAsync(dose, dose.PatientMedication, previousStatus.Status, nextStatus, userId);
-        await AddDoseHistoryAsync(dose, previousStatus, "AdminCorrected", userId, MedicationAdministrationSourceType.Admin, dto.CorrectionReason, dto.ClinicalNotes ?? dto.Notes);
-        AddDoseAuditLog(dose.Id, userId, "MedicationDose:Corrected", new
+        await AddDoseHistoryAsync(dose, previousStatus, isAdminLike ? "AdminCorrected" : "NurseCorrected", userId, sourceType, dto.CorrectionReason, dto.ClinicalNotes ?? dto.Notes);
+        AddDoseAuditLog(dose.Id, userId, isAdminLike ? "MedicationDose:Corrected" : "MedicationDose:NurseCorrected", new
         {
             dto.Outcome,
             timingStatus,
-            dto.CorrectionReason
+            dto.CorrectionReason,
+            previousStatus = previousStatus.Status,
+            newStatus = nextStatus,
+            verificationStatus,
+            dose.RecordedShiftSlot,
+            dose.ScheduledShiftSlot
         });
 
         await EvaluateLowStockAlertAsync(dose.PatientMedication);
@@ -1840,6 +2058,11 @@ public class MedicationService : IMedicationService
                 }
             }
         }
+
+        // ممکن است در frequencyDetail ساعت‌های تکراری ثبت شده باشد (مثلاً «08:00,08:00»).
+        // چون برای هر (دارو، ساعت) ایندکس یکتا داریم، افزودن دوبارهٔ همان ساعت باعث خطای
+        // یکتایی و شکست کل تولید نوبت‌های روز می‌شود؛ پس تکراری‌ها را حذف می‌کنیم.
+        times = times.Distinct().ToList();
 
         // مهلت تاخیر مجاز مؤثر را یک‌بار برای این دارو محاسبه می‌کنیم؛ در صورت نبودِ قاعدهٔ
         // اختصاصی «هشدار فراموشی دوز»، مقدار پیش‌فرض قاعدهٔ عمومی بیمار اعمال می‌شود.

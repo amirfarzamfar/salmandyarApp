@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  useBulkRecordDoses,
   useCorrectDose,
   useKardex,
   useMedicationProgram,
@@ -12,6 +13,7 @@ import { useMedications, useUpdateMedication } from '../../hooks/useMedications'
 import { useUser } from '@/components/auth/UserContext';
 import { AdministrationModal } from './AdministrationModal';
 import {
+  DoseStatus,
   MedicationAdministrationOutcome,
   MedicationDose,
   MedicationFrequencyType,
@@ -20,10 +22,12 @@ import {
   type Medication,
 } from '@/types/medication';
 import type { MedicationFormData } from '../../types';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import {
   AlertTriangle,
   Calendar as CalendarIcon,
+  Check,
+  CheckCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -67,6 +71,7 @@ import {
 import { toast } from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { cn } from '@/lib/utils';
+import { formatTehranTimeValue } from '@/lib/tehran-date';
 
 interface KardexTimelineProps {
   patientId: number;
@@ -157,6 +162,7 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
   const { data: doses, isLoading: isDosesLoading } = useKardex(patientId, dateString);
   const { data: fullMedications } = useMedications(patientId);
   const { mutateAsync: recordDose } = useRecordDoseByNurse();
+  const { mutateAsync: bulkRecordDoses } = useBulkRecordDoses();
   const { mutateAsync: reviewDose } = useReviewDose();
   const { mutateAsync: correctDose } = useCorrectDose();
   const { mutateAsync: resetDoseLog } = useResetDoseLog();
@@ -169,7 +175,7 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [highlightHandled, setHighlightHandled] = useState(false);
   const [search, setSearch] = useState('');
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!highlightedDoseId || highlightHandled) return;
@@ -236,7 +242,9 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
           .map((item) => {
             const dose =
               (dosesByMedication[item.medicationId] ?? []).find(
-                (d) => format(parseISO(d.scheduledTime), 'HH:mm') === time
+                // ساعت نوبت (UTC) باید با ساعت برنامه (ایران) مقایسه شود؛
+                // تبدیل به منطقهٔ زمانی ایران تا در هر تایم‌زون مرورگر تطبیق درست باشد.
+                (d) => formatTehranTimeValue(d.scheduledTime) === time
               ) ?? null;
             return { item, dose };
           });
@@ -256,8 +264,8 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
     return { total: list.length, done, pending: list.length - done, problem };
   }, [doses]);
 
-  const toggleExpand = (medicationId: number) => {
-    setExpandedId((current) => (current === medicationId ? null : medicationId));
+  const toggleExpand = (key: string) => {
+    setExpandedId((current) => (current === key ? null : key));
   };
 
   const handleDoseClick = (dose: MedicationDose) => {
@@ -271,6 +279,7 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
     notes?: string;
     clinicalNotes?: string;
     missedReason?: string;
+    delayReason?: string;
   }) => {
     if (!selectedDose) return;
     try {
@@ -315,6 +324,121 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
       toast.success('ثبت نوبت بازگردانی شد');
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'بازگردانی ثبت انجام نشد.');
+    }
+  };
+
+  /** آیا ثبت این نوبت بیش از یک ساعت از زمان مقرر گذشته است (نیازمند دلیل تأخیر). */
+  const isDoseLateForRecording = (dose: MedicationDose) =>
+    (Date.now() - new Date(dose.scheduledTime).getTime()) / 60000 > 60;
+
+  /** ثبت سریع دارودهی یک نوبت مشخص توسط پرستار. */
+  const handleQuickRecord = async (dose: MedicationDose) => {
+    let delayReason: string | undefined;
+
+    if (isDoseLateForRecording(dose)) {
+      const { value, isConfirmed } = await Swal.fire({
+        title: 'ثبت دارودهی با تأخیر',
+        html: `زمان مقرر: <b>${toPersianTime(formatTehranTimeValue(dose.scheduledTime))}</b><br/>بیش از یک ساعت از زمان مقرر گذشته است؛ ثبت فقط با دلیل تأخیر مجاز است.`,
+        input: 'text',
+        inputPlaceholder: 'دلیل تأخیر',
+        showCancelButton: true,
+        confirmButtonText: 'ثبت دارودهی',
+        cancelButtonText: 'انصراف',
+        confirmButtonColor: '#0d9488',
+        cancelButtonColor: '#64748b',
+        inputValidator: (v) => (!v || !v.trim() ? 'دلیل تأخیر را وارد کنید.' : undefined),
+      });
+      if (!isConfirmed) return;
+      delayReason = (value as string)?.trim();
+    }
+
+    try {
+      await recordDose({
+        doseId: dose.id,
+        outcome: MedicationAdministrationOutcome.Taken,
+        actualAdministrationAt: new Date().toISOString(),
+        delayReason,
+      });
+      toast.success('دارودهی ثبت شد');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'ثبت دارودهی انجام نشد.');
+    }
+  };
+
+  /** ثبت گروهی دارودهی همه داروهای یک ساعت مشخص. */
+  const handleBulkRecord = async (time: string, entries: BoardEntry[]) => {
+    const pending = entries.filter((entry) => entry.dose && !isDoseCompleted(entry.dose));
+    if (pending.length === 0) {
+      toast('همه داروهای این ساعت قبلاً ثبت شده‌اند.');
+      return;
+    }
+
+    const lateItems = pending.filter((entry) => isDoseLateForRecording(entry.dose!));
+    let delayReason: string | undefined;
+
+    if (lateItems.length > 0) {
+      const { value, isConfirmed } = await Swal.fire({
+        title: 'ثبت گروهی دارودهی',
+        html: `ساعت <b>${toPersianTime(time)}</b><br/>قابل ثبت: <b>${toPersianDigits(pending.length)}</b> دارو<br/>نیازمند دلیل تأخیر: <b>${toPersianDigits(lateItems.length)}</b> دارو`,
+        input: 'text',
+        inputPlaceholder: 'دلیل تأخیر (برای موارد دیرهنگام)',
+        showCancelButton: true,
+        confirmButtonText: 'ثبت همه',
+        cancelButtonText: 'انصراف',
+        confirmButtonColor: '#0d9488',
+        cancelButtonColor: '#64748b',
+        inputValidator: (v) => (!v || !v.trim() ? 'دلیل تأخیر را وارد کنید.' : undefined),
+      });
+      if (!isConfirmed) return;
+      delayReason = (value as string)?.trim();
+    } else {
+      const { isConfirmed } = await Swal.fire({
+        title: 'ثبت گروهی دارودهی',
+        html: `ساعت <b>${toPersianTime(time)}</b><br/>تعداد قابل ثبت: <b>${toPersianDigits(pending.length)}</b> دارو`,
+        showCancelButton: true,
+        confirmButtonText: 'ثبت همه',
+        cancelButtonText: 'انصراف',
+        confirmButtonColor: '#0d9488',
+        cancelButtonColor: '#64748b',
+      });
+      if (!isConfirmed) return;
+    }
+
+    try {
+      const result = await bulkRecordDoses({
+        items: pending.map((entry) => ({
+          doseId: entry.dose!.id,
+          outcome: MedicationAdministrationOutcome.Taken,
+          actualAdministrationAt: new Date().toISOString(),
+          delayReason: isDoseLateForRecording(entry.dose!) ? delayReason : undefined,
+        })),
+      });
+
+      const failed = result.results.filter((item) => !item.success && !item.skipped);
+
+      if (failed.length === 0 && result.skippedCount === 0) {
+        toast.success(`${toPersianDigits(result.recordedCount)} دارو ثبت شد`);
+      } else {
+        const summary = [
+          `ثبت‌شده: ${toPersianDigits(result.recordedCount)}`,
+          result.skippedCount ? `قبلاً ثبت‌شده: ${toPersianDigits(result.skippedCount)}` : null,
+          result.failedCount ? `ناموفق: ${toPersianDigits(result.failedCount)}` : null,
+        ]
+          .filter(Boolean)
+          .join(' — ');
+        const details = failed
+          .map((item) => `<li>نوبت ${toPersianDigits(item.doseId)}: ${item.message || 'خطا'}</li>`)
+          .join('');
+        await Swal.fire({
+          title: 'نتیجه ثبت گروهی',
+          html: `<div>${summary}</div>${details ? `<ul style="text-align:right;margin-top:8px">${details}</ul>` : ''}`,
+          icon: failed.length ? 'warning' : 'success',
+          confirmButtonText: 'باشه',
+          confirmButtonColor: '#0d9488',
+        });
+      }
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'ثبت گروهی دارودهی انجام نشد.');
     }
   };
 
@@ -451,6 +575,8 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
                       patientId={patientId}
                       onToggleExpand={toggleExpand}
                       onDoseClick={handleDoseClick}
+                      onQuickRecord={handleQuickRecord}
+                      onBulkRecord={handleBulkRecord}
                       onTogglePause={handleTogglePause}
                     />
                   ))}
@@ -472,11 +598,11 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
                     <CompactMedicationRow
                       key={item.medicationId}
                       item={item}
-                      expanded={expandedId === item.medicationId}
+                      expanded={expandedId === `prn:${item.medicationId}`}
                       medication={medicationById[item.medicationId] ?? null}
                       canEdit={canEdit}
                       patientId={patientId}
-                      onToggleExpand={() => toggleExpand(item.medicationId)}
+                      onToggleExpand={() => toggleExpand(`prn:${item.medicationId}`)}
                       onTogglePause={() => void handleTogglePause(item)}
                     />
                   ))}
@@ -498,11 +624,11 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
                     <CompactMedicationRow
                       key={item.medicationId}
                       item={item}
-                      expanded={expandedId === item.medicationId}
+                      expanded={expandedId === `other:${item.medicationId}`}
                       medication={medicationById[item.medicationId] ?? null}
                       canEdit={canEdit}
                       patientId={patientId}
-                      onToggleExpand={() => toggleExpand(item.medicationId)}
+                      onToggleExpand={() => toggleExpand(`other:${item.medicationId}`)}
                       onTogglePause={() => void handleTogglePause(item)}
                     />
                   ))}
@@ -520,7 +646,7 @@ export const KardexTimeline = ({ patientId, highlightedDoseId, mode = 'admin', a
         mode={mode}
         onRecord={handleRecord}
         onReview={handleReview}
-        onCorrect={mode === 'admin' ? handleCorrect : undefined}
+        onCorrect={handleCorrect}
         onReset={handleReset}
       />
     </div>
@@ -585,12 +711,14 @@ interface TimeSlotRowProps {
   time: string;
   entries: BoardEntry[];
   highlightedDoseId: number | null;
-  expandedId: number | null;
+  expandedId: string | null;
   medicationById: Record<number, Medication>;
   canEdit: boolean;
   patientId: number;
-  onToggleExpand: (medicationId: number) => void;
+  onToggleExpand: (key: string) => void;
   onDoseClick: (dose: MedicationDose) => void;
+  onQuickRecord: (dose: MedicationDose) => void;
+  onBulkRecord: (time: string, entries: BoardEntry[]) => void;
   onTogglePause: (item: MedicationProgramItem) => void;
 }
 
@@ -604,32 +732,54 @@ function TimeSlotRow({
   patientId,
   onToggleExpand,
   onDoseClick,
+  onQuickRecord,
+  onBulkRecord,
   onTogglePause,
 }: TimeSlotRowProps) {
+  /** داروهای این ساعت که هنوز دارودهی نشده‌اند و قابل ثبت هستند. */
+  const pendingEntries = entries.filter(
+    (entry) => entry.dose && !isDoseCompleted(entry.dose) && entry.dose.status !== DoseStatus.Cancelled
+  );
+
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-slate-100 bg-white p-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] sm:flex-row sm:items-stretch">
-      <div className="flex items-center gap-2 rounded-xl border border-teal-100 bg-gradient-to-l from-teal-50 to-white px-3 py-2 sm:w-[5.5rem] sm:flex-col sm:justify-center sm:gap-0 sm:px-2 sm:py-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-teal-100 bg-gradient-to-l from-teal-50 to-white px-3 py-2 sm:w-[7rem] sm:flex-col sm:justify-center sm:gap-0 sm:px-2 sm:py-3">
         <Clock className="h-4 w-4 text-teal-600" />
         <span className="text-lg font-black tabular-nums text-slate-800 sm:mt-1">{toPersianTime(time)}</span>
         <span className="text-[11px] font-bold text-slate-400 sm:mt-0.5">{toPersianDigits(entries.length)} دارو</span>
+        {canEdit && pendingEntries.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onBulkRecord(time, entries)}
+            title="ثبت دارودهی همه داروهای این ساعت"
+            className="ms-auto inline-flex items-center gap-1 rounded-lg bg-teal-600 px-2 py-1 text-[10px] font-bold text-white shadow-sm transition hover:bg-teal-700 sm:ms-0 sm:mt-2 sm:w-full sm:justify-center"
+          >
+            <CheckCheck className="h-3 w-3" />
+            ثبت گروهی
+          </button>
+        )}
       </div>
 
       <div className="grid flex-1 items-start gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {entries.map(({ item, dose }) => (
-          <DoseCard
-            key={item.medicationId}
-            item={item}
-            dose={dose}
-            medication={medicationById[item.medicationId] ?? null}
-            canEdit={canEdit}
-            patientId={patientId}
-            highlighted={!!dose && dose.id === highlightedDoseId}
-            expanded={expandedId === item.medicationId}
-            onToggleExpand={() => onToggleExpand(item.medicationId)}
-            onRecordDose={() => dose && onDoseClick(dose)}
-            onTogglePause={() => onTogglePause(item)}
-          />
-        ))}
+        {entries.map(({ item, dose }) => {
+          const expandKey = `${item.medicationId}:${time}`;
+          return (
+            <DoseCard
+              key={item.medicationId}
+              item={item}
+              dose={dose}
+              medication={medicationById[item.medicationId] ?? null}
+              canEdit={canEdit}
+              patientId={patientId}
+              highlighted={!!dose && dose.id === highlightedDoseId}
+              expanded={expandedId === expandKey}
+              onToggleExpand={() => onToggleExpand(expandKey)}
+              onRecordDose={() => dose && onDoseClick(dose)}
+              onQuickRecord={() => dose && onQuickRecord(dose)}
+              onTogglePause={() => onTogglePause(item)}
+            />
+          );
+        })}
       </div>
     </div>
   );
@@ -645,6 +795,7 @@ interface DoseCardProps {
   expanded: boolean;
   onToggleExpand: () => void;
   onRecordDose: () => void;
+  onQuickRecord: () => void;
   onTogglePause: () => void;
 }
 
@@ -658,6 +809,7 @@ function DoseCard({
   expanded,
   onToggleExpand,
   onRecordDose,
+  onQuickRecord,
   onTogglePause,
 }: DoseCardProps) {
   const tone: MedicationDoseTone = dose ? getMedicationDoseStatusTone(dose) : 'pending';
@@ -665,6 +817,10 @@ function DoseCard({
   const presentation = dose
     ? getMedicationDoseStatusPresentation(dose)
     : { label: 'برنامه‌ریزی‌شده', className: 'bg-slate-100 text-slate-500' };
+  /** امکان ثبت سریع دارودهی: نوبت موجود، ثبت‌نشده، غیرلغوشده و کاربر مجاز. */
+  const canQuickRecord = Boolean(
+    dose && canEdit && !isDoseCompleted(dose) && dose.status !== DoseStatus.Cancelled
+  );
 
   return (
     <div
@@ -701,6 +857,19 @@ function DoseCard({
           </span>
         </span>
       </button>
+
+      {canQuickRecord && (
+        <div className="px-3 pb-3">
+          <button
+            type="button"
+            onClick={onQuickRecord}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700"
+          >
+            <Check className="h-3.5 w-3.5" />
+            ثبت دارودهی
+          </button>
+        </div>
+      )}
 
       <Expandable expanded={expanded}>
         <div className="border-t border-slate-100 p-3">
