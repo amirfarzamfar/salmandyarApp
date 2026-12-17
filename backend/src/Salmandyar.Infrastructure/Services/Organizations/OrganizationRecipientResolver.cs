@@ -60,6 +60,27 @@ public static class OrganizationRecipientResolver
                 RoleName = m.OrganizationRole != null ? m.OrganizationRole.Name : null
             }).ToListAsync(ct);
 
+        if (members.Count == 0)
+        {
+            return new List<OrganizationRecipient>();
+        }
+
+        // نقش هویتی اعضا: پرستار/مراقب سازمان هرگز «مدیر سازمان» نیست. نقش سازمانیِ
+        // تنظیم‌نشده ممکن است به‌صورت پیش‌فرض OrganizationAdmin ذخیره شده باشد؛ پس
+        // تفکیک نهایی بر اساس نقش هویتی انجام می‌شود تا پرستار در گروه مدیران نیفتد.
+        var memberIds = members.Select(m => m.Id).Distinct().ToList();
+        var identityRoleRows = await (
+            from ur in db.UserRoles.AsNoTracking()
+            join r in db.Roles.AsNoTracking() on ur.RoleId equals r.Id
+            where memberIds.Contains(ur.UserId)
+            select new { ur.UserId, r.Name }).ToListAsync(ct);
+
+        var caregiverUserIds = new HashSet<string>(
+            identityRoleRows
+                .Where(x => x.Name != null && Roles.CaregiverPanelRoleSet.Contains(x.Name))
+                .Select(x => x.UserId),
+            StringComparer.OrdinalIgnoreCase);
+
         var result = new List<OrganizationRecipient>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -72,6 +93,11 @@ public static class OrganizationRecipientResolver
             {
                 kind = OrganizationRecipientKind.Owner;
                 label = "مالک سازمان";
+            }
+            else if (caregiverUserIds.Contains(m.Id))
+            {
+                // پرستار/مراقب است، نه مدیر یا سوپروایزر سازمان.
+                continue;
             }
             else if (string.Equals(m.RoleName, OrganizationRoleTemplates.Names.Admin, StringComparison.OrdinalIgnoreCase))
             {

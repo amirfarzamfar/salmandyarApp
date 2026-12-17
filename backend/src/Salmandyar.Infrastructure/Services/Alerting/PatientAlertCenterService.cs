@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Medications;
 using Salmandyar.Application.Services.Alerting;
+using Salmandyar.Application.Services.Medications;
 using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities.Alerting;
@@ -36,17 +37,20 @@ public class PatientAlertCenterService : IPatientAlertCenterService
     private readonly ITenantContext _tenant;
     private readonly IAlertRuleResolver _resolver;
     private readonly IAuditLogService _audit;
+    private readonly IMedicationNotificationDispatcher _medicationNotificationDispatcher;
 
     public PatientAlertCenterService(
         ApplicationDbContext db,
         ITenantContext tenant,
         IAlertRuleResolver resolver,
-        IAuditLogService audit)
+        IAuditLogService audit,
+        IMedicationNotificationDispatcher medicationNotificationDispatcher)
     {
         _db = db;
         _tenant = tenant;
         _resolver = resolver;
         _audit = audit;
+        _medicationNotificationDispatcher = medicationNotificationDispatcher;
     }
 
     // ======================= نمای کلی / پروفایل =======================
@@ -664,6 +668,34 @@ public class PatientAlertCenterService : IPatientAlertCenterService
         profile.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
+
+        // پس از ذخیرهٔ قاعدهٔ عمومی، آن را برای همهٔ داروهای موجود بیمار نیز اعمال می‌کنیم تا
+        // صرفِ «تنظیم قاعده» بدون نیاز به ذخیرهٔ دوبارهٔ هر دارو، اعلان‌ها (پیامک/ایمیل/داخل‌برنامه)
+        // را برای داروهای فعلی زمان‌بندی/ارسال کند. اولویت قاعدهٔ اختصاصی هر دارو محفوظ می‌ماند
+        // (Dispatcher خودش کارت‌های عمومیِ نبودِ معادلِ اختصاصی را اضافه می‌کند و اعلان تکراری نمی‌سازد).
+        if (request.IsEnabled)
+        {
+            var medicationIds = await _db.PatientMedications.AsNoTracking()
+                .Where(m => m.CareRecipientId == patientId)
+                .Select(m => m.Id)
+                .ToListAsync(ct);
+
+            foreach (var medicationId in medicationIds)
+            {
+                try
+                {
+                    await _medicationNotificationDispatcher.DispatchAsync(
+                        medicationId,
+                        Array.Empty<MedicationNotificationDto>(),
+                        actorUserId,
+                        ct);
+                }
+                catch
+                {
+                    // عدم موفقیت در زمان‌بندی یک دارو نباید ذخیرهٔ قاعده را تحت تأثیر قرار دهد.
+                }
+            }
+        }
 
         await AuditAsync(actorUserId, "UpdateGlobalMedicationNotifications", AuditEntityProfile,
             profile.Id.ToString(), patientId);

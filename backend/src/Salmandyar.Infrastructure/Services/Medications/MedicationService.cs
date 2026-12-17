@@ -144,10 +144,10 @@ public class MedicationService : IMedicationService
 
         await transaction.CommitAsync();
 
-        if (dto.Notifications is { Count: > 0 })
-        {
-            await _medicationNotificationDispatcher.DispatchAsync(medication.Id, dto.Notifications);
-        }
+        // دارو حتی بدون کارت اختصاصی نیز ارسال می‌شود تا قاعدهٔ عمومی بیمار (همهٔ داروها) اعمال گردد.
+        await _medicationNotificationDispatcher.DispatchAsync(
+            medication.Id,
+            dto.Notifications ?? new List<MedicationNotificationDto>());
 
         return MapToDto(medication);
     }
@@ -271,10 +271,10 @@ public class MedicationService : IMedicationService
 
         await transaction.CommitAsync();
 
-        if (dto.Notifications is { Count: > 0 })
-        {
-            await _medicationNotificationDispatcher.DispatchAsync(medication.Id, dto.Notifications);
-        }
+        // دارو حتی بدون کارت اختصاصی نیز ارسال می‌شود تا قاعدهٔ عمومی بیمار (همهٔ داروها) اعمال گردد.
+        await _medicationNotificationDispatcher.DispatchAsync(
+            medication.Id,
+            dto.Notifications ?? new List<MedicationNotificationDto>());
 
         return MapToDto(medication);
     }
@@ -1809,7 +1809,7 @@ public class MedicationService : IMedicationService
             .Distinct()
             .ToList();
 
-            if (now > graceTime && HasNotificationCard(med, NotificationEventKeys.MedicationMissedDose))
+            if (now > graceTime && await HasEventNotificationCardAsync(med, NotificationEventKeys.MedicationMissedDose))
             {
                 // The composer's "missed dose" card owns its channels/recipients;
                 // it fires once per dose, after the allowed delay has elapsed.
@@ -2634,7 +2634,7 @@ public class MedicationService : IMedicationService
         // When the advanced composer defines a "low stock" card, its channels and
         // recipients replace the legacy per-role low-stock configuration. The two
         // paths stay mutually exclusive so no alert is ever sent twice.
-        if (HasNotificationCard(medication, NotificationEventKeys.MedicationLowStock))
+        if (await HasEventNotificationCardAsync(medication, NotificationEventKeys.MedicationLowStock))
         {
             await _medicationNotificationDispatcher.DeliverEventCardsAsync(
                 medication.Id,
@@ -3573,6 +3573,29 @@ public class MedicationService : IMedicationService
     private static bool HasNotificationCard(PatientMedication medication, string eventKey) =>
         DeserializeNotifications(medication.NotificationsJson)
             .Any(n => string.Equals(n.EventKey, eventKey, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// True when an advanced card exists for the given event — defined either on the
+    /// medication itself or, in its absence, in the patient's global medication rule.
+    /// این دقیقاً همان fallbackی است که <see cref="MedicationNotificationDispatcher.DeliverEventCardsAsync"/>
+    /// انجام می‌دهد؛ بنابراین رویدادهای «هشدار فراموشی دوز» و «اتمام موجودی» برای
+    /// قاعدهٔ عمومی بیمار نیز از مسیر پیشرفته (پیامک/ایمیل/داخل‌برنامه) ارسال می‌شوند.
+    /// </summary>
+    private async Task<bool> HasEventNotificationCardAsync(
+        PatientMedication medication,
+        string eventKey,
+        CancellationToken cancellationToken = default)
+    {
+        if (HasNotificationCard(medication, eventKey)) return true;
+
+        var globalJson = await _context.PatientNotificationProfiles.AsNoTracking()
+            .Where(p => p.CareRecipientId == medication.CareRecipientId && p.GlobalMedicationNotificationsEnabled)
+            .Select(p => p.GlobalMedicationNotificationsJson)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return DeserializeNotifications(globalJson)
+            .Any(n => string.Equals(n.EventKey, eventKey, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static string? SerializeNotifications(List<MedicationNotificationDto>? notifications)
     {

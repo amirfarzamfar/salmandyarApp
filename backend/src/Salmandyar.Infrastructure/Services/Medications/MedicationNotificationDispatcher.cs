@@ -63,12 +63,9 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
         string? currentUserId = null,
         CancellationToken cancellationToken = default)
     {
-        if (notifications == null) return;
-
-        var notificationList = notifications
+        var notificationList = (notifications ?? Enumerable.Empty<MedicationNotificationDto>())
             .Where(n => n != null)
             .ToList();
-        if (notificationList.Count == 0) return;
 
         var medication = await _context.PatientMedications
             .Include(m => m.CareRecipient).ThenInclude(cr => cr.User)
@@ -78,7 +75,8 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
 
         // قواعد عمومی اعلان دارو برای بیمار: تنها برای رویدادهایی که دارو قاعدهٔ
         // اختصاصی ندارد اعمال می‌شوند (اولویت اختصاصی بر عمومی) و هرگز کارت‌های
-        // اختصاصی موجود را بازنویسی نمی‌کنند.
+        // اختصاصی موجود را بازنویسی نمی‌کنند. حتی وقتی دارو کارت اختصاصی ندارد،
+        // قاعدهٔ عمومی بیمار برای همهٔ داروها اعمال می‌شود.
         var globalCards = await LoadGlobalCardsAsync(medication.CareRecipientId, cancellationToken);
         if (globalCards.Count > 0)
         {
@@ -93,6 +91,8 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                 notificationList.Add(globalCard);
             }
         }
+
+        if (notificationList.Count == 0) return;
 
         var startUtc = ResolveMedicationStartUtc(medication);
         var patientName = BuildPatientName(medication);

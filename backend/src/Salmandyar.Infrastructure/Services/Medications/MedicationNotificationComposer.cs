@@ -4,6 +4,7 @@ using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.DTOs.Settings;
 using Salmandyar.Application.Services.Medications;
 using Salmandyar.Application.Services.Notifications;
+using Salmandyar.Application.Services.Patients;
 using Salmandyar.Application.Services.Settings;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
@@ -23,13 +24,16 @@ public class MedicationNotificationComposer : IMedicationNotificationComposer
 {
     private readonly ApplicationDbContext _context;
     private readonly INotificationSettingsService _notificationSettingsService;
+    private readonly IPatientService _patientService;
 
     public MedicationNotificationComposer(
         ApplicationDbContext context,
-        INotificationSettingsService notificationSettingsService)
+        INotificationSettingsService notificationSettingsService,
+        IPatientService patientService)
     {
         _context = context;
         _notificationSettingsService = notificationSettingsService;
+        _patientService = patientService;
     }
 
     public async Task<ServiceNotificationRecipientCandidatesDto> GetRecipientCandidatesAsync(
@@ -104,6 +108,30 @@ public class MedicationNotificationComposer : IMedicationNotificationComposer
                     ServiceNotificationRecipientType.Nurse,
                     nurseRoles.TryGetValue(patient.ResponsibleNurse.Id, out var r) ? r.FirstOrDefault() : null,
                     isAssignedProvider: true));
+            }
+
+            // پرستار شیفت جاری بیمار (از تخصیص‌های فعال) نیز به‌عنوان گیرندهٔ «پرستار»
+            // نمایش داده می‌شود — نه در گروه مدیران.
+            var shiftNurse = await _patientService.GetCurrentShiftNurseContactAsync(patient.Id);
+            if (shiftNurse != null &&
+                result.AssignedProviders.All(c => !string.Equals(c.UserId, shiftNurse.CaregiverId, StringComparison.OrdinalIgnoreCase)))
+            {
+                var shiftNurseUser = await _context.Users.AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Id == shiftNurse.CaregiverId, cancellationToken);
+
+                result.AssignedProviders.Add(new ServiceNotificationRecipientCandidateDto
+                {
+                    Key = $"user:{shiftNurse.CaregiverId}",
+                    Name = shiftNurse.FullName,
+                    Role = ServiceNotificationFormatting.GetRoleLabel(Roles.Nurse),
+                    RecipientType = ServiceNotificationRecipientType.Nurse,
+                    UserId = shiftNurse.CaregiverId,
+                    PhoneNumber = shiftNurse.PhoneNumber,
+                    Email = shiftNurseUser?.Email,
+                    HasPhone = !string.IsNullOrWhiteSpace(shiftNurse.PhoneNumber),
+                    HasEmail = !string.IsNullOrWhiteSpace(shiftNurseUser?.Email),
+                    IsAssignedProvider = true
+                });
             }
         }
 

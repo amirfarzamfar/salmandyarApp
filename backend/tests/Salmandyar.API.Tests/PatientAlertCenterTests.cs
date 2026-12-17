@@ -3,9 +3,11 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Salmandyar.Application.Common.Interfaces;
+using Salmandyar.Application.DTOs.Medications;
 using Salmandyar.Application.DTOs.Settings;
 using Salmandyar.Application.DTOs.Users;
 using Salmandyar.Application.Services.Alerting;
+using Salmandyar.Application.Services.Medications;
 using Salmandyar.Application.Services.Settings;
 using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
@@ -81,6 +83,28 @@ public sealed class PatientAlertCenterTests : IDisposable
         public Task<List<AuditLogDto>> GetLogsForUserAsync(string userId) => throw new NotImplementedException();
     }
 
+    /// <summary>جایگزین بی‌اثر Dispatcher اعلان دارو برای تست‌های مرکز هشدار.</summary>
+    private sealed class NoopMedicationNotificationDispatcher : IMedicationNotificationDispatcher
+    {
+        public Task DispatchAsync(
+            int medicationId,
+            IEnumerable<MedicationNotificationDto> notifications,
+            string? currentUserId = null,
+            CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task<int> ProcessDueScheduledNotificationsAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(0);
+
+        public Task<int> DeliverEventCardsAsync(
+            int medicationId,
+            string eventKey,
+            DateTime? eventReferenceUtc = null,
+            string? idempotencyScope = null,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(0);
+    }
+
     /// <summary>جایگزین حداقلی تنظیمات اعلان: بدون گیرندهٔ نقش (تا مسیر fallback کارکنان فعال نشود).</summary>
     private sealed class StubNotificationSettings : INotificationSettingsService
     {
@@ -109,7 +133,7 @@ public sealed class PatientAlertCenterTests : IDisposable
     private AlertEscalationService Escalation() =>
         new(_db, Queue(), NullLogger<AlertEscalationService>.Instance);
 
-    private PatientAlertCenterService Center() => new(_db, _tenant, Resolver(), _audit);
+    private PatientAlertCenterService Center() => new(_db, _tenant, Resolver(), _audit, new NoopMedicationNotificationDispatcher());
 
     private PatientFamilyMessageService Family() => new(_db, _tenant, Queue(), _audit);
 
