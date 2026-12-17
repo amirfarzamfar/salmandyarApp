@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Controller, useFormContext } from 'react-hook-form';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import {
   Check,
   ChevronDown,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MedicationFormData } from '../../types';
+import { DOSE_UNIT_OPTIONS, composeDosage, parseDosageParts, toLatinDigits } from '../../lib/medication-labels';
 
 type SelectOption = {
   value: string;
@@ -294,7 +295,46 @@ const FieldSelect = ({
 };
 
 export const Step1_DrugInfo = () => {
-  const { register, control, formState: { errors } } = useFormContext<MedicationFormData>();
+  const { register, control, setValue, formState: { errors } } = useFormContext<MedicationFormData>();
+
+  const dosageValue = useWatch({ control, name: 'dosage' }) ?? '';
+  const unitValue = useWatch({ control, name: 'unit' }) ?? '';
+  const parsedDosage = useMemo(() => parseDosageParts(dosageValue), [dosageValue]);
+  // واحد مؤثر: مقدار فیلد مستقل، و در صورت نبود آن واحد استخراج‌شده از رشته دوز
+  // (برای داروهای قدیمی که فقط رشته دوز داشتند) — تا نمایش و ویرایش هم‌سو باشند.
+  const effectiveUnit = unitValue || parsedDosage.unit;
+
+  const [doseAmount, setDoseAmount] = useState(() => parsedDosage.amount);
+  // آخرین رشته‌ای که خودمان در فیلد dosage نوشتیم؛ برای تفکیک تغییرات بیرونی
+  // (مثل بارگذاری داروی موجود در حالت ویرایش) از تایپ کاربر.
+  const lastComposedDosage = useRef(composeDosage(parsedDosage.amount, effectiveUnit));
+
+  useEffect(() => {
+    const current = dosageValue ?? '';
+    if (current === lastComposedDosage.current) return;
+    setDoseAmount(parseDosageParts(current).amount);
+    lastComposedDosage.current = current;
+  }, [dosageValue]);
+
+  const unitOptions = useMemo(() => {
+    const options = [...DOSE_UNIT_OPTIONS];
+    if (effectiveUnit && !options.includes(effectiveUnit)) options.unshift(effectiveUnit);
+    return options;
+  }, [effectiveUnit]);
+
+  const handleAmountChange = (value: string) => {
+    setDoseAmount(value);
+    const composed = composeDosage(value, effectiveUnit);
+    lastComposedDosage.current = composed;
+    setValue('dosage', composed, { shouldValidate: true, shouldDirty: true });
+  };
+
+  const handleUnitChange = (value: string) => {
+    setValue('unit', value, { shouldDirty: true });
+    const composed = composeDosage(doseAmount, value);
+    lastComposedDosage.current = composed;
+    setValue('dosage', composed, { shouldValidate: true, shouldDirty: true });
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
@@ -340,11 +380,27 @@ export const Step1_DrugInfo = () => {
           <label className="block text-sm font-medium text-gray-700">
             دوز مصرفی <span className="text-red-500">*</span>
           </label>
-          <input
-            {...register('dosage')}
-            className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all outline-none"
-            placeholder="مثلاً: 500mg"
-          />
+          <div className="flex gap-2">
+            <input
+              value={doseAmount}
+              onChange={(event) => handleAmountChange(event.target.value)}
+              inputMode="decimal"
+              className="w-1/2 px-4 py-2.5 rounded-xl border border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all outline-none"
+              placeholder="مقدار؛ مثلاً ۵۰۰"
+            />
+            <select
+              value={effectiveUnit}
+              onChange={(event) => handleUnitChange(event.target.value)}
+              className="w-1/2 px-3 py-2.5 rounded-xl border border-gray-300 bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all outline-none"
+            >
+              <option value="">— واحد دوز —</option>
+              {unitOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
           {errors.dosage && (
             <p className="text-xs text-red-500">{errors.dosage.message}</p>
           )}
@@ -415,22 +471,23 @@ export const Step1_DrugInfo = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">مقدار کسر موجودی در هر دوز</label>
+            <label className="block text-sm font-medium text-gray-700">مقدار پیش‌فرض کسر موجودی در هر نوبت</label>
             <input
               type="number"
+              step="0.25"
               {...register('doseQuantity', {
                 valueAsNumber: true,
                 setValueAs: (v) => {
                   if (v === '' || v === null || v === undefined) return 1;
-                  const n = typeof v === 'number' ? v : Number(v);
-                  return Number.isFinite(n) && n > 0 ? n : 1;
+                  const n = typeof v === 'number' ? v : Number(toLatinDigits(String(v)));
+                  return Number.isFinite(n) && n >= 0 ? n : 1;
                 }
               })}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all outline-none"
-              placeholder="مثلا: 1"
-              min="1"
+              placeholder="مثلاً: 1 یا 0.5"
+              min="0"
             />
-            <p className="text-xs text-gray-500">با ثبت هر نوبت مصرف به‌عنوان «انجام شد»، این مقدار از موجودی دارو کم می‌شود.</p>
+            <p className="text-xs text-gray-500">با ثبت هر نوبت مصرف به‌عنوان «انجام شد»، این مقدار از موجودی کم می‌شود. مقدار پیش‌فرض هر نوبت است و در گام زمان‌بندی می‌توانید برای هر ساعت یا هر روز مقدار متفاوتی تعیین کنید (مثلاً نصف قرص = ۰٫۵).</p>
           </div>
         </div>
       </div>

@@ -12,6 +12,10 @@ public class MedicationDose
     public DateTime ScheduledTime { get; set; }
     public DateTime? AllowedConfirmationUntil { get; set; }
     public ShiftSlot ScheduledShiftSlot { get; set; } = ShiftSlot.None;
+
+    /// <summary>عکس‌برداری دوز این نوبت (مقدار مصرف و واحد) برای نمایش و کسر از موجودی.</summary>
+    public decimal DoseAmount { get; set; }
+    public string? DoseUnit { get; set; }
     
     public DoseStatus Status { get; set; } = DoseStatus.Scheduled;
     public MedicationAdministrationOutcome AdministrationOutcome { get; set; } = MedicationAdministrationOutcome.Unknown;
@@ -47,7 +51,7 @@ public class MedicationDose
     public bool IsReminderSent { get; set; }
     public DoseEscalationLevel EscalationLevel { get; set; } = DoseEscalationLevel.None;
     public DateTime? LastEscalationTime { get; set; }
-    public int AppliedInventoryQuantity { get; set; }
+    public decimal AppliedInventoryQuantity { get; set; }
     public ShiftSlot RecordedShiftSlot { get; set; } = ShiftSlot.None;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

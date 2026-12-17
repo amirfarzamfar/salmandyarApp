@@ -12,6 +12,7 @@ public class PatientMedication
     public string Name { get; set; } = string.Empty;
     public string Form { get; set; } = string.Empty; // Tablet, Syrup, etc.
     public string Dosage { get; set; } = string.Empty; // e.g. "500mg"
+    public string? Unit { get; set; } // واحد دوز (میلی‌گرم، میلی‌لیتر، عدد، …)
     public string Route { get; set; } = string.Empty; // e.g. "Oral"
     
     public MedicationFrequencyType FrequencyType { get; set; }
@@ -41,9 +42,12 @@ public class PatientMedication
     public bool NotifyFamily { get; set; }
     public bool EscalationEnabled { get; set; }
 
-    public int TotalQuantity { get; set; }
+    /// <summary>موجودی فعلی دارو؛ اعشاری است تا مقادیری مانند «نصف قرص» نیز قابل کسر باشد.</summary>
+    public decimal TotalQuantity { get; set; }
     public int AlertLimit { get; set; }
-    public int DoseQuantity { get; set; } = 1;
+
+    /// <summary>دوز پیش‌فرض کسر از موجودی در هر نوبت مصرف (در صورت نبود اسلات اختصاصی).</summary>
+    public decimal DoseQuantity { get; set; } = 1;
     public bool AlertLowStockInAppEnabled { get; set; } = true;
     public bool AlertLowStockSmsEnabled { get; set; }
     public bool AlertLowStockEmailEnabled { get; set; }
@@ -68,6 +72,7 @@ public class PatientMedication
     public string? CreatedByUserId { get; set; }
 
     public virtual ICollection<MedicationDose> Doses { get; set; } = new List<MedicationDose>();
+    public virtual ICollection<MedicationScheduleSlot> ScheduleSlots { get; set; } = new List<MedicationScheduleSlot>();
     public virtual ICollection<MedicationInventoryTransaction> InventoryTransactions { get; set; } = new List<MedicationInventoryTransaction>();
     public virtual ICollection<MedicationAlertHistory> AlertHistories { get; set; } = new List<MedicationAlertHistory>();
     public virtual ICollection<MedicationNotificationRecord> NotificationRecords { get; set; } = new List<MedicationNotificationRecord>();

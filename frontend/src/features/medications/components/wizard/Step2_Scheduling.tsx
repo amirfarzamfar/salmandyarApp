@@ -1,3 +1,4 @@
+import { useEffect, type ReactNode } from 'react';
 import { useFormContext, Controller, useWatch } from 'react-hook-form';
 import { MedicationFormData, MedicationFrequencyType } from '../../types';
 import { TimeListSelector } from '../shared/TimeListSelector';
@@ -5,6 +6,12 @@ import DatePicker from 'react-multi-date-picker';
 import persian from 'react-date-object/calendars/persian';
 import persian_fa from 'react-date-object/locales/persian_fa';
 import { Calendar } from 'lucide-react';
+import {
+  buildScheduleSlots,
+  formatDoseNumber,
+  parseDosageParts,
+  toPersianTime,
+} from '../../lib/medication-labels';
 
 const WEEK_DAYS = [
   { id: 6, label: 'شنبه' },
@@ -15,6 +22,44 @@ const WEEK_DAYS = [
   { id: 4, label: 'پنج‌شنبه' },
   { id: 5, label: 'جمعه' },
 ];
+
+/** ورودی دوز برای یک نوبت مشخص (روز هفته × ساعت). */
+const SlotDoseInput = ({
+  dayOfWeek,
+  time,
+  dose,
+  unit,
+  onChange,
+}: {
+  dayOfWeek: number | null;
+  time: string;
+  dose: number;
+  unit?: string | null;
+  onChange: (dayOfWeek: number | null, time: string, value: number) => void;
+}) => (
+  <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+    <span className="text-xs font-bold tabular-nums text-slate-600">{toPersianTime(time)}</span>
+    <input
+      type="number"
+      min={0}
+      step={0.25}
+      inputMode="decimal"
+      value={Number.isFinite(dose) ? dose : 0}
+      onChange={(event) => onChange(dayOfWeek, time, event.target.value === '' ? 0 : Number(event.target.value))}
+      className="w-16 rounded-md border border-slate-200 px-2 py-1 text-center text-sm font-bold text-slate-800 outline-none focus:border-teal-400"
+    />
+    {unit ? <span className="text-xs text-gray-400">{unit}</span> : null}
+  </label>
+);
+
+/** بخش راهنمای ویرایش دوز هر نوبت. */
+const DoseSlotsSection = ({ hint, children }: { hint: string; children: ReactNode }) => (
+  <div className="mt-4 space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-3">
+    <p className="text-xs font-bold text-teal-700">دوز مصرفی هر نوبت</p>
+    <p className="text-xs leading-5 text-gray-500">{hint}</p>
+    {children}
+  </div>
+);
 
 export const Step2_Scheduling = () => {
   const { register, control, setValue, getValues, formState: { errors } } = useFormContext<MedicationFormData>();
@@ -73,8 +118,53 @@ export const Step2_Scheduling = () => {
     }
 
     const [, timesStr] = detail.split('|');
-    return timesStr ? timesStr.split(',').filter(Boolean) : [];
+    return timesStr ? Array.from(new Set(timesStr.split(',').map((t) => t.trim()).filter(Boolean))) : [];
   };
+
+  const scheduleSlots = useWatch<MedicationFormData, 'scheduleSlots'>({ control, name: 'scheduleSlots' });
+  const doseQuantity = useWatch<MedicationFormData, 'doseQuantity'>({ control, name: 'doseQuantity' });
+  const dosageValue = useWatch<MedicationFormData, 'dosage'>({ control, name: 'dosage' });
+  const unitValue = useWatch<MedicationFormData, 'unit'>({ control, name: 'unit' });
+  const effectiveUnit = (unitValue ?? '') || parseDosageParts(dosageValue ?? '').unit;
+  const defaultDose = doseQuantity && doseQuantity > 0 ? doseQuantity : 1;
+
+  // با هر تغییر در الگو/ساعت‌ها/دوز پیش‌فرض، اسلات‌های زمان‌بندی بازسازی می‌شوند؛ اما
+  // دوزهایی که کاربر قبلاً برای همان (روز، ساعت) تعیین کرده، حفظ می‌شوند.
+  useEffect(() => {
+    const next = buildScheduleSlots(frequencyType, frequencyDetail, defaultDose, getValues('scheduleSlots'));
+    setValue('scheduleSlots', next, { shouldDirty: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frequencyType, frequencyDetail, defaultDose]);
+
+  const getDailyTimes = () => {
+    const detail = frequencyDetail || '';
+    if (!detail || detail.includes('|')) return [];
+    return Array.from(new Set(detail.split(',').map((t) => t.trim()).filter(Boolean)));
+  };
+
+  const getSlotDose = (dayOfWeek: number | null, time: string): number => {
+    const found = (scheduleSlots ?? []).find(
+      (slot) => (slot.dayOfWeek ?? null) === dayOfWeek && slot.time === time
+    );
+    return found ? found.doseAmount : defaultDose;
+  };
+
+  const handleSlotDoseChange = (dayOfWeek: number | null, time: string, value: number) => {
+    const current = getValues('scheduleSlots') ?? [];
+    const hasSlot = current.some((slot) => (slot.dayOfWeek ?? null) === dayOfWeek && slot.time === time);
+    const next = hasSlot
+      ? current.map((slot) =>
+          (slot.dayOfWeek ?? null) === dayOfWeek && slot.time === time ? { ...slot, doseAmount: value } : slot
+        )
+      : [...current, { dayOfWeek, time, doseAmount: value }];
+    setValue('scheduleSlots', next, { shouldDirty: true });
+  };
+
+  const doseHint = `دوز پیش‌فرض هر نوبت از گام ۱ (${formatDoseNumber(defaultDose)}${
+    effectiveUnit ? ` ${effectiveUnit}` : ''
+  }) گرفته شده است؛ می‌توانید برای هر ساعت${
+    Number(frequencyType) === MedicationFrequencyType.Weekly ? ' و هر روز' : ''
+  } مقدار متفاوتی وارد کنید.`;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
@@ -196,6 +286,49 @@ export const Step2_Scheduling = () => {
             )}
           </div>
         </div>
+
+        {Number(frequencyType) === MedicationFrequencyType.Daily && getDailyTimes().length > 0 && (
+          <DoseSlotsSection hint={doseHint}>
+            <div className="flex flex-wrap gap-2">
+              {getDailyTimes().map((time, index) => (
+                <SlotDoseInput
+                  key={`daily-${index}-${time}`}
+                  dayOfWeek={null}
+                  time={time}
+                  dose={getSlotDose(null, time)}
+                  unit={effectiveUnit}
+                  onChange={handleSlotDoseChange}
+                />
+              ))}
+            </div>
+          </DoseSlotsSection>
+        )}
+
+        {Number(frequencyType) === MedicationFrequencyType.Weekly &&
+          getWeeklyDays().length > 0 &&
+          getWeeklyTimes().length > 0 && (
+            <DoseSlotsSection hint={doseHint}>
+              <div className="space-y-3">
+                {WEEK_DAYS.filter((day) => getWeeklyDays().includes(day.id)).map((day) => (
+                  <div key={day.id} className="space-y-1.5">
+                    <p className="text-xs font-bold text-slate-600">{day.label}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {getWeeklyTimes().map((time, index) => (
+                        <SlotDoseInput
+                          key={`${day.id}-${index}-${time}`}
+                          dayOfWeek={day.id}
+                          time={time}
+                          dose={getSlotDose(day.id, time)}
+                          unit={effectiveUnit}
+                          onChange={handleSlotDoseChange}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </DoseSlotsSection>
+          )}
       </div>
 
       <div className="border-t border-gray-100 my-6"></div>

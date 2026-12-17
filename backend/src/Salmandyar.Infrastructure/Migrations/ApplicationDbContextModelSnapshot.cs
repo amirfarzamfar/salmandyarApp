@@ -10346,8 +10346,9 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<DateTime?>("AllowedConfirmationUntil")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("AppliedInventoryQuantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("AppliedInventoryQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
 
                     b.Property<string>("AttachmentPath")
                         .HasColumnType("text");
@@ -10366,6 +10367,13 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.Property<int?>("DelayMinutes")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("DoseAmount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("DoseUnit")
+                        .HasColumnType("text");
 
                     b.Property<int>("EscalationLevel")
                         .HasColumnType("integer");
@@ -10532,14 +10540,17 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<string>("PerformedByUserId")
                         .HasColumnType("text");
 
-                    b.Property<int>("QuantityAfter")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("QuantityAfter")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
 
-                    b.Property<int>("QuantityBefore")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("QuantityBefore")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
 
-                    b.Property<int>("QuantityChanged")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("QuantityChanged")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
 
                     b.Property<int>("TransactionType")
                         .HasColumnType("integer");
@@ -10652,6 +10663,41 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("MedicationNotificationRecords", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationScheduleSlot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("DoseAmount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("PatientMedicationId")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeSpan>("TimeOfDay")
+                        .HasColumnType("interval");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientMedicationId", "DayOfWeek", "TimeOfDay")
+                        .IsUnique();
+
+                    b.ToTable("MedicationScheduleSlots", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.PatientMedication", b =>
                 {
                     b.Property<int>("Id")
@@ -10706,8 +10752,9 @@ namespace Salmandyar.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("DoseQuantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("DoseQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
 
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("timestamp with time zone");
@@ -10775,8 +10822,12 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("TotalQuantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("TotalQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("Unit")
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -16230,6 +16281,17 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("RecipientUser");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationScheduleSlot", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Medications.PatientMedication", "PatientMedication")
+                        .WithMany("ScheduleSlots")
+                        .HasForeignKey("PatientMedicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PatientMedication");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.PatientMedication", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "CareRecipient")
@@ -17380,6 +17442,8 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("InventoryTransactions");
 
                     b.Navigation("NotificationRecords");
+
+                    b.Navigation("ScheduleSlots");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.MultiTenancy.Organization", b =>

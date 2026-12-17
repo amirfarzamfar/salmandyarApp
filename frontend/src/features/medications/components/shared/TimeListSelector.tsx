@@ -9,12 +9,19 @@ interface TimeListSelectorProps {
   className?: string;
 }
 
+/** ساعت‌های قابل‌پیشنهاد برای افزودن سریع یک ردیف جدید (یکتا). */
+const TIME_PRESETS = [
+  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
+  '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00',
+];
+
+/** اولین ساعتی که هنوز استفاده نشده را برمی‌گرداند تا از تکرار جلوگیری شود. */
+const pickUnusedTime = (used: string[]): string => TIME_PRESETS.find((t) => !used.includes(t)) ?? '';
+
 export const TimeListSelector = ({ value = [], onChange, className }: TimeListSelectorProps) => {
-  // Ensure we always have at least one input if empty?
-  // Or allow empty list? The previous code ensured at least one empty string.
-  // Let's stick to allowing empty, but if the user wants to add, they click add.
-  // But usually for "Daily", we want at least one time.
-  const times = value.length > 0 ? value : ['08:00'];
+  // مقادیر خالی/تکراری حذف می‌شوند تا کلیدهای تکراری در لیست ایجاد نشود.
+  const usedTimes = Array.from(new Set(value.map((t) => t.trim()).filter(Boolean)));
+  const times = usedTimes.length > 0 ? usedTimes : ['08:00'];
 
   const updateTime = (index: number, newTime: string) => {
     const newTimes = [...times];
@@ -24,7 +31,8 @@ export const TimeListSelector = ({ value = [], onChange, className }: TimeListSe
 
   const addTime = (e: React.MouseEvent) => {
     e.preventDefault(); // Prevent form submission
-    onChange([...times, '08:00']);
+    const base = usedTimes.length > 0 ? times : [];
+    onChange([...base, pickUnusedTime(base)]);
   };
 
   const removeTime = (index: number) => {
@@ -81,8 +89,9 @@ export const TimeListSelector = ({ value = [], onChange, className }: TimeListSe
                     type="button"
                     onClick={(e) => {
                         e.preventDefault();
-                        // Append logic: add new time if the list has changed
-                        onChange([...times, t]);
+                        // جلوگیری از افزودن ساعت تکراری
+                        if (usedTimes.includes(t)) return;
+                        onChange([...(usedTimes.length > 0 ? times : []), t]);
                     }}
                     className="px-2 py-1 text-xs bg-gray-50 text-gray-500 border border-gray-200 rounded-md hover:border-teal-300 hover:text-teal-600 hover:bg-teal-50 transition-all"
                 >

@@ -27,6 +27,7 @@ export const medicationSchema = z.object({
   name: z.string().min(1, 'نام دارو الزامی است'),
   form: z.string().min(1, 'شکل دارویی الزامی است'),
   dosage: z.string().min(1, 'دوز دارو الزامی است'),
+  unit: z.string().nullable().optional(),
   route: z.string().min(1, 'روش مصرف الزامی است'),
   
   // Scheduling
@@ -51,7 +52,17 @@ export const medicationSchema = z.object({
   // Stock & Inventory
   totalQuantity: z.coerce.number().min(0).optional(),
   alertLimit: z.coerce.number().min(0).optional(),
-  doseQuantity: z.coerce.number().min(1).optional(),
+  doseQuantity: z.coerce.number().min(0).optional(),
+  /** دوز اختصاصی هر نوبت مصرف (روز هفته × ساعت). */
+  scheduleSlots: z
+    .array(
+      z.object({
+        dayOfWeek: z.number().nullable().optional(),
+        time: z.string(),
+        doseAmount: z.coerce.number().min(0),
+      })
+    )
+    .optional(),
   alertLowStockInAppEnabled: z.boolean().optional(),
   alertLowStockSmsEnabled: z.boolean().optional(),
   alertLowStockEmailEnabled: z.boolean().optional(),

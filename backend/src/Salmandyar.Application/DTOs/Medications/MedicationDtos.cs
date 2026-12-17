@@ -9,6 +9,7 @@ public class MedicationDto
     public string Name { get; set; } = string.Empty;
     public string Form { get; set; } = string.Empty;
     public string Dosage { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string Route { get; set; } = string.Empty;
     public MedicationFrequencyType FrequencyType { get; set; }
     public string? FrequencyDetail { get; set; }
@@ -28,9 +29,9 @@ public class MedicationDto
     public bool NotifyFamily { get; set; }
     public bool EscalationEnabled { get; set; }
 
-    public int TotalQuantity { get; set; }
+    public decimal TotalQuantity { get; set; }
     public int AlertLimit { get; set; }
-    public int DoseQuantity { get; set; }
+    public decimal DoseQuantity { get; set; }
     public MedicationStockStatus StockStatus { get; set; }
     public string StockStatusLabel { get; set; } = string.Empty;
     public bool IsLowStockAlertActive { get; set; }
@@ -47,6 +48,22 @@ public class MedicationDto
 
     /// <summary>Advanced custom notifications (multi-channel, multi-recipient, scheduled).</summary>
     public List<MedicationNotificationDto> Notifications { get; set; } = new();
+
+    /// <summary>اسلات‌های زمان‌بندی مصرف (روز هفته، ساعت، دوز اختصاصی هر اسلات).</summary>
+    public List<MedicationScheduleSlotDto> ScheduleSlots { get; set; } = new();
+}
+
+/// <summary>یک اسلات زمان‌بندی مصرف: ترکیب روز هفته و ساعت با دوز اختصاصی.</summary>
+public class MedicationScheduleSlotDto
+{
+    /// <summary>روز هفته (0=یک‌شنبه … 6=شنبه). خالی یعنی این اسلات برای همهٔ روزها اعمال می‌شود.</summary>
+    public int? DayOfWeek { get; set; }
+
+    /// <summary>ساعت مصرف به قالب «HH:mm».</summary>
+    public string Time { get; set; } = string.Empty;
+
+    /// <summary>مقدار دوز این اسلات (مبنای نمایش و کسر از موجودی).</summary>
+    public decimal DoseAmount { get; set; }
 }
 
 public class CreateMedicationDto
@@ -55,6 +72,7 @@ public class CreateMedicationDto
     public string Name { get; set; } = string.Empty;
     public string Form { get; set; } = string.Empty;
     public string Dosage { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string Route { get; set; } = string.Empty;
     public MedicationFrequencyType FrequencyType { get; set; }
     public string? FrequencyDetail { get; set; }
@@ -72,9 +90,9 @@ public class CreateMedicationDto
     public bool NotifyFamily { get; set; }
     public bool EscalationEnabled { get; set; }
 
-    public int TotalQuantity { get; set; }
+    public decimal TotalQuantity { get; set; }
     public int AlertLimit { get; set; }
-    public int DoseQuantity { get; set; } = 1;
+    public decimal DoseQuantity { get; set; } = 1;
     public bool AlertLowStockInAppEnabled { get; set; } = true;
     public bool AlertLowStockSmsEnabled { get; set; }
     public bool AlertLowStockEmailEnabled { get; set; }
@@ -87,6 +105,9 @@ public class CreateMedicationDto
 
     /// <summary>Advanced custom notifications (multi-channel, multi-recipient, scheduled).</summary>
     public List<MedicationNotificationDto> Notifications { get; set; } = new();
+
+    /// <summary>اسلات‌های زمان‌بندی مصرف (روز هفته، ساعت، دوز اختصاصی هر اسلات).</summary>
+    public List<MedicationScheduleSlotDto> ScheduleSlots { get; set; } = new();
 }
 
 public class UpdateMedicationDto
@@ -94,6 +115,7 @@ public class UpdateMedicationDto
     public string Name { get; set; } = string.Empty;
     public string Form { get; set; } = string.Empty;
     public string Dosage { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string Route { get; set; } = string.Empty;
     public MedicationFrequencyType FrequencyType { get; set; }
     public string? FrequencyDetail { get; set; }
@@ -111,9 +133,9 @@ public class UpdateMedicationDto
     public bool NotifyFamily { get; set; }
     public bool EscalationEnabled { get; set; }
 
-    public int TotalQuantity { get; set; }
+    public decimal TotalQuantity { get; set; }
     public int AlertLimit { get; set; }
-    public int DoseQuantity { get; set; } = 1;
+    public decimal DoseQuantity { get; set; } = 1;
     public bool AlertLowStockInAppEnabled { get; set; } = true;
     public bool AlertLowStockSmsEnabled { get; set; }
     public bool AlertLowStockEmailEnabled { get; set; }
@@ -126,6 +148,9 @@ public class UpdateMedicationDto
 
     /// <summary>Advanced custom notifications (multi-channel, multi-recipient, scheduled).</summary>
     public List<MedicationNotificationDto> Notifications { get; set; } = new();
+
+    /// <summary>اسلات‌های زمان‌بندی مصرف (روز هفته، ساعت، دوز اختصاصی هر اسلات).</summary>
+    public List<MedicationScheduleSlotDto> ScheduleSlots { get; set; } = new();
 }
 
 public class MedicationDoseDto
@@ -140,6 +165,8 @@ public class MedicationDoseDto
     public string Instructions { get; set; } = string.Empty;
     public DateTime ScheduledTime { get; set; }
     public DateTime? AllowedConfirmationUntil { get; set; }
+    public decimal DoseAmount { get; set; }
+    public string? DoseUnit { get; set; }
     public DoseStatus Status { get; set; }
     public MedicationAdministrationOutcome AdministrationOutcome { get; set; }
     public MedicationTimingStatus TimingStatus { get; set; }
@@ -162,9 +189,9 @@ public class MedicationDoseDto
     public string? SideEffectDescription { get; set; }
     public ShiftSlot ScheduledShiftSlot { get; set; }
     public ShiftSlot RecordedShiftSlot { get; set; }
-    public int CurrentQuantity { get; set; }
+    public decimal CurrentQuantity { get; set; }
     public int AlertLimit { get; set; }
-    public int DoseQuantity { get; set; }
+    public decimal DoseQuantity { get; set; }
     public MedicationStockStatus StockStatus { get; set; }
     public string StockStatusLabel { get; set; } = string.Empty;
     public bool IsLowStockAlertActive { get; set; }
@@ -401,9 +428,9 @@ public class MedicationInventoryTransactionDto
     public string? PerformedByName { get; set; }
     public MedicationInventoryTransactionType TransactionType { get; set; }
     public string TransactionTypeLabel { get; set; } = string.Empty;
-    public int QuantityChanged { get; set; }
-    public int QuantityBefore { get; set; }
-    public int QuantityAfter { get; set; }
+    public decimal QuantityChanged { get; set; }
+    public decimal QuantityBefore { get; set; }
+    public decimal QuantityAfter { get; set; }
     public string? Notes { get; set; }
 }
 
@@ -427,7 +454,7 @@ public class MedicationAlertHistoryDto
 public class UpdateMedicationInventoryDto
 {
     public MedicationInventoryTransactionType TransactionType { get; set; }
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public string? Notes { get; set; }
 }
 
@@ -493,10 +520,14 @@ public class MedicationProgramItemDto
     public string Name { get; set; } = string.Empty;
     public string Form { get; set; } = string.Empty;
     public string Dosage { get; set; } = string.Empty;
+    public string? Unit { get; set; }
     public string Route { get; set; } = string.Empty;
     public MedicationFrequencyType FrequencyType { get; set; }
     public string? FrequencyDetail { get; set; }
     public List<string> ScheduledTimes { get; set; } = new();
+
+    /// <summary>اسلات‌های زمان‌بندی مصرف (روز هفته، ساعت، دوز اختصاصی) برای نمایش در کاردکس.</summary>
+    public List<MedicationScheduleSlotDto> ScheduleSlots { get; set; } = new();
     public DateTime StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public bool IsPRN { get; set; }
@@ -504,8 +535,8 @@ public class MedicationProgramItemDto
     public bool IsPaused { get; set; }
     public MedicationCriticality Criticality { get; set; }
     public string? Instructions { get; set; }
-    public int DoseQuantity { get; set; }
-    public int TotalQuantity { get; set; }
+    public decimal DoseQuantity { get; set; }
+    public decimal TotalQuantity { get; set; }
     public int AlertLimit { get; set; }
     public MedicationStockStatus StockStatus { get; set; }
     public string StockStatusLabel { get; set; } = string.Empty;

@@ -92,6 +92,7 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
 
     // Medication Module
     public DbSet<PatientMedication> PatientMedications { get; set; }
+    public DbSet<MedicationScheduleSlot> MedicationScheduleSlots { get; set; }
     public DbSet<MedicationDose> MedicationDoses { get; set; }
     public DbSet<MedicationDoseStatusHistory> MedicationDoseStatusHistories { get; set; }
     public DbSet<MedicationInventoryTransaction> MedicationInventoryTransactions { get; set; }
@@ -1494,7 +1495,34 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
 
         // Medication Module Configurations
         builder.Entity<PatientMedication>().ToTable("PatientMedications");
+        builder.Entity<PatientMedication>()
+            .Property(m => m.TotalQuantity)
+            .HasPrecision(18, 3);
+        builder.Entity<PatientMedication>()
+            .Property(m => m.DoseQuantity)
+            .HasPrecision(18, 3);
+
+        // اسلات‌های زمان‌بندی: منبع تولید نوبت‌ها با دوز اختصاصی هر (روز هفته، ساعت).
+        builder.Entity<MedicationScheduleSlot>().ToTable("MedicationScheduleSlots");
+        builder.Entity<MedicationScheduleSlot>()
+            .Property(s => s.DoseAmount)
+            .HasPrecision(18, 3);
+        builder.Entity<MedicationScheduleSlot>()
+            .HasOne(s => s.PatientMedication)
+            .WithMany(m => m.ScheduleSlots)
+            .HasForeignKey(s => s.PatientMedicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<MedicationScheduleSlot>()
+            .HasIndex(s => new { s.PatientMedicationId, s.DayOfWeek, s.TimeOfDay })
+            .IsUnique();
+
         builder.Entity<MedicationDose>().ToTable("MedicationDoses");
+        builder.Entity<MedicationDose>()
+            .Property(d => d.DoseAmount)
+            .HasPrecision(18, 3);
+        builder.Entity<MedicationDose>()
+            .Property(d => d.AppliedInventoryQuantity)
+            .HasPrecision(18, 3);
 
         builder.Entity<MedicationDose>()
             .Property(d => d.ScheduledTime)
@@ -1580,6 +1608,15 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
             .HasIndex(h => new { h.MedicationDoseId, h.ChangedAtUtc });
 
         builder.Entity<MedicationInventoryTransaction>().ToTable("MedicationInventoryTransactions");
+        builder.Entity<MedicationInventoryTransaction>()
+            .Property(t => t.QuantityChanged)
+            .HasPrecision(18, 3);
+        builder.Entity<MedicationInventoryTransaction>()
+            .Property(t => t.QuantityBefore)
+            .HasPrecision(18, 3);
+        builder.Entity<MedicationInventoryTransaction>()
+            .Property(t => t.QuantityAfter)
+            .HasPrecision(18, 3);
         builder.Entity<MedicationInventoryTransaction>()
             .HasOne(t => t.PatientMedication)
             .WithMany(m => m.InventoryTransactions)

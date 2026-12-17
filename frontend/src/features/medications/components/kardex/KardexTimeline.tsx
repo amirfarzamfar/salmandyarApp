@@ -58,7 +58,9 @@ import {
 import {
   DOSE_UNIT_OPTIONS,
   ROUTE_DISPLAY_OPTIONS,
+  buildScheduleSlots,
   composeDosage,
+  describeTimeDose,
   extractScheduledTimes,
   extractWeeklyDaysPart,
   formatPersianDate,
@@ -946,9 +948,12 @@ function CompactMedicationRow({
                 {item.scheduledTimes.map((time) => (
                   <span
                     key={time}
-                    className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold tabular-nums text-slate-600"
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold tabular-nums text-slate-600"
                   >
                     {toPersianTime(time)}
+                    <span className="font-medium text-slate-400">
+                      {describeTimeDose(item.scheduleSlots, time, item.doseQuantity, item.unit)}
+                    </span>
                   </span>
                 ))}
               </span>
@@ -1050,9 +1055,12 @@ function MedicationDetailBody({
           {item.scheduledTimes.map((time) => (
             <span
               key={time}
-              className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold tabular-nums text-teal-700"
+              className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold tabular-nums text-teal-700"
             >
               {toPersianTime(time)}
+              <span className="font-medium text-teal-600/70">
+                {describeTimeDose(item.scheduleSlots, time, item.doseQuantity, item.unit)}
+              </span>
             </span>
           ))}
         </div>
@@ -1142,7 +1150,7 @@ function DoseEditForm({ medication, item, patientId, onCancel, onSaved }: DoseEd
 
   const parsedInitial = useMemo(() => parseDosageParts(medication.dosage), [medication.dosage]);
   const [amount, setAmount] = useState(parsedInitial.amount);
-  const [unit, setUnit] = useState(parsedInitial.unit);
+  const [unit, setUnit] = useState(medication.unit || parsedInitial.unit);
   const [route, setRoute] = useState(medication.route ?? '');
   const [times, setTimes] = useState<string[]>(() => {
     const extracted = extractScheduledTimes(medication.frequencyType, medication.frequencyDetail);
@@ -1204,6 +1212,7 @@ function DoseEditForm({ medication, item, patientId, onCancel, onSaved }: DoseEd
         name: medication.name,
         form: medication.form,
         dosage,
+        unit: unit || null,
         route,
         frequencyType: medication.frequencyType,
         frequencyDetail,
@@ -1221,6 +1230,12 @@ function DoseEditForm({ medication, item, patientId, onCancel, onSaved }: DoseEd
         totalQuantity: medication.totalQuantity,
         alertLimit: medication.alertLimit,
         doseQuantity: medication.doseQuantity,
+        scheduleSlots: buildScheduleSlots(
+          medication.frequencyType,
+          frequencyDetail,
+          medication.doseQuantity,
+          medication.scheduleSlots
+        ),
         alertLowStockInAppEnabled: medication.alertLowStockInAppEnabled,
         alertLowStockSmsEnabled: medication.alertLowStockSmsEnabled,
         alertLowStockEmailEnabled: medication.alertLowStockEmailEnabled,

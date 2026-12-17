@@ -155,6 +155,19 @@ export enum MedicationChangeEventType {
 
 export type MedicationProgramStatus = 'active' | 'future' | 'ended' | 'paused' | 'prn';
 
+/**
+ * یک بازهٔ زمان‌بندی مصرف با دوز اختصاصی (روز هفته × ساعت).
+ * مقدار doseAmount هم برای نمایش کنار ساعت و هم برای کسر از موجودی استفاده می‌شود.
+ */
+export interface MedicationScheduleSlot {
+    /** 0=یک‌شنبه … 6=شنبه؛ null یعنی این اسلات برای همهٔ روزهای هفته اعمال می‌شود. */
+    dayOfWeek?: number | null;
+    /** ساعت مصرف به‌صورت «HH:mm». */
+    time: string;
+    /** مقدار مصرف این نوبت (مبنای نمایش و کسر از موجودی). */
+    doseAmount: number;
+}
+
 /** یک قلم از برنامه کامل دارویی بیمار برای کاردکس زمان‌بندی. */
 export interface MedicationProgramItem {
     medicationId: number;
@@ -162,6 +175,7 @@ export interface MedicationProgramItem {
     name: string;
     form: string;
     dosage: string;
+    unit?: string | null;
     route: string;
     frequencyType: MedicationFrequencyType;
     frequencyDetail?: string | null;
@@ -176,6 +190,7 @@ export interface MedicationProgramItem {
     doseQuantity: number;
     totalQuantity: number;
     alertLimit: number;
+    scheduleSlots: MedicationScheduleSlot[];
     stockStatus: MedicationStockStatus;
     stockStatusLabel: string;
     status: MedicationProgramStatus;
@@ -223,6 +238,7 @@ export interface Medication {
     name: string;
     form: string;
     dosage: string;
+    unit?: string | null;
     route: string;
     frequencyType: MedicationFrequencyType;
     frequencyDetail?: string;
@@ -245,6 +261,7 @@ export interface Medication {
     totalQuantity: number;
     alertLimit: number;
     doseQuantity: number;
+    scheduleSlots: MedicationScheduleSlot[];
     stockStatus: MedicationStockStatus;
     stockStatusLabel: string;
     isLowStockAlertActive: boolean;
@@ -268,6 +285,7 @@ export interface CreateMedicationDto {
     name: string;
     form: string;
     dosage: string;
+    unit?: string | null;
     route: string;
     frequencyType: MedicationFrequencyType;
     frequencyDetail?: string;
@@ -288,6 +306,7 @@ export interface CreateMedicationDto {
     totalQuantity: number;
     alertLimit: number;
     doseQuantity: number;
+    scheduleSlots: MedicationScheduleSlot[];
     alertLowStockInAppEnabled: boolean;
     alertLowStockSmsEnabled: boolean;
     alertLowStockEmailEnabled: boolean;
@@ -338,6 +357,10 @@ export interface MedicationDose {
     currentQuantity: number;
     alertLimit: number;
     doseQuantity: number;
+    /** مقدار مصرف همین نوبت (نمایش و مبنای کسر از موجودی). */
+    doseAmount: number;
+    /** واحد دوز همین نوبت. */
+    doseUnit?: string | null;
     stockStatus: MedicationStockStatus;
     stockStatusLabel: string;
     isLowStockAlertActive: boolean;

@@ -1,4 +1,5 @@
 import { MedicationFrequencyType } from '@/types/medication';
+import type { MedicationScheduleSlot } from '@/types/medication';
 
 /**
  * نگاشت لایه نمایش «روش مصرف» دارو از کد/مقدار Backend به معادل فارسی.
@@ -53,13 +54,15 @@ export function getRouteLabel(route?: string | null): string {
   return raw;
 }
 
-/** واحدهای رایج دوز مصرفی برای انتخاب سریع. */
+/** واحدهای رایج دوز مصرفی برای انتخاب سریع (مشترک بین گام ۱ و ویرایش دوز کاردکس). */
 export const DOSE_UNIT_OPTIONS = [
+  'قرص',
+  'کپسول',
+  'عدد',
   'میلی‌گرم',
   'میلی‌لیتر',
   'گرم',
   'میکروگرم',
-  'عدد',
   'واحد',
   'قطره',
   'پاف',
@@ -137,4 +140,81 @@ export function formatPersianDate(value?: string | null): string {
   } catch {
     return '—';
   }
+}
+
+/**
+ * ساخت اسلات‌های زمان‌بندی (روز هفته × ساعت) با دوز اختصاصی هر نوبت.
+ * دوزهای موجود برای همان (روز، ساعت) حفظ می‌شوند و برای اسلات‌های جدید
+ * دوز پیش‌فرض (مقدار کسر موجودی هر نوبت در گام ۱) اعمال می‌شود.
+ */
+export function buildScheduleSlots(
+  frequencyType: MedicationFrequencyType | number,
+  frequencyDetail: string | null | undefined,
+  defaultDose: number,
+  existing?: MedicationScheduleSlot[] | null
+): MedicationScheduleSlot[] {
+  const detail = frequencyDetail ?? '';
+  const fallback = defaultDose > 0 ? defaultDose : 1;
+  const previous = existing ?? [];
+
+  const doseFor = (dayOfWeek: number | null, time: string) =>
+    previous.find((slot) => (slot.dayOfWeek ?? null) === dayOfWeek && slot.time === time)?.doseAmount ?? fallback;
+
+  const build = (days: (number | null)[], times: string[]): MedicationScheduleSlot[] =>
+    days.flatMap((dayOfWeek) =>
+      times.map((time) => ({ dayOfWeek, time, doseAmount: doseFor(dayOfWeek, time) }))
+    );
+
+  if (Number(frequencyType) === MedicationFrequencyType.Daily) {
+    const times = detail && !detail.includes('|')
+      ? detail.split(',').map((t) => t.trim()).filter(Boolean)
+      : [];
+    return build([null], times);
+  }
+
+  if (
+    Number(frequencyType) === MedicationFrequencyType.Weekly ||
+    Number(frequencyType) === MedicationFrequencyType.SpecificDays
+  ) {
+    if (!detail.includes('|')) return [];
+    const [daysPart, timesPart] = detail.split('|');
+    const days = (daysPart ?? '')
+      .split(',')
+      .map((d) => Number(d))
+      .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
+    const times = (timesPart ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+    return build(days, times);
+  }
+
+  return [];
+}
+
+/** نمایش عدد دوز بدون صفرهای اضافی و با ارقام فارسی (مثلاً 0.5 → «۰٫۵»). */
+export function formatDoseNumber(value: number): string {
+  const rounded = Math.round(value * 1000) / 1000;
+  return toPersianDigits(String(rounded)).replace('.', '٫');
+}
+
+/**
+ * توضیح دوز یک ساعت مشخص برای نمایش کنار آن. اگر دوز در روزهای مختلف هفته
+ * متفاوت باشد، به‌صورت بازه («۱–۲») نمایش داده می‌شود.
+ */
+export function describeTimeDose(
+  slots: MedicationScheduleSlot[] | null | undefined,
+  time: string,
+  fallbackDose: number,
+  unit?: string | null
+): string {
+  const unitSuffix = unit ? ` ${unit}` : '';
+  const matching = (slots ?? []).filter((slot) => slot.time === time);
+
+  if (matching.length === 0) {
+    return `${formatDoseNumber(fallbackDose > 0 ? fallbackDose : 1)}${unitSuffix}`;
+  }
+
+  const amounts = matching.map((slot) => slot.doseAmount);
+  const min = Math.min(...amounts);
+  const max = Math.max(...amounts);
+  const value = min === max ? formatDoseNumber(min) : `${formatDoseNumber(min)}–${formatDoseNumber(max)}`;
+  return `${value}${unitSuffix}`;
 }

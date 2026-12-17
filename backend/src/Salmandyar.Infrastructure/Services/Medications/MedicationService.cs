@@ -75,6 +75,7 @@ public class MedicationService : IMedicationService
             Name = dto.Name,
             Form = dto.Form,
             Dosage = dto.Dosage,
+            Unit = string.IsNullOrWhiteSpace(dto.Unit) ? null : dto.Unit.Trim(),
             Route = dto.Route,
             FrequencyType = dto.FrequencyType,
             FrequencyDetail = dto.FrequencyDetail,
@@ -90,9 +91,9 @@ public class MedicationService : IMedicationService
             NotifySupervisor = dto.NotifySupervisor,
             NotifyFamily = dto.NotifyFamily,
             EscalationEnabled = dto.EscalationEnabled,
-            TotalQuantity = Math.Max(0, dto.TotalQuantity),
+            TotalQuantity = Math.Max(0m, dto.TotalQuantity),
             AlertLimit = Math.Max(0, dto.AlertLimit),
-            DoseQuantity = Math.Max(1, dto.DoseQuantity),
+            DoseQuantity = dto.DoseQuantity > 0 ? dto.DoseQuantity : 1m,
             AlertLowStockInAppEnabled = dto.AlertLowStockInAppEnabled,
             AlertLowStockSmsEnabled = dto.AlertLowStockSmsEnabled,
             AlertLowStockEmailEnabled = dto.AlertLowStockEmailEnabled,
@@ -112,6 +113,8 @@ public class MedicationService : IMedicationService
 
         _context.PatientMedications.Add(medication);
         await _context.SaveChangesAsync();
+
+        await SyncScheduleSlotsAsync(medication, dto.ScheduleSlots, dto.Unit);
 
         await CreateInventoryTransactionAsync(
             medication,
@@ -163,6 +166,7 @@ public class MedicationService : IMedicationService
 
         var medication = await ScopedMedications()
             .Include(m => m.Doses)
+            .Include(m => m.ScheduleSlots)
             .Include(m => m.CareRecipient)
                 .ThenInclude(cr => cr.User)
             .Include(m => m.CareRecipient)
@@ -181,14 +185,16 @@ public class MedicationService : IMedicationService
 
         var scheduleChanged = medication.FrequencyType != dto.FrequencyType ||
                               medication.FrequencyDetail != dto.FrequencyDetail ||
-                              medication.StartDate != normalizedStartDate;
+                              medication.StartDate != normalizedStartDate ||
+                              ScheduleSlotsDiffer(medication.ScheduleSlots, dto.ScheduleSlots);
 
         var previousQuantity = medication.TotalQuantity;
-        var normalizedQuantity = Math.Max(0, dto.TotalQuantity);
+        var normalizedQuantity = Math.Max(0m, dto.TotalQuantity);
 
         medication.Name = dto.Name;
         medication.Form = dto.Form;
         medication.Dosage = dto.Dosage;
+        medication.Unit = string.IsNullOrWhiteSpace(dto.Unit) ? null : dto.Unit.Trim();
         medication.Route = dto.Route;
         medication.FrequencyType = dto.FrequencyType;
         medication.FrequencyDetail = dto.FrequencyDetail;
@@ -205,7 +211,7 @@ public class MedicationService : IMedicationService
         medication.NotifyFamily = dto.NotifyFamily;
         medication.EscalationEnabled = dto.EscalationEnabled;
         medication.AlertLimit = Math.Max(0, dto.AlertLimit);
-        medication.DoseQuantity = Math.Max(1, dto.DoseQuantity);
+        medication.DoseQuantity = dto.DoseQuantity > 0 ? dto.DoseQuantity : 1m;
         medication.AlertLowStockInAppEnabled = dto.AlertLowStockInAppEnabled;
         medication.AlertLowStockSmsEnabled = dto.AlertLowStockSmsEnabled;
         medication.AlertLowStockEmailEnabled = dto.AlertLowStockEmailEnabled;
@@ -240,6 +246,10 @@ public class MedicationService : IMedicationService
 
         if (scheduleChanged)
         {
+            // اسلات‌های زمان‌بندی (روز هفته/ساعت/دوز) بازایجاد می‌شوند تا منبع تولید نوبت‌های
+            // آینده به‌روز باشد؛ سپس فقط نوبت‌های زمان‌بندی‌شدهٔ آینده حذف و دوباره تولید می‌شوند.
+            await SyncScheduleSlotsAsync(medication, dto.ScheduleSlots, dto.Unit);
+
             var futureDoses = _context.MedicationDoses
                 .Where(d => d.PatientMedicationId == id &&
                             d.Status == DoseStatus.Scheduled &&
@@ -346,6 +356,7 @@ public class MedicationService : IMedicationService
         // همه داروهای بیمار (به‌جز حذف‌شده‌ها که دیگر رکوردی ندارند) برگردانده می‌شوند.
         var medications = await ScopedMedications()
             .Where(m => m.CareRecipientId == patientId)
+            .Include(m => m.ScheduleSlots)
             .OrderByDescending(m => m.CreatedAt)
             .ToListAsync();
 
@@ -1604,17 +1615,17 @@ public class MedicationService : IMedicationService
             throw new InvalidOperationException("Quantity must be non-negative.");
         }
 
-        int after;
+        decimal after;
         switch (dto.TransactionType)
         {
             case MedicationInventoryTransactionType.ManualIncrease:
                 after = before + amount;
                 break;
             case MedicationInventoryTransactionType.ManualDecrease:
-                after = Math.Max(0, before - amount);
+                after = Math.Max(0m, before - amount);
                 break;
             case MedicationInventoryTransactionType.Adjustment:
-                after = Math.Max(0, amount);
+                after = Math.Max(0m, amount);
                 amount = after - before;
                 break;
             default:
@@ -1984,7 +1995,9 @@ public class MedicationService : IMedicationService
 
     public async Task GenerateDosesAsync(int medicationId, DateTime from, DateTime to)
     {
-        var medication = await ScopedMedications().FirstOrDefaultAsync(m => m.Id == medicationId);
+        var medication = await ScopedMedications()
+            .Include(m => m.ScheduleSlots)
+            .FirstOrDefaultAsync(m => m.Id == medicationId);
         if (medication == null) return;
 
         var tz = GetIranTimeZone();
@@ -2005,84 +2018,27 @@ public class MedicationService : IMedicationService
 
     private async Task GenerateDosesForMedicationAsync(PatientMedication med, DateTime fromDate, DateTime toDate)
     {
-        var times = new List<TimeSpan>();
         var tz = GetIranTimeZone();
 
-        if (med.FrequencyType == MedicationFrequencyType.Daily)
-        {
-            if (!string.IsNullOrEmpty(med.FrequencyDetail))
-            {
-                var parts = med.FrequencyDetail.Split(',');
-                foreach (var part in parts)
-                {
-                    if (TimeSpan.TryParse(part, out var ts))
-                    {
-                        times.Add(ts);
-                    }
-                }
-            }
-            else
-            {
-                times.Add(new TimeSpan(9, 0, 0));
-            }
-        }
-        else if (med.FrequencyType == MedicationFrequencyType.Interval)
-        {
-            if (int.TryParse(med.FrequencyDetail, out var hours) && hours > 0)
-            {
-                for (var i = 0; i < 24; i += hours)
-                {
-                    times.Add(new TimeSpan(i, 0, 0));
-                }
-            }
-        }
-        else if (med.FrequencyType == MedicationFrequencyType.Weekly)
-        {
-            if (!string.IsNullOrEmpty(med.FrequencyDetail) && med.FrequencyDetail.Contains('|'))
-            {
-                var parts = med.FrequencyDetail.Split('|');
-                var days = parts[0].Split(',').Select(d => int.TryParse(d, out var day) ? day : -1).ToList();
-                var timesPart = parts.Length > 1 ? parts[1] : string.Empty;
+        var fromUtc = DateTime.SpecifyKind(fromDate, DateTimeKind.Utc);
+        var localDate = TimeZoneInfo.ConvertTimeFromUtc(fromUtc, tz).Date;
+        var startLocalDate = med.StartDate.Date;
+        var endLocalDate = med.EndDate?.Date;
 
-                var localFromDate = TimeZoneInfo.ConvertTimeFromUtc(fromDate, tz);
-                var currentDayOfWeek = (int)localFromDate.DayOfWeek;
-                if (days.Contains(currentDayOfWeek) && !string.IsNullOrEmpty(timesPart))
-                {
-                    foreach (var part in timesPart.Split(','))
-                    {
-                        if (TimeSpan.TryParse(part, out var ts))
-                        {
-                            times.Add(ts);
-                        }
-                    }
-                }
-            }
-        }
+        // نوبت فقط داخل بازهٔ اعتبار دارو تولید می‌شود.
+        if (localDate < startLocalDate) return;
+        if (endLocalDate.HasValue && localDate > endLocalDate.Value) return;
 
-        // ممکن است در frequencyDetail ساعت‌های تکراری ثبت شده باشد (مثلاً «08:00,08:00»).
-        // چون برای هر (دارو، ساعت) ایندکس یکتا داریم، افزودن دوبارهٔ همان ساعت باعث خطای
-        // یکتایی و شکست کل تولید نوبت‌های روز می‌شود؛ پس تکراری‌ها را حذف می‌کنیم.
-        times = times.Distinct().ToList();
+        // منبع ساعات/دوز این روز: اسلات‌های زمان‌بندی در صورت وجود، وگرنه frequencyDetail قدیمی.
+        var slotDoses = ResolveSlotDosesForDay(med, localDate).Distinct().ToList();
+        if (slotDoses.Count == 0) return;
 
         // مهلت تاخیر مجاز مؤثر را یک‌بار برای این دارو محاسبه می‌کنیم؛ در صورت نبودِ قاعدهٔ
         // اختصاصی «هشدار فراموشی دوز»، مقدار پیش‌فرض قاعدهٔ عمومی بیمار اعمال می‌شود.
         var windowMinutes = await ResolveAdministrationWindowMinutesAsync(med);
 
-        foreach (var time in times)
+        foreach (var (time, doseAmount) in slotDoses)
         {
-            var fromUtc = DateTime.SpecifyKind(fromDate, DateTimeKind.Utc);
-            var localDate = TimeZoneInfo.ConvertTimeFromUtc(fromUtc, tz).Date;
-            var startLocalDate = med.StartDate.Date;
-            var endLocalDate = med.EndDate?.Date;
-            if (localDate < startLocalDate)
-            {
-                continue;
-            }
-            if (endLocalDate.HasValue && localDate > endLocalDate.Value)
-            {
-                continue;
-            }
-
             var localScheduledTime = localDate.Add(time);
             var scheduledTime = TimeZoneInfo.ConvertTimeToUtc(localScheduledTime, tz);
 
@@ -2098,6 +2054,8 @@ public class MedicationService : IMedicationService
                     AllowedConfirmationUntil = scheduledTime.AddMinutes(windowMinutes),
                     AdministrationWindowMinutesSnapshot = windowMinutes,
                     ScheduledShiftSlot = ResolveShiftSlot(scheduledTime),
+                    DoseAmount = doseAmount,
+                    DoseUnit = med.Unit,
                     Status = DoseStatus.Scheduled,
                     AdministrationOutcome = MedicationAdministrationOutcome.Unknown,
                     TimingStatus = MedicationTimingStatus.Unknown,
@@ -2108,6 +2066,162 @@ public class MedicationService : IMedicationService
             }
         }
     }
+
+    /// <summary>
+    /// محاسبهٔ (ساعت، دوز) برای یک روز مشخص. در صورت وجود اسلات‌های زمان‌بندی، اسلات‌های
+    /// اختصاصی همان روز بر اسلات‌های «همهٔ روزها» اولویت دارند؛ در غیر این‌صورت ساعات از
+    /// frequencyDetail قدیمی استخراج و دوز پیش‌فرض دارو اعمال می‌شود.
+    /// </summary>
+    private static IEnumerable<(TimeSpan Time, decimal DoseAmount)> ResolveSlotDosesForDay(PatientMedication med, DateTime localDate)
+    {
+        var defaultDose = med.DoseQuantity > 0 ? med.DoseQuantity : 1m;
+        var activeSlots = med.ScheduleSlots?.Where(s => s.IsActive).ToList() ?? new List<MedicationScheduleSlot>();
+
+        if (activeSlots.Count > 0)
+        {
+            var dow = (int)localDate.DayOfWeek;
+
+            return activeSlots
+                .Where(s => s.DayOfWeek == null || s.DayOfWeek == dow)
+                .GroupBy(s => new TimeSpan(s.TimeOfDay.Hours, s.TimeOfDay.Minutes, 0))
+                .Select(g => (
+                    Time: g.Key,
+                    DoseAmount: g.OrderByDescending(s => s.DayOfWeek.HasValue ? 1 : 0).First().DoseAmount))
+                .Select(x => (x.Time, x.DoseAmount > 0 ? x.DoseAmount : defaultDose))
+                .OrderBy(x => x.Time)
+                .ToList();
+        }
+
+        return ExtractFrequencyTimes(med, localDate)
+            .Select(time => (time, defaultDose))
+            .ToList();
+    }
+
+    /// <summary>استخراج ساعات مصرف از frequencyDetail بر اساس الگوی تکرار (برای داروهای قدیمی).</summary>
+    private static List<TimeSpan> ExtractFrequencyTimes(PatientMedication med, DateTime localDate)
+    {
+        var times = new List<TimeSpan>();
+
+        if (med.FrequencyType == MedicationFrequencyType.Daily)
+        {
+            if (!string.IsNullOrEmpty(med.FrequencyDetail))
+            {
+                foreach (var part in med.FrequencyDetail.Split(','))
+                {
+                    if (TimeSpan.TryParse(part, out var ts)) times.Add(ts);
+                }
+            }
+            else
+            {
+                times.Add(new TimeSpan(9, 0, 0));
+            }
+        }
+        else if (med.FrequencyType == MedicationFrequencyType.Interval)
+        {
+            if (int.TryParse(med.FrequencyDetail, out var hours) && hours > 0)
+            {
+                for (var i = 0; i < 24; i += hours) times.Add(new TimeSpan(i, 0, 0));
+            }
+        }
+        else if (med.FrequencyType == MedicationFrequencyType.Weekly || med.FrequencyType == MedicationFrequencyType.SpecificDays)
+        {
+            if (!string.IsNullOrEmpty(med.FrequencyDetail) && med.FrequencyDetail.Contains('|'))
+            {
+                var parts = med.FrequencyDetail.Split('|');
+                var days = parts[0].Split(',').Select(d => int.TryParse(d, out var day) ? day : -1).ToList();
+                var timesPart = parts.Length > 1 ? parts[1] : string.Empty;
+                var currentDayOfWeek = (int)localDate.DayOfWeek;
+
+                if (days.Contains(currentDayOfWeek) && !string.IsNullOrEmpty(timesPart))
+                {
+                    foreach (var part in timesPart.Split(','))
+                    {
+                        if (TimeSpan.TryParse(part, out var ts)) times.Add(ts);
+                    }
+                }
+            }
+        }
+
+        // ممکن است ساعت‌های تکراری ثبت شده باشد؛ برای رعایت ایندکس یکتا تکراری‌ها حذف می‌شوند.
+        return times.Distinct().OrderBy(t => t).ToList();
+    }
+
+    private static TimeSpan? ParseScheduleSlotTime(string? time)
+    {
+        if (string.IsNullOrWhiteSpace(time)) return null;
+        return TimeSpan.TryParse(time.Trim(), out var ts) ? new TimeSpan(ts.Hours, ts.Minutes, 0) : null;
+    }
+
+    /// <summary>آیا مجموعهٔ اسلات‌های زمان‌بندی ورودی با اسلات‌های فعلی تفاوت دارد؟</summary>
+    private static bool ScheduleSlotsDiffer(IEnumerable<MedicationScheduleSlot> existing, IEnumerable<MedicationScheduleSlotDto>? incoming)
+    {
+        static string Key(int? day, TimeSpan time, decimal dose) => $"{day?.ToString() ?? "*"}@{time.Hours:D2}:{time.Minutes:D2}={dose:0.###}";
+
+        var current = existing
+            .Where(s => s.IsActive)
+            .Select(s => Key(s.DayOfWeek, new TimeSpan(s.TimeOfDay.Hours, s.TimeOfDay.Minutes, 0), s.DoseAmount))
+            .OrderBy(k => k, StringComparer.Ordinal)
+            .ToList();
+
+        var incomingKeys = (incoming ?? Enumerable.Empty<MedicationScheduleSlotDto>())
+            .Select(slot =>
+            {
+                var time = ParseScheduleSlotTime(slot.Time);
+                if (time == null) return null;
+                var day = slot.DayOfWeek is >= 0 and <= 6 ? slot.DayOfWeek : null;
+                return Key(day, time.Value, slot.DoseAmount);
+            })
+            .Where(k => k != null)
+            .Select(k => k!)
+            .Distinct()
+            .OrderBy(k => k, StringComparer.Ordinal)
+            .ToList();
+
+        return !current.SequenceEqual(incomingKeys);
+    }
+
+    /// <summary>
+    /// همگام‌سازی اسلات‌های زمان‌بندی دارو با ورودی فرم (حذف و بازایجاد). ساعت‌های تکراری
+    /// برای هر (روز، ساعت) حذف می‌شوند تا ایندکس یکتا نقض نشود.
+    /// </summary>
+    private async Task SyncScheduleSlotsAsync(PatientMedication medication, IEnumerable<MedicationScheduleSlotDto>? slots, string? unit)
+    {
+        var existing = medication.ScheduleSlots.ToList();
+        if (existing.Count > 0)
+        {
+            _context.MedicationScheduleSlots.RemoveRange(existing);
+            medication.ScheduleSlots.Clear();
+        }
+
+        var fallbackDose = medication.DoseQuantity > 0 ? medication.DoseQuantity : 1m;
+        var seen = new HashSet<string>();
+
+        foreach (var slot in slots ?? Enumerable.Empty<MedicationScheduleSlotDto>())
+        {
+            var time = ParseScheduleSlotTime(slot.Time);
+            if (time == null) continue;
+
+            var day = slot.DayOfWeek is >= 0 and <= 6 ? slot.DayOfWeek : null;
+            var key = $"{day?.ToString() ?? "*"}@{time.Value.Hours:D2}:{time.Value.Minutes:D2}";
+            if (!seen.Add(key)) continue;
+
+            var entity = new MedicationScheduleSlot
+            {
+                PatientMedicationId = medication.Id,
+                DayOfWeek = day,
+                TimeOfDay = time.Value,
+                DoseAmount = slot.DoseAmount > 0 ? slot.DoseAmount : fallbackDose,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.MedicationScheduleSlots.Add(entity);
+            medication.ScheduleSlots.Add(entity);
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
 
     private async Task<MedicationDose?> GetDoseForRecordingAsync(int doseId)
     {
@@ -2145,9 +2259,13 @@ public class MedicationService : IMedicationService
     {
         if (!IsConsumedDoseStatus(previousStatus) && IsConsumedDoseStatus(newStatus))
         {
-            var quantityToDeduct = Math.Max(1, medication.DoseQuantity);
+            // مقدار کسر موجودی بر اساس دوز همان نوبت (عکس‌برداری‌شده در DoseAmount) است؛
+            // در صورت نبود آن، دوز پیش‌فرض دارو اعمال می‌شود.
+            var quantityToDeduct = dose.DoseAmount > 0
+                ? dose.DoseAmount
+                : (medication.DoseQuantity > 0 ? medication.DoseQuantity : 1m);
             var before = medication.TotalQuantity;
-            medication.TotalQuantity = Math.Max(0, medication.TotalQuantity - quantityToDeduct);
+            medication.TotalQuantity = Math.Max(0m, medication.TotalQuantity - quantityToDeduct);
             dose.AppliedInventoryQuantity = quantityToDeduct;
             var tz = GetIranTimeZone();
             var scheduledUtc = DateTime.SpecifyKind(dose.ScheduledTime, DateTimeKind.Utc);
@@ -2186,9 +2304,9 @@ public class MedicationService : IMedicationService
     private async Task CreateInventoryTransactionAsync(
         PatientMedication medication,
         MedicationInventoryTransactionType transactionType,
-        int quantityChanged,
-        int quantityBefore,
-        int quantityAfter,
+        decimal quantityChanged,
+        decimal quantityBefore,
+        decimal quantityAfter,
         string? notes,
         string? userId)
     {
@@ -2890,6 +3008,8 @@ public class MedicationService : IMedicationService
             CurrentQuantity = dose.PatientMedication.TotalQuantity,
             AlertLimit = dose.PatientMedication.AlertLimit,
             DoseQuantity = dose.PatientMedication.DoseQuantity,
+            DoseAmount = dose.DoseAmount > 0 ? dose.DoseAmount : dose.PatientMedication.DoseQuantity,
+            DoseUnit = dose.DoseUnit ?? dose.PatientMedication.Unit,
             StockStatus = status,
             StockStatusLabel = GetStockStatusLabel(status),
             IsLowStockAlertActive = dose.PatientMedication.IsLowStockAlertActive,
@@ -3024,6 +3144,7 @@ public class MedicationService : IMedicationService
             Name = medication.Name,
             Form = medication.Form,
             Dosage = medication.Dosage,
+            Unit = medication.Unit,
             Route = medication.Route,
             FrequencyType = medication.FrequencyType,
             FrequencyDetail = medication.FrequencyDetail,
@@ -3057,9 +3178,24 @@ public class MedicationService : IMedicationService
             AlertLowStockAdmin = medication.AlertLowStockAdmin,
             AlertLowStockCustomPhone = medication.AlertLowStockCustomPhone,
             AlertLowStockCustomEmail = medication.AlertLowStockCustomEmail,
-            Notifications = DeserializeNotifications(medication.NotificationsJson)
+            Notifications = DeserializeNotifications(medication.NotificationsJson),
+            ScheduleSlots = MapScheduleSlots(medication)
         };
     }
+
+    /// <summary>نگاشت اسلات‌های زمان‌بندی یک دارو به DTO (ساعت به قالب HH:mm).</summary>
+    private static List<MedicationScheduleSlotDto> MapScheduleSlots(PatientMedication medication) =>
+        medication.ScheduleSlots?
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.DayOfWeek)
+            .ThenBy(s => s.TimeOfDay)
+            .Select(s => new MedicationScheduleSlotDto
+            {
+                DayOfWeek = s.DayOfWeek,
+                Time = FormatClock(new TimeSpan(s.TimeOfDay.Hours, s.TimeOfDay.Minutes, 0)),
+                DoseAmount = s.DoseAmount
+            })
+            .ToList() ?? new List<MedicationScheduleSlotDto>();
 
     // ---------- تاریخچه تغییرات دارویی (Medication Change History) ----------
 
@@ -3230,6 +3366,7 @@ public class MedicationService : IMedicationService
             Name = m.Name,
             Form = m.Form,
             Dosage = m.Dosage,
+            Unit = m.Unit,
             Route = m.Route,
             FrequencyType = m.FrequencyType,
             FrequencyDetail = m.FrequencyDetail,
@@ -3244,6 +3381,7 @@ public class MedicationService : IMedicationService
             DoseQuantity = m.DoseQuantity,
             TotalQuantity = m.TotalQuantity,
             AlertLimit = m.AlertLimit,
+            ScheduleSlots = MapScheduleSlots(m),
             StockStatus = stockStatus,
             StockStatusLabel = GetStockStatusLabel(stockStatus),
             Status = status,
@@ -3396,8 +3534,8 @@ public class MedicationService : IMedicationService
         bool HighAlert,
         MedicationCriticality Criticality,
         string? Instructions,
-        int TotalQuantity,
-        int DoseQuantity)
+        decimal TotalQuantity,
+        decimal DoseQuantity)
     {
         public static MedicationFieldSnapshot From(PatientMedication m) => new(
             m.Name,
@@ -3465,7 +3603,7 @@ public class MedicationService : IMedicationService
         }
     }
 
-    private static MedicationStockStatus GetStockStatus(int totalQuantity, int alertLimit)
+    private static MedicationStockStatus GetStockStatus(decimal totalQuantity, int alertLimit)
     {
         if (totalQuantity <= 0)
         {

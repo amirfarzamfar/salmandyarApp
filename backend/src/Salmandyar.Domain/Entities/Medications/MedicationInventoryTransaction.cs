@@ -13,8 +13,8 @@ public class MedicationInventoryTransaction
     public virtual User? PerformedByUser { get; set; }
 
     public MedicationInventoryTransactionType TransactionType { get; set; }
-    public int QuantityChanged { get; set; }
-    public int QuantityBefore { get; set; }
-    public int QuantityAfter { get; set; }
+    public decimal QuantityChanged { get; set; }
+    public decimal QuantityBefore { get; set; }
+    public decimal QuantityAfter { get; set; }
     public string? Notes { get; set; }
 }

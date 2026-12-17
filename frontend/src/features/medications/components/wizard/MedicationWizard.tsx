@@ -17,6 +17,7 @@ import {
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'react-hot-toast';
+import { buildScheduleSlots } from '../../lib/medication-labels';
 
 interface MedicationWizardProps {
   patientId: number;
@@ -113,8 +114,17 @@ export const MedicationWizard = ({ patientId, initialData, onSuccess, onCancel, 
     }
 
     const { createNotification: _createNotificationFlag, ...rest } = data;
+    // اسلات‌های زمان‌بندی همیشه از الگو/ساعت‌های فعلی و دوز پیش‌فرض گام ۱ ساخته می‌شوند
+    // تا حتی اگر کاربر به گام ۲ سر نزند، دوز هر نوبت با برنامه هم‌سو بماند.
+    const scheduleSlots = buildScheduleSlots(
+      data.frequencyType,
+      data.frequencyDetail,
+      data.doseQuantity ?? 1,
+      data.scheduleSlots
+    );
     const payload: MedicationFormData = {
       ...rest,
+      scheduleSlots,
       notifications: createNotification ? (toApiNotifications(composerNotifications) as MedicationFormData['notifications']) : [],
     };
 
