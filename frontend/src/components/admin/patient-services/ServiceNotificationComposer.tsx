@@ -41,6 +41,7 @@ import {
   type ServiceNotificationRecipientCandidateDto,
   type ServiceNotificationTemplateDto,
   type ServiceNotificationPreviewDto,
+  type ServiceNotificationRecordDto,
 } from '@/types/patient-service';
 
 import { cn } from '@/lib/utils';
@@ -262,6 +263,59 @@ export function toApiNotifications(
       })),
     };
   });
+}
+
+/**
+ * Groups the flat per-channel × per-recipient notification records of a service
+ * back into editable composer entries. Shared by the create/edit drawer and the
+ * central alert center so a multi-channel notification loads back as one card.
+ */
+export function groupServiceNotifications(
+  records: ServiceNotificationRecordDto[]
+): ComposerNotification[] {
+  const grouped = new Map<string, ComposerNotification>();
+
+  for (const n of records) {
+    const key = `${n.title}|${n.message}|${n.emailSubject ?? ''}`;
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        channel: n.channel,
+        channels: [n.channel],
+        title: n.title,
+        emailSubject: n.emailSubject ?? undefined,
+        message: n.message,
+        recipients: [],
+        scheduledSendAt: n.scheduledSendAt ?? undefined,
+      });
+    }
+
+    const entry = grouped.get(key)!;
+    if (!entry.channels) entry.channels = [];
+    if (!entry.channels.includes(n.channel)) entry.channels.push(n.channel);
+    if (!entry.scheduledSendAt && n.scheduledSendAt) entry.scheduledSendAt = n.scheduledSendAt;
+
+    const rk = n.recipientUserId
+      ? `user:${n.recipientUserId}`
+      : n.recipientPhoneNumber
+        ? `phone:${n.recipientPhoneNumber}`
+        : n.recipientEmail
+          ? `email:${n.recipientEmail}`
+          : `name:${n.recipientDisplayName}|${n.recipientRole ?? ''}`;
+
+    if (entry.recipients.some((r) => (r._key ?? '') === rk)) continue;
+
+    entry.recipients.push({
+      _key: rk,
+      name: n.recipientDisplayName,
+      role: n.recipientRole ?? undefined,
+      phoneNumber: n.recipientPhoneNumber ?? undefined,
+      email: n.recipientEmail ?? undefined,
+      userId: n.recipientUserId ?? undefined,
+      recipientType: n.recipientType,
+    });
+  }
+
+  return Array.from(grouped.values());
 }
 
 /** Formats a Jalali wall-clock from Gregorian components, shifted by minutes. */

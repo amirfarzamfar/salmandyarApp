@@ -125,6 +125,18 @@ public class PatientAlertsController : ControllerBase
         int patientId, [FromBody] SaveBaselineRangesRequest request, CancellationToken ct)
         => Ok(await _service.UpdateBaselineRangesAsync(patientId, request.Ranges, ActorUserId, ct));
 
+    // ======================= قاعدهٔ عمومی اعلان دارو =======================
+
+    [HttpGet("{patientId:int}/medication-notifications")]
+    public async Task<ActionResult<GlobalMedicationNotificationRuleDto>> GetGlobalMedicationNotifications(
+        int patientId, CancellationToken ct)
+        => Ok(await _service.GetGlobalMedicationNotificationsAsync(patientId, ct));
+
+    [HttpPut("{patientId:int}/medication-notifications")]
+    public async Task<ActionResult<GlobalMedicationNotificationRuleDto>> UpdateGlobalMedicationNotifications(
+        int patientId, [FromBody] GlobalMedicationNotificationRuleDto request, CancellationToken ct)
+        => Ok(await _service.UpdateGlobalMedicationNotificationsAsync(patientId, request, ActorUserId, ct));
+
     // ======================= رویدادها =======================
 
     [HttpGet("{patientId:int}/events")]

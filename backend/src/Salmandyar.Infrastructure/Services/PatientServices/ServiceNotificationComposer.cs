@@ -8,6 +8,7 @@ using Salmandyar.Application.Services.Settings;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
 using Salmandyar.Infrastructure.Persistence;
+using Salmandyar.Infrastructure.Services.Organizations;
 
 namespace Salmandyar.Infrastructure.Services.PatientServices;
 
@@ -151,6 +152,38 @@ public class ServiceNotificationComposer : IServiceNotificationComposer
             new[] { Roles.Supervisor },
             ServiceNotificationRecipientType.Supervisor,
             cancellationToken));
+
+        // مخاطبان سازمانی بیمار (مالک/مدیر/سوپروایزر سازمان) — علاوه بر مخاطبان فعلی.
+        if (careRecipientId is > 0)
+        {
+            var orgRecipients = await OrganizationRecipientResolver.GetPatientOrganizationRecipientsAsync(
+                _context, careRecipientId.Value, cancellationToken);
+
+            foreach (var org in orgRecipients)
+            {
+                var isSupervisor = org.Kind == OrganizationRecipientResolver.OrganizationRecipientKind.Supervisor;
+                var candidate = new ServiceNotificationRecipientCandidateDto
+                {
+                    Key = $"user:{org.UserId}",
+                    Name = org.FullName,
+                    Role = org.RoleLabel,
+                    RecipientType = isSupervisor
+                        ? ServiceNotificationRecipientType.Supervisor
+                        : ServiceNotificationRecipientType.Other,
+                    UserId = org.UserId,
+                    PhoneNumber = org.PhoneNumber,
+                    Email = org.Email,
+                    HasPhone = !string.IsNullOrWhiteSpace(org.PhoneNumber),
+                    HasEmail = !string.IsNullOrWhiteSpace(org.Email)
+                };
+
+                var target = isSupervisor ? result.Supervisors : result.Admins;
+                if (target.All(c => !string.Equals(c.UserId, candidate.UserId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    target.Add(candidate);
+                }
+            }
+        }
 
         return result;
     }

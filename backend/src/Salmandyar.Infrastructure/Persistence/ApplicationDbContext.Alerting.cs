@@ -54,6 +54,7 @@ public partial class ApplicationDbContext
         builder.Entity<PatientNotificationProfile>().Property(x => x.CreatedByUserId).HasMaxLength(450);
         builder.Entity<PatientNotificationProfile>().Property(x => x.UpdatedByUserId).HasMaxLength(450);
         builder.Entity<PatientNotificationProfile>().Property(x => x.Notes).HasMaxLength(1000);
+        builder.Entity<PatientNotificationProfile>().Property(x => x.GlobalMedicationNotificationsJson).HasMaxLength(8000);
         ApplyUtc(builder.Entity<PatientNotificationProfile>().Property(x => x.CreatedAtUtc));
         ApplyUtc(builder.Entity<PatientNotificationProfile>().Property(x => x.UpdatedAtUtc));
         builder.Entity<PatientNotificationProfile>()

@@ -80,6 +80,12 @@ export const medicationService = {
     return response.data;
   },
 
+  /** به‌روزرسانی دارو (از جمله قوانین اعلان پیشرفته) — همان API فعلی ویرایش دارو. */
+  updateMedication: async (id: number, data: Record<string, unknown>) => {
+    const response = await api.put<Medication>(`/medications/${id}`, data);
+    return response.data;
+  },
+
   getDailySchedule: async (patientId: number, date: Date) => {
     const response = await api.get<MedicationDose[]>(`/medications/patient/${patientId}/schedule`, {
       params: { date: format(date, 'yyyy-MM-dd') }

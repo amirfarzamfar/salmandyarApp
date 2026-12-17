@@ -40,6 +40,7 @@ import { getPersianRoleName } from '@/utils/role-translation';
 import ServiceNotificationComposer, {
   toApiNotifications,
   validateServiceNotifications,
+  groupServiceNotifications,
   type ComposerNotification,
   type ServiceNotificationValidationIssue,
 } from './ServiceNotificationComposer';
@@ -1183,73 +1184,11 @@ export default function CreateServiceDrawer({
     } as FormData);
 
     if (existingNotifs && existingNotifs.length > 0) {
-      // Group notification records by
-      // (channel, title, message, emailSubject)
-      const grouped = new Map<
-        string,
-        ComposerNotification
-      >();
-
-      for (const n of existingNotifs) {
-        // Records are stored per channel × recipient. Merge everything that
-        // shares the same content so a multi-channel notification loads back
-        // into the composer as a single editable entry.
-        const key = `${n.title}|${n.message}|${n.emailSubject ?? ''}`;
-        if (!grouped.has(key)) {
-          grouped.set(key, {
-            channel: n.channel,
-            channels: [n.channel],
-            title: n.title,
-            emailSubject: n.emailSubject ?? undefined,
-            message: n.message,
-            recipients: [],
-            scheduledSendAt: n.scheduledSendAt ?? undefined,
-          });
-        }
-        const groupedNotification = grouped.get(key)!;
-
-        if (!groupedNotification.channels) {
-          groupedNotification.channels = [];
-        }
-        if (!groupedNotification.channels.includes(n.channel)) {
-          groupedNotification.channels.push(n.channel);
-        }
-        if (
-          !groupedNotification.scheduledSendAt &&
-          n.scheduledSendAt
-        ) {
-          groupedNotification.scheduledSendAt = n.scheduledSendAt;
-        }
-
-        const recipientKey = n.recipientUserId
-          ? `user:${n.recipientUserId}`
-          : n.recipientPhoneNumber
-            ? `phone:${n.recipientPhoneNumber}`
-            : n.recipientEmail
-              ? `email:${n.recipientEmail}`
-              : `name:${n.recipientDisplayName}|${n.recipientRole ?? ''}`;
-
-        if (
-          groupedNotification.recipients.some(
-            (r) => (r._key ?? '') === recipientKey
-          )
-        ) {
-          continue;
-        }
-
-        groupedNotification.recipients.push({
-          _key: recipientKey,
-          name: n.recipientDisplayName,
-          role: n.recipientRole ?? undefined,
-          phoneNumber: n.recipientPhoneNumber ?? undefined,
-          email: n.recipientEmail ?? undefined,
-          userId: n.recipientUserId ?? undefined,
-          recipientType: n.recipientType,
-        });
-      }
-
+      // Records are stored per channel × recipient. Merge everything that
+      // shares the same content so a multi-channel notification loads back
+      // into the composer as a single editable entry.
       setCustomNotifications(
-        Array.from(grouped.values())
+        groupServiceNotifications(existingNotifs)
       );
     } else {
       setCustomNotifications([]);

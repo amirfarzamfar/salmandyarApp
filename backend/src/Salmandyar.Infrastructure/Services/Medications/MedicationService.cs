@@ -279,11 +279,9 @@ public class MedicationService : IMedicationService
 
         if (medication == null) throw new KeyNotFoundException("Medication not found");
 
-        var hasHistory = medication.Doses.Any(d => d.Status != DoseStatus.Scheduled && d.Status != DoseStatus.Cancelled);
-        if (hasHistory)
-        {
-            throw new InvalidOperationException("Cannot delete medication with administration history. Please set an End Date instead.");
-        }
+        // حذف دارو حتی با وجود سابقه اجرای نوبت‌های مصرف مجاز است (برای مواردی که پزشک
+        // دارو را به‌طور کامل قطع می‌کند). رویداد «حذف» در تاریخچه دارویی ثبت و ماندگار
+        // می‌ماند، سپس دارو و وابستگی‌های زمان‌بندی آن به‌صورت آبشاری حذف می‌شوند.
 
         // ثبت رویداد «حذف» پیش از حذف فیزیکی دارو، در همان Transaction.
         // جدول تاریخچه کلید خارجی به دارو ندارد؛ بنابراین پس از حذف نیز ماندگار می‌ماند.
@@ -1843,6 +1841,10 @@ public class MedicationService : IMedicationService
             }
         }
 
+        // مهلت تاخیر مجاز مؤثر را یک‌بار برای این دارو محاسبه می‌کنیم؛ در صورت نبودِ قاعدهٔ
+        // اختصاصی «هشدار فراموشی دوز»، مقدار پیش‌فرض قاعدهٔ عمومی بیمار اعمال می‌شود.
+        var windowMinutes = await ResolveAdministrationWindowMinutesAsync(med);
+
         foreach (var time in times)
         {
             var fromUtc = DateTime.SpecifyKind(fromDate, DateTimeKind.Utc);
@@ -1866,7 +1868,6 @@ public class MedicationService : IMedicationService
 
             if (!exists)
             {
-                var windowMinutes = GetAdministrationWindowMinutes(med);
                 _context.MedicationDoses.Add(new MedicationDose
                 {
                     PatientMedicationId = med.Id,
@@ -1986,6 +1987,25 @@ public class MedicationService : IMedicationService
     private static int GetAdministrationWindowMinutes(PatientMedication medication)
     {
         return Math.Max(1, medication.GracePeriodMinutes);
+    }
+
+    /// <summary>
+    /// مهلت تاخیر مجاز مؤثر برای دارو: مقدار اختصاصی خود دارو، مگر آنکه دارو قاعدهٔ اختصاصی
+    /// «هشدار فراموشی دوز» نداشته باشد و قاعدهٔ عمومی بیمار یک مهلت پیش‌فرض تعریف کرده باشد.
+    /// </summary>
+    private async Task<int> ResolveAdministrationWindowMinutesAsync(PatientMedication medication)
+    {
+        if (HasNotificationCard(medication, NotificationEventKeys.MedicationMissedDose))
+        {
+            return Math.Max(1, medication.GracePeriodMinutes);
+        }
+
+        var globalGrace = await _context.PatientNotificationProfiles.AsNoTracking()
+            .Where(p => p.CareRecipientId == medication.CareRecipientId && p.GlobalMedicationNotificationsEnabled)
+            .Select(p => p.GlobalMedicationGracePeriodMinutes)
+            .FirstOrDefaultAsync();
+
+        return globalGrace is > 0 ? globalGrace.Value : Math.Max(1, medication.GracePeriodMinutes);
     }
 
     private static ShiftSlot ResolveShiftSlot(DateTime scheduledTimeUtc)

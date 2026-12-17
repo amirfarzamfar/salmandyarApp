@@ -22,6 +22,22 @@ public class PatientNotificationProfile
 
     public string? Notes { get; set; }
 
+    /// <summary>
+    /// قواعد عمومی اعلان دارو برای تمام داروهای بیمار (JSON از <c>MedicationNotificationDto</c>).
+    /// این قواعد تنها برای داروهایی اعمال می‌شوند که قاعدهٔ اختصاصی برای همان رویداد ندارند و
+    /// هرگز تنظیمات اختصاصی موجود داروها را بازنویسی نمی‌کنند.
+    /// </summary>
+    public string? GlobalMedicationNotificationsJson { get; set; }
+
+    /// <summary>آیا قواعد عمومی اعلان داروی بیمار فعال است؟</summary>
+    public bool GlobalMedicationNotificationsEnabled { get; set; }
+
+    /// <summary>
+    /// مهلت تاخیر مجاز پیش‌فرض (دقیقه) در قاعدهٔ عمومی — برای داروهایی که قاعدهٔ
+    /// اختصاصی «هشدار فراموشی دوز» ندارند اعمال می‌شود. اگر خالی باشد، مقدار خود دارو استفاده می‌شود.
+    /// </summary>
+    public int? GlobalMedicationGracePeriodMinutes { get; set; }
+
     public string? CreatedByUserId { get; set; }
     public string? UpdatedByUserId { get; set; }
 

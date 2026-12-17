@@ -105,6 +105,12 @@ function formatMinutesLabel(minutes: number): string {
 const MINUTE_PRESETS = [10, 15, 30, 60, 120, 360];
 
 /**
+ * مهلت‌های رایج «تاخیر مجاز» برای هشدار فراموشی دوز. این مقدار روی خود دارو
+ * (gracePeriodMinutes) ذخیره می‌شود و همان موتور دارو را هدایت می‌کند.
+ */
+const GRACE_PERIOD_PRESETS = [15, 30, 45, 60, 90, 120];
+
+/**
  * Derives the medication's start time (HH:mm) from the frequency detail so the
  * composer can compute relative reminders. Falls back to 09:00 when the pattern
  * carries no explicit clock time (e.g. interval-based dosing).
@@ -204,6 +210,12 @@ interface MedicationNotificationComposerProps {
   medicationDate: string | null;
   /** HH:mm start time of the medication (used for relative scheduling). */
   medicationStartTime: string;
+  /**
+   * مهلت تاخیر مجاز دارو (دقیقه). در کارت «هشدار فراموشی دوز» نمایش داده می‌شود
+   * و مقدارش روی خود دارو ذخیره می‌شود. اگر کنترل تغییر داده نشود فقط خواندنی است.
+   */
+  gracePeriodMinutes?: number | null;
+  onGracePeriodChange?: (minutes: number) => void;
   errors?: ServiceNotificationValidationIssue[];
 }
 
@@ -216,6 +228,8 @@ export default function MedicationNotificationComposer({
   medicationId,
   medicationDate,
   medicationStartTime,
+  gracePeriodMinutes,
+  onGracePeriodChange,
   errors = [],
 }: MedicationNotificationComposerProps) {
   const [expanded, setExpanded] = useState<number | null>(0);
@@ -892,12 +906,73 @@ export default function MedicationNotificationComposer({
                       </div>
 
                       {purpose === 'medication_missed_dose' && (
-                        <div className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-700">
-                          <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                          <span>
-                            این هشدار پس از گذشت «مهلت تاخیر مجاز (دقیقه)» از زمان مقرر مصرف و در صورت
-                            ثبت‌نشدن دوز ارسال می‌شود؛ مهلت را در پایین همین مرحله تنظیم کنید.
-                          </span>
+                        <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
+                          <div className="flex items-start gap-1.5 text-[11px] text-amber-700">
+                            <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                            <span>
+                              این هشدار در صورت ثبت‌نشدن دوز، پس از گذشت «مهلت تاخیر مجاز» از زمان مقرر
+                              مصرف ارسال می‌شود. مقدار مهلت روی خود دارو ذخیره می‌شود و همین موتور را هدایت
+                              می‌کند.
+                            </span>
+                          </div>
+
+                          {onGracePeriodChange ? (
+                            <>
+                              <label className="block space-y-1">
+                                <span className="text-[11px] font-bold text-amber-800">
+                                  چند دقیقه بعد از زمان مقرر مصرف (مهلت تاخیر مجاز)
+                                </span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  inputMode="numeric"
+                                  value={gracePeriodMinutes ?? 30}
+                                  onChange={(e) =>
+                                    onGracePeriodChange(Math.max(0, Number(e.target.value) || 0))
+                                  }
+                                  className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs"
+                                />
+                              </label>
+
+                              <div className="flex flex-wrap gap-1.5">
+                                {GRACE_PERIOD_PRESETS.map((minutes) => {
+                                  const selected = (gracePeriodMinutes ?? 30) === minutes;
+                                  return (
+                                    <button
+                                      key={minutes}
+                                      type="button"
+                                      onClick={() => onGracePeriodChange(minutes)}
+                                      className={cn(
+                                        'rounded-lg border px-2 py-1 text-[11px] font-bold transition-all',
+                                        selected
+                                          ? 'border-amber-500 bg-amber-100 text-amber-800'
+                                          : 'border-amber-200 bg-white text-amber-700 hover:border-amber-400'
+                                      )}
+                                    >
+                                      {minutes} دقیقه
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <p className="text-[10px] text-amber-600">
+                                {gracePeriodMinutes
+                                  ? `حدود ${gracePeriodMinutes} دقیقه بعد از زمان مقرر مصرف هشدار ارسال می‌شود.`
+                                  : 'در صورت خالی بودن، مقدار پیش‌فرض دارو (۳۰ دقیقه) اعمال می‌شود.'}
+                              </p>
+                            </>
+                          ) : (
+                            <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-2.5 py-2 text-[11px] text-amber-700">
+                              <Clock className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                مهلت تاخیر مجاز:{' '}
+                                <span className="font-bold">
+                                  {gracePeriodMinutes ? `${gracePeriodMinutes} دقیقه` : 'پیش‌فرض دارو (۳۰ دقیقه)'}
+                                </span>{' '}
+                                — این مقدار در فهرست داروهای بیمار تنظیم می‌شود.
+                              </span>
+                            </div>
+                          )}
                         </div>
                       )}
 

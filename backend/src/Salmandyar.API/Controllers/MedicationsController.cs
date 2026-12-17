@@ -170,7 +170,7 @@ public class MedicationsController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteMedication(int id)
+    public async Task<IActionResult> DeleteMedication(int id, [FromQuery] string? reason = null)
     {
         var medication = await _medicationService.GetMedicationByIdAsync(id);
         if (medication == null)
@@ -192,7 +192,7 @@ public class MedicationsController : ControllerBase
 
         try
         {
-            await _medicationService.DeleteMedicationAsync(id, GetMedicationChangeActor());
+            await _medicationService.DeleteMedicationAsync(id, GetMedicationChangeActor(), reason);
             return NoContent();
         }
         catch (InvalidOperationException ex)

@@ -10,6 +10,9 @@ import {
   Send,
   History,
   BellRing,
+  ClipboardList,
+  HeartPulse,
+  Pill,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import OverviewSection from './OverviewSection';
@@ -19,11 +22,27 @@ import RecipientsSection from './RecipientsSection';
 import MessageBankSection from './MessageBankSection';
 import FamilyMessageSection from './FamilyMessageSection';
 import HistorySection from './HistorySection';
+import ServicesSection from './ServicesSection';
+import VitalSignsSection from './VitalSignsSection';
+import MedicationNotificationsSection from './MedicationNotificationsSection';
 
-type SectionId = 'overview' | 'templates' | 'rules' | 'recipients' | 'messages' | 'family' | 'history';
+type SectionId =
+  | 'overview'
+  | 'services'
+  | 'vitalSigns'
+  | 'medications'
+  | 'templates'
+  | 'rules'
+  | 'recipients'
+  | 'messages'
+  | 'family'
+  | 'history';
 
 const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'نمای کلی', icon: LayoutDashboard },
+  { id: 'services', label: 'اعلان خدمات', icon: ClipboardList },
+  { id: 'vitalSigns', label: 'اعلان علائم حیاتی', icon: HeartPulse },
+  { id: 'medications', label: 'اعلان داروها', icon: Pill },
   { id: 'templates', label: 'الگوهای بیمار', icon: Layers },
   { id: 'rules', label: 'تنظیم قوانین', icon: SlidersHorizontal },
   { id: 'recipients', label: 'مدیریت گیرندگان', icon: Users },
@@ -77,6 +96,9 @@ export default function AlertCenterTab({ patientId }: { patientId: number }) {
       {/* محتوای بخش انتخاب‌شده */}
       <div className="animate-in fade-in duration-300">
         {active === 'overview' && <OverviewSection patientId={patientId} onNavigate={(s) => setActive(s as SectionId)} />}
+        {active === 'services' && <ServicesSection patientId={patientId} />}
+        {active === 'vitalSigns' && <VitalSignsSection patientId={patientId} />}
+        {active === 'medications' && <MedicationNotificationsSection patientId={patientId} />}
         {active === 'templates' && <TemplatesSection patientId={patientId} />}
         {active === 'rules' && <RulesSection patientId={patientId} />}
         {active === 'recipients' && <RecipientsSection patientId={patientId} />}

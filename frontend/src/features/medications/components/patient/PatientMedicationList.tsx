@@ -35,8 +35,10 @@ export const PatientMedicationList = ({
   const handleDelete = (id: number) => {
     Swal.fire({
       title: 'آیا اطمینان دارید؟',
-      text: "این عملیات قابل بازگشت نیست و سوابق دارویی حذف خواهد شد.",
+      text: "این دارو از لیست و زمان‌بندی بیمار حذف می‌شود و رویداد آن در تاریخچه دارویی ثبت خواهد شد.",
       icon: 'warning',
+      input: 'text',
+      inputPlaceholder: 'دلیل حذف (اختیاری)',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
@@ -45,7 +47,7 @@ export const PatientMedicationList = ({
     }).then(async (result) => {
       if (result.isConfirmed) {
         try {
-            await deleteMedication({ id, patientId });
+            await deleteMedication({ id, patientId, reason: result.value || undefined });
             Swal.fire('حذف شد!', 'داروی مورد نظر با موفقیت حذف شد.', 'success');
         } catch (e: any) {
             Swal.fire('خطا', e.response?.data?.message || e.response?.data?.error || 'خطا در حذف دارو', 'error');

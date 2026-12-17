@@ -117,6 +117,13 @@ public interface IPatientAlertCenterService
     Task<List<PatientBaselineRangeDto>> GetBaselineRangesAsync(int patientId, CancellationToken ct = default);
     Task<List<PatientBaselineRangeDto>> UpdateBaselineRangesAsync(int patientId, List<PatientBaselineRangeDto> ranges, string? actorUserId, CancellationToken ct = default);
 
+    /// <summary>
+    /// قاعدهٔ عمومی اعلان دارو برای تمام داروهای بیمار. از همان ساختار و منطق
+    /// «ایجاد اعلان دارو (پیشرفته)» استفاده می‌کند و تنظیمات اختصاصی داروها را بازنویسی نمی‌کند.
+    /// </summary>
+    Task<GlobalMedicationNotificationRuleDto> GetGlobalMedicationNotificationsAsync(int patientId, CancellationToken ct = default);
+    Task<GlobalMedicationNotificationRuleDto> UpdateGlobalMedicationNotificationsAsync(int patientId, GlobalMedicationNotificationRuleDto request, string? actorUserId, CancellationToken ct = default);
+
     Task<List<AlertEventDto>> GetEventsAsync(int patientId, AlertEventStatus? status, int take, CancellationToken ct = default);
     Task<AlertEventDto> AcknowledgeEventAsync(int patientId, long eventId, AcknowledgeEventRequest request, string? actorUserId, string? actorName, CancellationToken ct = default);
 

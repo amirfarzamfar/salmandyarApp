@@ -680,6 +680,12 @@ export function mockOverview(patientId: number): AlertOverview {
     assignedTemplateCount: profile.templateAssignments.filter((a) => a.isActive).length,
     activeRecipientCount: mockRecipients().filter((r) => r.isActive).length,
     openEventCount: events.filter((e) => e.status === AlertEventStatus.Open).length,
+    activeServiceNotificationCount: 2,
+    activeVitalSignRuleCount: mockRules().filter((r) => r.isActive && r.sourceType === SourceType.VitalSign).length,
+    activeMedicationNotificationCount: 3,
+    globalMedicationNotificationsEnabled: true,
+    communicationStatus: 'configured',
+    communicationChannels: ['InApp', 'Sms', 'Email'],
     recentEvents: events.slice(0, 3),
     recentDeliveries: events.flatMap((e) => e.deliveries).slice(0, 4),
     conflicts: [

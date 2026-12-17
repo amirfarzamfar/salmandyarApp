@@ -13,6 +13,7 @@ import type {
   BaselineRange,
   TemplateListFilters,
   MessageTemplateListFilters,
+  GlobalMedicationNotificationRule,
 } from '@/types/patient-alerts';
 import { NotificationChannel, Severity } from '@/lib/patient-alerts';
 
@@ -173,6 +174,22 @@ export const patientAlertsService = {
   },
   updateBaselineRanges: async (patientId: number, data: BaselineRange[]): Promise<BaselineRange[]> => {
     const response = await api.put<BaselineRange[]>(`${base(patientId)}/baseline-ranges`, data);
+    return response.data;
+  },
+
+  // --- قاعده‌ی عمومی اعلان دارو (کل داروهای بیمار) ---
+  getGlobalMedicationNotifications: async (patientId: number): Promise<GlobalMedicationNotificationRule> => {
+    const response = await api.get<GlobalMedicationNotificationRule>(`${base(patientId)}/medication-notifications`);
+    return response.data;
+  },
+  updateGlobalMedicationNotifications: async (
+    patientId: number,
+    data: GlobalMedicationNotificationRule
+  ): Promise<GlobalMedicationNotificationRule> => {
+    const response = await api.put<GlobalMedicationNotificationRule>(
+      `${base(patientId)}/medication-notifications`,
+      data
+    );
     return response.data;
   },
 

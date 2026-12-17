@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.Common.Interfaces;
+using Salmandyar.Application.DTOs.Medications;
 using Salmandyar.Application.Services.Alerting;
 using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
@@ -7,6 +9,7 @@ using Salmandyar.Domain.Entities.Alerting;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
+using Salmandyar.Infrastructure.Services.Organizations;
 using MedicationNotificationRecord = Salmandyar.Domain.Entities.Medications.MedicationNotificationRecord;
 using ServiceNotificationChannel = Salmandyar.Domain.Entities.ServiceNotificationChannel;
 using ServiceNotificationRecord = Salmandyar.Domain.Entities.ServiceNotificationRecord;
@@ -26,6 +29,8 @@ public class PatientAlertCenterService : IPatientAlertCenterService
     private const string AuditEntityBaseline = "PatientBaselineRange";
     private const string AuditEntityProfile = "PatientNotificationProfile";
     private const string AuditEntityAssignment = "PatientAlertTemplateAssignment";
+
+    private static readonly JsonSerializerOptions MedicationNotificationJsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly ApplicationDbContext _db;
     private readonly ITenantContext _tenant;
@@ -69,6 +74,100 @@ public class PatientAlertCenterService : IPatientAlertCenterService
                 .CountAsync(a => a.ProfileId == profile.Id && a.IsActive, ct);
             dto.ActiveRecipientCount = await _db.PatientAlertRecipients.AsNoTracking()
                 .CountAsync(r => r.ProfileId == profile.Id && r.IsActive, ct);
+            dto.ActiveVitalSignRuleCount = await _db.PatientAlertRules.AsNoTracking()
+                .CountAsync(r => r.ProfileId == profile.Id && r.IsActive
+                                 && r.SourceType == AlertEventSourceType.VitalSign, ct);
+            dto.GlobalMedicationNotificationsEnabled = profile.GlobalMedicationNotificationsEnabled;
+        }
+
+        // ---- شمارنده‌های یکپارچه: خدمات، دارو و وضعیت ارتباطی ----
+        var channels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // اعلان‌های خدماتی بیمار (در انتظار ارسال)
+        dto.ActiveServiceNotificationCount = await _db.ServiceNotificationRecords.AsNoTracking()
+            .CountAsync(r => r.CareService.CareRecipientId == patientId
+                             && r.Status == ServiceNotificationStatus.Scheduled, ct);
+
+        // قواعد فعال اعلان دارو: قاعدهٔ عمومی بیمار + قواعد اختصاصی داروها
+        var medicationRuleCount = 0;
+        var globalCards = profile is null
+            ? new List<MedicationNotificationDto>()
+            : DeserializeMedicationNotifications(profile.GlobalMedicationNotificationsJson);
+        if (dto.GlobalMedicationNotificationsEnabled)
+        {
+            medicationRuleCount += globalCards.Count;
+            foreach (var card in globalCards)
+            {
+                foreach (var channel in ResolveMedicationCardChannels(card)) channels.Add(channel);
+            }
+        }
+
+        var medicationJsonList = await _db.PatientMedications.AsNoTracking()
+            .Where(m => m.CareRecipientId == patientId)
+            .Select(m => m.NotificationsJson)
+            .ToListAsync(ct);
+
+        foreach (var json in medicationJsonList)
+        {
+            var cards = DeserializeMedicationNotifications(json);
+            medicationRuleCount += cards.Count;
+            foreach (var card in cards)
+            {
+                foreach (var channel in ResolveMedicationCardChannels(card)) channels.Add(channel);
+            }
+        }
+
+        dto.ActiveMedicationNotificationCount = medicationRuleCount;
+
+        // کانال‌های ارتباطی درگیر: قواعد هشدار، گیرندگان، اعلان دارو و اعلان خدمات
+        if (profile is not null)
+        {
+            var ruleChannels = await _db.PatientAlertRules.AsNoTracking()
+                .Where(r => r.ProfileId == profile.Id && r.IsActive)
+                .Select(r => r.ChannelsCsv)
+                .ToListAsync(ct);
+            foreach (var csv in ruleChannels)
+            {
+                foreach (var channel in AlertingHelpers.ParseChannels(csv)) channels.Add(channel.ToString());
+            }
+
+            var recipientChannels = await _db.PatientAlertRecipients.AsNoTracking()
+                .Where(r => r.ProfileId == profile.Id && r.IsActive)
+                .Select(r => r.AllowedChannelsCsv)
+                .ToListAsync(ct);
+            foreach (var csv in recipientChannels)
+            {
+                foreach (var channel in AlertingHelpers.ParseChannels(csv)) channels.Add(channel.ToString());
+            }
+        }
+
+        var serviceChannels = await _db.ServiceNotificationRecords.AsNoTracking()
+            .Where(r => r.CareService.CareRecipientId == patientId
+                        && r.Status == ServiceNotificationStatus.Scheduled)
+            .Select(r => r.Channel)
+            .Distinct()
+            .ToListAsync(ct);
+        foreach (var channel in serviceChannels) channels.Add(channel.ToString());
+
+        dto.CommunicationChannels = channels.OrderBy(x => x, StringComparer.Ordinal).ToList();
+
+        var hasAnyRule = dto.ActiveRuleCount > 0 || dto.ActiveMedicationNotificationCount > 0
+            || dto.ActiveServiceNotificationCount > 0;
+        if (profile is null || (!hasAnyRule && dto.ActiveRecipientCount == 0))
+        {
+            dto.CommunicationStatus = "unconfigured";
+        }
+        else if (!dto.IsEnabled)
+        {
+            dto.CommunicationStatus = "disabled";
+        }
+        else if (hasAnyRule && dto.ActiveRecipientCount > 0)
+        {
+            dto.CommunicationStatus = "configured";
+        }
+        else
+        {
+            dto.CommunicationStatus = "partial";
         }
 
         dto.OpenEventCount = await _db.AlertEvents.AsNoTracking()
@@ -157,10 +256,13 @@ public class PatientAlertCenterService : IPatientAlertCenterService
             _db.PatientNotificationProfiles.Add(profile);
         }
 
-        profile.IsEnabled = request.IsEnabled;
-        profile.InheritOrganizationSettings = request.InheritOrganizationSettings;
-        profile.ConsentStatus = request.ConsentStatus;
-        profile.Notes = request.Notes;
+        // به‌روزرسانی جزئی: فقط فیلدهایی که ارسال شده‌اند تغییر می‌کنند تا سوییچ
+        // فعال/غیرفعال (که تنها isEnabled را می‌فرستد) رضایت/یادداشت را پاک نکند.
+        if (request.IsEnabled.HasValue) profile.IsEnabled = request.IsEnabled.Value;
+        if (request.InheritOrganizationSettings.HasValue)
+            profile.InheritOrganizationSettings = request.InheritOrganizationSettings.Value;
+        if (request.ConsentStatus.HasValue) profile.ConsentStatus = request.ConsentStatus.Value;
+        if (request.Notes is not null) profile.Notes = request.Notes;
         profile.UpdatedByUserId = actorUserId;
         profile.UpdatedAtUtc = DateTime.UtcNow;
 
@@ -522,6 +624,57 @@ public class PatientAlertCenterService : IPatientAlertCenterService
 
         await _db.SaveChangesAsync(ct);
         return await GetBaselineRangesAsync(patientId, ct);
+    }
+
+    // ======================= قاعدهٔ عمومی اعلان دارو =======================
+
+    public async Task<GlobalMedicationNotificationRuleDto> GetGlobalMedicationNotificationsAsync(
+        int patientId, CancellationToken ct = default)
+    {
+        await EnsureVisibleAsync(patientId, ct);
+
+        var profile = await _db.PatientNotificationProfiles.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.CareRecipientId == patientId, ct);
+
+        return new GlobalMedicationNotificationRuleDto
+        {
+            CareRecipientId = patientId,
+            IsEnabled = profile?.GlobalMedicationNotificationsEnabled ?? false,
+            Notifications = DeserializeMedicationNotifications(profile?.GlobalMedicationNotificationsJson),
+            GracePeriodMinutes = profile?.GlobalMedicationGracePeriodMinutes
+        };
+    }
+
+    public async Task<GlobalMedicationNotificationRuleDto> UpdateGlobalMedicationNotificationsAsync(
+        int patientId, GlobalMedicationNotificationRuleDto request, string? actorUserId, CancellationToken ct = default)
+    {
+        await EnsureVisibleAsync(patientId, ct);
+
+        var profile = await GetOrCreateProfileAsync(patientId, actorUserId, ct);
+
+        var cards = request.Notifications?.Where(n => n is not null).ToList() ?? new List<MedicationNotificationDto>();
+
+        profile.GlobalMedicationNotificationsEnabled = request.IsEnabled;
+        profile.GlobalMedicationGracePeriodMinutes =
+            request.GracePeriodMinutes is > 0 ? request.GracePeriodMinutes.Value : null;
+        profile.GlobalMedicationNotificationsJson = cards.Count > 0
+            ? JsonSerializer.Serialize(cards, MedicationNotificationJsonOptions)
+            : null;
+        profile.UpdatedByUserId = actorUserId;
+        profile.UpdatedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(ct);
+
+        await AuditAsync(actorUserId, "UpdateGlobalMedicationNotifications", AuditEntityProfile,
+            profile.Id.ToString(), patientId);
+
+        return new GlobalMedicationNotificationRuleDto
+        {
+            CareRecipientId = patientId,
+            IsEnabled = profile.GlobalMedicationNotificationsEnabled,
+            Notifications = DeserializeMedicationNotifications(profile.GlobalMedicationNotificationsJson),
+            GracePeriodMinutes = profile.GlobalMedicationGracePeriodMinutes
+        };
     }
 
     // ======================= رویدادها / تحویل‌ها =======================
@@ -937,39 +1090,17 @@ public class PatientAlertCenterService : IPatientAlertCenterService
                 "گیرندهٔ پیش‌فرض — خود بیمار"));
         }
 
-        // ۲) سوپروایزرهای سازمان‌های بیمار
-        var organizationIds = await _db.PatientOrganizations.AsNoTracking()
-            .Where(po => po.CareRecipientId == patientId && po.UnlinkedAt == null)
-            .Select(po => po.OrganizationId)
-            .Distinct()
-            .ToListAsync(ct);
-
-        if (organizationIds.Count > 0)
+        // ۲) مخاطبان سازمانی بیمار: مالک، مدیر و سوپروایزر سازمان‌های متصل
+        var orgRecipients = await OrganizationRecipientResolver.GetPatientOrganizationRecipientsAsync(_db, patientId, ct);
+        foreach (var org in orgRecipients)
         {
-            var supervisorIds = await (
-                from u in _db.Users
-                join ur in _db.UserRoles on u.Id equals ur.UserId
-                join r in _db.Roles on ur.RoleId equals r.Id
-                where u.IsActive && r.Name == Roles.Supervisor &&
-                      (_db.OrganizationMembers.Any(m => m.RemovedAt == null && organizationIds.Contains(m.OrganizationId) && m.UserId == u.Id) ||
-                       _db.EmployeeOrganizations.Any(e => e.LeftAt == null && organizationIds.Contains(e.OrganizationId) && e.UserId == u.Id))
-                select u.Id).Distinct().ToListAsync(ct);
-
-            var supervisorDetails = await _db.Users.AsNoTracking()
-                .Where(u => supervisorIds.Contains(u.Id))
-                .Select(u => new { u.Id, u.FirstName, u.LastName, u.PhoneNumber, u.Email })
-                .ToListAsync(ct);
-
-            foreach (var s in supervisorDetails)
-            {
-                candidates.Add(new DefaultRecipientCandidate(
-                    AlertRecipientRelationship.OrganizationManager,
-                    s.Id,
-                    $"{s.FirstName} {s.LastName}".Trim(),
-                    s.PhoneNumber,
-                    s.Email,
-                    "گیرندهٔ پیش‌فرض — سوپروایزر"));
-            }
+            candidates.Add(new DefaultRecipientCandidate(
+                AlertRecipientRelationship.OrganizationManager,
+                org.UserId,
+                org.FullName,
+                org.PhoneNumber,
+                org.Email,
+                $"گیرندهٔ پیش‌فرض — {org.RoleLabel}"));
         }
 
         // ۳) مدیران ارشد (SuperAdmin)
@@ -1126,6 +1257,29 @@ public class PatientAlertCenterService : IPatientAlertCenterService
                 => (item.ThresholdLow ?? item.ThresholdHigh, null),
             _ => (item.ThresholdLow, item.ThresholdHigh)
         };
+
+    private static List<MedicationNotificationDto> DeserializeMedicationNotifications(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new List<MedicationNotificationDto>();
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<MedicationNotificationDto>>(json, MedicationNotificationJsonOptions)
+                   ?? new List<MedicationNotificationDto>();
+        }
+        catch
+        {
+            return new List<MedicationNotificationDto>();
+        }
+    }
+
+    /// <summary>کانال‌های مؤثر یک کارت اعلان دارو (با رعایت تقدم <c>Channels</c> بر <c>Channel</c>).</summary>
+    private static IEnumerable<string> ResolveMedicationCardChannels(MedicationNotificationDto card)
+    {
+        var resolved = (card.Channels ?? new List<ServiceNotificationChannel>()).ToList();
+        if (resolved.Count == 0) resolved.Add(card.Channel);
+        return resolved.Distinct().Select(c => c.ToString());
+    }
 
     private async Task<PatientNotificationProfile> GetOrCreateProfileAsync(
         int patientId, string? actorUserId, CancellationToken ct)

@@ -49,8 +49,10 @@ export const useDeleteMedication = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id }: { id: number; patientId: number }) => {
-      await api.delete(`/medications/${id}`);
+    mutationFn: async ({ id, reason }: { id: number; patientId: number; reason?: string }) => {
+      await api.delete(`/medications/${id}`, {
+        params: reason ? { reason } : undefined,
+      });
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['medications', variables.patientId] });

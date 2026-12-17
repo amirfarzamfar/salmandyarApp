@@ -7,14 +7,27 @@ namespace Salmandyar.Application.Services.Patients;
 
 public static class VitalSignAlertEvaluator
 {
-    public static List<VitalSignAlertDto> Evaluate(IReadOnlyList<VitalSign> vitalsDescendingByMeasuredAt)
+    /// <summary>
+    /// محدودهٔ هشدار اختصاصی بیمار برای یک شاخص. هر مقدار <c>null</c> یعنی
+    /// «از محدودهٔ پیش‌فرض سیستم استفاده کن». این لایه روی منطق پایه سوار می‌شود
+    /// و در صورت نبود محدودهٔ اختصاصی، رفتار قبلی عیناً حفظ می‌شود.
+    /// </summary>
+    public sealed record VitalRangeOverride(
+        double? WarningLow,
+        double? WarningHigh,
+        double? CriticalLow,
+        double? CriticalHigh);
+
+    public static List<VitalSignAlertDto> Evaluate(
+        IReadOnlyList<VitalSign> vitalsDescendingByMeasuredAt,
+        IReadOnlyDictionary<AlertMetric, VitalRangeOverride>? overrides = null)
     {
         if (vitalsDescendingByMeasuredAt.Count == 0) return new List<VitalSignAlertDto>();
 
         var latest = vitalsDescendingByMeasuredAt[0];
         var alerts = new List<VitalSignAlertDto>();
 
-        AddRangeAlerts(alerts, latest);
+        AddRangeAlerts(alerts, latest, overrides);
         AddTrendAlerts(alerts, vitalsDescendingByMeasuredAt);
 
         return alerts
@@ -24,49 +37,66 @@ public static class VitalSignAlertEvaluator
             .ToList();
     }
 
-    private static void AddRangeAlerts(List<VitalSignAlertDto> alerts, VitalSign v)
+    private static VitalRangeOverride? GetOverride(
+        IReadOnlyDictionary<AlertMetric, VitalRangeOverride>? overrides, AlertMetric metric)
+    {
+        if (overrides is null) return null;
+        return overrides.TryGetValue(metric, out var o) ? o : null;
+    }
+
+    private static void AddRangeAlerts(
+        List<VitalSignAlertDto> alerts,
+        VitalSign v,
+        IReadOnlyDictionary<AlertMetric, VitalRangeOverride>? overrides)
     {
         AddThreshold(alerts, "SBP", v.SystolicBloodPressure,
             criticalLow: 80, warningLow: 90,
             warningHigh: 160, criticalHigh: 180,
             unit: "mmHg",
-            title: "فشار سیستولیک غیرطبیعی");
+            title: "فشار سیستولیک غیرطبیعی",
+            o: GetOverride(overrides, AlertMetric.SystolicBloodPressure));
 
         AddThreshold(alerts, "DBP", v.DiastolicBloodPressure,
             criticalLow: 50, warningLow: 60,
             warningHigh: 100, criticalHigh: 120,
             unit: "mmHg",
-            title: "فشار دیاستولیک غیرطبیعی");
+            title: "فشار دیاستولیک غیرطبیعی",
+            o: GetOverride(overrides, AlertMetric.DiastolicBloodPressure));
 
         AddThreshold(alerts, "MAP", v.MeanArterialPressure,
             criticalLow: 55, warningLow: 65,
             warningHigh: 110, criticalHigh: 125,
             unit: "mmHg",
-            title: "MAP غیرطبیعی");
+            title: "MAP غیرطبیعی",
+            o: GetOverride(overrides, AlertMetric.MeanArterialPressure));
 
         AddThreshold(alerts, "PR", v.PulseRate,
             criticalLow: 40, warningLow: 50,
             warningHigh: 120, criticalHigh: 140,
             unit: "bpm",
-            title: "نبض غیرطبیعی");
+            title: "نبض غیرطبیعی",
+            o: GetOverride(overrides, AlertMetric.PulseRate));
 
         AddThreshold(alerts, "RR", v.RespiratoryRate,
             criticalLow: 8, warningLow: 10,
             warningHigh: 24, criticalHigh: 30,
             unit: "rpm",
-            title: "تنفس غیرطبیعی");
+            title: "تنفس غیرطبیعی",
+            o: GetOverride(overrides, AlertMetric.RespiratoryRate));
 
         AddThreshold(alerts, "TEMP", v.BodyTemperature,
             criticalLow: 34.0, warningLow: 35.0,
             warningHigh: 38.5, criticalHigh: 39.5,
             unit: "°C",
-            title: "دمای بدن غیرطبیعی");
+            title: "دمای بدن غیرطبیعی",
+            o: GetOverride(overrides, AlertMetric.BodyTemperature));
 
         AddThreshold(alerts, "SPO2", v.OxygenSaturation,
             criticalLow: 88, warningLow: 92,
             warningHigh: 100, criticalHigh: 101,
             unit: "%",
-            title: "اشباع اکسیژن پایین");
+            title: "اشباع اکسیژن پایین",
+            o: GetOverride(overrides, AlertMetric.OxygenSaturation));
 
         AddBloodSugarAlerts(alerts, v.BloodSugar, v.BloodSugarMeasurementType);
 
@@ -166,8 +196,17 @@ public static class VitalSignAlertEvaluator
     }
 
     private static void AddThreshold(List<VitalSignAlertDto> alerts, string codePrefix, double value,
-        double criticalLow, double warningLow, double warningHigh, double criticalHigh, string unit, string title)
+        double criticalLow, double warningLow, double warningHigh, double criticalHigh, string unit, string title,
+        VitalRangeOverride? o = null)
     {
+        if (o is not null)
+        {
+            if (o.CriticalLow.HasValue) criticalLow = o.CriticalLow.Value;
+            if (o.WarningLow.HasValue) warningLow = o.WarningLow.Value;
+            if (o.WarningHigh.HasValue) warningHigh = o.WarningHigh.Value;
+            if (o.CriticalHigh.HasValue) criticalHigh = o.CriticalHigh.Value;
+        }
+
         if (value <= criticalLow)
         {
             alerts.Add(new VitalSignAlertDto($"{codePrefix}_LOW", VitalAlertSeverity.Critical, title, $"{title}: {value}{unit}"));

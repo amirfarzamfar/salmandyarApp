@@ -8,6 +8,7 @@ using Salmandyar.Application.Services.Notifications;
 using Salmandyar.Application.Services.Settings;
 using Salmandyar.Domain.Constants;
 using Salmandyar.Domain.Entities;
+using Salmandyar.Domain.Entities.Alerting;
 using Salmandyar.Domain.Entities.Medications;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
@@ -74,6 +75,24 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
             .Include(m => m.CareRecipient).ThenInclude(cr => cr.FamilyMember)
             .FirstOrDefaultAsync(m => m.Id == medicationId, cancellationToken);
         if (medication == null) return;
+
+        // قواعد عمومی اعلان دارو برای بیمار: تنها برای رویدادهایی که دارو قاعدهٔ
+        // اختصاصی ندارد اعمال می‌شوند (اولویت اختصاصی بر عمومی) و هرگز کارت‌های
+        // اختصاصی موجود را بازنویسی نمی‌کنند.
+        var globalCards = await LoadGlobalCardsAsync(medication.CareRecipientId, cancellationToken);
+        if (globalCards.Count > 0)
+        {
+            var ownEventKeys = new HashSet<string>(
+                notificationList.Select(n => n.EventKey ?? NotificationEventKeys.MedicationNotification),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var globalCard in globalCards)
+            {
+                var key = globalCard.EventKey ?? NotificationEventKeys.MedicationNotification;
+                if (ownEventKeys.Contains(key)) continue;
+                notificationList.Add(globalCard);
+            }
+        }
 
         var startUtc = ResolveMedicationStartUtc(medication);
         var patientName = BuildPatientName(medication);
@@ -243,6 +262,16 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
         var cards = DeserializeNotifications(medication.NotificationsJson)
             .Where(n => string.Equals(n.EventKey, eventKey, StringComparison.OrdinalIgnoreCase))
             .ToList();
+
+        // در نبود قاعدهٔ اختصاصی دارو برای این رویداد، قاعدهٔ عمومی بیمار اعمال می‌شود.
+        if (cards.Count == 0)
+        {
+            var globalCards = await LoadGlobalCardsAsync(medication.CareRecipientId, cancellationToken);
+            cards = globalCards
+                .Where(n => string.Equals(n.EventKey, eventKey, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
         if (cards.Count == 0) return 0;
 
         var patientName = BuildPatientName(medication);
@@ -362,14 +391,31 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
         try
         {
             return JsonSerializer.Deserialize<List<MedicationNotificationDto>>(
-                       json,
-                       new JsonSerializerOptions(JsonSerializerDefaults.Web))
+                       json, new JsonSerializerOptions(JsonSerializerDefaults.Web))
                    ?? new List<MedicationNotificationDto>();
         }
         catch
         {
             return new List<MedicationNotificationDto>();
         }
+    }
+
+    /// <summary>
+    /// قواعد عمومی اعلان دارو که در «مرکز مدیریت هشدار بیمار» برای کل داروهای
+    /// بیمار تعریف شده‌اند. اگر بیمار آن را فعال نکرده باشد، لیست خالی برمی‌گردد.
+    /// </summary>
+    private async Task<List<MedicationNotificationDto>> LoadGlobalCardsAsync(
+        int careRecipientId,
+        CancellationToken cancellationToken)
+    {
+        var profile = await _context.PatientNotificationProfiles.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.CareRecipientId == careRecipientId, cancellationToken);
+        if (profile is null || !profile.GlobalMedicationNotificationsEnabled)
+        {
+            return new List<MedicationNotificationDto>();
+        }
+
+        return DeserializeNotifications(profile.GlobalMedicationNotificationsJson);
     }
 
     private async Task<NotificationEventConfigurationDto?> GetEventConfigAsync(

@@ -16,6 +16,7 @@ import type {
   TemplateCategory,
   MessageCategory,
 } from '@/lib/patient-alerts';
+import type { MedicationNotificationDto } from '@/types/medication';
 
 /** یک بازه‌ی پایه‌ی بالینی برای یک شاخص بیمار. */
 export interface BaselineRange {
@@ -58,7 +59,7 @@ export interface AlertProfile {
   baselineRanges: BaselineRange[];
 }
 
-/** خلاصه‌ی وضعیت مرکز هشدار برای بیمار. */
+/** خلاصه‌ی وضعیت مرکز هشدار برای بیمار (داشبورد مدیریتی یکپارچه). */
 export interface AlertOverview {
   careRecipientId: number;
   profileExists: boolean;
@@ -68,9 +69,35 @@ export interface AlertOverview {
   assignedTemplateCount: number;
   activeRecipientCount: number;
   openEventCount: number;
+  /** تعداد اعلان‌های خدماتی فعال بیمار (در انتظار ارسال). */
+  activeServiceNotificationCount: number;
+  /** تعداد قواعد فعال هشدار علائم حیاتی. */
+  activeVitalSignRuleCount: number;
+  /** تعداد قواعد فعال اعلان دارو (عمومی بیمار + اختصاصی داروها). */
+  activeMedicationNotificationCount: number;
+  /** آیا قاعده‌ی عمومی اعلان داروی بیمار فعال است؟ */
+  globalMedicationNotificationsEnabled: boolean;
+  /** وضعیت کلی تنظیمات ارتباطی: unconfigured | partial | configured | disabled. */
+  communicationStatus: CommunicationStatus;
+  /** کانال‌های ارتباطی درگیر (نام شمارشی سرور، مثل "InApp" / "Sms" / "Email"). */
+  communicationChannels: string[];
   recentEvents: AlertEvent[];
   recentDeliveries: AlertDelivery[];
   conflicts: AlertConflict[];
+}
+
+export type CommunicationStatus = 'unconfigured' | 'partial' | 'configured' | 'disabled';
+
+/**
+ * قاعده‌ی عمومی اعلان دارو برای تمام داروهای بیمار.
+ * تنها برای داروهایی اعمال می‌شود که قاعده‌ی اختصاصی برای همان رویداد ندارند.
+ */
+export interface GlobalMedicationNotificationRule {
+  careRecipientId: number;
+  isEnabled: boolean;
+  notifications: MedicationNotificationDto[];
+  /** مهلت تاخیر مجاز پیش‌فرض (دقیقه) برای همه داروهایی که قاعده اختصاصی ندارند. */
+  gracePeriodMinutes: number | null;
 }
 
 /** یکی از طرف‌های درگیر در تعارض تنظیمات هشدار. */

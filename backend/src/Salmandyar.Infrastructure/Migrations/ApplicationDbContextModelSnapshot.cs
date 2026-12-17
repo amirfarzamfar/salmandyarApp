@@ -2371,6 +2371,16 @@ namespace Salmandyar.Infrastructure.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
 
+                    b.Property<int?>("GlobalMedicationGracePeriodMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("GlobalMedicationNotificationsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("GlobalMedicationNotificationsJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
                     b.Property<bool>("InheritOrganizationSettings")
                         .HasColumnType("boolean");
 

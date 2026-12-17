@@ -680,6 +680,36 @@ public class PatientService : IPatientService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// محدوده‌های هشدار اختصاصی بیمار (در صورت وجود) برای سوارشدن روی محدوده‌های پیش‌فرض سیستم.
+    /// حدود هشدار همیشه اعمال می‌شوند؛ حدود بحرانی تنها در صورت تأیید بالینی صریح،
+    /// تا الزام «تأیید بالینی برای حدود بحرانی» نقض نشود.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<AlertMetric, VitalSignAlertEvaluator.VitalRangeOverride>?> BuildVitalOverridesAsync(int careRecipientId)
+    {
+        var ranges = await _context.PatientBaselineRanges
+            .AsNoTracking()
+            .Where(r => r.CareRecipientId == careRecipientId)
+            .ToListAsync();
+
+        if (ranges.Count == 0)
+        {
+            return null;
+        }
+
+        var overrides = new Dictionary<AlertMetric, VitalSignAlertEvaluator.VitalRangeOverride>();
+        foreach (var range in ranges)
+        {
+            overrides[range.Metric] = new VitalSignAlertEvaluator.VitalRangeOverride(
+                WarningLow: range.AlertLower,
+                WarningHigh: range.AlertUpper,
+                CriticalLow: range.IsClinicallyApproved ? range.CriticalLower : null,
+                CriticalHigh: range.IsClinicallyApproved ? range.CriticalUpper : null);
+        }
+
+        return overrides;
+    }
+
     public async Task<AddVitalSignResultDto> AddVitalSignAsync(string recorderId, CreateVitalSignDto dto)
     {
         await _patientSelfServiceAccessService.EnsureFeatureSubmissionAllowedAsync(
@@ -785,7 +815,7 @@ public class PatientService : IPatientService
             .Take(3)
             .ToListAsync();
 
-        var alerts = VitalSignAlertEvaluator.Evaluate(recentVitals);
+        var alerts = VitalSignAlertEvaluator.Evaluate(recentVitals, await BuildVitalOverridesAsync(dto.CareRecipientId));
 
         var recipients = new List<string> { recorderId };
 
@@ -1017,7 +1047,7 @@ public class PatientService : IPatientService
             .Take(3)
             .ToList();
 
-        var alerts = VitalSignAlertEvaluator.Evaluate(relevantVitals);
+        var alerts = VitalSignAlertEvaluator.Evaluate(relevantVitals, await BuildVitalOverridesAsync(patientId));
         if (alerts.Count == 0)
         {
             throw new InvalidOperationException("برای این رکورد هشدار فعالی وجود ندارد.");

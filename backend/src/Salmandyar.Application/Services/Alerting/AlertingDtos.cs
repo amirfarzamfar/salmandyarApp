@@ -1,3 +1,4 @@
+using Salmandyar.Application.DTOs.Medications;
 using Salmandyar.Domain.Enums;
 
 namespace Salmandyar.Application.Services.Alerting;
@@ -14,9 +15,51 @@ public class AlertCenterOverviewDto
     public int AssignedTemplateCount { get; set; }
     public int ActiveRecipientCount { get; set; }
     public int OpenEventCount { get; set; }
+
+    // ---- شمارنده‌های یکپارچهٔ مرکز هشدار (داشبورد مدیریتی) ----
+
+    /// <summary>تعداد اعلان‌های خدماتی فعال بیمار (در انتظار ارسال).</summary>
+    public int ActiveServiceNotificationCount { get; set; }
+
+    /// <summary>تعداد قواعد فعال هشدار علائم حیاتی بیمار.</summary>
+    public int ActiveVitalSignRuleCount { get; set; }
+
+    /// <summary>تعداد قواعد فعال اعلان دارو (عمومی بیمار + اختصاصی داروها).</summary>
+    public int ActiveMedicationNotificationCount { get; set; }
+
+    /// <summary>آیا قاعدهٔ عمومی اعلان داروی بیمار فعال است؟</summary>
+    public bool GlobalMedicationNotificationsEnabled { get; set; }
+
+    /// <summary>وضعیت کلی تنظیمات ارتباطی بیمار: unconfigured | partial | configured | disabled.</summary>
+    public string CommunicationStatus { get; set; } = "unconfigured";
+
+    /// <summary>کانال‌های ارتباطی درگیر (InApp/Sms/Email/...) بر اساس تنظیمات فعلی بیمار.</summary>
+    public List<string> CommunicationChannels { get; set; } = new();
+
     public List<AlertEventDto> RecentEvents { get; set; } = new();
     public List<AlertDeliveryDto> RecentDeliveries { get; set; } = new();
     public List<AlertRuleConflictDto> Conflicts { get; set; } = new();
+}
+
+/// <summary>
+/// قاعدهٔ عمومی اعلان دارو برای تمام داروهای بیمار. تنها برای داروهایی اعمال می‌شود
+/// که قاعدهٔ اختصاصی برای همان رویداد ندارند و هرگز تنظیمات اختصاصی موجود را بازنویسی نمی‌کند.
+/// </summary>
+public class GlobalMedicationNotificationRuleDto
+{
+    public int CareRecipientId { get; set; }
+
+    /// <summary>آیا قاعدهٔ عمومی فعال است؟</summary>
+    public bool IsEnabled { get; set; }
+
+    /// <summary>کارت‌های اعلان عمومی (چند کانال، چند گیرنده، زمان‌بندی).</summary>
+    public List<MedicationNotificationDto> Notifications { get; set; } = new();
+
+    /// <summary>
+    /// مهلت تاخیر مجاز پیش‌فرض (دقیقه) برای همهٔ داروهایی که قاعدهٔ اختصاصی
+    /// «هشدار فراموشی دوز» ندارند. خالی بودن یعنی استفاده از مقدار خود دارو.
+    /// </summary>
+    public int? GracePeriodMinutes { get; set; }
 }
 
 public class PatientNotificationProfileDto
@@ -386,11 +429,16 @@ public class PatientFamilyMessageRecipientDto
 
 // ======================= بدنه‌های درخواست =======================
 
+/// <summary>
+/// به‌روزرسانی جزئی پروفایل اعلان بیمار. هر فیلد <c>null</c> یعنی «تغییر نده»،
+/// بنابراین ارسال تنها <c>{ isEnabled }</c> (مثل سوییچ فعال/غیرفعال در نمای کلی)
+/// سایر تنظیمات (رضایت، یادداشت، وراثت سازمانی) را بازنشانی نمی‌کند.
+/// </summary>
 public class UpdateProfileRequest
 {
-    public bool IsEnabled { get; set; } = true;
-    public bool InheritOrganizationSettings { get; set; } = true;
-    public AlertConsentStatus ConsentStatus { get; set; } = AlertConsentStatus.Unknown;
+    public bool? IsEnabled { get; set; }
+    public bool? InheritOrganizationSettings { get; set; }
+    public AlertConsentStatus? ConsentStatus { get; set; }
     public string? Notes { get; set; }
 }
 
