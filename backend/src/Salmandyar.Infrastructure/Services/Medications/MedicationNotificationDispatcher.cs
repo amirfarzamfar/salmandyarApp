@@ -12,6 +12,7 @@ using Salmandyar.Domain.Entities.Alerting;
 using Salmandyar.Domain.Entities.Medications;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
+using Salmandyar.Infrastructure.Services.Alerting;
 
 namespace Salmandyar.Infrastructure.Services.Medications;
 
@@ -456,6 +457,18 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
         PatientMedication medication,
         CancellationToken cancellationToken)
     {
+        // گیت کلیدهای کلی اعلان بیمار: اگر تنظیمات بیمار ارسال روی این کانال را
+        // غیرفعال کرده باشد، هیچ اعلان/پیامک/ایمیلی ارسال نمی‌شود.
+        if (!await PatientNotificationGate.IsAllowedAsync(
+                _context, medication.CareRecipientId,
+                PatientNotificationGate.Map(record.Channel), cancellationToken))
+        {
+            record.Status = ServiceNotificationStatus.Failed;
+            record.FailedAt = DateTime.UtcNow;
+            record.ErrorMessage = "ارسال برای این بیمار/کانال غیرفعال شده است.";
+            return;
+        }
+
         record.AttemptCount++;
         record.LastAttemptAtUtc = DateTime.UtcNow;
 

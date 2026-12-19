@@ -10,6 +10,16 @@ public class AlertCenterOverviewDto
     public int CareRecipientId { get; set; }
     public bool ProfileExists { get; set; }
     public bool IsEnabled { get; set; }
+
+    /// <summary>کلید کلی ارسال اعلان درون‌برنامه‌ای برای این بیمار.</summary>
+    public bool InAppEnabled { get; set; } = true;
+
+    /// <summary>کلید کلی ارسال پیامک برای این بیمار.</summary>
+    public bool SmsEnabled { get; set; } = true;
+
+    /// <summary>کلید کلی ارسال ایمیل برای این بیمار.</summary>
+    public bool EmailEnabled { get; set; } = true;
+
     public AlertConsentStatus ConsentStatus { get; set; }
     public int ActiveRuleCount { get; set; }
     public int AssignedTemplateCount { get; set; }
@@ -67,6 +77,16 @@ public class PatientNotificationProfileDto
     public int CareRecipientId { get; set; }
     public bool IsEnabled { get; set; }
     public bool InheritOrganizationSettings { get; set; }
+
+    /// <summary>کلید کلی ارسال اعلان درون‌برنامه‌ای برای این بیمار.</summary>
+    public bool InAppEnabled { get; set; } = true;
+
+    /// <summary>کلید کلی ارسال پیامک برای این بیمار.</summary>
+    public bool SmsEnabled { get; set; } = true;
+
+    /// <summary>کلید کلی ارسال ایمیل برای این بیمار.</summary>
+    public bool EmailEnabled { get; set; } = true;
+
     public AlertConsentStatus ConsentStatus { get; set; }
     public string? Notes { get; set; }
     public List<AlertTemplateAssignmentDto> TemplateAssignments { get; set; } = new();
@@ -438,6 +458,16 @@ public class UpdateProfileRequest
 {
     public bool? IsEnabled { get; set; }
     public bool? InheritOrganizationSettings { get; set; }
+
+    /// <summary>کلید کلی ارسال اعلان درون‌برنامه‌ای برای این بیمار.</summary>
+    public bool? InAppEnabled { get; set; }
+
+    /// <summary>کلید کلی ارسال پیامک برای این بیمار.</summary>
+    public bool? SmsEnabled { get; set; }
+
+    /// <summary>کلید کلی ارسال ایمیل برای این بیمار.</summary>
+    public bool? EmailEnabled { get; set; }
+
     public AlertConsentStatus? ConsentStatus { get; set; }
     public string? Notes { get; set; }
 }

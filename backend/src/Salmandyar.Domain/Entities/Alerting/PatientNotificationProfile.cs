@@ -18,6 +18,15 @@ public class PatientNotificationProfile
     /// <summary>وراثت تنظیمات از سطح سازمان (در صورت پشتیبانی).</summary>
     public bool InheritOrganizationSettings { get; set; } = true;
 
+    /// <summary>کلید کلی ارسال اعلان درون‌برنامه‌ای برای این بیمار.</summary>
+    public bool InAppEnabled { get; set; } = true;
+
+    /// <summary>کلید کلی ارسال پیامک برای این بیمار.</summary>
+    public bool SmsEnabled { get; set; } = true;
+
+    /// <summary>کلید کلی ارسال ایمیل برای این بیمار.</summary>
+    public bool EmailEnabled { get; set; } = true;
+
     public AlertConsentStatus ConsentStatus { get; set; } = AlertConsentStatus.Unknown;
 
     public string? Notes { get; set; }

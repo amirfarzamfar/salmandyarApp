@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Medications;
+using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.DTOs.Settings;
 using Salmandyar.Application.DTOs.Users;
 using Salmandyar.Application.Services.Alerting;
@@ -105,6 +106,21 @@ public sealed class PatientAlertCenterTests : IDisposable
             => Task.FromResult(0);
     }
 
+    /// <summary>جایگزین بی‌اثر Composer مخاطبان اعلان دارو برای تست‌های مرکز هشدار.</summary>
+    private sealed class NoopMedicationNotificationComposer : IMedicationNotificationComposer
+    {
+        public Task<ServiceNotificationRecipientCandidatesDto> GetRecipientCandidatesAsync(
+            int? careRecipientId = null,
+            int? medicationId = null,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(new ServiceNotificationRecipientCandidatesDto());
+
+        public Task<ServiceNotificationPreviewDto> PreviewAsync(
+            MedicationNotificationPreviewRequestDto request,
+            CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+    }
+
     /// <summary>جایگزین حداقلی تنظیمات اعلان: بدون گیرندهٔ نقش (تا مسیر fallback کارکنان فعال نشود).</summary>
     private sealed class StubNotificationSettings : INotificationSettingsService
     {
@@ -133,7 +149,7 @@ public sealed class PatientAlertCenterTests : IDisposable
     private AlertEscalationService Escalation() =>
         new(_db, Queue(), NullLogger<AlertEscalationService>.Instance);
 
-    private PatientAlertCenterService Center() => new(_db, _tenant, Resolver(), _audit, new NoopMedicationNotificationDispatcher());
+    private PatientAlertCenterService Center() => new(_db, _tenant, Resolver(), _audit, new NoopMedicationNotificationDispatcher(), new NoopMedicationNotificationComposer());
 
     private PatientFamilyMessageService Family() => new(_db, _tenant, Queue(), _audit);
 

@@ -53,6 +53,12 @@ export interface AlertProfile {
   careRecipientId: number;
   isEnabled: boolean;
   inheritOrganizationSettings: boolean;
+  /** کلید کلی ارسال اعلان درون‌برنامه‌ای برای این بیمار. */
+  inAppEnabled: boolean;
+  /** کلید کلی ارسال پیامک برای این بیمار. */
+  smsEnabled: boolean;
+  /** کلید کلی ارسال ایمیل برای این بیمار. */
+  emailEnabled: boolean;
   consentStatus: ConsentStatus;
   notes?: string | null;
   templateAssignments: TemplateAssignment[];
@@ -64,6 +70,12 @@ export interface AlertOverview {
   careRecipientId: number;
   profileExists: boolean;
   isEnabled: boolean;
+  /** کلید کلی ارسال اعلان درون‌برنامه‌ای برای این بیمار. */
+  inAppEnabled: boolean;
+  /** کلید کلی ارسال پیامک برای این بیمار. */
+  smsEnabled: boolean;
+  /** کلید کلی ارسال ایمیل برای این بیمار. */
+  emailEnabled: boolean;
   consentStatus: ConsentStatus;
   activeRuleCount: number;
   assignedTemplateCount: number;

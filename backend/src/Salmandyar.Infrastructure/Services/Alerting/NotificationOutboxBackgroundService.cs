@@ -124,6 +124,20 @@ public class NotificationOutboxBackgroundService : BackgroundService
         IServiceProvider sp, ApplicationDbContext db, NotificationDelivery delivery, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
+
+        // گیت کلیدهای کلی اعلان بیمار: اگر تنظیمات این بیمار ارسال روی این کانال را
+        // غیرفعال کرده باشد، تحویل نادیده گرفته می‌شود. پیام‌های خانواده که به‌صورت
+        // دستی توسط ادمین ارسال می‌شوند از این گیت مستثنا هستند.
+        var isFamilyMessage = delivery.ReferenceId is not null
+            && delivery.ReferenceId.StartsWith("family:", StringComparison.Ordinal);
+        if (!isFamilyMessage
+            && !await PatientNotificationGate.IsAllowedAsync(
+                db, delivery.CareRecipientId, PatientNotificationGate.Map(delivery.Channel), ct))
+        {
+            await SkipAsync(db, delivery, "ارسال برای این بیمار/کانال غیرفعال شده است.", now, ct);
+            return;
+        }
+
         var context = new NotificationSendContext
         {
             EventKey = delivery.EventKey,

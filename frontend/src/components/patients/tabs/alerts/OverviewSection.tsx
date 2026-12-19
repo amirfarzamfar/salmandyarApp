@@ -9,6 +9,8 @@ import {
   HeartPulse,
   History,
   Layers,
+  Mail,
+  MessageSquare,
   MessagesSquare,
   Pill,
   Radio,
@@ -48,6 +50,7 @@ import {
 import { mockOverview } from './mock-data';
 import type {
   AlertOverview,
+  AlertProfile,
   AlertConflict,
   AlertConflictCandidate,
   CommunicationStatus,
@@ -159,9 +162,11 @@ export default function OverviewSection({
   );
 
   const toggleMutation = useMutation({
-    mutationFn: (isEnabled: boolean) => patientAlertsService.updateProfile(patientId, { isEnabled }),
+    mutationFn: (
+      patch: Partial<Pick<AlertProfile, 'isEnabled' | 'inAppEnabled' | 'smsEnabled' | 'emailEnabled'>>
+    ) => patientAlertsService.updateProfile(patientId, patch),
     onSuccess: () => {
-      toast.success('وضعیت اعلان‌های بیمار به‌روزرسانی شد');
+      toast.success('تنظیمات اعلان‌های بیمار به‌روزرسانی شد');
       void refetch();
       void queryClient.invalidateQueries({ queryKey: ['patient-alerts', patientId] });
     },
@@ -195,8 +200,42 @@ export default function OverviewSection({
             <Toggle
               checked={overview.isEnabled}
               disabled={toggleMutation.isPending}
-              onChange={(v) => toggleMutation.mutate(v)}
+              onChange={(v) => toggleMutation.mutate({ isEnabled: v })}
               label={overview.isEnabled ? 'فعال' : 'غیرفعال'}
+            />
+          </div>
+        </div>
+
+        {/* کلیدهای کلی هر نوع اعلان (پیامک / درون‌برنامه / ایمیل) */}
+        <div className="mt-3 grid gap-2 border-t border-dashed pt-3 sm:grid-cols-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+              <MessageSquare className="h-4 w-4 text-slate-400" /> پیامک
+            </span>
+            <Toggle
+              checked={overview.smsEnabled}
+              disabled={toggleMutation.isPending}
+              onChange={(v) => toggleMutation.mutate({ smsEnabled: v })}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+              <BellRing className="h-4 w-4 text-slate-400" /> درون‌برنامه
+            </span>
+            <Toggle
+              checked={overview.inAppEnabled}
+              disabled={toggleMutation.isPending}
+              onChange={(v) => toggleMutation.mutate({ inAppEnabled: v })}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+              <Mail className="h-4 w-4 text-slate-400" /> ایمیل
+            </span>
+            <Toggle
+              checked={overview.emailEnabled}
+              disabled={toggleMutation.isPending}
+              onChange={(v) => toggleMutation.mutate({ emailEnabled: v })}
             />
           </div>
         </div>

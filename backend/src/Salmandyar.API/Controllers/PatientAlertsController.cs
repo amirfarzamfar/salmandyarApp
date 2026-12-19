@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Alerting;
 using Salmandyar.Domain.Enums;
 using System.Security.Claims;
@@ -96,6 +97,15 @@ public class PatientAlertsController : ControllerBase
     [HttpGet("{patientId:int}/recipients")]
     public async Task<ActionResult<List<PatientAlertRecipientDto>>> GetRecipients(int patientId, CancellationToken ct)
         => Ok(await _service.GetRecipientsAsync(patientId, ct));
+
+    /// <summary>
+    /// مخاطبان مرتبط با بیمار (بیمار، خانواده، پرستار مسئول/شیفت جاری، مدیران و
+    /// سوپروایزرهای سازمان) برای افزودن سریع به‌عنوان گیرندهٔ هشدار.
+    /// </summary>
+    [HttpGet("{patientId:int}/recipient-candidates")]
+    public async Task<ActionResult<ServiceNotificationRecipientCandidatesDto>> GetRecipientCandidates(
+        int patientId, CancellationToken ct)
+        => Ok(await _service.GetRecipientCandidatesAsync(patientId, ct));
 
     [HttpPost("{patientId:int}/recipients")]
     public async Task<ActionResult<PatientAlertRecipientDto>> CreateRecipient(

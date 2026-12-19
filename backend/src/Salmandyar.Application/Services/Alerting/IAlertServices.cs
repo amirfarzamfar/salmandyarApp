@@ -1,3 +1,4 @@
+using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Domain.Entities.Alerting;
 using Salmandyar.Domain.Enums;
 
@@ -113,6 +114,12 @@ public interface IPatientAlertCenterService
     Task<PatientAlertRecipientDto> CreateRecipientAsync(int patientId, SaveAlertRecipientRequest request, string? actorUserId, CancellationToken ct = default);
     Task<PatientAlertRecipientDto> UpdateRecipientAsync(int patientId, int id, SaveAlertRecipientRequest request, string? actorUserId, CancellationToken ct = default);
     Task DeleteRecipientAsync(int patientId, int id, string? actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// مخاطبان مرتبط با بیمار (پرستار مسئول/شیفت جاری، خانواده، مدیران و سوپروایزرهای
+    /// سازمان) برای افزودن سریع به‌عنوان گیرندهٔ هشدار — از همان منطق «ایجاد اعلان دارو (پیشرفته)».
+    /// </summary>
+    Task<ServiceNotificationRecipientCandidatesDto> GetRecipientCandidatesAsync(int patientId, CancellationToken ct = default);
 
     Task<List<PatientBaselineRangeDto>> GetBaselineRangesAsync(int patientId, CancellationToken ct = default);
     Task<List<PatientBaselineRangeDto>> UpdateBaselineRangesAsync(int patientId, List<PatientBaselineRangeDto> ranges, string? actorUserId, CancellationToken ct = default);

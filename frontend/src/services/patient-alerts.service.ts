@@ -15,6 +15,7 @@ import type {
   MessageTemplateListFilters,
   GlobalMedicationNotificationRule,
 } from '@/types/patient-alerts';
+import type { ServiceNotificationRecipientCandidatesDto } from '@/types/patient-service';
 import { NotificationChannel, Severity } from '@/lib/patient-alerts';
 
 const base = (patientId: number) => `/patient-alerts/${patientId}`;
@@ -166,6 +167,12 @@ export const patientAlertsService = {
   deleteRecipient: async (patientId: number, recipientId: number) => {
     await api.delete(`${base(patientId)}/recipients/${recipientId}`);
   },
+  getRecipientCandidates: async (patientId: number): Promise<ServiceNotificationRecipientCandidatesDto> => {
+    const response = await api.get<ServiceNotificationRecipientCandidatesDto>(
+      `${base(patientId)}/recipient-candidates`
+    );
+    return response.data;
+  },
 
   // --- بازه‌های پایه ---
   getBaselineRanges: async (patientId: number): Promise<BaselineRange[]> => {
@@ -173,7 +180,8 @@ export const patientAlertsService = {
     return response.data;
   },
   updateBaselineRanges: async (patientId: number, data: BaselineRange[]): Promise<BaselineRange[]> => {
-    const response = await api.put<BaselineRange[]>(`${base(patientId)}/baseline-ranges`, data);
+    // سرور بدنه را در قالب { ranges: [...] } می‌پذیرد (SaveBaselineRangesRequest).
+    const response = await api.put<BaselineRange[]>(`${base(patientId)}/baseline-ranges`, { ranges: data });
     return response.data;
   },
 

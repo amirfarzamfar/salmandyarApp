@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BellRing,
@@ -12,6 +12,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -61,6 +62,11 @@ import type {
   AlertMessageTemplate,
   BaselineRange,
 } from '@/types/patient-alerts';
+import type {
+  ServiceNotificationRecipientCandidateDto,
+  ServiceNotificationRecipientCandidatesDto,
+} from '@/types/patient-service';
+import { ServiceNotificationRecipientType } from '@/types/patient-service';
 
 /** ردیف قابل‌ویرایش محدوده‌ی پایه (شامل پرچم منبع اختصاصی/پیش‌فرض). */
 type RangeDraft = {
@@ -81,6 +87,7 @@ type RangeDraft = {
 type RecipientDraft = {
   displayName: string;
   relationship: Relationship;
+  userId: string | null;
   phoneNumber: string;
   email: string;
 };
@@ -115,8 +122,40 @@ function emptyRecipientDraft(): RecipientDraft {
   return {
     displayName: '',
     relationship: Relationship.FamilyMember,
+    userId: null,
     phoneNumber: '',
     email: '',
+  };
+}
+
+/** نگاشت نوع مخاطب پیشنهادی به نسبت هشدار. */
+function relationshipForCandidate(type: ServiceNotificationRecipientType): Relationship {
+  switch (type) {
+    case ServiceNotificationRecipientType.Patient:
+      return Relationship.Patient;
+    case ServiceNotificationRecipientType.PatientFamily:
+      return Relationship.FamilyMember;
+    case ServiceNotificationRecipientType.Nurse:
+      return Relationship.ResponsibleNurse;
+    case ServiceNotificationRecipientType.Caregiver:
+    case ServiceNotificationRecipientType.ServiceProvider:
+      return Relationship.Caregiver;
+    default:
+      return Relationship.Other;
+  }
+}
+
+/** ساختار خالی مخاطبان مرتبط، برای حالت جایگزین (fallback). */
+function emptyCandidates(): ServiceNotificationRecipientCandidatesDto {
+  return {
+    assignedProviders: [],
+    patient: null,
+    patientFamily: null,
+    admins: [],
+    supervisors: [],
+    serviceTitle: null,
+    serviceScheduledAtUtc: null,
+    warnings: [],
   };
 }
 
@@ -154,6 +193,14 @@ export default function VitalSignsSection({ patientId }: { patientId: number }) 
     mockMessageTemplates()
   );
 
+  // مخاطبان مرتبط با بیمار (پرستار شیفت جاری، مالک سازمان، مدیر ارشد، سوپروایزر…)
+  const emptyCandidateList = useMemo(() => emptyCandidates(), []);
+  const candidatesQuery = useAlertQuery<ServiceNotificationRecipientCandidatesDto>(
+    ['patient-alerts', patientId, 'recipient-candidates'],
+    () => patientAlertsService.getRecipientCandidates(patientId),
+    emptyCandidateList
+  );
+
   // --- محدوده‌های پایه ---
   const [drafts, setDrafts] = useState<RangeDraft[] | null>(null);
   const [savingRanges, setSavingRanges] = useState(false);
@@ -175,10 +222,13 @@ export default function VitalSignsSection({ patientId }: { patientId: number }) 
   const [savingGeneral, setSavingGeneral] = useState(false);
 
   useEffect(() => {
-    if (rangesQ.data && drafts === null) {
+    // بدون بررسی isPending، مقدار اولیه از داده‌ی نمایشی (fallback) پر می‌شد و
+    // چون drafts دیگر null نبود، داده‌ی واقعی سرور اعمال نمی‌شد؛ نتیجه: یک‌بار
+    // اعداد نمایشی و یک‌بار حالت واقعی (خالی) دیده می‌شد.
+    if (!rangesQ.isPending && drafts === null) {
       setDrafts(rangesQ.data.map(toDraft));
     }
-  }, [rangesQ.data, drafts]);
+  }, [rangesQ.data, rangesQ.isPending, drafts]);
 
   useEffect(() => {
     if (general === null && !profileQ.isPending) {
@@ -193,6 +243,38 @@ export default function VitalSignsSection({ patientId }: { patientId: number }) 
   const vitalRules = (localRules ?? rulesQ.data).filter((r) => r.sourceType === SourceType.VitalSign);
   const recipients = localRecipients ?? recipientsQ.data;
   const usedMetrics = new Set(rows.map((r) => r.metric));
+
+  const candidateGroups = useMemo(() => {
+    const c = candidatesQuery.data;
+    return [
+      { key: 'nurse', title: 'پرستار شیفت جاری', items: c?.assignedProviders ?? [] },
+      { key: 'patient', title: 'خود بیمار', items: c?.patient ? [c.patient] : [] },
+      { key: 'family', title: 'خانواده بیمار', items: c?.patientFamily ? [c.patientFamily] : [] },
+      { key: 'admins', title: 'مدیریت و مالک سازمان', items: c?.admins ?? [] },
+      { key: 'supervisors', title: 'سوپروایزرها', items: c?.supervisors ?? [] },
+    ].filter((group) => group.items.length > 0);
+  }, [candidatesQuery.data]);
+
+  const candidateExists = (candidate: ServiceNotificationRecipientCandidateDto) =>
+    recipients.some(
+      (r) =>
+        (candidate.userId != null && r.userId === candidate.userId) ||
+        (candidate.phoneNumber != null && r.phoneNumber === candidate.phoneNumber) ||
+        (candidate.userId == null &&
+          candidate.phoneNumber == null &&
+          r.displayName === candidate.name)
+    );
+
+  const applyCandidate = (candidate: ServiceNotificationRecipientCandidateDto) => {
+    setRecipientDraft((prev) => ({
+      ...prev,
+      displayName: candidate.name,
+      relationship: relationshipForCandidate(candidate.recipientType),
+      userId: candidate.userId ?? null,
+      phoneNumber: candidate.phoneNumber ?? '',
+      email: candidate.email ?? '',
+    }));
+  };
 
   const isFallback = rangesQ.isFallback || rulesQ.isFallback || recipientsQ.isFallback || profileQ.isFallback;
 
@@ -258,7 +340,9 @@ export default function VitalSignsSection({ patientId }: { patientId: number }) 
       criticalLower: parseNum(r.criticalLower),
       criticalUpper: parseNum(r.criticalUpper),
       baselineValue: null,
-      isClinicallyApproved: false,
+      // تعریف محدوده در پنل ادمین به‌منزله‌ی تأیید بالینی است؛ در غیر این صورت
+      // ذخیرهٔ محدوده‌های دارای «حد بحرانی» توسط سرور رد می‌شود.
+      isClinicallyApproved: true,
       approvedByUserId: null,
       approvedAtUtc: null,
       notes: null,
@@ -367,7 +451,7 @@ export default function VitalSignsSection({ patientId }: { patientId: number }) 
     const payload: AlertRecipient = {
       id: Date.now(),
       relationship: recipientDraft.relationship,
-      userId: null,
+      userId: recipientDraft.userId,
       displayName: recipientDraft.displayName.trim(),
       phoneNumber: recipientDraft.phoneNumber.trim() || null,
       email: recipientDraft.email.trim() || null,
@@ -386,7 +470,12 @@ export default function VitalSignsSection({ patientId }: { patientId: number }) 
     setLocalRecipients((prev) => [...(prev ?? recipientsQ.data), payload]);
     patientAlertsService
       .createRecipient(patientId, payload)
-      .then(() => toast.success('گیرنده افزوده شد'))
+      // پاسخ سرور شامل شناسهٔ واقعی است؛ جایگزینی ورودی موقت (Date.now) ضروری است
+      // وگرنه ویرایش/حذف بعدی همین رکورد به شناسهٔ ناموجود سرور (۴۰۴) برخورد می‌کند.
+      .then((saved) => {
+        setLocalRecipients((prev) => (prev ?? recipientsQ.data).map((r) => (r.id === payload.id ? saved : r)));
+        toast.success('گیرنده افزوده شد');
+      })
       .catch(() => toast.error('ذخیره در سرور انجام نشد — به‌صورت محلی اعمال شد'))
       .finally(() => {
         setSavingRecipient(false);
@@ -777,6 +866,53 @@ export default function VitalSignsSection({ patientId }: { patientId: number }) 
           }
         >
           <div className="space-y-4">
+            {candidateGroups.length > 0 && (
+              <div className="rounded-2xl border border-teal-100 bg-teal-50/40 p-3">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-teal-800">
+                  <UserPlus className="h-3.5 w-3.5" /> افزودن از مخاطبان مرتبط با بیمار
+                </div>
+                <div className="space-y-2.5">
+                  {candidateGroups.map((group) => (
+                    <div key={group.key}>
+                      <div className="mb-1 text-[11px] font-bold text-slate-500">{group.title}</div>
+                      <div className="flex flex-wrap gap-2">
+                        {group.items.map((candidate) => {
+                          const selected = candidateExists(candidate);
+                          return (
+                            <button
+                              key={candidate.key}
+                              type="button"
+                              onClick={() => applyCandidate(candidate)}
+                              className={cn(
+                                'flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition',
+                                selected
+                                  ? 'border-teal-400 bg-teal-100 text-teal-700'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300'
+                              )}
+                            >
+                              <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                              <span className="max-w-[12rem] truncate">
+                                {candidate.name}
+                                {candidate.role ? ` (${candidate.role})` : ''}
+                              </span>
+                              {selected ? (
+                                <Pill className="border-teal-200 bg-teal-100 text-teal-700">افزوده‌شده</Pill>
+                              ) : (
+                                <span className="flex items-center gap-1 text-[10px]">
+                                  <span className={candidate.hasPhone ? 'text-emerald-600' : 'text-red-400'}>پیامک</span>
+                                  <span className={candidate.hasEmail ? 'text-emerald-600' : 'text-red-400'}>ایمیل</span>
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="نام گیرنده">
                 <input

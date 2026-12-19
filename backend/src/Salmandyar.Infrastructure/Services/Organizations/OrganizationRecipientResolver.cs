@@ -26,6 +26,12 @@ public static class OrganizationRecipientResolver
         OrganizationRecipientKind Kind,
         string RoleLabel);
 
+    /// <summary>نقش‌های هویتی مدیریتی که در نبودِ نقش سازمانی، «مدیر سازمان» تلقی می‌شوند.</summary>
+    private static readonly IReadOnlySet<string> AdminIdentityRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        Roles.SuperAdmin, Roles.Admin, Roles.Manager, Roles.OrganizationAdmin
+    };
+
     /// <summary>
     /// مخاطبان سازمانی (مالک/مدیر/سوپروایزر) سازمان‌های متصل به بیمار را برمی‌گرداند.
     /// </summary>
@@ -81,6 +87,21 @@ public static class OrganizationRecipientResolver
                 .Select(x => x.UserId),
             StringComparer.OrdinalIgnoreCase);
 
+        // گام جایگزین: اگر نقش سازمانی عضو تنظیم نشده باشد، بر پایهٔ نقش هویتی تفکیک
+        // می‌کنیم تا مدیر/سوپروایزر سازمان از فهرست گیرندگان جا نماند. پرستار/مراقب
+        // در گام بعد حذف می‌شود و هرگز در گروه مدیران قرار نمی‌گیرد.
+        var adminIdentityUserIds = new HashSet<string>(
+            identityRoleRows
+                .Where(x => x.Name != null && AdminIdentityRoles.Contains(x.Name))
+                .Select(x => x.UserId),
+            StringComparer.OrdinalIgnoreCase);
+
+        var supervisorIdentityUserIds = new HashSet<string>(
+            identityRoleRows
+                .Where(x => x.Name != null && string.Equals(x.Name, Roles.Supervisor, StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.UserId),
+            StringComparer.OrdinalIgnoreCase);
+
         var result = new List<OrganizationRecipient>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -98,6 +119,18 @@ public static class OrganizationRecipientResolver
             {
                 // پرستار/مراقب است، نه مدیر یا سوپروایزر سازمان.
                 continue;
+            }
+            else if (string.IsNullOrWhiteSpace(m.RoleName) && adminIdentityUserIds.Contains(m.Id))
+            {
+                // نقش سازمانی تنظیم نشده؛ بر پایهٔ نقش هویتی به‌عنوان مدیر سازمان شناسایی می‌شود.
+                kind = OrganizationRecipientKind.Admin;
+                label = "مدیر سازمان";
+            }
+            else if (string.IsNullOrWhiteSpace(m.RoleName) && supervisorIdentityUserIds.Contains(m.Id))
+            {
+                // نقش سازمانی تنظیم نشده؛ بر پایهٔ نقش هویتی به‌عنوان سوپروایزر سازمان شناسایی می‌شود.
+                kind = OrganizationRecipientKind.Supervisor;
+                label = "سوپروایزر سازمان";
             }
             else if (string.Equals(m.RoleName, OrganizationRoleTemplates.Names.Admin, StringComparison.OrdinalIgnoreCase))
             {

@@ -55,6 +55,10 @@ public partial class ApplicationDbContext
         builder.Entity<PatientNotificationProfile>().Property(x => x.UpdatedByUserId).HasMaxLength(450);
         builder.Entity<PatientNotificationProfile>().Property(x => x.Notes).HasMaxLength(1000);
         builder.Entity<PatientNotificationProfile>().Property(x => x.GlobalMedicationNotificationsJson).HasMaxLength(8000);
+        // کلیدهای کلی کانال برای بیماران موجود به‌صورت پیش‌فرض روشن می‌شوند.
+        builder.Entity<PatientNotificationProfile>().Property(x => x.InAppEnabled).HasDefaultValue(true);
+        builder.Entity<PatientNotificationProfile>().Property(x => x.SmsEnabled).HasDefaultValue(true);
+        builder.Entity<PatientNotificationProfile>().Property(x => x.EmailEnabled).HasDefaultValue(true);
         ApplyUtc(builder.Entity<PatientNotificationProfile>().Property(x => x.CreatedAtUtc));
         ApplyUtc(builder.Entity<PatientNotificationProfile>().Property(x => x.UpdatedAtUtc));
         builder.Entity<PatientNotificationProfile>()

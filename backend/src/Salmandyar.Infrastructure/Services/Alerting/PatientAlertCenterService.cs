@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.Application.Common.Interfaces;
 using Salmandyar.Application.DTOs.Medications;
+using Salmandyar.Application.DTOs.PatientServices;
 using Salmandyar.Application.Services.Alerting;
 using Salmandyar.Application.Services.Medications;
 using Salmandyar.Application.Services.Users;
@@ -12,6 +13,7 @@ using Salmandyar.Infrastructure.MultiTenancy;
 using Salmandyar.Infrastructure.Persistence;
 using Salmandyar.Infrastructure.Services.Organizations;
 using MedicationNotificationRecord = Salmandyar.Domain.Entities.Medications.MedicationNotificationRecord;
+using NotificationDeliveryLog = Salmandyar.Domain.Entities.NotificationDeliveryLog;
 using ServiceNotificationChannel = Salmandyar.Domain.Entities.ServiceNotificationChannel;
 using ServiceNotificationRecord = Salmandyar.Domain.Entities.ServiceNotificationRecord;
 using ServiceNotificationStatus = Salmandyar.Domain.Entities.ServiceNotificationStatus;
@@ -38,19 +40,22 @@ public class PatientAlertCenterService : IPatientAlertCenterService
     private readonly IAlertRuleResolver _resolver;
     private readonly IAuditLogService _audit;
     private readonly IMedicationNotificationDispatcher _medicationNotificationDispatcher;
+    private readonly IMedicationNotificationComposer _recipientComposer;
 
     public PatientAlertCenterService(
         ApplicationDbContext db,
         ITenantContext tenant,
         IAlertRuleResolver resolver,
         IAuditLogService audit,
-        IMedicationNotificationDispatcher medicationNotificationDispatcher)
+        IMedicationNotificationDispatcher medicationNotificationDispatcher,
+        IMedicationNotificationComposer recipientComposer)
     {
         _db = db;
         _tenant = tenant;
         _resolver = resolver;
         _audit = audit;
         _medicationNotificationDispatcher = medicationNotificationDispatcher;
+        _recipientComposer = recipientComposer;
     }
 
     // ======================= نمای کلی / پروفایل =======================
@@ -67,6 +72,9 @@ public class PatientAlertCenterService : IPatientAlertCenterService
             CareRecipientId = patientId,
             ProfileExists = profile is not null,
             IsEnabled = profile?.IsEnabled ?? false,
+            InAppEnabled = profile?.InAppEnabled ?? true,
+            SmsEnabled = profile?.SmsEnabled ?? true,
+            EmailEnabled = profile?.EmailEnabled ?? true,
             ConsentStatus = profile?.ConsentStatus ?? AlertConsentStatus.Unknown
         };
 
@@ -223,6 +231,9 @@ public class PatientAlertCenterService : IPatientAlertCenterService
                 CareRecipientId = patientId,
                 IsEnabled = false,
                 InheritOrganizationSettings = true,
+                InAppEnabled = true,
+                SmsEnabled = true,
+                EmailEnabled = true,
                 ConsentStatus = AlertConsentStatus.Unknown
             };
         }
@@ -232,6 +243,9 @@ public class PatientAlertCenterService : IPatientAlertCenterService
             CareRecipientId = patientId,
             IsEnabled = profile.IsEnabled,
             InheritOrganizationSettings = profile.InheritOrganizationSettings,
+            InAppEnabled = profile.InAppEnabled,
+            SmsEnabled = profile.SmsEnabled,
+            EmailEnabled = profile.EmailEnabled,
             ConsentStatus = profile.ConsentStatus,
             Notes = profile.Notes,
             TemplateAssignments = await GetAssignmentsAsync(patientId, ct),
@@ -265,6 +279,9 @@ public class PatientAlertCenterService : IPatientAlertCenterService
         if (request.IsEnabled.HasValue) profile.IsEnabled = request.IsEnabled.Value;
         if (request.InheritOrganizationSettings.HasValue)
             profile.InheritOrganizationSettings = request.InheritOrganizationSettings.Value;
+        if (request.InAppEnabled.HasValue) profile.InAppEnabled = request.InAppEnabled.Value;
+        if (request.SmsEnabled.HasValue) profile.SmsEnabled = request.SmsEnabled.Value;
+        if (request.EmailEnabled.HasValue) profile.EmailEnabled = request.EmailEnabled.Value;
         if (request.ConsentStatus.HasValue) profile.ConsentStatus = request.ConsentStatus.Value;
         if (request.Notes is not null) profile.Notes = request.Notes;
         profile.UpdatedByUserId = actorUserId;
@@ -552,6 +569,15 @@ public class PatientAlertCenterService : IPatientAlertCenterService
         await AuditAsync(actorUserId, "Delete", AuditEntityRecipient, id.ToString(), patientId);
     }
 
+    public async Task<ServiceNotificationRecipientCandidatesDto> GetRecipientCandidatesAsync(
+        int patientId, CancellationToken ct = default)
+    {
+        await EnsureVisibleAsync(patientId, ct);
+        // همان منطق «ایجاد اعلان دارو (پیشرفته)»: بیمار، خانواده، پرستار مسئول/شیفت
+        // جاری، مدیران/سوپروایزرها و مخاطبان سازمانی بیمار.
+        return await _recipientComposer.GetRecipientCandidatesAsync(patientId, null, ct);
+    }
+
     // ======================= محدوده‌های پایه/بحرانی =======================
 
     public async Task<List<PatientBaselineRangeDto>> GetBaselineRangesAsync(int patientId, CancellationToken ct = default)
@@ -577,6 +603,23 @@ public class PatientAlertCenterService : IPatientAlertCenterService
         var existing = await _db.PatientBaselineRanges
             .Where(b => b.ProfileId == profile.Id)
             .ToListAsync(ct);
+
+        // جایگزینی کامل: ردیف‌هایی که در درخواست نیستند (در پنل حذف شده‌اند) حذف می‌شوند؛
+        // در غیر این صورت حذف/پاک‌کردن محدوده‌ها در سرور ذخیره نمی‌شد و پس از بازخوانی برمی‌گشت.
+        var incomingKeys = ranges
+            .Select(r => BaselineKey(r.Metric, r.MeasurementType))
+            .ToHashSet();
+        var stale = existing
+            .Where(b => !incomingKeys.Contains(BaselineKey(b.Metric, b.MeasurementType)))
+            .ToList();
+        if (stale.Count > 0)
+        {
+            _db.PatientBaselineRanges.RemoveRange(stale);
+            foreach (var removed in stale)
+            {
+                await AuditAsync(actorUserId, "Delete", AuditEntityBaseline, removed.Id.ToString(), patientId);
+            }
+        }
 
         foreach (var dto in ranges)
         {
@@ -830,15 +873,76 @@ public class PatientAlertCenterService : IPatientAlertCenterService
             .Take(limit)
             .ToListAsync(ct);
 
-        return events.Select(ToHistoryItem)
+        // ۶) گزارش ارسال سامانه (درون‌برنامه/پیامک/ایمیل) برای این بیمار. سرویس اعلان عمومی
+        //    برای همهٔ ماژول‌ها (علائم حیاتی، وظایف برنامهٔ مراقبتی، موجودی دارو، خدمات و …)
+        //    یک ردیف در NotificationDeliveryLogs ثبت می‌کند؛ بنابراین این منبع، اعلان‌هایی را
+        //    پوشش می‌دهد که به‌صورت اختصاصی در جداول دارو/خدمات ثبت نشده‌اند.
+        //    کلیدهایی که از قبل توسط منابع اختصاصی دارو/خدمات نمایش داده می‌شوند حذف می‌شوند
+        //    تا قلم تکراری در تاریخچه ساخته نشود.
+        var coveredEventKeys = medicationNotifications.Select(n => n.EventKey)
+            .Concat(serviceNotifications.Select(n => n.EventKey))
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var deliveryLogs = await _db.NotificationDeliveryLogs.AsNoTracking()
+            .Where(l => l.PatientId == patientId && !coveredEventKeys.Contains(l.EventKey))
+            .OrderByDescending(l => l.CreatedAtUtc)
+            .Take(limit)
+            .ToListAsync(ct);
+
+        var merged = events.Select(ToHistoryItem)
             .Concat(familyMessages.Select(ToHistoryItem))
             .Concat(standaloneDeliveries.Select(ToHistoryItem))
             .Concat(medicationNotifications.Select(ToHistoryItem))
             .Concat(serviceNotifications.Select(ToHistoryItem))
+            .Concat(deliveryLogs.Select(ToHistoryItem))
             .OrderByDescending(i => i.CreatedAtUtc)
-            .Take(limit)
             .ToList();
+
+        // انتخاب متوازن بین منابع تا یک منبع پرترافیک (مثلاً یادآورهای عدم مصرف دارو)
+        // سهمیهٔ نمایش را پر نکند و سایر منابع (علائم حیاتی، برنامه مراقبتی، خدمات و …)
+        // از تاریخچه حذف نشوند.
+        return BalancedTake(merged, limit);
     }
+
+    /// <summary>
+    /// انتخاب متوازن اقلام تاریخچه. ابتدا به‌صورت چرخشی از هر منبع یک قلم برداشته می‌شود
+    /// و در پایان نتیجه بر اساس زمان (جدیدترین اول) مرتب می‌شود؛ بنابراین همهٔ منابع
+    /// تا رسیدن به سهمیهٔ نمایش، نماینده خواهند داشت.
+    /// </summary>
+    private static List<UnifiedHistoryItemDto> BalancedTake(List<UnifiedHistoryItemDto> items, int limit)
+    {
+        if (items.Count <= limit) return items;
+
+        // ورودی از قبل بر اساس زمان نزولی مرتب است؛ پس در هر گروه هم ترتیب حفظ می‌شود
+        // و گروه‌ها بر اساس جدیدترین قلم مرتب می‌شوند.
+        var buckets = items
+            .GroupBy(HistoryBucketKey)
+            .OrderByDescending(g => g.First().CreatedAtUtc)
+            .Select(g => new Queue<UnifiedHistoryItemDto>(g))
+            .ToList();
+
+        var selected = new List<UnifiedHistoryItemDto>(limit);
+        while (selected.Count < limit)
+        {
+            var progressed = false;
+            foreach (var bucket in buckets)
+            {
+                if (selected.Count >= limit) break;
+                if (bucket.Count == 0) continue;
+                selected.Add(bucket.Dequeue());
+                progressed = true;
+            }
+            if (!progressed) break;
+        }
+
+        return selected.OrderByDescending(i => i.CreatedAtUtc).ToList();
+    }
+
+    /// <summary>کلید سبد منبع برای انتخاب متوازن؛ مبتنی بر نوع منبع و در نبود آن نوع قلم.</summary>
+    private static string HistoryBucketKey(UnifiedHistoryItemDto item) =>
+        item.SourceType.HasValue ? $"source:{item.SourceType}" : $"entry:{item.EntryType}";
 
     private static UnifiedHistoryItemDto ToHistoryItem(AlertEvent e)
     {
@@ -999,6 +1103,62 @@ public class PatientAlertCenterService : IPatientAlertCenterService
             Link = $"/dashboard/admin/patient-services/{n.CareServiceId}"
         };
     }
+
+    /// <summary>گزارش ارسال سامانه از سرویس اعلان عمومی؛ منبع علائم حیاتی و سایر ماژول‌ها.</summary>
+    private static UnifiedHistoryItemDto ToHistoryItem(NotificationDeliveryLog l)
+    {
+        var sourceType = SourceTypeForEventKey(l.EventKey);
+        var status = MapDeliveryStatus(l.Status);
+        return new UnifiedHistoryItemDto
+        {
+            Id = $"log:{l.Id}",
+            EntryType = "delivery",
+            CareRecipientId = l.PatientId ?? 0,
+            Title = string.IsNullOrWhiteSpace(l.Subject) ? EventKeyLabel(l.EventKey) : l.Subject!,
+            Message = l.Message,
+            SourceType = sourceType,
+            SourceLabel = BuildSourceLabel(sourceType ?? AlertEventSourceType.Custom, l.EventKey),
+            EventKey = l.EventKey,
+            Category = CategoryFor(sourceType ?? AlertEventSourceType.Custom),
+            Severity = ParseSeverity(l.Severity),
+            Recipient = l.Recipient,
+            RecipientName = l.RecipientName,
+            Channel = l.Channel,
+            Channels = new List<NotificationDeliveryChannel> { l.Channel },
+            CreatedAtUtc = l.CreatedAtUtc,
+            SentAtUtc = l.Status == NotificationDeliveryStatus.Succeeded ? l.CreatedAtUtc : null,
+            DeliveryStatus = status,
+            DeliveryCount = 1,
+            FailedCount = l.Status == NotificationDeliveryStatus.Failed ? 1 : 0,
+            ReferenceId = l.ReferenceId,
+            Link = l.Link
+        };
+    }
+
+    /// <summary>نگاشت کلید رویداد سامانه به نوع منبع مرکز (برای فیلتر دسته‌ها در تاریخچه).</summary>
+    private static AlertEventSourceType? SourceTypeForEventKey(string? eventKey) => eventKey switch
+    {
+        NotificationEventKeys.VitalSignDanger => AlertEventSourceType.VitalSign,
+        NotificationEventKeys.MedicationLowStock => AlertEventSourceType.Medication,
+        NotificationEventKeys.MedicationMissedDose => AlertEventSourceType.Medication,
+        NotificationEventKeys.MedicationNotification => AlertEventSourceType.Medication,
+        NotificationEventKeys.CarePlanTaskReminder => AlertEventSourceType.CarePlan,
+        NotificationEventKeys.CarePlanTaskOverdue => AlertEventSourceType.CarePlan,
+        NotificationEventKeys.CarePlanTaskSkipped => AlertEventSourceType.CarePlan,
+        NotificationEventKeys.CarePlanApprovalRequired => AlertEventSourceType.CarePlan,
+        NotificationEventKeys.CarePlanChanged => AlertEventSourceType.CarePlan,
+        NotificationEventKeys.CarePlanDailyReport => AlertEventSourceType.CarePlan,
+        _ => null
+    };
+
+    /// <summary>نگاشت وضعیت تحویل سرویس اعلان عمومی به وضعیت تحویل مرکز.</summary>
+    private static AlertDeliveryStatus MapDeliveryStatus(NotificationDeliveryStatus status) => status switch
+    {
+        NotificationDeliveryStatus.Succeeded => AlertDeliveryStatus.Succeeded,
+        NotificationDeliveryStatus.Failed => AlertDeliveryStatus.Failed,
+        NotificationDeliveryStatus.Skipped => AlertDeliveryStatus.Skipped,
+        _ => AlertDeliveryStatus.Pending
+    };
 
     /// <summary>نگاشت کانال اعلان خدمات/دارو به کانال استاندارد مرکز.</summary>
     private static NotificationDeliveryChannel MapChannel(ServiceNotificationChannel channel) => channel switch
@@ -1457,6 +1617,10 @@ public class PatientAlertCenterService : IPatientAlertCenterService
         IsActive = r.IsActive,
         Notes = r.Notes
     };
+
+    /// <summary>کلید یکتای محدوده بر پایهٔ شاخص و نوع اندازه‌گیری (برای تطبیق/حذف).</summary>
+    private static string BaselineKey(AlertMetric metric, string? measurementType) =>
+        $"{(int)metric}|{(measurementType ?? string.Empty).Trim().ToLowerInvariant()}";
 
     private static PatientBaselineRangeDto ToBaselineDto(PatientBaselineRange b) => new()
     {
