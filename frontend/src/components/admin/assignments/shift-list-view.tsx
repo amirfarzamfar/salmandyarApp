@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { assignmentService } from "@/services/assignment.service";
-import { AssignmentDto, AssignmentStatus, ShiftSlot } from "@/types/assignment";
+import { AssignmentDto, AssignmentStatus, AssignmentType, ShiftSlot } from "@/types/assignment";
 import { Stethoscope, User, Clock, CalendarDays, History, Edit, ChevronLeft, ChevronRight, Timer, LogOut, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
@@ -65,6 +65,17 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
     }
   };
 
+  // نوع شیفت نمایشی را بر اساس نوع تخصیص تعیین می‌کند تا شیفت‌های ۲۴ ساعته/روزانه/ماهانه
+  // به اشتباه با نوبت‌های صبح/عصر نمایش داده نشوند.
+  const getAssignmentShiftLabel = (a: AssignmentDto) => {
+    switch (a.assignmentType) {
+      case AssignmentType.TwentyFourHour: return "۲۴ ساعته";
+      case AssignmentType.Daily: return "روزانه";
+      case AssignmentType.Monthly: return "ماهانه";
+      default: return getShiftSlotLabel(a.shiftSlot);
+    }
+  };
+
   if (isLoading) return <div className="py-10 text-center text-gray-500">در حال بارگذاری...</div>;
 
   const items = data?.items || [];
@@ -93,15 +104,6 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
               const computed = computeAssignmentStatus(a, nowTick);
               const pres = getAssignmentStatusPresentation(computed);
               const timings = getAssignmentTimings(a);
-              const originalStatus = (() => {
-                switch (a.status) {
-                  case AssignmentStatus.Active: return 'فعال';
-                  case AssignmentStatus.Completed: return 'پایان‌یافته';
-                  case AssignmentStatus.Cancelled: return 'لغو شده';
-                  case AssignmentStatus.Suspended: return 'معلق';
-                  default: return 'نامشخص';
-                }
-              })();
               return (
                 <tr
                   key={a.id}
@@ -151,15 +153,10 @@ export function ShiftListView({ search, patientId, caregiverId, status, start, e
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex flex-col gap-1">
-                      <span className="inline-flex items-center gap-1 font-medium text-gray-800 dark:text-gray-200">
-                        <CalendarDays size={12} className="text-gray-400" />
-                        {getShiftSlotLabel(a.shiftSlot)}
-                      </span>
-                      <span className="text-[10px] text-gray-400">
-                        وضعیت دیتابیس: {originalStatus}
-                      </span>
-                    </div>
+                    <span className="inline-flex items-center gap-1 font-medium text-gray-800 dark:text-gray-200">
+                      <CalendarDays size={12} className="text-gray-400" />
+                      {getAssignmentShiftLabel(a)}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex items-center px-2 py-1 rounded border text-xs font-bold ${pres.badgeClass}`}>

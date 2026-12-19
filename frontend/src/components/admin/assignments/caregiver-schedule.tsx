@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AssignmentDto, AssignmentStatus, ShiftSlot } from "@/types/assignment";
+import { AssignmentDto, AssignmentType, ShiftSlot } from "@/types/assignment";
 import { startOfWeek, addDays, isSameDay } from "date-fns";
 import { faIR } from "date-fns/locale";
 import { User, Stethoscope, Clock, CalendarDays, Timer, LogOut, Undo2, Loader2 } from "lucide-react";
@@ -57,6 +57,19 @@ export function CaregiverSchedule({ assignments, onEdit, currentDate = new Date(
     }
   };
 
+  // برچسب نوع شیفت را بر اساس نوع تخصیص تعیین می‌کند تا شیفت‌های ۲۴ ساعته/روزانه/ماهانه
+  // به اشتباه با نوبت‌های صبح/عصر نمایش داده نشوند.
+  const getAssignmentShiftLabel = (a: AssignmentDto): string | null => {
+    switch (a.assignmentType) {
+      case AssignmentType.TwentyFourHour: return "۲۴ ساعته";
+      case AssignmentType.Daily: return "روزانه";
+      case AssignmentType.Monthly: return "ماهانه";
+      default:
+        if (a.shiftSlot === undefined || a.shiftSlot === null || a.shiftSlot === ShiftSlot.None) return null;
+        return getShiftSlotLabel(a.shiftSlot);
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
       <div className="border-b border-gray-100 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900/50 md:hidden">
@@ -97,6 +110,7 @@ export function CaregiverSchedule({ assignments, onEdit, currentDate = new Date(
                     const pres = getAssignmentStatusPresentation(computed);
                     const timings = getAssignmentTimings(assignment);
                     const showBadge = computed !== 'Completed' && computed !== 'Cancelled';
+                    const shiftLabel = getAssignmentShiftLabel(assignment);
                     return (
                       <div
                         key={assignment.id}
@@ -124,10 +138,10 @@ export function CaregiverSchedule({ assignments, onEdit, currentDate = new Date(
                               <Clock size={10} />
                               <span>{safeFormatGregorian(timings.start, 'HH:mm', undefined, '--:--')} — {safeFormatGregorian(timings.effectiveEnd, 'HH:mm', undefined, '--:--')}</span>
                             </div>
-                            {assignment.shiftSlot !== undefined && assignment.shiftSlot !== ShiftSlot.None && (
+                            {shiftLabel && (
                               <div className="flex w-fit items-center gap-1.5 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 dark:bg-teal-900/50 dark:text-teal-300">
                                 <CalendarDays size={10} />
-                                <span>شیفت {getShiftSlotLabel(assignment.shiftSlot)}</span>
+                                <span>شیفت {shiftLabel}</span>
                               </div>
                             )}
                           </div>
@@ -196,6 +210,7 @@ export function CaregiverSchedule({ assignments, onEdit, currentDate = new Date(
                 const pres = getAssignmentStatusPresentation(computed);
                 const timings = getAssignmentTimings(assignment);
                 const showBadge = computed !== 'Completed' && computed !== 'Cancelled';
+                const shiftLabel = getAssignmentShiftLabel(assignment);
                 return (
                   <div
                     key={assignment.id}
@@ -228,10 +243,10 @@ export function CaregiverSchedule({ assignments, onEdit, currentDate = new Date(
                           <Clock size={10} />
                           <span>{safeFormatGregorian(timings.start, 'HH:mm', undefined, '--:--')}–{safeFormatGregorian(timings.effectiveEnd, 'HH:mm', undefined, '--:--')}</span>
                         </div>
-                        {assignment.shiftSlot !== undefined && assignment.shiftSlot !== ShiftSlot.None && (
+                        {shiftLabel && (
                           <div className="flex items-center gap-1.5 text-[10px] font-bold text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-900/50 rounded px-1.5 py-0.5 w-fit">
                             <CalendarDays size={10} />
-                            <span>{getShiftSlotLabel(assignment.shiftSlot)}</span>
+                            <span>{shiftLabel}</span>
                           </div>
                         )}
                       </div>

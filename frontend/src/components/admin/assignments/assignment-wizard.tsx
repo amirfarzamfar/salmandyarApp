@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/Button";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AssignmentDto, AssignmentType, ShiftSlot } from "@/types/assignment";
 import { assignmentService } from "@/services/assignment.service";
 import { userService } from "@/services/user.service";
@@ -133,49 +134,44 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
   useEffect(() => {
     if (!isOpen) return;
 
-    let cancelled = false;
-    userTouchedTimes.current = false;
-
-    // Fetch data first, THEN populate form values so dropdowns can render
-    // the selected option's label correctly (fixes edit-mode blank names).
-    fetchData().then(() => {
-      if (cancelled) return;
-
-      if (initialData) {
-        setValue("patientId", initialData.patientId.toString());
-        setValue("caregiverId", initialData.caregiverId);
-        setValue("assignmentType", initialData.assignmentType.toString());
-        if (initialData.shiftSlot) setValue("shiftSlot", initialData.shiftSlot.toString());
-        setValue("startDate", initialData.startDate);
-        setValue("startTime", extractTime(initialData.startDate));
-        if (initialData.endDate) {
-          setValue("endDate", initialData.endDate);
-          setValue("endTime", extractTime(initialData.endDate));
-        } else {
-          setValue("endDate", "");
-          setValue("endTime", "");
-        }
-        setValue("isPrimaryCaregiver", initialData.isPrimaryCaregiver);
-        setValue("notes", initialData.notes);
+    if (initialData) {
+      // در حالت ویرایش، مقادیر بلافاصله پر می‌شوند تا کاربر منتظر دریافت
+      // لیست بیماران/پرستاران نماند و فیلدها خالی نمانند. زمان‌های ذخیره‌شده
+      // نیز دست‌نخورده باقی می‌مانند (userTouchedTimes = true).
+      userTouchedTimes.current = true;
+      setValue("patientId", initialData.patientId.toString());
+      setValue("caregiverId", initialData.caregiverId);
+      setValue("assignmentType", initialData.assignmentType.toString());
+      setValue("shiftSlot", initialData.shiftSlot != null ? initialData.shiftSlot.toString() : ShiftSlot.Morning.toString());
+      setValue("startDate", initialData.startDate);
+      setValue("startTime", extractTime(initialData.startDate));
+      if (initialData.endDate) {
+        setValue("endDate", initialData.endDate);
+        setValue("endTime", extractTime(initialData.endDate));
       } else {
-        reset({
-          patientId: "",
-          caregiverId: "",
-          assignmentType: AssignmentType.ShiftBased.toString(),
-          shiftSlot: ShiftSlot.Morning.toString(),
-          isPrimaryCaregiver: true,
-          startDate: "",
-          startTime: "07:00",
-          endDate: "",
-          endTime: "13:00",
-          notes: ""
-        });
+        setValue("endDate", "");
+        setValue("endTime", "");
       }
-    });
+      setValue("isPrimaryCaregiver", initialData.isPrimaryCaregiver);
+      setValue("notes", initialData.notes);
+    } else {
+      userTouchedTimes.current = false;
+      reset({
+        patientId: "",
+        caregiverId: "",
+        assignmentType: AssignmentType.ShiftBased.toString(),
+        shiftSlot: ShiftSlot.Morning.toString(),
+        isPrimaryCaregiver: true,
+        startDate: "",
+        startTime: "07:00",
+        endDate: "",
+        endTime: "13:00",
+        notes: ""
+      });
+    }
 
-    return () => {
-      cancelled = true;
-    };
+    // دریافت لیست بیماران و پرستاران به‌صورت موازی و غیرمسدودکننده
+    void fetchData();
   }, [isOpen, initialData]);
 
   // Apply default start/end times when the shift slot changes (only if the user
@@ -260,6 +256,55 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
     }
   };
 
+  // گزینه‌های قابل‌جستجو برای بیمار؛ اگر بیمار فعلی در لیست بارگذاری‌شده نباشد
+  // از نام ذخیره‌شده روی تخصیص استفاده می‌شود تا فیلد بلافاصله پر شود.
+  const patientOptions = useMemo(() => {
+    const opts = patients.map((p) => {
+      const roleLabel = p.displayRole
+        ? p.displayRole
+        : translateRole(p.resolvedRoles?.[0] || p.roles?.[0] || "بیمار");
+      const fullName = `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim();
+      return {
+        value: String(p.id),
+        label: fullName || `بیمار #${p.id}`,
+        sublabel: roleLabel,
+        searchText: `${fullName} ${p.id}`,
+      };
+    });
+    if (initialData && !patients.some((p) => String(p.id) === String(initialData.patientId))) {
+      opts.unshift({
+        value: String(initialData.patientId),
+        label: initialData.patientName,
+        sublabel: initialData.patientRole || "بیمار",
+        searchText: initialData.patientName,
+      });
+    }
+    return opts;
+  }, [patients, initialData]);
+
+  // گزینه‌های قابل‌جستجو برای پرستار/سالمندیار
+  const caregiverOptions = useMemo(() => {
+    const opts = caregivers.map((c) => {
+      const roleLabel = translateRole(getCaregiverDisplayRole(c.roles || [c.role].filter(Boolean)));
+      const fullName = `${c.firstName ?? ""} ${c.lastName ?? ""}`.trim();
+      return {
+        value: c.id as string,
+        label: fullName || c.email || c.phoneNumber || "بدون نام",
+        sublabel: roleLabel,
+        searchText: `${fullName} ${c.phoneNumber ?? ""} ${c.nationalCode ?? ""}`,
+      };
+    });
+    if (initialData && !caregivers.some((c) => c.id === initialData.caregiverId)) {
+      opts.unshift({
+        value: initialData.caregiverId,
+        label: initialData.caregiverName,
+        sublabel: initialData.caregiverRole || "پرستار",
+        searchText: initialData.caregiverName,
+      });
+    }
+    return opts;
+  }, [caregivers, initialData]);
+
   if (!isOpen) return null;
 
   return (
@@ -276,55 +321,41 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">بیمار</label>
-              <select 
-                {...register("patientId")}
-                className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
-              >
-                <option value="">انتخاب کنید...</option>
-                {patients.map((p) => {
-                  const roleLabel = p.displayRole
-                    ? p.displayRole
-                    : translateRole(p.resolvedRoles?.[0] || p.roles?.[0] || "بیمار");
-                  return (
-                    <option key={p.id} value={p.id}>
-                      {p.firstName} {p.lastName} — {roleLabel}
-                    </option>
-                  );
-                })}
-                {initialData &&
-                  !patients.some((p) => String(p.id) === String(initialData.patientId)) && (
-                    <option value={initialData.patientId}>
-                      {initialData.patientName} — بیمار
-                    </option>
-                  )}
-              </select>
+              <Controller
+                control={control}
+                name="patientId"
+                render={({ field }) => (
+                  <SearchableSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={patientOptions}
+                    placeholder="انتخاب بیمار..."
+                    searchPlaceholder="جستجوی نام بیمار..."
+                    emptyText="بیماری یافت نشد"
+                    error={!!errors.patientId}
+                  />
+                )}
+              />
               {errors.patientId && <p className="text-rose-500 text-xs mt-1">{errors.patientId.message as string}</p>}
             </div>
 
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">پرستار</label>
-              <select 
-                {...register("caregiverId")}
-                className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all"
-              >
-                <option value="">انتخاب کنید...</option>
-                {caregivers.map((c) => {
-                  const roleLabel = translateRole(
-                    getCaregiverDisplayRole(c.roles || [c.role].filter(Boolean))
-                  );
-                  return (
-                    <option key={c.id} value={c.id}>
-                      {c.firstName} {c.lastName} — {roleLabel}
-                    </option>
-                  );
-                })}
-                {initialData &&
-                  !caregivers.some((c) => c.id === initialData.caregiverId) && (
-                    <option value={initialData.caregiverId}>
-                      {initialData.caregiverName} — پرستار
-                    </option>
-                  )}
-              </select>
+              <Controller
+                control={control}
+                name="caregiverId"
+                render={({ field }) => (
+                  <SearchableSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={caregiverOptions}
+                    placeholder="انتخاب پرستار..."
+                    searchPlaceholder="جستجوی نام پرستار یا شماره تماس..."
+                    emptyText="پرستاری یافت نشد"
+                    error={!!errors.caregiverId}
+                  />
+                )}
+              />
               {errors.caregiverId && <p className="text-rose-500 text-xs mt-1">{errors.caregiverId.message as string}</p>}
             </div>
 

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { assignmentService } from "@/services/assignment.service";
 import { userService } from "@/services/user.service";
+import { patientService } from "@/services/patient.service";
 import { AssignmentDto } from "@/types/assignment";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { format } from "date-fns-jalali";
@@ -115,9 +116,49 @@ const normalizeKey = (k: string) => {
   return lowerFirst;
 };
 
-const formatAssignmentField = (key: string, v: any): React.ReactNode => {
+interface FieldRenderContext {
+  patientById: Map<string, string>;
+  userById: Map<string, { fullName: string; role: string }>;
+  currentAssignment: AssignmentDto | null;
+}
+
+// شناسه بیمار را به نام قابل‌درک تبدیل می‌کند (در صورت نبود در لیست، از نام روی تخصیص جاری استفاده می‌شود).
+const resolvePatientName = (v: any, ctx: FieldRenderContext): string | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const id = String(v);
+  if (ctx.patientById.has(id)) return ctx.patientById.get(id)!;
+  if (ctx.currentAssignment && String(ctx.currentAssignment.patientId) === id) {
+    return ctx.currentAssignment.patientName;
+  }
+  return null;
+};
+
+// شناسه پرستار را به نام قابل‌درک تبدیل می‌کند.
+const resolveCaregiverName = (v: any, ctx: FieldRenderContext): string | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const id = String(v);
+  const info = ctx.userById.get(id);
+  if (info) return info.fullName;
+  if (ctx.currentAssignment && ctx.currentAssignment.caregiverId === id) {
+    return ctx.currentAssignment.caregiverName;
+  }
+  return null;
+};
+
+const formatAssignmentField = (key: string, v: any, ctx: FieldRenderContext): React.ReactNode => {
   const nkey = normalizeKey(key);
   if (v === null || v === undefined || v === "") return <span className="text-gray-400 italic">—</span>;
+
+  if (key === "PatientId" || key === "patientId") {
+    const name = resolvePatientName(v, ctx);
+    if (name) return <span className="font-bold text-sky-700 dark:text-sky-400">{name}</span>;
+    return <span dir="ltr" className="font-mono text-xs">{String(v)}</span>;
+  }
+  if (key === "CaregiverId" || key === "caregiverId") {
+    const name = resolveCaregiverName(v, ctx);
+    if (name) return <span className="font-bold text-teal-700 dark:text-teal-400">{name}</span>;
+    return <span dir="ltr" className="font-mono text-xs">{String(v)}</span>;
+  }
 
   if (key === "Status" || key === "status") {
     const t = translateAssignmentStatus(v);
@@ -232,6 +273,25 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
     return map;
   }, [usersPage]);
 
+  const { data: patientsData } = useQuery({
+    queryKey: ["all-patients-for-audit-names"],
+    queryFn: () => patientService.getAll(),
+    staleTime: 5 * 60 * 1000,
+    enabled: isOpen,
+  });
+
+  const patientById = useMemo(() => {
+    const map = new Map<string, string>();
+    (patientsData ?? []).forEach((p) => {
+      const fullName = `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim();
+      map.set(String(p.id), fullName || `بیمار #${p.id}`);
+    });
+    return map;
+  }, [patientsData]);
+
+  const fieldCtx: FieldRenderContext = { patientById, userById, currentAssignment: assignment };
+  const renderField = (k: string, v: any) => formatAssignmentField(k, v, fieldCtx);
+
   const translateAction = (action: string) => {
     switch (action) {
       case "Create":
@@ -324,7 +384,7 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
                   <div className="text-[10.5px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     {ASSIGNMENT_FIELD_LABELS[k] ?? normalizeKey(k)}
                   </div>
-                  <div className="text-sm">{formatAssignmentField(k, tryParseJsonString(v))}</div>
+                  <div className="text-sm">{renderField(k, tryParseJsonString(v))}</div>
                 </div>
               ))}
           </div>
@@ -348,7 +408,7 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
               <div className="text-[10.5px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
                 {ASSIGNMENT_FIELD_LABELS[k] ?? normalizeKey(k)}
               </div>
-              <div className="text-sm">{formatAssignmentField(k, tryParseJsonString(v))}</div>
+              <div className="text-sm">{renderField(k, tryParseJsonString(v))}</div>
             </div>
           ))}
         </div>
@@ -381,7 +441,7 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
                         <Minus size={10} /> مقدار قبلی
                       </div>
                       <div className="rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 p-2.5 text-sm text-gray-800 dark:text-gray-200">
-                        {formatAssignmentField(k, oldObj[k])}
+                        {renderField(k, oldObj[k])}
                       </div>
                     </div>
                     <div className="space-y-1.5">
@@ -389,7 +449,7 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
                         <Plus size={10} /> مقدار جدید
                       </div>
                       <div className="rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 p-2.5 text-sm text-gray-800 dark:text-gray-200">
-                        {formatAssignmentField(k, newObj[k])}
+                        {renderField(k, newObj[k])}
                       </div>
                     </div>
                   </div>
@@ -414,7 +474,7 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
                     {ASSIGNMENT_FIELD_LABELS[k] ?? normalizeKey(k)}:
                   </span>
                   <span className="text-[12px] text-gray-700 dark:text-gray-300 text-right truncate max-w-[60%]">
-                    {formatAssignmentField(k, newObj[k])}
+                    {renderField(k, newObj[k])}
                   </span>
                 </div>
               ))}
@@ -426,7 +486,14 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
   };
 
   const renderCreateDetails = (parsed: any) => {
-    const isObj = parsed && typeof parsed === "object" && !Array.isArray(parsed);
+    // در رخداد «ایجاد»، مقادیر جدید درون کلید NewValue قرار دارند و به‌صورت
+    // شیء سریالایز‌شده ذخیره می‌شوند؛ آن را باز می‌کنیم تا فیلدها به‌صورت
+    // تک‌تک و قابل‌درک نمایش داده شوند (نه JSON خام).
+    let target: any = parsed;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && (parsed as any).NewValue !== undefined) {
+      target = tryParseJsonString((parsed as any).NewValue);
+    }
+    const isObj = target && typeof target === "object" && !Array.isArray(target);
     if (!isObj) {
       return (
         <pre className="whitespace-pre-wrap font-sans text-xs bg-white dark:bg-gray-900 p-2 rounded border overflow-x-auto">
@@ -434,7 +501,8 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
         </pre>
       );
     }
-    const entries = Object.entries(parsed as Record<string, any>);
+    const HIDDEN_KEYS = new Set(["Id", "id", "CreatedBy", "createdBy", "LastModifiedAt", "lastModifiedAt", "Patient", "Caregiver"]);
+    const entries = Object.entries(target as Record<string, any>).filter(([k]) => !HIDDEN_KEYS.has(k));
     return (
       <div className="rounded-2xl bg-gradient-to-br from-emerald-50/60 to-teal-50/40 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-900/50 p-3">
         <div className="space-y-2">
@@ -443,7 +511,7 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
               <div className="text-[10.5px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                 {ASSIGNMENT_FIELD_LABELS[k] ?? normalizeKey(k)}
               </div>
-              <div className="text-sm text-gray-800 dark:text-gray-200">{formatAssignmentField(k, tryParseJsonString(v))}</div>
+              <div className="text-sm text-gray-800 dark:text-gray-200">{renderField(k, tryParseJsonString(v))}</div>
             </div>
           ))}
         </div>
@@ -493,7 +561,7 @@ export function ShiftAuditModal({ assignment, isOpen, onClose }: ShiftAuditModal
             <div className="text-[10.5px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
               {ASSIGNMENT_FIELD_LABELS[k] ?? normalizeKey(k)}
             </div>
-            <div className="text-sm">{formatAssignmentField(k, tryParseJsonString(v))}</div>
+            <div className="text-sm">{renderField(k, tryParseJsonString(v))}</div>
           </div>
         ))}
       </div>
