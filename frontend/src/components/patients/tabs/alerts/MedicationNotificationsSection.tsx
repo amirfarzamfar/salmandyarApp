@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Info, Loader2, Pill, Save, Settings2 } from 'lucide-react';
+import { Info, Layers, Loader2, Pill, Save, Settings2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { medicationService } from '@/services/medication.service';
 import { patientAlertsService } from '@/services/patient-alerts.service';
@@ -17,7 +17,7 @@ import {
   type ComposerNotification,
   type ServiceNotificationValidationIssue,
 } from '@/components/admin/patient-services/ServiceNotificationComposer';
-import { Card, EmptyState, Pill as PillChip, SectionTitle, ModalShell, useAlertQuery } from './ui';
+import { Card, EmptyState, Pill as PillChip, SectionTitle, ModalShell, Toggle, useAlertQuery } from './ui';
 import type { Medication } from '@/types/medication';
 import type { MedicationNotificationDto } from '@/types/medication';
 import type { GlobalMedicationNotificationRule } from '@/types/patient-alerts';
@@ -28,6 +28,10 @@ const emptyGlobal = (patientId: number): GlobalMedicationNotificationRule => ({
   isEnabled: false,
   notifications: [],
   gracePeriodMinutes: null,
+  batchingEnabled: false,
+  batchingWindowMinutes: null,
+  batchingDelayMinutes: null,
+  batchingTemplate: null,
 });
 
 function toComposer(notifications: MedicationNotificationDto[] | undefined): ComposerNotification[] {
@@ -71,6 +75,12 @@ export default function MedicationNotificationsSection({ patientId }: { patientI
   const [globalLoaded, setGlobalLoaded] = useState(false);
   const [savingGlobal, setSavingGlobal] = useState(false);
 
+  // تنظیمات تجمیع پیامک هشدار دارو (Medication Notification Batching)
+  const [batchingEnabled, setBatchingEnabled] = useState(false);
+  const [batchingWindow, setBatchingWindow] = useState<number | null>(null);
+  const [batchingDelay, setBatchingDelay] = useState<number | null>(null);
+  const [batchingTemplate, setBatchingTemplate] = useState<string>('');
+
   // فرم قاعده‌ی اختصاصی دارو
   const [editingMedication, setEditingMedication] = useState<Medication | null>(null);
   const [medCards, setMedCards] = useState<ComposerNotification[]>([]);
@@ -83,6 +93,10 @@ export default function MedicationNotificationsSection({ patientId }: { patientI
       setGlobalEnabled(globalQ.data.isEnabled);
       setGlobalCards(toComposer(globalQ.data.notifications));
       setGlobalGracePeriod(globalQ.data.gracePeriodMinutes ?? null);
+      setBatchingEnabled(globalQ.data.batchingEnabled ?? false);
+      setBatchingWindow(globalQ.data.batchingWindowMinutes ?? null);
+      setBatchingDelay(globalQ.data.batchingDelayMinutes ?? null);
+      setBatchingTemplate(globalQ.data.batchingTemplate ?? '');
       setGlobalLoaded(true);
     }
   }, [globalLoaded, globalQ.isPending, globalQ.data]);
@@ -108,10 +122,18 @@ export default function MedicationNotificationsSection({ patientId }: { patientI
         isEnabled: globalEnabled,
         notifications: globalEnabled ? (toApiNotifications(globalCards) as MedicationNotificationDto[]) : [],
         gracePeriodMinutes: globalGracePeriod,
+        batchingEnabled,
+        batchingWindowMinutes: batchingWindow,
+        batchingDelayMinutes: batchingDelay,
+        batchingTemplate: batchingTemplate.trim() === '' ? null : batchingTemplate.trim(),
       });
       setGlobalEnabled(saved.isEnabled);
       setGlobalCards(toComposer(saved.notifications));
       setGlobalGracePeriod(saved.gracePeriodMinutes ?? null);
+      setBatchingEnabled(saved.batchingEnabled ?? false);
+      setBatchingWindow(saved.batchingWindowMinutes ?? null);
+      setBatchingDelay(saved.batchingDelayMinutes ?? null);
+      setBatchingTemplate(saved.batchingTemplate ?? '');
       toast.success('قاعده‌ی عمومی اعلان دارو ذخیره شد');
     } catch {
       toast.error('ذخیره قاعده‌ی عمومی ناموفق بود');
@@ -252,6 +274,72 @@ export default function MedicationNotificationsSection({ patientId }: { patientI
           medicationStartTime="09:00"
           errors={globalIssues}
         />
+
+        {/* تجمیع پیامک‌های هشدار دارو */}
+        <div className="mt-4 space-y-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-teal-600" />
+              <span className="text-xs font-bold text-teal-800">تجمیع پیامک‌های هشدار دارو</span>
+            </div>
+            <Toggle checked={batchingEnabled} onChange={setBatchingEnabled} label={batchingEnabled ? 'فعال' : 'غیرفعال'} />
+          </div>
+          <p className="text-[10px] leading-5 text-teal-700">
+            با فعال بودن این گزینه، همهٔ پیامک‌های هشدار دارویی بیمار (یادآور مصرف، هشدار «عدم مصرف»
+            بیمار، هشدار «عدم ثبت دارودهی» پرستار و هر هشدار دارویی دیگر) که ساعت ارسال آن‌ها در یک
+            بازه‌ی زمانی مشترک قرار می‌گیرد، برای هر بیمار و هر گیرنده و هر نوع هشدار در یک پیامک
+            واحد ارسال می‌شوند (به‌جای یک پیامک مستقل برای هر دارو). انواع هشدار مختلف با هم ادغام
+            نمی‌شوند و هر نوع، پیامک تجمیعی خود را دارد.
+          </p>
+          {batchingEnabled && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold text-teal-800">بازه‌ی تجمیع (دقیقه)</span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={batchingWindow ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setBatchingWindow(raw === '' ? null : Math.max(0, Number(raw) || 0));
+                  }}
+                  placeholder="پیش‌فرض ۶۰"
+                  className="w-full rounded-xl border border-teal-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold text-teal-800">تأخیر ارسال پس از بازه (دقیقه)</span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={batchingDelay ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setBatchingDelay(raw === '' ? null : Math.max(0, Number(raw) || 0));
+                  }}
+                  placeholder="بدون تأخیر"
+                  className="w-full rounded-xl border border-teal-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
+                />
+              </label>
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-bold text-teal-800">قالب پیامک تجمیعی</span>
+                <textarea
+                  rows={3}
+                  value={batchingTemplate}
+                  onChange={(e) => setBatchingTemplate(e.target.value)}
+                  placeholder={`{PatientName} عزیز، زمان مصرف داروهای زیر فرا رسیده است (ساعت {Time}):\n{MedicationList}`}
+                  className="w-full rounded-xl border border-teal-300 bg-white px-3 py-2 text-sm leading-6 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
+                />
+                <span className="block text-[10px] leading-5 text-teal-600">
+                  جایگزین‌ها: <code>{'{PatientName}'}</code>، <code>{'{MedicationList}'}</code>،{' '}
+                  <code>{'{Count}'}</code>، <code>{'{Time}'}</code>، <code>{'{Date}'}</code>. خالی بودن یعنی قالب پیش‌فرض.
+                </span>
+              </label>
+            </div>
+          )}
+        </div>
       </Card>
 
       {/* قواعد اختصاصی هر دارو */}

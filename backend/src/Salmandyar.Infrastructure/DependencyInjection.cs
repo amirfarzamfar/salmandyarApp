@@ -176,6 +176,7 @@ public static class DependencyInjection
         services.AddScoped<IMedicationService, MedicationService>();
         services.AddScoped<IMedicationNotificationDispatcher, MedicationNotificationDispatcher>();
         services.AddScoped<IMedicationNotificationComposer, MedicationNotificationComposer>();
+        services.AddScoped<IMedicationNotificationBatchingService, MedicationNotificationBatchingService>();
 
         // Patient Service Management
         services.AddScoped<IPatientServiceManagementService, PatientServiceManagementService>();

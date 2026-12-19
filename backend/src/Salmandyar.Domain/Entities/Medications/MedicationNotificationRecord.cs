@@ -61,5 +61,18 @@ public class MedicationNotificationRecord
     public string? CreatedById { get; set; }
     public virtual User? CreatedBy { get; set; }
 
+    /// <summary>
+    /// در صورت ارسال در قالب یک پیامک تجمیعی، شناسهٔ تجمیع مرتبط. تاریخچهٔ اختصاصی هر
+    /// دارو مستقل باقی می‌ماند و از طریق این کلید به پیامک تجمیعی متصل می‌شود.
+    /// </summary>
+    public int? BatchId { get; set; }
+    public virtual MedicationNotificationBatch? Batch { get; set; }
+
+    /// <summary>
+    /// آیا این اعلان از «قاعدهٔ عمومی اعلان دارو» (بدون قاعدهٔ اختصاصی دارو) سرچشمه گرفته است؟
+    /// تنها همین اعلان‌ها واجد شرایط تجمیع هستند؛ اعلان‌های اختصاصی دارو مستقل ارسال می‌شوند.
+    /// </summary>
+    public bool IsGlobalRule { get; set; }
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

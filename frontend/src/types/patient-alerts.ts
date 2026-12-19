@@ -110,6 +110,14 @@ export interface GlobalMedicationNotificationRule {
   notifications: MedicationNotificationDto[];
   /** مهلت تاخیر مجاز پیش‌فرض (دقیقه) برای همه داروهایی که قاعده اختصاصی ندارند. */
   gracePeriodMinutes: number | null;
+  /** فعال بودن «تجمیع پیامک‌های هشدار دارو»؛ داروهای هم‌بازه در یک پیامک واحد ارسال می‌شوند. */
+  batchingEnabled: boolean;
+  /** بازه‌ی تجمیع (دقیقه). خالی یعنی پیش‌فرض (۶۰ دقیقه). */
+  batchingWindowMinutes: number | null;
+  /** تأخیر ارسال (دقیقه) پس از پایان بازه‌ی تجمیع. خالی یعنی بدون تأخیر. */
+  batchingDelayMinutes: number | null;
+  /** قالب سفارشی پیامک تجمیعی. خالی یعنی قالب پیش‌فرض سامانه. */
+  batchingTemplate: string | null;
 }
 
 /** یکی از طرف‌های درگیر در تعارض تنظیمات هشدار. */

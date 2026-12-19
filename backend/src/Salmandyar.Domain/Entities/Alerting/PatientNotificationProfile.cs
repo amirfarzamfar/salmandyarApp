@@ -47,6 +47,32 @@ public class PatientNotificationProfile
     /// </summary>
     public int? GlobalMedicationGracePeriodMinutes { get; set; }
 
+    /// <summary>
+    /// فعال بودن «تجمیع پیامک‌های هشدار دارو». در صورت فعال بودن، داروهایی که قاعدهٔ
+    /// اختصاصی ندارند (و تنها مشمول قاعدهٔ عمومی می‌شوند) و زمان‌بندی پیامک آن‌ها در یک
+    /// بازهٔ زمانی مشابه قرار می‌گیرد، در یک پیامک واحد تجمیع و برای هر
+    /// (بیمار، نوبت مصرف، نوع هشدار، گیرنده) تنها یک‌بار ارسال می‌شوند.
+    /// </summary>
+    public bool MedicationBatchingEnabled { get; set; }
+
+    /// <summary>
+    /// بازهٔ تجمیع (دقیقه). پیامک‌های درون یک بازهٔ زمانی مشترک با هم تجمیع می‌شوند.
+    /// خالی بودن یعنی مقدار پیش‌فرض (۶۰ دقیقه).
+    /// </summary>
+    public int? MedicationBatchingWindowMinutes { get; set; }
+
+    /// <summary>
+    /// تأخیر ارسال (دقیقه) پس از پایان بازهٔ تجمیع. خالی بودن یعنی بدون تأخیر.
+    /// </summary>
+    public int? MedicationBatchingDelayMinutes { get; set; }
+
+    /// <summary>
+    /// قالب سفارشی پیامک تجمیعی. در نبود آن، قالب پیش‌فرض سامانه استفاده می‌شود.
+    /// جایگزین‌های قابل استفاده: <c>{PatientName}</c>، <c>{MedicationList}</c>،
+    /// <c>{Count}</c>، <c>{Time}</c>، <c>{Date}</c>.
+    /// </summary>
+    public string? MedicationBatchingTemplate { get; set; }
+
     public string? CreatedByUserId { get; set; }
     public string? UpdatedByUserId { get; set; }
 

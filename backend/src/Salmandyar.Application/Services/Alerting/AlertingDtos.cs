@@ -70,6 +70,21 @@ public class GlobalMedicationNotificationRuleDto
     /// «هشدار فراموشی دوز» ندارند. خالی بودن یعنی استفاده از مقدار خود دارو.
     /// </summary>
     public int? GracePeriodMinutes { get; set; }
+
+    /// <summary>فعال بودن «تجمیع پیامک‌های هشدار دارو» برای بیمار.</summary>
+    public bool BatchingEnabled { get; set; }
+
+    /// <summary>بازهٔ تجمیع (دقیقه). خالی یعنی پیش‌فرض (۶۰ دقیقه).</summary>
+    public int? BatchingWindowMinutes { get; set; }
+
+    /// <summary>تأخیر ارسال (دقیقه) پس از پایان بازهٔ تجمیع. خالی یعنی بدون تأخیر.</summary>
+    public int? BatchingDelayMinutes { get; set; }
+
+    /// <summary>
+    /// قالب سفارشی پیامک تجمیعی. جایگزین‌ها: <c>{PatientName}</c>، <c>{MedicationList}</c>،
+    /// <c>{Count}</c>، <c>{Time}</c>، <c>{Date}</c>. خالی یعنی قالب پیش‌فرض سامانه.
+    /// </summary>
+    public string? BatchingTemplate { get; set; }
 }
 
 public class PatientNotificationProfileDto

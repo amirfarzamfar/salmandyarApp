@@ -79,6 +79,9 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
         // اختصاصی موجود را بازنویسی نمی‌کنند. حتی وقتی دارو کارت اختصاصی ندارد،
         // قاعدهٔ عمومی بیمار برای همهٔ داروها اعمال می‌شود.
         var globalCards = await LoadGlobalCardsAsync(medication.CareRecipientId, cancellationToken);
+
+        // کلید رویدادهایی که کارت آن‌ها از «قاعدهٔ عمومی» آمده است؛ تنها همین‌ها واجد شرایط تجمیع‌اند.
+        var globalEventKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (globalCards.Count > 0)
         {
             var ownEventKeys = new HashSet<string>(
@@ -90,10 +93,14 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                 var key = globalCard.EventKey ?? NotificationEventKeys.MedicationNotification;
                 if (ownEventKeys.Contains(key)) continue;
                 notificationList.Add(globalCard);
+                globalEventKeys.Add(key);
             }
         }
 
         if (notificationList.Count == 0) return;
+
+        // تجمیع پیامک تنها وقتی معنا دارد که تنظیم تجمیع برای این بیمار روشن باشد.
+        var batchingEnabled = await IsBatchingEnabledAsync(medication.CareRecipientId, cancellationToken);
 
         var startUtc = ResolveMedicationStartUtc(medication);
         var patientName = BuildPatientName(medication);
@@ -151,6 +158,10 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                         continue;
                     }
 
+                    // رکوردهای سرچشمه‌گرفته از قاعدهٔ عمومی برای پیوند به پیامک تجمیعی علامت می‌خورند.
+                    var isGlobalRule = globalEventKeys.Contains(
+                        notification.EventKey ?? NotificationEventKeys.MedicationNotification);
+
                     var record = new MedicationNotificationRecord
                     {
                         PatientMedicationId = medicationId,
@@ -170,6 +181,7 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                         TemplateId = notification.TemplateId,
                         ReminderOffsetMinutes = notification.ReminderOffsetMinutes,
                         IdempotencyKey = idempotencyKey,
+                        IsGlobalRule = isGlobalRule,
                         Status = scheduledAt.HasValue
                             ? ServiceNotificationStatus.Scheduled
                             : ServiceNotificationStatus.Draft,
@@ -185,6 +197,14 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                         record.FailedAt = DateTime.UtcNow;
                         record.ErrorMessage =
                             "قالب پیام برای این رویداد تعریف نشده است. عنوان یا متن سفارشی وارد کنید یا در «تنظیمات ← تنظیمات پیام ← قواعد رویدادها و هشدارها» قالب را تنظیم کنید.";
+                    }
+                    else if (batchingEnabled && channel == ServiceNotificationChannel.Sms)
+                    {
+                        // هر پیامک هشدار دارویی بیمار به سرویس تجمیع سپرده می‌شود؛ ارسال فوری/مستقل
+                        // انجام نمی‌شود و پس از پایان بازهٔ تجمیع (+تأخیر)، هشدارهای هم‌بازه و هم‌گیرنده
+                        // در یک پیامک واحد ارسال می‌گردند.
+                        record.Status = ServiceNotificationStatus.Scheduled;
+                        record.ScheduledSendAt ??= DateTime.UtcNow;
                     }
                     else if (!scheduledAt.HasValue)
                     {
@@ -209,6 +229,17 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                         r.ScheduledSendAt != null &&
                         r.ScheduledSendAt <= now &&
                         r.AttemptCount < MaxDeliveryAttempts)
+            // پیامک‌های هشدار داروییِ در انتظارِ تجمیع توسط سرویس تجمیع ارسال می‌شوند و
+            // نباید به‌صورت مستقل تحویل داده شوند (تا ارسال تکراری رخ ندهد).
+            .Where(r => !(r.Channel == ServiceNotificationChannel.Sms &&
+                          r.BatchId == null &&
+                          r.PatientMedication != null &&
+                          !r.PatientMedication.IsPaused &&
+                          (r.PatientMedication.EndDate == null || r.PatientMedication.EndDate >= now) &&
+                          _context.PatientNotificationProfiles.Any(p =>
+                              p.CareRecipientId == r.PatientMedication.CareRecipientId &&
+                              p.MedicationBatchingEnabled &&
+                              p.IsEnabled)))
             .OrderBy(r => r.ScheduledSendAt)
             .Take(200)
             .ToListAsync(cancellationToken);
@@ -265,15 +296,21 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
             .ToList();
 
         // در نبود قاعدهٔ اختصاصی دارو برای این رویداد، قاعدهٔ عمومی بیمار اعمال می‌شود.
+        var fromGlobalRule = false;
         if (cards.Count == 0)
         {
             var globalCards = await LoadGlobalCardsAsync(medication.CareRecipientId, cancellationToken);
             cards = globalCards
                 .Where(n => string.Equals(n.EventKey, eventKey, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+            fromGlobalRule = cards.Count > 0;
         }
 
         if (cards.Count == 0) return 0;
+
+        // با فعال بودن تجمیع، پیامک رویدادمحور (مثل عدم مصرف یا عدم ثبت دارودهی) نیز به
+        // سرویس تجمیع سپرده می‌شود تا برای هر (بیمار، بازه، نوع هشدار، گیرنده) یک پیامک ارسال شود.
+        var batchingEnabled = await IsBatchingEnabledAsync(medication.CareRecipientId, cancellationToken);
 
         var patientName = BuildPatientName(medication);
         var medicationName = medication.Name;
@@ -355,6 +392,7 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                         EventKey = eventKey,
                         TemplateId = card.TemplateId,
                         IdempotencyKey = idempotencyKey,
+                        IsGlobalRule = fromGlobalRule,
                         Status = ServiceNotificationStatus.Draft,
                         CreatedAtUtc = DateTime.UtcNow
                     };
@@ -365,6 +403,14 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
                         record.FailedAt = DateTime.UtcNow;
                         record.ErrorMessage =
                             "قالب پیام برای این رویداد تعریف نشده است. عنوان یا متن سفارشی وارد کنید یا در «تنظیمات ← تنظیمات پیام ← قواعد رویدادها و هشدارها» قالب را تنظیم کنید.";
+                    }
+                    else if (batchingEnabled && channel == ServiceNotificationChannel.Sms)
+                    {
+                        // پیامک هشدار رویدادمحور (عدم مصرف/عدم ثبت دارودهی و ...) به سرویس تجمیع
+                        // سپرده می‌شود؛ ارسال فوری انجام نمی‌شود و پس از پایان بازهٔ تجمیع (+تأخیر)،
+                        // هشدارهای هم‌بازه و هم‌گیرنده در یک پیامک واحد ارسال می‌گردند.
+                        record.Status = ServiceNotificationStatus.Scheduled;
+                        record.ScheduledSendAt = eventReferenceUtc?.ToUniversalTime() ?? DateTime.UtcNow;
                     }
                     else
                     {
@@ -418,6 +464,14 @@ public class MedicationNotificationDispatcher : IMedicationNotificationDispatche
 
         return DeserializeNotifications(profile.GlobalMedicationNotificationsJson);
     }
+
+    /// <summary>
+    /// آیا «تجمیع پیامک هشدار دارو» برای این بیمار فعال است؟ در این حالت، پیامک‌های
+    /// حاصل از قاعدهٔ عمومی به سرویس تجمیع سپرده می‌شوند و ارسال فوری/زمان‌بند مستقل ندارند.
+    /// </summary>
+    private Task<bool> IsBatchingEnabledAsync(int careRecipientId, CancellationToken cancellationToken) =>
+        _context.PatientNotificationProfiles.AsNoTracking()
+            .AnyAsync(p => p.CareRecipientId == careRecipientId && p.MedicationBatchingEnabled, cancellationToken);
 
     private async Task<NotificationEventConfigurationDto?> GetEventConfigAsync(
         string? eventKey,

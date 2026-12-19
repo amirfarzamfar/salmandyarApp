@@ -2397,6 +2397,19 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("MedicationBatchingDelayMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("MedicationBatchingEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MedicationBatchingTemplate")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("MedicationBatchingWindowMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -10579,6 +10592,95 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("MedicationInventoryTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationNotificationBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BatchKey")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<int>("CareRecipientId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EventKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MedicationCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("RecipientEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("RecipientPhoneNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("RecipientType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecipientUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("ScheduledSendAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("SlotStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchKey")
+                        .IsUnique();
+
+                    b.HasIndex("CareRecipientId");
+
+                    b.HasIndex("RecipientUserId");
+
+                    b.HasIndex("Status", "ScheduledSendAt");
+
+                    b.ToTable("MedicationNotificationBatches", (string)null);
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationNotificationRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -10588,6 +10690,9 @@ namespace Salmandyar.Infrastructure.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("BatchId")
                         .HasColumnType("integer");
 
                     b.Property<int>("Channel")
@@ -10616,6 +10721,9 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.Property<string>("IdempotencyKey")
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsGlobalRule")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("LastAttemptAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -10666,6 +10774,8 @@ namespace Salmandyar.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
 
                     b.HasIndex("CreatedById");
 
@@ -16271,8 +16381,31 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("PerformedByUser");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationNotificationBatch", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.CareRecipient", "CareRecipient")
+                        .WithMany()
+                        .HasForeignKey("CareRecipientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salmandyar.Domain.Entities.User", "RecipientUser")
+                        .WithMany()
+                        .HasForeignKey("RecipientUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CareRecipient");
+
+                    b.Navigation("RecipientUser");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationNotificationRecord", b =>
                 {
+                    b.HasOne("Salmandyar.Domain.Entities.Medications.MedicationNotificationBatch", "Batch")
+                        .WithMany("Records")
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Salmandyar.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -16288,6 +16421,8 @@ namespace Salmandyar.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("RecipientUserId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Batch");
 
                     b.Navigation("CreatedBy");
 
@@ -17446,6 +17581,11 @@ namespace Salmandyar.Infrastructure.Migrations
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationDose", b =>
                 {
                     b.Navigation("StatusHistories");
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.MedicationNotificationBatch", b =>
+                {
+                    b.Navigation("Records");
                 });
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.Medications.PatientMedication", b =>

@@ -98,6 +98,7 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<MedicationInventoryTransaction> MedicationInventoryTransactions { get; set; }
     public DbSet<MedicationAlertHistory> MedicationAlertHistories { get; set; }
     public DbSet<MedicationNotificationRecord> MedicationNotificationRecords { get; set; }
+    public DbSet<MedicationNotificationBatch> MedicationNotificationBatches { get; set; }
     public DbSet<MedicationChangeLog> MedicationChangeLogs { get; set; }
 
     // Patient Profile Module
@@ -1723,6 +1724,58 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
             .HasIndex(n => new { n.PatientMedicationId, n.Status });
         builder.Entity<MedicationNotificationRecord>()
             .HasIndex(n => n.IdempotencyKey);
+
+        // Medication Notification Batches (تجمیع پیامک‌های هشدار دارو)
+        builder.Entity<MedicationNotificationBatch>().ToTable("MedicationNotificationBatches");
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.EventKey).HasMaxLength(100);
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.BatchKey).HasMaxLength(400);
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.RecipientUserId).HasMaxLength(450);
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.RecipientDisplayName).HasMaxLength(200);
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.RecipientPhoneNumber).HasMaxLength(30);
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.RecipientEmail).HasMaxLength(256);
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.Channel).HasConversion<int>();
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.RecipientType).HasConversion<int>();
+        builder.Entity<MedicationNotificationBatch>().Property(b => b.Status).HasConversion<int>();
+        builder.Entity<MedicationNotificationBatch>()
+            .Property(b => b.SlotStartUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MedicationNotificationBatch>()
+            .Property(b => b.ScheduledSendAt)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MedicationNotificationBatch>()
+            .Property(b => b.CreatedAtUtc)
+            .HasConversion(v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        builder.Entity<MedicationNotificationBatch>()
+            .Property(b => b.SentAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<MedicationNotificationBatch>()
+            .Property(b => b.FailedAt)
+            .HasConversion(
+                v => v.HasValue ? v.Value.ToUniversalTime() : (DateTime?)null,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
+        builder.Entity<MedicationNotificationBatch>()
+            .HasOne(b => b.CareRecipient)
+            .WithMany()
+            .HasForeignKey(b => b.CareRecipientId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<MedicationNotificationBatch>()
+            .HasOne(b => b.RecipientUser)
+            .WithMany()
+            .HasForeignKey(b => b.RecipientUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.Entity<MedicationNotificationBatch>()
+            .HasIndex(b => b.BatchKey)
+            .IsUnique();
+        builder.Entity<MedicationNotificationBatch>()
+            .HasIndex(b => new { b.Status, b.ScheduledSendAt });
+
+        builder.Entity<MedicationNotificationRecord>()
+            .HasOne(n => n.Batch)
+            .WithMany(b => b.Records)
+            .HasForeignKey(n => n.BatchId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.Entity<PatientMedication>()
             .Property(m => m.PausedAt)

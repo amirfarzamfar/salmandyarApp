@@ -688,7 +688,11 @@ public class PatientAlertCenterService : IPatientAlertCenterService
             CareRecipientId = patientId,
             IsEnabled = profile?.GlobalMedicationNotificationsEnabled ?? false,
             Notifications = DeserializeMedicationNotifications(profile?.GlobalMedicationNotificationsJson),
-            GracePeriodMinutes = profile?.GlobalMedicationGracePeriodMinutes
+            GracePeriodMinutes = profile?.GlobalMedicationGracePeriodMinutes,
+            BatchingEnabled = profile?.MedicationBatchingEnabled ?? false,
+            BatchingWindowMinutes = profile?.MedicationBatchingWindowMinutes,
+            BatchingDelayMinutes = profile?.MedicationBatchingDelayMinutes,
+            BatchingTemplate = profile?.MedicationBatchingTemplate
         };
     }
 
@@ -707,6 +711,17 @@ public class PatientAlertCenterService : IPatientAlertCenterService
         profile.GlobalMedicationNotificationsJson = cards.Count > 0
             ? JsonSerializer.Serialize(cards, MedicationNotificationJsonOptions)
             : null;
+
+        // تنظیمات تجمیع پیامک هشدار دارو (Medication Notification Batching).
+        profile.MedicationBatchingEnabled = request.BatchingEnabled;
+        profile.MedicationBatchingWindowMinutes =
+            request.BatchingWindowMinutes is > 0 ? request.BatchingWindowMinutes.Value : null;
+        profile.MedicationBatchingDelayMinutes =
+            request.BatchingDelayMinutes is > 0 ? request.BatchingDelayMinutes.Value : null;
+        profile.MedicationBatchingTemplate = string.IsNullOrWhiteSpace(request.BatchingTemplate)
+            ? null
+            : request.BatchingTemplate.Trim();
+
         profile.UpdatedByUserId = actorUserId;
         profile.UpdatedAtUtc = DateTime.UtcNow;
 
@@ -748,7 +763,11 @@ public class PatientAlertCenterService : IPatientAlertCenterService
             CareRecipientId = patientId,
             IsEnabled = profile.GlobalMedicationNotificationsEnabled,
             Notifications = DeserializeMedicationNotifications(profile.GlobalMedicationNotificationsJson),
-            GracePeriodMinutes = profile.GlobalMedicationGracePeriodMinutes
+            GracePeriodMinutes = profile.GlobalMedicationGracePeriodMinutes,
+            BatchingEnabled = profile.MedicationBatchingEnabled,
+            BatchingWindowMinutes = profile.MedicationBatchingWindowMinutes,
+            BatchingDelayMinutes = profile.MedicationBatchingDelayMinutes,
+            BatchingTemplate = profile.MedicationBatchingTemplate
         };
     }
 

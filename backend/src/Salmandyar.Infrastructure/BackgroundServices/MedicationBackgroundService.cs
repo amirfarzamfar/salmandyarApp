@@ -30,6 +30,10 @@ public class MedicationBackgroundService : BackgroundService
                     await medicationService.SendRemindersAsync();
                     await medicationService.CheckMissedDosesAndEscalateAsync();
                     await medicationService.ProcessDueMedicationNotificationsAsync(stoppingToken);
+
+                    // تجمیع پیامک‌های هشدار دارو (Medication Notification Batching)
+                    var batchingService = scope.ServiceProvider.GetRequiredService<IMedicationNotificationBatchingService>();
+                    await batchingService.ProcessDueBatchesAsync(stoppingToken);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
