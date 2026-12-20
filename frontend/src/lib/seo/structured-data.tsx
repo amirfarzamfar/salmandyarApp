@@ -1,4 +1,3 @@
-import Script from 'next/script';
 import type {
   Article,
   ServiceSeoProfile,
@@ -6,9 +5,10 @@ import type {
   Disease,
   City,
   Author,
-  HealthTool,
   ContentCategory,
 } from '@/lib/types/content';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 function toJsonLd(data: unknown): string {
   return JSON.stringify(data);
@@ -23,7 +23,22 @@ function formatDate(dateStr?: string) {
   }
 }
 
-const SITE_URL = typeof window !== 'undefined' ? window.location.origin : 'https://salmandyarapp.ir';
+/**
+ * داده ساختاریافته (JSON-LD) را مستقیماً در HTML اولیهٔ سرور رندر می‌کند.
+ * برخلاف روش قبلی (next/script با strategy="afterInteractive")، این اسکریپت‌ها
+ * وابسته به اجرای JavaScript سمت کلاینت نیستند و خزنده‌های گوگل و موتورهای
+ * هوش مصنوعی آن‌ها را در همان پاسخ اولیه مشاهده می‌کنند (فاز ۵ و ۱۱ سئو).
+ */
+function JsonLd({ id, data }: { id: string; data: unknown }) {
+  return (
+    <script
+      id={id}
+      type="application/ld+json"
+      // eslint-disable-next-line react/no-danger
+      dangerouslySetInnerHTML={{ __html: toJsonLd(data) }}
+    />
+  );
+}
 
 export function OrganizationSchema() {
   const data = {
@@ -32,8 +47,8 @@ export function OrganizationSchema() {
     name: 'سالمندیار | پلتفرم پرستاری و مراقبت در منزل',
     legalName: 'سالمندیار',
     url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
-    description: 'پلتفرم جامع خدمات پرستاری و مراقبت در منزل با بیش از ۵۰۰ پرستار حرفه‌ای و دارای مجوز',
+    logo: `${SITE_URL}/icons/salmandyar-logo.svg`,
+    description: 'پلتفرم جامع خدمات پرستاری و مراقبت در منزل با کادر پرستاری حرفه‌ای و دارای مجوز',
     foundingDate: '2023',
     contactPoint: [
       {
@@ -56,7 +71,7 @@ export function OrganizationSchema() {
       'https://twitter.com/salmandyar',
     ],
   };
-  return <Script id="schema-organization" type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id="schema-organization" data={data} />;
 }
 
 export function ArticleSchema({ article }: { article: Article }) {
@@ -124,7 +139,7 @@ export function ArticleSchema({ article }: { article: Article }) {
     data.mainEntityOfPage = true;
   }
 
-  return <Script id={`schema-article-${article.id}`} type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id={`schema-article-${article.id}`} data={data} />;
 }
 
 export function FAQSchema({ faqs, pageUrl }: { faqs: FAQItem[]; pageUrl?: string }) {
@@ -141,7 +156,7 @@ export function FAQSchema({ faqs, pageUrl }: { faqs: FAQItem[]; pageUrl?: string
       },
     })),
   };
-  return <Script id={`schema-faq-${pageUrl ? `${pageUrl}` : 'gen'}`} type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id={`schema-faq-${pageUrl ? `${pageUrl}` : 'gen'}`} data={data} />;
 }
 
 export function ServiceSchema({ service, faqs }: { service: ServiceSeoProfile; faqs?: FAQItem[] }) {
@@ -185,7 +200,7 @@ export function ServiceSchema({ service, faqs }: { service: ServiceSeoProfile; f
 
   return (
     <>
-      <Script id={`schema-service-${service.id}`} type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>
+      <JsonLd id={`schema-service-${service.id}`} data={data} />
       {faqs && faqs.length > 0 && <FAQSchema faqs={faqs} pageUrl={`/services/${service.slug}`} />}
     </>
   );
@@ -230,9 +245,7 @@ export function TehranInjectionAreasServiceSchema({
 
   return (
     <>
-      <Script id="schema-tehran-injection-service" type="application/ld+json" strategy="afterInteractive">
-        {toJsonLd(data)}
-      </Script>
+      <JsonLd id="schema-tehran-injection-service" data={data} />
       {faqs && faqs.length > 0 && <FAQSchema faqs={faqs} pageUrl={pagePath} />}
     </>
   );
@@ -291,7 +304,7 @@ export function DiseaseSchema({ disease }: { disease: Disease }) {
     };
   }
 
-  return <Script id={`schema-disease-${disease.id}`} type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id={`schema-disease-${disease.id}`} data={data} />;
 }
 
 export function LocalBusinessSchema({ city }: { city: City }) {
@@ -316,7 +329,7 @@ export function LocalBusinessSchema({ city }: { city: City }) {
     } : undefined,
     areaServed: (city.coveredAreas || []).length ? city.coveredAreas : undefined,
   };
-  return <Script id={`schema-localbusiness-${city.id}`} type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id={`schema-localbusiness-${city.id}`} data={data} />;
 }
 
 export function BreadcrumbSchema({ items }: { items: { name: string; item: string }[] }) {
@@ -330,7 +343,7 @@ export function BreadcrumbSchema({ items }: { items: { name: string; item: strin
       item: `${SITE_URL}${it.item}`,
     })),
   };
-  return <Script id={`schema-breadcrumb-${items.length}-${items[items.length - 1]?.item || ''}`} type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id={`schema-breadcrumb-${items.length}-${items[items.length - 1]?.item || ''}`} data={data} />;
 }
 
 export function AuthorSchema({ author }: { author: Author }) {
@@ -352,19 +365,29 @@ export function AuthorSchema({ author }: { author: Author }) {
       name: 'سالمندیار',
     },
   };
-  return <Script id={`schema-author-${author.id}`} type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id={`schema-author-${author.id}`} data={data} />;
 }
 
-export function WebApplicationSchema() {
+/**
+ * داده ساختاریافتهٔ سایت (WebSite). این اسکیما یک‌بار در Root Layout رندر می‌شود
+ * و شامل نام، نشانی و زبان محتوای سایت است (فاز ۱۱ سئو).
+ */
+export function WebSiteSchema() {
   const data = {
     '@context': 'https://schema.org',
-    '@type': 'MedicalWebPage',
-    name: 'سالمندیار - پلتفرم پرستاری و مراقبت در منزل',
+    '@type': 'WebSite',
+    name: 'سالمندیار',
+    alternateName: 'پلتفرم پرستاری و مراقبت در منزل سالمندیار',
+    url: SITE_URL,
+    inLanguage: 'fa-IR',
     description: 'ارائه خدمات پرستاری در منزل، پانسمان، تزریقات، مراقبت سالمند و ICU در منزل توسط پرستاران دارای مجوز',
-    specialty: 'Nursing',
-    medicalAudience: ['patients', 'caregivers'],
+    publisher: {
+      '@type': 'Organization',
+      name: 'سالمندیار',
+      url: SITE_URL,
+    },
   };
-  return <Script id="schema-webapp" type="application/ld+json" strategy="afterInteractive">{toJsonLd(data)}</Script>;
+  return <JsonLd id="schema-website" data={data} />;
 }
 
 export interface DrugCalcSchemaItem {
@@ -428,11 +451,71 @@ export function DrugCalculatorsCollectionSchema({ items, pagePath }: { items: Dr
 
   return (
     <>
-      <Script id="schema-drug-faq-collection" type="application/ld+json" strategy="afterInteractive">{toJsonLd(faqData)}</Script>
-      <Script id="schema-drug-calc-collection" type="application/ld+json" strategy="afterInteractive">{toJsonLd(collectionSchema)}</Script>
-      <Script id="schema-drug-medorg" type="application/ld+json" strategy="afterInteractive">{toJsonLd(medicalOrgSchema)}</Script>
+      <JsonLd id="schema-drug-faq-collection" data={faqData} />
+      <JsonLd id="schema-drug-calc-collection" data={collectionSchema} />
+      <JsonLd id="schema-drug-medorg" data={medicalOrgSchema} />
     </>
   );
+}
+
+export interface ItemListEntry {
+  name: string;
+  url: string;
+  description?: string;
+}
+
+/**
+ * داده ساختاریافتهٔ عمومی برای صفحات فهرست (CollectionPage + ItemList).
+ * در صفحاتی استفاده می‌شود که فهرست خدمات/بیماری/راهنما/ابزار/شهر/مقاله را نمایش می‌دهند
+ * و پیش از این هیچ اسکیمایی نداشتند (فاز ۱۱ سئو و ایندکس بهتر در موتورهای هوش مصنوعی).
+ */
+export function ItemListSchema({
+  id,
+  name,
+  description,
+  pagePath,
+  items,
+  itemType = 'Thing',
+}: {
+  id: string;
+  name: string;
+  description?: string;
+  pagePath: string;
+  items: ItemListEntry[];
+  itemType?: string;
+}) {
+  if (!items || items.length === 0) return null;
+  const absolute = (u: string) => (u.startsWith('http') ? u : `${SITE_URL}${u}`);
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name,
+    description,
+    url: absolute(pagePath),
+    inLanguage: 'fa-IR',
+    isPartOf: {
+      '@type': 'WebSite',
+      name: 'سالمندیار',
+      url: SITE_URL,
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.map((it, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: it.name,
+        url: absolute(it.url),
+        item: {
+          '@type': itemType,
+          name: it.name,
+          description: it.description,
+          url: absolute(it.url),
+        },
+      })),
+    },
+  };
+  return <JsonLd id={id} data={data} />;
 }
 
 export function CollectionPageSchema({
@@ -485,15 +568,7 @@ export function CollectionPageSchema({
     data.numberOfItems = articles.length;
   }
 
-  return (
-    <Script
-      id={`schema-collectionpage-cat-${category.id}`}
-      type="application/ld+json"
-      strategy="afterInteractive"
-    >
-      {toJsonLd(data)}
-    </Script>
-  );
+  return <JsonLd id={`schema-collectionpage-cat-${category.id}`} data={data} />;
 }
 
 export function CategoryFAQSchema({
@@ -522,14 +597,5 @@ export function CategoryFAQSchema({
       url: `${SITE_URL}${pagePath}`,
     },
   };
-  return (
-    <Script
-      id={`schema-faq-category-${categorySlug}`}
-      type="application/ld+json"
-      strategy="afterInteractive"
-    >
-      {toJsonLd(data)}
-    </Script>
-  );
+  return <JsonLd id={`schema-faq-category-${categorySlug}`} data={data} />;
 }
-

@@ -10,6 +10,8 @@ import { MarketplaceHiddenGuard } from "@/components/marketplace/marketplace-hid
 export const metadata: Metadata = {
   title: "پروفایل سلامت | سالمندیار",
   description: "مدیریت سلامت و مراقبت در منزل",
+  // پنل بیمار شامل اطلاعات درمانی خصوصی است و هرگز نباید ایندکس شود.
+  robots: { index: false, follow: false, nocache: true },
 };
 
 const portalRoles = ["Patient", "Elderly", "PatientFamily"];

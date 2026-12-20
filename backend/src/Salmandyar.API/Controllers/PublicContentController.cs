@@ -221,7 +221,7 @@ public class PublicContentController : ControllerBase
 
     [HttpGet("articles")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ListArticles([FromQuery] int page = 1, [FromQuery] int pageSize = 9, [FromQuery] int? categoryId = null, [FromQuery] int? diseaseId = null, [FromQuery] string? serviceLanding = null, [FromQuery] string? search = null)
+    public async Task<IActionResult> ListArticles([FromQuery] int page = 1, [FromQuery] int pageSize = 9, [FromQuery] int? categoryId = null, [FromQuery] int? diseaseId = null, [FromQuery] string? serviceLanding = null, [FromQuery] string? search = null, [FromQuery] string? tagSlug = null)
     {
         var query = _db.Articles
             .AsNoTracking()
@@ -233,6 +233,8 @@ public class PublicContentController : ControllerBase
         if (categoryId.HasValue) query = query.Where(a => a.CategoryId == categoryId.Value);
         if (diseaseId.HasValue) query = query.Where(a => a.DiseaseId == diseaseId.Value);
         if (!string.IsNullOrWhiteSpace(serviceLanding)) query = query.Where(a => a.ServiceLandingSlug == serviceLanding);
+        // فیلتر بر اساس نامک برچسب؛ برای صفحهٔ عمومی «/articles/tag/{slug}» استفاده می‌شود.
+        if (!string.IsNullOrWhiteSpace(tagSlug)) query = query.Where(a => a.ArticleTags.Any(at => at.ContentTag.Slug == tagSlug));
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(a => a.Title.Contains(search) || (a.Excerpt != null && a.Excerpt.Contains(search)) || a.Content.Contains(search));
 
         var total = await query.CountAsync();
@@ -879,7 +881,13 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
         var guides = await _db.Guides.AsNoTracking().Select(g => new { Type = "guide", g.Slug, Updated = (DateTime?)(g.UpdatedAt ?? g.CreatedAt) }).ToListAsync();
         var tools = await _db.HealthTools.AsNoTracking().Select(t => new { Type = "tool", t.Slug, Updated = (DateTime?)(t.UpdatedAt ?? t.CreatedAt) }).ToListAsync();
         var authors = await _db.Authors.AsNoTracking().Where(a => a.IsActive).Select(a => new { Type = "author", a.Slug, Updated = (DateTime?)(a.UpdatedAt ?? a.CreatedAt) }).ToListAsync();
-        var categories = await _db.ContentCategories.AsNoTracking().Select(c => new { Type = "category", c.Slug, Updated = (DateTime?)DateTime.UtcNow }).ToListAsync();
+        var categories = await _db.ContentCategories.AsNoTracking().Select(c => new { Type = "category", c.Slug, Updated = (DateTime?)(c.UpdatedAt ?? c.CreatedAt) }).ToListAsync();
+        // صفحات برچسب فقط زمانی وارد نقشهٔ سایت می‌شوند که حداقل یک مقالهٔ منتشرشده داشته باشند؛
+        // تا از ایجاد صفحات بی‌محتوا (Soft 404 / Thin Content) جلوگیری شود.
+        var tags = await _db.ContentTags.AsNoTracking()
+            .Where(t => t.IsActive && t.ArticleTags.Any(at => at.Article.Status == ArticleStatus.Published))
+            .Select(t => new { Type = "tag", t.Slug, Updated = (DateTime?)(t.UpdatedAt ?? t.CreatedAt) })
+            .ToListAsync();
 
         var all = articles.Cast<object>()
             .Concat(diseases)
@@ -889,6 +897,7 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             .Concat(tools)
             .Concat(authors)
             .Concat(categories)
+            .Concat(tags)
             .ToList();
         return Ok(all);
     }

@@ -4,6 +4,7 @@ import { Search, BookOpen, Clock, Eye, ShieldCheck, ChevronLeft, CheckCircle2 } 
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import { ItemListSchema } from '@/lib/seo/structured-data';
 import { listGuides, listCategories, listArticles, listAuthors } from '@/lib/content-api';
 
 export const metadata: Metadata = {
@@ -42,6 +43,20 @@ export default async function GuidesListPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <ItemListSchema
+        id="schema-guides-list"
+        name="راهنماهای پرستاری سالمندیار"
+        description="فهرست راهنماهای تصویری و گام به گام پرستاری و مراقبت در منزل با محتوای تأییدشده پزشکی."
+        pagePath="/guides"
+        itemType="HowTo"
+        items={sorted
+          .map(g => ({
+            name: g.title,
+            url: `/guides/${g.slug}`,
+            description: g.shortDescription,
+          }))
+          .filter(it => it.name)}
+      />
       <Navbar />
       <main className="pt-28 pb-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">

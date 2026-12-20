@@ -4,6 +4,7 @@ import { Search, AlertTriangle, ShieldCheck, ChevronLeft } from 'lucide-react';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import { ItemListSchema } from '@/lib/seo/structured-data';
 import { listDiseases, listArticles, listServicesWithSeo } from '@/lib/content-api';
 
 export const metadata: Metadata = {
@@ -37,6 +38,20 @@ export default async function DiseasesListPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <ItemListSchema
+        id="schema-diseases-list"
+        name="راهنمای بیماری‌ها | سالمندیار"
+        description="فهرست بیماری‌های شایع با علائم، علل، روش‌های درمان و مراقبت در منزل؛ محتوای تأییدشده توسط تیم پزشکی سالمندیار."
+        pagePath="/diseases"
+        itemType="MedicalCondition"
+        items={sorted
+          .map(d => ({
+            name: d.name,
+            url: `/diseases/${d.slug}`,
+            description: d.shortDescription || d.definition,
+          }))
+          .filter(it => it.name)}
+      />
       <Navbar />
       <main className="pt-28 pb-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">

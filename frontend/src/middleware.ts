@@ -16,11 +16,14 @@ const routeRoles: Record<string, Set<string>> = {
   '/portal': new Set(['Patient', 'Elderly', 'PatientFamily']),
 };
 
-function applyNoCacheHeaders(response: NextResponse) {
+function applyPrivateHeaders(response: NextResponse) {
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
   response.headers.set('Pragma', 'no-cache');
   response.headers.set('Expires', '0');
   response.headers.set('Surrogate-Control', 'no-store');
+  // پنل‌ها و صفحات احراز هویت هرگز نباید ایندکس شوند؛ این هدر لایهٔ دفاعی مکمل
+  // قواعد robots.txt است و روی صفحات دارای اطلاعات خصوصی (بیمار/پرستار/سازمان) اعمال می‌شود.
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   return response;
 }
 
@@ -41,7 +44,7 @@ function createLoginRedirect(request: NextRequest, shouldClearCookie = false) {
     clearAuthCookie(response);
   }
 
-  return applyNoCacheHeaders(response);
+  return applyPrivateHeaders(response);
 }
 
 function getProtectedPrefix(pathname: string) {
@@ -95,17 +98,17 @@ export async function middleware(request: NextRequest) {
 
   if (isLoginPage) {
     if (!hasValidToken) {
-      return applyNoCacheHeaders(NextResponse.next());
+      return applyPrivateHeaders(NextResponse.next());
     }
 
     const role = getPrimaryJwtRole(token);
     if (!role) {
       const response = NextResponse.next();
       clearAuthCookie(response);
-      return applyNoCacheHeaders(response);
+      return applyPrivateHeaders(response);
     }
 
-    return applyNoCacheHeaders(NextResponse.redirect(new URL(resolveRoleHomePath(role), request.url)));
+    return applyPrivateHeaders(NextResponse.redirect(new URL(resolveRoleHomePath(role), request.url)));
   }
 
   if (!hasValidToken) {
@@ -119,7 +122,7 @@ export async function middleware(request: NextRequest) {
   // بررسی دسترسی بر پایه «مجموعه کامل نقش‌های توکن» (نه فقط نقش اصلی) تا کاربر دارای چند نقش
   // (مثلاً Nurse + Supervisor) که به پنل‌های مختلف تعلق دارند، در حلقه ریدایرکت و صفحه خالی گیر نکند.
   if (!role || (allowedRoles && !tokenRoles.some((tokenRole) => allowedRoles.has(tokenRole)))) {
-    return applyNoCacheHeaders(NextResponse.redirect(new URL(role ? resolveRoleHomePath(role) : '/login', request.url)));
+    return applyPrivateHeaders(NextResponse.redirect(new URL(role ? resolveRoleHomePath(role) : '/login', request.url)));
   }
 
   // مسیرهای پلتفرم فقط برای Super Admin؛ بررسی روی تمام نقش‌های توکن (نه فقط نقش اصلی)
@@ -129,10 +132,10 @@ export async function middleware(request: NextRequest) {
   );
 
   if (isSuperAdminOnlyRoute && !getJwtRoles(token).includes('SuperAdmin')) {
-    return applyNoCacheHeaders(NextResponse.redirect(new URL(resolveRoleHomePath(role), request.url)));
+    return applyPrivateHeaders(NextResponse.redirect(new URL(resolveRoleHomePath(role), request.url)));
   }
 
-  return applyNoCacheHeaders(NextResponse.next());
+  return applyPrivateHeaders(NextResponse.next());
 }
 
 export const config = {

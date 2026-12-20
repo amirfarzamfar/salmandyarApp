@@ -4,6 +4,7 @@ import { Phone, CheckCircle2, Star, MapPin, Clock, ShieldCheck, ArrowLeft } from
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import { ItemListSchema } from '@/lib/seo/structured-data';
 import { listServicesWithSeo, listArticles, listCities } from '@/lib/content-api';
 import { resolveApiUrl } from '@/lib/network';
 import type { ServiceSeoProfile, ServiceBenefit, ServiceCoverageArea, ServiceTestimonial } from '@/lib/types/content';
@@ -40,6 +41,23 @@ export default async function ServicesListPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white text-slate-900">
+      <ItemListSchema
+        id="schema-services-list"
+        name="خدمات پرستاری و مراقبت در منزل سالمندیار"
+        description="فهرست خدمات پرستاری و مراقبت در منزل سالمندیار شامل پرستار سالمند، تزریقات، پانسمان، ICU در منزل و فیزیوتراپی."
+        pagePath="/services"
+        itemType="Service"
+        items={[
+          { name: 'تزریقات در منزل مناطق تهران', url: '/services/tehran-injection-areas', description: 'خدمات تزریقات و سرم‌تراپی در منزل در چهار محدوده اصلی تهران.' },
+          ...all
+            .map(svc => ({
+              name: svc.serviceDefinition?.title || '',
+              url: `/services/${svc.slug}`,
+              description: svc.longDescription || svc.serviceDefinition?.description,
+            }))
+            .filter(it => it.name),
+        ]}
+      />
       <Navbar />
       <main className="pt-28 pb-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -69,10 +87,10 @@ export default async function ServicesListPage() {
 
           {/* Trust Row */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 sm:p-8 rounded-3xl bg-white border border-gray-100 shadow-sm mb-16">
-            <TrustItem icon={<ShieldCheck size={22} className="text-teal-500" />} title="+۵۰۰ پرستار" desc="دارای مجوز معتبر" />
-            <TrustItem icon={<CheckCircle2 size={22} className="text-green-500" />} title="+۱۰,۰۰۰ مراقبت" desc="موفقیت‌آمیز تاکنون" />
+            <TrustItem icon={<ShieldCheck size={22} className="text-teal-500" />} title="پرستاران دارای مجوز" desc="مطابق استاندارد وزارت بهداشت" />
+            <TrustItem icon={<CheckCircle2 size={22} className="text-green-500" />} title="تضمین کیفیت خدمات" desc="امکان تعویض پرستار" />
             <TrustItem icon={<Clock size={22} className="text-blue-500" />} title="پشتیبانی ۲۴ ساعته" desc="۷ روز هفته" />
-            <TrustItem icon={<Star size={22} className="text-amber-500" />} title="۴.۹ از ۵" desc="رضایت مشتریان" />
+            <TrustItem icon={<MapPin size={22} className="text-amber-500" />} title="پوشش تهران و کرج" desc="اعزام سریع پرستار" />
           </div>
 
           {/* How to Order */}

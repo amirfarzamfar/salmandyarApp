@@ -9,7 +9,7 @@ import { ToastProvider } from "@/components/ui/toast-provider";
 import { RealtimeNotificationListener } from "@/components/notifications/RealtimeNotificationListener";
 import IncompleteProfileModal from "@/components/profile-wizard/IncompleteProfileModal";
 import { NavigationHistoryTracker } from "@/components/navigation/NavigationHistoryTracker";
-import { OrganizationSchema, WebApplicationSchema } from "@/lib/seo/structured-data";
+import { OrganizationSchema, WebSiteSchema } from "@/lib/seo/structured-data";
 import { PWAProvider } from "@/providers/pwa-provider";
 import { PWAInstallPrompt, OfflineBanner } from "@/components/pwa/PWAInstallPrompt";
 
@@ -55,14 +55,9 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  alternates: {
-    canonical: "/",
-    languages: {
-      "fa-IR": "/",
-      "en-US": "/en",
-      "de-DE": "/de",
-    },
-  },
+  // توجه: عمداً Canonical سراسری در Root Layout تعریف نمی‌شود؛ چون در Next.js مقدار
+  // `alternates` به صفحات فرزندی که خودشان آن را تعریف نمی‌کنند ارث می‌رسد و باعث می‌شد
+  // همهٔ صفحات بدون Canonical اختصاصی به صفحهٔ اصلی کانونیکال شوند (خطای فاز ۶ سئو).
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
@@ -156,7 +151,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <OrganizationSchema />
-        <WebApplicationSchema />
+        <WebSiteSchema />
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

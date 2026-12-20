@@ -4,6 +4,7 @@ import { Search, Filter, Clock, Eye, ShieldCheck } from 'lucide-react';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import { ItemListSchema } from '@/lib/seo/structured-data';
 import {
   listArticles,
   listCategories,
@@ -91,6 +92,20 @@ export default async function ArticlesListPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <ItemListSchema
+        id="schema-articles-list"
+        name="مجله سلامت سالمندیار"
+        description="مقالات تخصصی پرستاری و مراقبت در منزل با تأیید تیم پزشکی سالمندیار."
+        pagePath="/articles"
+        itemType="Article"
+        items={published
+          .map(a => ({
+            name: a.title,
+            url: `/articles/${a.slug}`,
+            description: a.excerpt || a.shortAnswer,
+          }))
+          .filter(it => it.name)}
+      />
       <Navbar />
       <main className="pt-28 pb-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">

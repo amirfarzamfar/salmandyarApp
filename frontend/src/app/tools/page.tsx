@@ -4,6 +4,7 @@ import { Calculator, CheckSquare, Brain, Sparkles, ShieldCheck, Users, ArrowLeft
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import { ItemListSchema } from '@/lib/seo/structured-data';
 import { HealthTool } from '@/lib/types/content';
 import { listTools, getFeaturedTools, listArticles, listServicesWithSeo } from '@/lib/content-api';
 import { Button } from '@/components/ui/Button';
@@ -114,6 +115,20 @@ export default async function ToolsListPage() {
   const servicesSeo = servicesResult || [];
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <ItemListSchema
+        id="schema-tools-list"
+        name="ابزارهای سلامت رایگان سالمندیار"
+        description="مجموعه ابزارهای رایگان پزشکی و پرستاری سالمندیار شامل محاسبه BMI، محاسبات دارویی، GCS، قطره سرم، مقیاس برادن و چک‌لیست مراقبت روزانه."
+        pagePath="/tools"
+        itemType="SoftwareApplication"
+        items={tools
+          .map(t => ({
+            name: t.name,
+            url: `/tools/${t.slug}`,
+            description: t.description || t.shortDescription,
+          }))
+          .filter(it => it.name)}
+      />
       <Navbar />
       <main className="pt-28 pb-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -141,7 +156,7 @@ export default async function ToolsListPage() {
                   <ShieldCheck size={16} /> تأیید شده توسط تیم پزشکی
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 backdrop-blur border border-white/20">
-                  <Users size={16} /> ۱۰ هزار استفاده ماهانه
+                  <Users size={16} /> رایگان و بدون ثبت‌نام
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 backdrop-blur border border-white/20">
                   <FileText size={16} /> نتایج قابل استخراج

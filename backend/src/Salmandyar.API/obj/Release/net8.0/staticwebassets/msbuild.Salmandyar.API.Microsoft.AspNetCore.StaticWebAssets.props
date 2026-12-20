@@ -464,12 +464,12 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profile-images\26c5ad16-1529-4496-9266-d3ef2de733e5_df78e3323a5747bca3c6b1e3e31967f6.jpg))</OriginalItemSpec>
     </StaticWebAsset>
-    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profile-images\5e4d5a55-316b-422e-b76a-83903f180fe1_f6a0600a07694e08b9083c4c6700c071.jpg))">
+    <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profile-images\5e4d5a55-316b-422e-b76a-83903f180fe1_9f6a20dcc263481982aa80dcebc6c1ae.png))">
       <SourceType>Package</SourceType>
       <SourceId>Salmandyar.API</SourceId>
       <ContentRoot>$(MSBuildThisFileDirectory)..\staticwebassets\</ContentRoot>
       <BasePath>_content/Salmandyar.API</BasePath>
-      <RelativePath>uploads/patient-profile-images/5e4d5a55-316b-422e-b76a-83903f180fe1_f6a0600a07694e08b9083c4c6700c071.jpg</RelativePath>
+      <RelativePath>uploads/patient-profile-images/5e4d5a55-316b-422e-b76a-83903f180fe1_9f6a20dcc263481982aa80dcebc6c1ae.png</RelativePath>
       <AssetKind>All</AssetKind>
       <AssetMode>All</AssetMode>
       <AssetRole>Primary</AssetRole>
@@ -478,7 +478,7 @@
       <AssetTraitValue></AssetTraitValue>
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profile-images\5e4d5a55-316b-422e-b76a-83903f180fe1_f6a0600a07694e08b9083c4c6700c071.jpg))</OriginalItemSpec>
+      <OriginalItemSpec>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profile-images\5e4d5a55-316b-422e-b76a-83903f180fe1_9f6a20dcc263481982aa80dcebc6c1ae.png))</OriginalItemSpec>
     </StaticWebAsset>
     <StaticWebAsset Include="$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)..\staticwebassets\uploads\patient-profiles\5e4d5a55-316b-422e-b76a-83903f180fe1_NationalId_87a2a701142341a3a91950c7b20fe02b.jpg))">
       <SourceType>Package</SourceType>

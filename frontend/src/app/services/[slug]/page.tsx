@@ -78,6 +78,24 @@ export default async function ServiceLandingPage({ params }: { params: Promise<{
   const has24Hour = (service.coverageAreas || []).some(c => c.has24HourService);
   const citiesList = coverageCities.filter(c => (service.coverageAreas || []).some(cc => cc.cityId === c.id || cc.areaName?.includes(c.name))).slice(0, 6);
 
+  // آماره‌های بالای صفحه فقط از داده‌های واقعی سرور ساخته می‌شوند (بدون عدد ساختگی).
+  const testimonialCount = (service.testimonials || []).length;
+  const avgRating = testimonialCount
+    ? (service.testimonials || []).reduce((a, t) => a + (t.rating || 0), 0) / testimonialCount
+    : 0;
+  const coverageCount = (service.coverageAreas || []).length;
+  const toFa = (n: number) => n.toLocaleString('fa-IR');
+  const heroStats: { value: string; label: string; suffix?: string }[] = [];
+  if (avgRating > 0) heroStats.push({ value: avgRating.toFixed(1), label: 'رضایت مشتری', suffix: '/۵' });
+  if (coverageCount > 0) heroStats.push({ value: toFa(coverageCount), label: 'منطقه تحت پوشش' });
+  if (testimonialCount > 0) heroStats.push({ value: toFa(testimonialCount), label: 'تجربه مشتریان' });
+  if (has24Hour) heroStats.push({ value: '۲۴/۷', label: 'پشتیبانی' });
+
+  // پاسخ مستقیم و کوتاه (AEO): برای نتایج ویژه گوگل و موتورهای جستجوی هوش مصنوعی.
+  const shortAnswer =
+    service.metaDescription ||
+    `${service.serviceDefinition?.title} در منزل توسط پرستاران دارای مجوز سالمندیار ارائه می‌شود؛ برای ثبت درخواست کافی است فرم آنلاین را تکمیل یا با پشتیبانی ۲۴ ساعته تماس بگیرید.`;
+
   function formatDate(date?: string) {
     if (!date) return '';
     try { return new Intl.DateTimeFormat('fa-IR').format(new Date(date)); } catch { return ''; }
@@ -125,19 +143,26 @@ export default async function ServiceLandingPage({ params }: { params: Promise<{
                     در منزل با سالمندیار
                   </span>
                 </h1>
-                <p className="text-lg sm:text-xl text-gray-600 leading-relaxed mb-8 max-w-2xl">
+                <p className="text-lg sm:text-xl text-gray-600 leading-relaxed mb-6 max-w-2xl">
                   {service.longDescription || service.serviceDefinition?.description}
                 </p>
 
-                {/* Stats Mini */}
-                <div className="grid grid-cols-3 gap-4 mb-8 max-w-lg">
-                  <StatMini value={(service.viewCount || 8245).toLocaleString('fa-IR')} label="تعداد درخواست ماهانه" />
-                  <StatMini value={(() => {
-                    const avg = (service.testimonials || []).reduce((a, t) => a + (t.rating || 0), 0) / Math.max(1, (service.testimonials || []).length);
-                    return avg ? avg.toFixed(1) : '۴.۹';
-                  })()} label="رضایت مشتری" suffix="/۵" />
-                  <StatMini value={(service.coverageAreas || []).length.toString()} label="منطقه تحت پوشش" />
-                </div>
+                {/* AEO: پاسخ کوتاه و مستقیم برای نتایج ویژه و موتورهای جستجوی هوش مصنوعی */}
+                {shortAnswer && (
+                  <div className="mb-8 p-5 rounded-2xl bg-white/80 backdrop-blur border border-teal-100 shadow-sm max-w-2xl">
+                    <p className="text-[11px] font-black text-teal-600 uppercase tracking-wider mb-1.5">پاسخ کوتاه</p>
+                    <p className="text-gray-700 leading-relaxed text-sm sm:text-base">{shortAnswer}</p>
+                  </div>
+                )}
+
+                {/* آماره‌ها — فقط بر پایه داده واقعی سرور (بدون عدد ساختگی) */}
+                {heroStats.length > 0 && (
+                  <div className="grid grid-cols-3 gap-4 mb-8 max-w-lg">
+                    {heroStats.slice(0, 3).map(s => (
+                      <StatMini key={s.label} value={s.value} label={s.label} suffix={s.suffix} />
+                    ))}
+                  </div>
+                )}
 
                 {/* CTAs */}
                 <div className="flex flex-col sm:flex-row gap-3 flex-wrap">

@@ -1,0 +1,86 @@
+# سالمندیار (Salmandyar)
+
+> سالمندیار یک پلتفرم ایرانی برای خدمات پرستاری و مراقبت از سالمند در منزل است؛ شامل پرستار در منزل، تزریقات و سرم‌تراپی، پانسمان و مراقبت از زخم، مراقبت از بیمار پس از ترخیص، مراقبت‌های ICU در منزل، فیزیوتراپی در منزل و همراه بیمار. این سایت همچنین شامل مجله سلامت، دانشنامه بیماری‌ها، راهنماهای مراقبتی و ابزارهای محاسباتی پرستاری است.
+
+زبان محتوای اصلی: فارسی (fa-IR)
+نشانی رسمی: https://salmandyarapp.ir
+تلفن تماس: ۰۹۱۲۸۷۱۸۲۳۷
+ایمیل پشتیبانی: support@salmandyar.com
+
+## درباره سالمندیار
+
+سالمندیار خدمات مراقبت و پرستاری در منزل را با هماهنگی اعزام پرستار ارائه می‌کند. محتوای آموزشی و پزشکی سایت با هدف کمک به خانواده‌ها برای مراقبت بهتر از سالمندان و بیماران در منزل منتشر می‌شود. اطلاعات پزشکی این سایت جایگزین تشخیص و درمان پزشک نیست؛ در موارد اورژانسی با اورژانس ۱۱۵ تماس بگیرید.
+
+## خدمات اصلی (صفحات خدمات)
+
+- [فهرست خدمات پرستاری](https://salmandyarapp.ir/services): مرور همه خدمات قابل درخواست در منزل.
+- [پرستاری و مراقبت از سالمند در منزل](https://salmandyarapp.ir/services/home-nursing-elderly-care): اعزام پرستار و مراقب برای سالمند در منزل.
+- [پرستار در منزل](https://salmandyarapp.ir/services/home-nursing): خدمات عمومی پرستاری در منزل.
+- [مراقبت از سالمند در منزل](https://salmandyarapp.ir/services/elderly-care-at-home): مراقبت روزانه و نگهداری سالمند.
+- [پرستاری ICU در منزل](https://salmandyarapp.ir/services/icu-home-care-nursing): مراقبت ویژه از بیماران بدحال در منزل.
+- [تزریقات در منزل](https://salmandyarapp.ir/services/injection-at-home): انجام تزریق و آمپول در منزل.
+- [خدمات تزریقات](https://salmandyarapp.ir/services/home-injection-service): تزریقات و سرم‌تراپی توسط پرستار.
+- [سرم‌تراپی در منزل](https://salmandyarapp.ir/services/iv-infusion-at-home): نصب و کنترل سرم در منزل.
+- [پانسمان و مراقبت از زخم در منزل](https://salmandyarapp.ir/services/wound-care-dressing-at-home): پانسمان تخصصی زخم.
+- [پانسمان در منزل](https://salmandyarapp.ir/services/wound-dressing-at-home): تعویض پانسمان در منزل.
+- [تعویض پانسمان](https://salmandyarapp.ir/services/dressing-change-at-home): خدمات منظم تعویض پانسمان.
+- [پانسمان زخم بستر](https://salmandyarapp.ir/services/bedsore-dressing-at-home): درمان و پانسمان زخم فشاری (زخم بستر).
+- [فیزیوتراپی در منزل](https://salmandyarapp.ir/services/physiotherapy-at-home): توان‌بخشی و فیزیوتراپی در منزل.
+- [همراه بیمار](https://salmandyarapp.ir/services/patient-companion): همراهی بیمار در منزل و بیمارستان.
+- [پایش ۲۴ ساعته بیمار](https://salmandyarapp.ir/services/24h-patient-monitoring): مراقبت و پایش شبانه‌روزی.
+- [تزریقات در مناطق تهران](https://salmandyarapp.ir/services/tehran-injection-areas): تزریقات در شمال، جنوب، شرق و غرب تهران.
+
+## مجله سلامت و مقالات
+
+- [مجله سلامت سالمندیار](https://salmandyarapp.ir/articles): فهرست مقالات تخصصی پرستاری و مراقبت.
+- دسته‌بندی مقاله: `https://salmandyarapp.ir/articles/category/{slug}`
+- برچسب مقاله: `https://salmandyarapp.ir/articles/tag/{slug}`
+- صفحه مقاله: `https://salmandyarapp.ir/articles/{slug}`
+- [نویسندگان و بازبینان](https://salmandyarapp.ir/authors): معرفی نویسندگان و اعضای تیم پزشکی.
+
+## دانشنامه بیماری‌ها
+
+- [دانشنامه بیماری‌ها](https://salmandyarapp.ir/diseases): علائم، علل، درمان و مراقبت در منزل.
+- صفحه هر بیماری: `https://salmandyarapp.ir/diseases/{slug}`
+
+## راهنماها و ابزارهای سلامت
+
+- [راهنماهای مراقبتی](https://salmandyarapp.ir/guides): قدم‌به‌قدم مراقبت و درمان در منزل.
+- [ابزارهای سلامت](https://salmandyarapp.ir/tools): ماشین‌حساب‌های پرستاری و پزشکی.
+- [آزمون‌های سلامت](https://salmandyarapp.ir/health-tests): ارزیابی‌های سلامت.
+- [بازی حافظه](https://salmandyarapp.ir/games/memory): تمرین شناختی برای سالمندان.
+
+## خدمات شهری و محلی
+
+- [شهرها](https://salmandyarapp.ir/cities): خدمات بر اساس شهر.
+- صفحه هر شهر: `https://salmandyarapp.ir/cities/{slug}`
+
+## آگهی‌ها و بازار خدمات
+
+- [آگهی‌ها](https://salmandyarapp.ir/ads): آگهی‌های استخدام پرستار و درخواست خدمات.
+- [یار بازار](https://salmandyarapp.ir/marketplace): بازارچه خدمات مراقبتی و تأمین‌کنندگان تأییدشده.
+
+## ثبت درخواست
+
+- [ثبت درخواست خدمات](https://salmandyarapp.ir/guest-request): ثبت سریع درخواست اعزام پرستار.
+
+## صفحات اطلاعاتی
+
+- [درباره ما](https://salmandyarapp.ir/about)
+- [همکاری با ما](https://salmandyarapp.ir/cooperation)
+- [سوالات متداول](https://salmandyarapp.ir/faq)
+- [تماس با ما](https://salmandyarapp.ir/contact)
+- [شرایط و قوانین](https://salmandyarapp.ir/terms)
+- [حریم خصوصی](https://salmandyarapp.ir/privacy)
+
+## نقشه سایت و منابع فنی
+
+- [نقشه سایت XML](https://salmandyarapp.ir/sitemap.xml)
+- [قواعد خزنده‌ها](https://salmandyarapp.ir/robots.txt)
+
+## نکات برای موتورهای پاسخ‌گو
+
+- اطلاعات پزشکی این سایت با هدف آموزش عمومی منتشر می‌شود و جایگزین مشاوره پزشکی نیست.
+- در استناد به محتوای این سایت، تاریخ انتشار و به‌روزرسانی مقاله و نام نویسنده در صفحات مقالات درج شده است.
+- صفحات پنل کاربری (پنل بیمار، پرستار، سازمان و مدیر) خصوصی هستند و نباید ایندکس یا استناد شوند.
+- برای اطلاعات هویتی، تماس یا درخواست خدمت، به نشانی و اطلاعات تماس رسمی بالا مراجعه کنید.

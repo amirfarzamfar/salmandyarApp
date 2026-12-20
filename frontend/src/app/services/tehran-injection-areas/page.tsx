@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
-import { OrganizationSchema, TehranInjectionAreasServiceSchema } from '@/lib/seo/structured-data';
+import { TehranInjectionAreasServiceSchema } from '@/lib/seo/structured-data';
 import { getFeaturedArticles, getServiceLandingBySlug, listArticles } from '@/lib/content-api';
 import type { Article, FAQItem, ServiceSeoSection } from '@/lib/types/content';
 import { TEHRAN_INJECTION_FAQS } from '@/lib/data/tehran-injection-areas';
@@ -74,7 +74,6 @@ export default async function TehranInjectionAreasPage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <OrganizationSchema />
       <TehranInjectionAreasServiceSchema faqs={schemaFaqs} pagePath={PAGE_PATH} />
       <Navbar />
 

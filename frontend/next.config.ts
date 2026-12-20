@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   reactCompiler: true,
+  // تصاویر با فرمت‌های مدرن سرو شوند تا حجم انتقال و LCP بهبود یابد (فاز ۱۲ سئو).
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 604800,
+  },
   turbopack: {
     root: __dirname,
   },

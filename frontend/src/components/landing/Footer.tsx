@@ -206,7 +206,7 @@ export default async function Footer() {
             titleColor="text-emerald-400"
             links={[
               { label: 'درباره ما', href: '/about' },
-              { label: 'همکاری با ما', href: '/register' },
+              { label: 'همکاری با ما', href: '/cooperation' },
               { label: 'سوالات متداول', href: '/faq' },
               { label: 'تماس با ما', href: '/contact' },
               { label: 'قوانین و مقررات', href: '/terms' },

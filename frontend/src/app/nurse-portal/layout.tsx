@@ -13,6 +13,8 @@ import { MarketplaceHiddenGuard } from "@/components/marketplace/marketplace-hid
 export const metadata: Metadata = {
   title: "پنل پرستار | سالمندیار",
   description: "مدیریت بیماران و خدمات پرستاری در منزل",
+  // پنل پرستار خصوصی است و نباید در نتایج جستجو ایندکس شود.
+  robots: { index: false, follow: false, nocache: true },
 };
 
 const caregiverRoles = ["Nurse", "AssistantNurse", "ElderlyCareAssistant", "Physiotherapist"];

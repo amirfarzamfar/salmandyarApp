@@ -8,7 +8,7 @@ import {
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
-import { FAQSchema, OrganizationSchema } from '@/lib/seo/structured-data';
+import { FAQSchema } from '@/lib/seo/structured-data';
 import { getSitePageBySlug, listServicesWithSeo } from '@/lib/content-api';
 import { resolveApiUrl } from '@/lib/network';
 import type { LucideIcon } from 'lucide-react';
@@ -74,7 +74,6 @@ export default async function AboutPage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <OrganizationSchema />
       {faqs.length > 0 && <FAQSchema faqs={faqs} pageUrl="/about" />}
       <Navbar />
 

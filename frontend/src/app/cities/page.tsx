@@ -4,6 +4,7 @@ import { Search, MapPin, Phone, ShieldCheck, ChevronLeft, Building2 } from 'luci
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import { ItemListSchema } from '@/lib/seo/structured-data';
 import { listCities, listServicesWithSeo } from '@/lib/content-api';
 
 export const metadata: Metadata = {
@@ -24,9 +25,24 @@ export default async function CitiesListPage() {
   const cities = citiesResult || [];
   const serviceSeoProfiles = servicesResult || [];
   const sorted = [...cities].sort((a, b) => a.displayOrder - b.displayOrder);
+  const totalAreas = sorted.reduce((sum, c) => sum + (c.coveredAreas || []).length, 0);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <ItemListSchema
+        id="schema-cities-list"
+        name="شهرهای تحت پوشش خدمات پرستاری سالمندیار"
+        description="فهرست شهرهای تحت پوشش خدمات پرستاری و مراقبت در منزل سالمندیار."
+        pagePath="/cities"
+        itemType="Place"
+        items={sorted
+          .map(c => ({
+            name: `سالمندیار ${c.name}`,
+            url: `/cities/${c.slug}`,
+            description: c.shortDescription || c.aboutRegion,
+          }))
+          .filter(it => it.name)}
+      />
       <Navbar />
       <main className="pt-28 pb-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -164,8 +180,8 @@ export default async function CitiesListPage() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-teal-50 border border-teal-100 text-center">
-                  <div className="text-3xl font-black text-teal-700 mb-1">500+</div>
-                  <div className="text-xs font-bold text-teal-600">پرستار فعال</div>
+                  <div className="text-3xl font-black text-teal-700 mb-1">{serviceSeoProfiles.length}</div>
+                  <div className="text-xs font-bold text-teal-600">خدمت پرستاری</div>
                 </div>
                 <div className="p-5 rounded-2xl bg-blue-50 border border-blue-100 text-center">
                   <div className="text-3xl font-black text-blue-700 mb-1">{sorted.length}+</div>
@@ -176,12 +192,12 @@ export default async function CitiesListPage() {
                   <div className="text-xs font-bold text-amber-600">پشتیبانی</div>
                 </div>
                 <div className="p-5 rounded-2xl bg-purple-50 border border-purple-100 text-center col-span-2 sm:col-span-1">
-                  <div className="text-3xl font-black text-purple-700 mb-1">10K+</div>
-                  <div className="text-xs font-bold text-purple-600">درخواست موفق</div>
+                  <div className="text-3xl font-black text-purple-700 mb-1">{totalAreas}+</div>
+                  <div className="text-xs font-bold text-purple-600">منطقه تحت پوشش</div>
                 </div>
                 <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-100 text-center col-span-2 sm:col-span-2">
-                  <div className="text-3xl font-black text-emerald-700 mb-1">98%</div>
-                  <div className="text-xs font-bold text-emerald-600">رضایت مشتریان</div>
+                  <div className="text-2xl font-black text-emerald-700 mb-1">ثبت درخواست آنلاین</div>
+                  <div className="text-xs font-bold text-emerald-600">بدون نیاز به ثبت‌نام</div>
                 </div>
               </div>
             </div>

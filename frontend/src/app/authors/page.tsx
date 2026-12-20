@@ -4,6 +4,7 @@ import { Search, ShieldCheck, Award, ChevronLeft, User, BookOpen, FileText, Stet
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import { ItemListSchema } from '@/lib/seo/structured-data';
 import { guides } from '@/lib/data/content-data';
 import { listAuthors, listArticles } from '@/lib/content-api';
 
@@ -33,6 +34,20 @@ export default async function AuthorsListPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <ItemListSchema
+        id="schema-authors-list"
+        name="تیم پزشکی و نویسندگان سالمندیار"
+        description="فهرست متخصصان، پزشکان و نویسندگان محتوای علمی سالمندیار."
+        pagePath="/authors"
+        itemType="Person"
+        items={all
+          .map(a => ({
+            name: a.fullName,
+            url: `/authors/${a.slug}`,
+            description: a.specialization || a.title,
+          }))
+          .filter(it => it.name)}
+      />
       <Navbar />
       <main className="pt-28 pb-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
