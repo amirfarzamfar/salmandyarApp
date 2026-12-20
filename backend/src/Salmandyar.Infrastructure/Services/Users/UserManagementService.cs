@@ -228,7 +228,20 @@ public class UserManagementService : IUserManagementService
             return;
         }
 
-        var defaultRoleId = await _context.OrganizationRoles
+        // نقش سازمانی عضو با نقش واقعی کاربر هم‌راستا می‌شود (مثلاً پرستار → نقش «پرستار»)،
+        // نه نقش پیش‌فرض سازمان؛ تا نقش اشتباه «مدیر سازمان» به کاربران نسبت داده نشود.
+        var mappedRoleName = OrganizationRoleTemplates.ToOrganizationRoleName(roles);
+        int? defaultRoleId = null;
+
+        if (!string.IsNullOrWhiteSpace(mappedRoleName))
+        {
+            defaultRoleId = await _context.OrganizationRoles
+                .Where(r => r.OrganizationId == organizationId && r.Name == mappedRoleName)
+                .Select(r => (int?)r.Id)
+                .FirstOrDefaultAsync();
+        }
+
+        defaultRoleId ??= await _context.OrganizationRoles
             .Where(r => r.OrganizationId == organizationId && r.IsDefault)
             .Select(r => (int?)r.Id)
             .FirstOrDefaultAsync();
@@ -340,6 +353,7 @@ public class UserManagementService : IUserManagementService
         var permissionsByRole = await GetPermissionsByRoleAsync(rolesByUserId.Values.SelectMany(x => x).Distinct(StringComparer.OrdinalIgnoreCase));
         var directPermissionsByUserId = await GetDirectPermissionsByUserIdsAsync(userIds);
         var removedPatientUserIds = await GetRemovedPatientUserIdsAsync(userIds);
+        var organizationNamesByUserId = await GetCurrentOrganizationNamesAsync(userIds);
 
         return new PaginatedResult<UserListDto>
         {
@@ -348,11 +362,57 @@ public class UserManagementService : IUserManagementService
                 rolesByUserId.TryGetValue(user.Id, out var roles) ? roles : new List<string>(),
                 permissionsByRole,
                 directPermissionsByUserId.TryGetValue(user.Id, out var directPermissions) ? directPermissions : new List<string>(),
-                removedPatientUserIds.Contains(user.Id))).ToList(),
+                removedPatientUserIds.Contains(user.Id),
+                organizationNamesByUserId.TryGetValue(user.Id, out var organizationName) ? organizationName : null)).ToList(),
             TotalCount = totalCount,
             PageNumber = pageNumber,
             PageSize = pageSize
         };
+    }
+
+    /// <summary>
+    /// نام سازمان(های) فعلی هر کاربر را برمی‌گرداند. سازمان اصلی (سالمندیار) نمایش داده نمی‌شود؛
+    /// بنابراین کاربران عضو سازمان اصلی هیچ سازمانی نشان نمی‌دهند، اما اگر به سازمان دیگری نیز
+    /// منتقل/تخصیص یافته باشند، نام همان سازمان نمایش داده می‌شود.
+    /// </summary>
+    private async Task<Dictionary<string, string>> GetCurrentOrganizationNamesAsync(IReadOnlyCollection<string> userIds)
+    {
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+        }
+
+        var mainOrganizationId = await _context.Organizations
+            .AsNoTracking()
+            .Where(o => o.Slug == MultiTenancySeed.DefaultOrganizationSlug)
+            .Select(o => (int?)o.Id)
+            .FirstOrDefaultAsync();
+
+        var memberships = await _context.OrganizationMembers
+            .AsNoTracking()
+            .Where(m => userIds.Contains(m.UserId) && m.Status != OrganizationMemberStatus.Removed)
+            .Select(m => new { m.UserId, m.OrganizationId, OrganizationName = m.Organization.Name, m.IsDefault })
+            .ToListAsync();
+
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var group in memberships.GroupBy(x => x.UserId))
+        {
+            var names = group
+                // سازمان اصلی (سالمندیار) نمایش داده نمی‌شود تا فقط سازمان جاری غیراصلی دیده شود.
+                .Where(x => !mainOrganizationId.HasValue || x.OrganizationId != mainOrganizationId.Value)
+                .OrderByDescending(x => x.IsDefault)
+                .Select(x => x.OrganizationName)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (names.Count > 0)
+            {
+                result[group.Key] = string.Join("، ", names);
+            }
+        }
+
+        return result;
     }
 
     private async Task<HashSet<string>> GetRemovedPatientUserIdsAsync(IReadOnlyCollection<string> userIds)
@@ -393,8 +453,38 @@ public class UserManagementService : IUserManagementService
         var isRemovedFromPatientsList = await _context.CareRecipients
             .AsNoTracking()
             .AnyAsync(cr => cr.UserId == userId && cr.IsRemovedFromPatientsList);
+        var organizations = await GetUserOrganizationsAsync(userId);
 
-        return MapDetailDto(user, roles, permissionsByRole, directPermissions, auditLogs, assignedPatients, isRemovedFromPatientsList);
+        return MapDetailDto(user, roles, permissionsByRole, directPermissions, auditLogs, assignedPatients, isRemovedFromPatientsList, organizations);
+    }
+
+    /// <summary>عضویت‌های فعال کاربر در سازمان‌ها به‌همراه نقش سازمانی، برای نمایش در پاپ‌آپ تخصیص/انتقال.</summary>
+    private async Task<List<UserOrganizationMembershipDto>> GetUserOrganizationsAsync(string userId)
+    {
+        var memberships = await _context.OrganizationMembers
+            .AsNoTracking()
+            .Where(m => m.UserId == userId && m.Status != OrganizationMemberStatus.Removed)
+            .OrderByDescending(m => m.IsDefault)
+            .ThenBy(m => m.Organization.Name)
+            .Select(m => new UserOrganizationMembershipDto
+            {
+                OrganizationId = m.OrganizationId,
+                OrganizationName = m.Organization.Name,
+                OrganizationRoleId = m.OrganizationRoleId,
+                RoleName = m.OrganizationRole != null ? m.OrganizationRole.Name : null,
+                IsDefault = m.IsDefault,
+                IsOwner = m.IsOwner
+            })
+            .ToListAsync();
+
+        foreach (var membership in memberships)
+        {
+            membership.RoleDisplayName = OrganizationRoleTemplates.ByName.TryGetValue(membership.RoleName ?? string.Empty, out var template)
+                ? template.DisplayName
+                : membership.RoleName;
+        }
+
+        return memberships;
     }
 
     public async Task<UserDetailDto> CreateUserAsync(CreateAdminUserDto dto, string adminId)
@@ -969,7 +1059,8 @@ public class UserManagementService : IUserManagementService
         List<string> roles,
         Dictionary<string, List<string>> permissionsByRole,
         List<string> directPermissions,
-        bool isRemovedFromPatientsList = false)
+        bool isRemovedFromPatientsList = false,
+        string? currentOrganizationName = null)
     {
         var effectivePermissions = roles
             .SelectMany(role => permissionsByRole.TryGetValue(role, out var permissions) ? permissions : [])
@@ -999,7 +1090,8 @@ public class UserManagementService : IUserManagementService
             CreatedAt = user.CreatedAt,
             LastLoginDate = user.LastLoginDate,
             LockoutEnd = user.LockoutEnd,
-            IsRemovedFromPatientsList = isRemovedFromPatientsList
+            IsRemovedFromPatientsList = isRemovedFromPatientsList,
+            CurrentOrganizationName = currentOrganizationName
         };
     }
 
@@ -1010,7 +1102,8 @@ public class UserManagementService : IUserManagementService
         List<string> directPermissions,
         List<AuditLogDto> auditLogs,
         List<UserPatientAssignmentDto> assignedPatients,
-        bool isRemovedFromPatientsList = false)
+        bool isRemovedFromPatientsList = false,
+        List<UserOrganizationMembershipDto>? organizations = null)
     {
         var baseDto = MapListDto(user, roles, permissionsByRole, directPermissions, isRemovedFromPatientsList);
         return new UserDetailDto
@@ -1039,7 +1132,8 @@ public class UserManagementService : IUserManagementService
             LockoutEnabled = user.LockoutEnabled,
             DirectPermissions = directPermissions,
             AuditLogs = auditLogs,
-            AssignedPatients = assignedPatients
+            AssignedPatients = assignedPatients,
+            Organizations = organizations ?? new List<UserOrganizationMembershipDto>()
         };
     }
 

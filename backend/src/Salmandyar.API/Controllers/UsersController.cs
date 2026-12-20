@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Salmandyar.Application.DTOs.MultiTenancy;
 using Salmandyar.Application.DTOs.Users;
+using Salmandyar.Application.Services.MultiTenancy;
 using Salmandyar.Application.Services.PatientSelfServiceAccess;
 using Salmandyar.Application.Services.Users;
 using Salmandyar.Domain.Constants;
@@ -15,11 +17,16 @@ public class UsersController : ControllerBase
 {
     private readonly IUserManagementService _userService;
     private readonly IPatientSelfServiceAccessService _patientSelfServiceAccessService;
+    private readonly IOrganizationMemberService _organizationMemberService;
 
-    public UsersController(IUserManagementService userService, IPatientSelfServiceAccessService patientSelfServiceAccessService)
+    public UsersController(
+        IUserManagementService userService,
+        IPatientSelfServiceAccessService patientSelfServiceAccessService,
+        IOrganizationMemberService organizationMemberService)
     {
         _userService = userService;
         _patientSelfServiceAccessService = patientSelfServiceAccessService;
+        _organizationMemberService = organizationMemberService;
     }
 
     [HttpGet]
@@ -139,6 +146,29 @@ public class UsersController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { error = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// تخصیص یا انتقال کاربر (همراه با نقش سازمانی) به سازمان دلخواه. فقط برای Super Admin.
+    /// </summary>
+    [HttpPost("{id}/organization")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    public async Task<IActionResult> AssignOrganization(string id, [FromBody] AssignOrganizationToUserDto dto)
+    {
+        try
+        {
+            var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = await _organizationMemberService.AssignUserToOrganizationAsync(id, dto, adminId);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
         }
     }
 

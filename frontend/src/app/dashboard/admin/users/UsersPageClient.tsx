@@ -9,6 +9,7 @@ import { toast } from 'react-hot-toast';
 import {
   Activity,
   Ban,
+  Building2,
   CheckCircle,
   Clock3,
   Eye,
@@ -46,6 +47,7 @@ import { AssignmentStatus, AssignmentType, ShiftSlot } from '@/types/assignment'
 import type { PatientList } from '@/types/patient';
 import { translateRole } from '@/utils/role-translation';
 import { PatientSelfServiceAccessModal } from '@/components/admin/users/PatientSelfServiceAccessModal';
+import { AssignOrganizationModal } from '@/components/admin/users/AssignOrganizationModal';
 import CaregiverProfileWizard from '@/components/caregiver-profile/CaregiverProfileWizard';
 import PersonnelContractsTab from '@/components/admin/contracts/PersonnelContractsTab';
 import {
@@ -190,6 +192,7 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
 
   const [users, setUsers] = useState<UserListDto[]>([]);
   const [selectedUserForAccess, setSelectedUserForAccess] = useState<UserListDto | null>(null);
+  const [selectedUserForOrganization, setSelectedUserForOrganization] = useState<UserDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
   const [filter, setFilter] = useState<UserFilterDto>({
@@ -1079,6 +1082,12 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
                             {user.firstName} {user.lastName}
                           </div>
                           <div className="text-xs text-slate-500">{user.nationalCode || 'بدون کد ملی'}</div>
+                          {user.currentOrganizationName ? (
+                            <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                              <Building2 className="h-3 w-3" />
+                              {user.currentOrganizationName}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </td>
@@ -1134,6 +1143,12 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
                       {user.firstName} {user.lastName}
                     </div>
                     <div className="mt-1 text-xs text-slate-500">{user.phoneNumber}</div>
+                    {user.currentOrganizationName ? (
+                      <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                        <Building2 className="h-3 w-3" />
+                        {user.currentOrganizationName}
+                      </div>
+                    ) : null}
                   </div>
                   <span className={`rounded-full px-2 py-1 text-xs ${user.isOnline ? 'bg-cyan-100 text-cyan-700' : 'bg-slate-100 text-slate-700'}`}>
                     {user.isOnline ? 'آنلاین' : 'آفلاین'}
@@ -1589,6 +1604,17 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
                     {canManageSelfService(selectedUser) && (
                       <ActionButton onClick={() => setSelectedUserForAccess(selectedUser)} icon={<Clock3 className="h-4 w-4" />} label="دسترسی ثبت اطلاعات" />
                     )}
+                    {isSuperAdmin && (
+                      <ActionButton
+                        onClick={() => {
+                          // ابتدا پاپ‌آپ جزئیات بسته می‌شود تا پاپ‌آپ تخصیص/انتقال قابل مشاهده و استفاده باشد.
+                          setDetailOpen(false);
+                          setSelectedUserForOrganization(selectedUser);
+                        }}
+                        icon={<Building2 className="h-4 w-4" />}
+                        label="تخصیص / انتقال سازمان"
+                      />
+                    )}
                     {isSuperAdmin && isCareRecipientRole(selectedUser) && selectedUser.isRemovedFromPatientsList && (
                       <ActionButton onClick={() => void handleAddToPatientsList(selectedUser)} icon={<UserPlus className="h-4 w-4" />} label="افزودن به مدیریت بیماران" />
                     )}
@@ -1928,6 +1954,13 @@ export default function UsersPageClient({ mode = 'users' }: { mode?: 'users' | '
         user={selectedUserForAccess}
         isOpen={Boolean(selectedUserForAccess)}
         onClose={() => setSelectedUserForAccess(null)}
+        onSaved={fetchUsers}
+      />
+
+      <AssignOrganizationModal
+        user={selectedUserForOrganization}
+        isOpen={Boolean(selectedUserForOrganization)}
+        onClose={() => setSelectedUserForOrganization(null)}
         onSaved={fetchUsers}
       />
     </div>

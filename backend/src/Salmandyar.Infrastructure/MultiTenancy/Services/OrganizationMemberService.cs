@@ -250,6 +250,136 @@ public sealed class OrganizationMemberService : IOrganizationMemberService
         };
     }
 
+    /// <summary>
+    /// تخصیص یا انتقال کاربر (همراه با نقش سازمانی) به سازمان دلخواه توسط Super Admin.
+    /// مستقل از سازمان فعال عمل می‌کند و عضویت قبلی در سایر سازمان‌ها را (در صورت درخواست) کنار می‌گذارد.
+    /// </summary>
+    public async Task<AddOrganizationMemberResultDto> AssignUserToOrganizationAsync(string userId, AssignOrganizationToUserDto dto, string actorUserId)
+    {
+        // عملیات حساس تخصیص/انتقال سازمان فقط برای Super Admin و خارج از حالت ورود مدیریتی مجاز است.
+        if (!_tenant.IsSuperAdmin || _tenant.IsImpersonating)
+        {
+            throw new OrganizationAccessDeniedException("تخصیص و انتقال سازمان کاربران فقط برای مدیر ارشد سامانه مجاز است.");
+        }
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            throw new InvalidOperationException("شناسه کاربر الزامی است.");
+        }
+
+        var organizationId = dto.OrganizationId;
+        var organizationExists = await _db.Organizations
+            .AsNoTracking()
+            .AnyAsync(o => o.Id == organizationId);
+        if (!organizationExists)
+        {
+            throw new KeyNotFoundException("سازمان مقصد یافت نشد.");
+        }
+
+        var user = await _identityService.GetUserByIdAsync(userId)
+            ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+
+        if (dto.OrganizationRoleId.HasValue)
+        {
+            await EnsureRoleBelongsToOrganizationAsync(organizationId, dto.OrganizationRoleId.Value);
+        }
+
+        // تضمین وجود نقش‌های سیستمی سازمان مقصد پیش از تخصیص.
+        await _provisioner.EnsureSystemRolesAsync(organizationId);
+        await _subscriptions.EnsureCapacityAsync(organizationId, "employees");
+
+        var member = await _db.OrganizationMembers
+            .Include(m => m.User)
+            .FirstOrDefaultAsync(m => m.OrganizationId == organizationId && m.UserId == user.Id);
+
+        var previousRoleId = member?.OrganizationRoleId;
+        var effectiveRoleId = dto.OrganizationRoleId;
+
+        if (member == null)
+        {
+            effectiveRoleId ??= await ResolveTransferOrganizationRoleIdAsync(user, organizationId);
+
+            // عضویت جدید با بهره‌گیری از منطق موجود تا از تکرار کد جلوگیری شود.
+            member = await AttachUserAsync(organizationId, user, effectiveRoleId, dto.JobTitle,
+                null, null, dto.SetAsDefault, false, actorUserId);
+        }
+        else if (member.Status == OrganizationMemberStatus.Removed)
+        {
+            // فعال‌سازی مجدد عضویت حذف‌شده قبلی.
+            effectiveRoleId ??= await ResolveTransferOrganizationRoleIdAsync(user, organizationId);
+
+            member.Status = OrganizationMemberStatus.Active;
+            member.RemovedAt = null;
+            member.OrganizationRoleId = effectiveRoleId;
+            if (!string.IsNullOrWhiteSpace(dto.JobTitle))
+            {
+                member.JobTitle = dto.JobTitle;
+            }
+            member.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            await SyncEmployeeRecordAsync(member, organizationId, user.Id);
+            await _db.SaveChangesAsync();
+        }
+        else
+        {
+            // عضویت فعال موجود: به‌روزرسانی نقش/عنوان.
+            if (effectiveRoleId.HasValue)
+            {
+                member.OrganizationRoleId = effectiveRoleId.Value;
+            }
+            if (!string.IsNullOrWhiteSpace(dto.JobTitle))
+            {
+                member.JobTitle = dto.JobTitle;
+            }
+            member.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+        }
+
+        // همگام‌سازی نقش هویتی متناظر تا پنل مقصد کاربر با نقش سازمانی جدید هم‌راستا بماند.
+        if (effectiveRoleId.HasValue)
+        {
+            await SyncMemberIdentityRoleAsync(user, previousRoleId, effectiveRoleId.Value);
+        }
+
+        // انتقال: کنارگذاشتن عضویت در سایر سازمان‌ها در صورت درخواست (مالکیت‌ها دست‌نخورده می‌ماند).
+        var removedFromOthers = 0;
+        if (dto.RemoveFromOtherOrganizations)
+        {
+            removedFromOthers = await DetachUserFromOtherOrganizationsAsync(user.Id, organizationId, actorUserId);
+        }
+
+        // تضمین عضویت پیش‌فرض: در صورت درخواست یا نبود عضویت پیش‌فرض دیگر.
+        var hasDefaultElsewhere = await _db.OrganizationMembers
+            .AnyAsync(m => m.UserId == user.Id && m.IsDefault
+                           && m.Status != OrganizationMemberStatus.Removed
+                           && m.Id != member.Id);
+
+        if ((dto.SetAsDefault || !hasDefaultElsewhere) && !member.IsDefault)
+        {
+            await ClearOtherDefaultsAsync(user.Id, member.Id);
+            member.IsDefault = true;
+            member.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+        }
+
+        await _audit.LogAsync(organizationId, "AssignUser", "OrganizationMember", member.Id.ToString(),
+            $"تخصیص «{user.FirstName} {user.LastName}» به سازمان"
+            + (removedFromOthers > 0 ? $" (انتقال از {removedFromOthers} سازمان قبلی)" : string.Empty),
+            userId: actorUserId);
+
+        return new AddOrganizationMemberResultDto
+        {
+            CreatedInvitation = false,
+            CreatedUser = false,
+            MemberId = member.Id,
+            UserId = user.Id,
+            Message = removedFromOthers > 0
+                ? "کاربر با موفقیت به سازمان مقصد منتقل شد."
+                : "کاربر با موفقیت به سازمان مقصد متصل شد."
+        };
+    }
+
     public async Task<OrganizationMemberDto> UpdateAsync(int organizationId, int memberId, UpdateOrganizationMemberDto dto, string actorUserId)
     {
         await _guard.EnsureManageAccessAsync(organizationId);
@@ -1004,6 +1134,57 @@ public sealed class OrganizationMemberService : IOrganizationMemberService
             .FirstOrDefaultAsync();
     }
 
+    /// <summary>
+    /// تعیین نقش سازمانی کاربر در سازمان مقصد هنگام تخصیص/انتقال، بدون انتخاب صریح نقش.
+    /// اولویت: نگاشت نقش‌های هویتی کاربر ← نقش سازمانی فعلی او در عضویت پیش‌فرضش ← نقش پیش‌فرض سازمان.
+    /// این کار از پیش‌فرض شدن ناصحیح روی «مدیر سازمان» جلوگیری می‌کند.
+    /// </summary>
+    private async Task<int?> ResolveTransferOrganizationRoleIdAsync(User user, int targetOrganizationId)
+    {
+        var identityRoles = (await _identityService.GetUserRolesAsync(user)).ToList();
+        var mappedRoleName = OrganizationRoleTemplates.ToOrganizationRoleName(identityRoles);
+
+        if (!string.IsNullOrWhiteSpace(mappedRoleName))
+        {
+            var mappedRoleId = await GetRoleIdByNameAsync(targetOrganizationId, mappedRoleName!);
+            if (mappedRoleId.HasValue)
+            {
+                return mappedRoleId;
+            }
+        }
+
+        // نقش سازمانی فعلی کاربر از عضویت پیش‌فرض/اصلی‌اش استخراج می‌شود.
+        var currentRoleName = await _db.OrganizationMembers
+            .AsNoTracking()
+            .Where(m => m.UserId == user.Id
+                        && m.Status != OrganizationMemberStatus.Removed
+                        && m.OrganizationRoleId != null)
+            .OrderByDescending(m => m.IsDefault)
+            .ThenBy(m => m.JoinedAt)
+            .Select(m => m.OrganizationRole!.Name)
+            .FirstOrDefaultAsync();
+
+        if (!string.IsNullOrWhiteSpace(currentRoleName))
+        {
+            var currentRoleId = await GetRoleIdByNameAsync(targetOrganizationId, currentRoleName!);
+            if (currentRoleId.HasValue)
+            {
+                return currentRoleId;
+            }
+        }
+
+        return await GetDefaultRoleIdAsync(targetOrganizationId);
+    }
+
+    private async Task<int?> GetRoleIdByNameAsync(int organizationId, string roleName)
+    {
+        var normalized = roleName.Trim().ToUpperInvariant();
+        return await _db.OrganizationRoles
+            .Where(r => r.OrganizationId == organizationId && r.NormalizedName == normalized)
+            .Select(r => (int?)r.Id)
+            .FirstOrDefaultAsync();
+    }
+
     private async Task EnsureRoleBelongsToOrganizationAsync(int organizationId, int roleId)
     {
         var exists = await _db.OrganizationRoles
@@ -1012,6 +1193,66 @@ public sealed class OrganizationMemberService : IOrganizationMemberService
         {
             throw new InvalidOperationException("نقش انتخابی متعلق به این سازمان نیست.");
         }
+    }
+
+    /// <summary>
+    /// حذف (کنارگذاشتن) عضویت کاربر از سایر سازمان‌ها به‌جز سازمان هدف.
+    /// عضویت‌هایی که کاربر در آن‌ها مالک سازمان است حفظ می‌شوند تا سازمان بدون مالک نماند.
+    /// </summary>
+    private async Task<int> DetachUserFromOtherOrganizationsAsync(string userId, int keepOrganizationId, string actorUserId)
+    {
+        var others = await _db.OrganizationMembers
+            .Where(m => m.UserId == userId
+                        && m.OrganizationId != keepOrganizationId
+                        && m.Status != OrganizationMemberStatus.Removed)
+            .ToListAsync();
+
+        if (others.Count == 0)
+        {
+            return 0;
+        }
+
+        var now = DateTime.UtcNow;
+        var detached = new List<OrganizationMember>();
+
+        foreach (var other in others)
+        {
+            // مالکیت سازمان قابل جابه‌جایی نیست تا سازمان بدون مالک نماند.
+            if (other.IsOwner)
+            {
+                continue;
+            }
+
+            other.Status = OrganizationMemberStatus.Removed;
+            other.IsDefault = false;
+            other.RemovedAt = now;
+            other.UpdatedAt = now;
+            detached.Add(other);
+
+            var employee = await _db.EmployeeOrganizations
+                .FirstOrDefaultAsync(e => e.OrganizationId == other.OrganizationId && e.UserId == userId);
+            if (employee != null)
+            {
+                employee.Status = EmployeeCollaborationStatus.Terminated;
+                employee.LeftAt = now;
+                employee.UpdatedAt = now;
+            }
+        }
+
+        if (detached.Count == 0)
+        {
+            return 0;
+        }
+
+        await _db.SaveChangesAsync();
+
+        foreach (var other in detached)
+        {
+            await _audit.LogAsync(other.OrganizationId, "Transfer", "OrganizationMember", other.Id.ToString(),
+                "انتقال کاربر به سازمان دیگر توسط مدیر ارشد سامانه", userId: actorUserId);
+        }
+
+        return detached.Count;
     }
 
     private async Task ClearOtherDefaultsAsync(string userId, int exceptMemberId)

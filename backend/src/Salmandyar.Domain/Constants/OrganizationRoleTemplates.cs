@@ -181,4 +181,44 @@ public static class OrganizationRoleTemplates
         Names.Caregiver => Roles.ElderlyCareAssistant,
         _ => Roles.Staff
     };
+
+    /// <summary>
+    /// اولویت نگاشت نقش‌های هویتی به نقش سازمانی متناظر (از مدیریتی به عملیاتی).
+    /// برای هم‌راستاسازی نقش سازمانی عضو با نقش واقعی کاربر استفاده می‌شود.
+    /// </summary>
+    private static readonly (string IdentityRole, string OrganizationRole)[] IdentityRolePriority =
+    {
+        (Roles.OrganizationOwner, Names.Owner),
+        (Roles.OrganizationAdmin, Names.Admin),
+        (Roles.Admin, Names.Admin),
+        (Roles.Manager, Names.DepartmentManager),
+        (Roles.Supervisor, Names.Supervisor),
+        (Roles.Nurse, Names.Nurse),
+        (Roles.AssistantNurse, Names.AssistantNurse),
+        (Roles.Physiotherapist, Names.Physiotherapist),
+        (Roles.ElderlyCareAssistant, Names.Caregiver),
+        (Roles.Staff, Names.Caregiver)
+    };
+
+    /// <summary>
+    /// نگاشت نقش‌های هویتی کاربر به نام نقش سازمانی متناظر (معکوس <see cref="ToIdentityRoleName"/>).
+    /// در صورت نبود نگاشت مقدار null برمی‌گرداند تا فراخوان به نقش پیش‌فرض برگردد.
+    /// </summary>
+    public static string? ToOrganizationRoleName(IReadOnlyCollection<string> identityRoles)
+    {
+        if (identityRoles.Count == 0)
+        {
+            return null;
+        }
+
+        foreach (var (identityRole, organizationRole) in IdentityRolePriority)
+        {
+            if (identityRoles.Contains(identityRole, StringComparer.OrdinalIgnoreCase))
+            {
+                return organizationRole;
+            }
+        }
+
+        return null;
+    }
 }

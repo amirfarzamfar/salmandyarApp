@@ -37,6 +37,13 @@ public interface IOrganizationMemberService
     Task<PagedResponse<OrganizationMemberDto>> GetPagedAsync(int organizationId, OrganizationMemberQueryFilter filter);
     Task<OrganizationMemberDto?> GetByIdAsync(int organizationId, int memberId);
     Task<AddOrganizationMemberResultDto> AddAsync(int organizationId, AddOrganizationMemberDto dto, string actorUserId);
+
+    /// <summary>
+    /// تخصیص یا انتقال کاربر (همراه با نقش سازمانی) به سازمان دلخواه توسط Super Admin.
+    /// برخلاف <see cref="AddAsync"/> که به سازمان مسیر جاری محدود است، این متد مستقل از سازمان فعال
+    /// عمل می‌کند و اجازه می‌دهد کاربر حتی از سازمان دیگری به سازمان مقصد منتقل شود.
+    /// </summary>
+    Task<AddOrganizationMemberResultDto> AssignUserToOrganizationAsync(string userId, AssignOrganizationToUserDto dto, string actorUserId);
     Task<OrganizationMemberDto> UpdateAsync(int organizationId, int memberId, UpdateOrganizationMemberDto dto, string actorUserId);
     Task RemoveAsync(int organizationId, int memberId, string actorUserId);
     Task<OrganizationMemberDto> SetStatusAsync(int organizationId, int memberId, bool isActive, string actorUserId);

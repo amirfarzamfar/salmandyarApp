@@ -20,6 +20,11 @@ public class UserListDto
     public DateTime? LastLoginDate { get; set; }
     public DateTimeOffset? LockoutEnd { get; set; }
     public bool IsRemovedFromPatientsList { get; set; }
+
+    /// <summary>
+    /// نام سازمان(های) فعلی کاربر؛ تنها زمانی مقدار می‌گیرد که کاربر عضو سازمان اصلی (سالمندیار) نباشد.
+    /// </summary>
+    public string? CurrentOrganizationName { get; set; }
 }
 
 public class UserDetailDto : UserListDto
@@ -31,6 +36,20 @@ public class UserDetailDto : UserListDto
     public List<string> DirectPermissions { get; set; } = new();
     public List<AuditLogDto> AuditLogs { get; set; } = new();
     public List<UserPatientAssignmentDto> AssignedPatients { get; set; } = new();
+
+    /// <summary>سازمان‌های فعلی کاربر (عضویت‌های فعال) برای نمایش در پاپ‌آپ تخصیص/انتقال.</summary>
+    public List<UserOrganizationMembershipDto> Organizations { get; set; } = new();
+}
+
+public class UserOrganizationMembershipDto
+{
+    public int OrganizationId { get; set; }
+    public string OrganizationName { get; set; } = string.Empty;
+    public int? OrganizationRoleId { get; set; }
+    public string? RoleName { get; set; }
+    public string? RoleDisplayName { get; set; }
+    public bool IsDefault { get; set; }
+    public bool IsOwner { get; set; }
 }
 
 public class AuditLogDto

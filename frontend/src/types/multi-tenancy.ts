@@ -479,6 +479,17 @@ export interface AddOrganizationMemberResultDto {
   message: string;
 }
 
+/** تخصیص یا انتقال کاربر (همراه با نقش سازمانی) به سازمان دلخواه؛ فقط برای Super Admin. */
+export interface AssignOrganizationToUserDto {
+  organizationId: number;
+  organizationRoleId?: number | null;
+  jobTitle?: string | null;
+  /** حذف عضویت از سایر سازمان‌ها (انتقال کامل). */
+  removeFromOtherOrganizations?: boolean;
+  /** تنظیم سازمان مقصد به‌عنوان سازمان پیش‌فرض کاربر. */
+  setAsDefault?: boolean;
+}
+
 export interface UpdateOrganizationMemberDto {
   organizationRoleId?: number | null;
   jobTitle?: string | null;

@@ -98,6 +98,32 @@ public class UpdateMemberStatusDto
     public bool IsActive { get; set; }
 }
 
+/// <summary>
+/// تخصیص یا انتقال یک کاربر همراه با نقش سازمانی به یک سازمان دلخواه (فقط Super Admin).
+/// این عملیات مستقل از سازمان فعال است و اجازه می‌دهد کاربر حتی از سازمان دیگری
+/// (از جمله سازمان اصلی سالمندیار) به سازمان مقصد منتقل شود.
+/// </summary>
+public class AssignOrganizationToUserDto
+{
+    /// <summary>شناسه سازمان مقصد.</summary>
+    public int OrganizationId { get; set; }
+
+    /// <summary>نقش سازمانی کاربر در سازمان مقصد؛ در صورت خالی بودن، نقش پیش‌فرض سازمان انتخاب می‌شود.</summary>
+    public int? OrganizationRoleId { get; set; }
+
+    /// <summary>عنوان شغلی اختیاری کاربر در سازمان مقصد.</summary>
+    public string? JobTitle { get; set; }
+
+    /// <summary>
+    /// در صورت فعال بودن، عضویت کاربر از سایر سازمان‌ها حذف می‌شود (انتقال کامل).
+    /// مالکیت سازمان‌ها هرگز برداشته نمی‌شود تا سازمان بدون مالک نماند.
+    /// </summary>
+    public bool RemoveFromOtherOrganizations { get; set; }
+
+    /// <summary>سازمان مقصد به‌عنوان سازمان پیش‌فرض کاربر تنظیم شود.</summary>
+    public bool SetAsDefault { get; set; } = true;
+}
+
 // ===================== Roles =====================
 
 public class OrganizationRoleDto

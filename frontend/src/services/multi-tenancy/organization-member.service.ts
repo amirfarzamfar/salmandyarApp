@@ -2,6 +2,7 @@ import api from '@/lib/axios';
 import {
   AddOrganizationMemberDto,
   AddOrganizationMemberResultDto,
+  AssignOrganizationToUserDto,
   OrganizationInvitationDto,
   OrganizationInvitationQueryFilter,
   OrganizationMemberDto,
@@ -27,6 +28,14 @@ export const organizationMemberService = {
   add: async (organizationId: number, dto: AddOrganizationMemberDto) => {
     const response = await api.post<AddOrganizationMemberResultDto>(
       `/admin/organizations/${organizationId}/members`,
+      dto
+    );
+    return response.data;
+  },
+  /** تخصیص یا انتقال کاربر همراه با نقش به سازمان دلخواه (فقط Super Admin). */
+  assignUserToOrganization: async (userId: string, dto: AssignOrganizationToUserDto) => {
+    const response = await api.post<AddOrganizationMemberResultDto>(
+      `/admin/users/${userId}/organization`,
       dto
     );
     return response.data;

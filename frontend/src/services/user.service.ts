@@ -24,6 +24,7 @@ export interface UserListDto {
   lastLoginDate?: string;
   lockoutEnd?: string;
   isRemovedFromPatientsList: boolean;
+  currentOrganizationName?: string;
 }
 
 export interface UserDetailDto extends UserListDto {
@@ -34,6 +35,17 @@ export interface UserDetailDto extends UserListDto {
   directPermissions: string[];
   auditLogs: AuditLogDto[];
   assignedPatients: UserPatientAssignmentDto[];
+  organizations: UserOrganizationMembershipDto[];
+}
+
+export interface UserOrganizationMembershipDto {
+  organizationId: number;
+  organizationName: string;
+  organizationRoleId?: number | null;
+  roleName?: string | null;
+  roleDisplayName?: string | null;
+  isDefault: boolean;
+  isOwner: boolean;
 }
 
 export interface AuditLogDto {

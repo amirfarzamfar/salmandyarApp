@@ -866,6 +866,9 @@ public static class DbInitializer
         // مهاجرت کاربران دارای نقش Admin که مالک/مدیر سازمان هستند به نقش‌های هویتی اختصاصی سازمان.
         await MigrateOrganizationOwnerAdminRolesAsync(context, userManager, roleManager);
 
+        // هم‌راستاسازی نقش سازمانی اعضا با نقش واقعی‌شان (اصلاح نقش اشتباه «مدیر سازمان»). Idempotent.
+        await ReconcileOrganizationMemberRolesAsync(context);
+
         // دادهٔ نمونهٔ کامل یار بازار (فازهای ۱ تا ۵): ۵ رکورد از هر موجودیت برای تست همهٔ امکانات.
         // پس از MultiTenancySeed اجرا می‌شود تا سازمان پیش‌فرض برای ارائه‌دهندهٔ حقوقی موجود باشد.
         await MarketplaceSampleDataSeed.SeedAsync(context, userManager);
@@ -951,6 +954,91 @@ public static class DbInitializer
             {
                 await userManager.AddToRoleAsync(user, targetRole);
             }
+        }
+    }
+
+    /// <summary>
+    /// نقش سازمانی اعضایی که به‌اشتباه نقش «مدیر سازمان» (نقش پیش‌فرض سازمان) گرفته‌اند را با نقش
+    /// واقعی‌شان (بر اساس نقش‌های هویتی) هم‌راستا می‌کند؛ مثلاً پرستار → نقش «پرستار».
+    /// فقط اعضای غیرمالک که نقش سازمانی‌شان دقیقاً «مدیر سازمان» است و نقش هویتی مدیریتی ندارند
+    /// اصلاح می‌شوند. Idempotent است.
+    /// </summary>
+    private static async Task ReconcileOrganizationMemberRolesAsync(ApplicationDbContext context)
+    {
+        var candidates = await context.OrganizationMembers
+            .Where(m => m.Status != OrganizationMemberStatus.Removed
+                        && !m.IsOwner
+                        && m.OrganizationRole != null
+                        && m.OrganizationRole.Name == OrganizationRoleTemplates.Names.Admin)
+            .Select(m => new { m.Id, m.UserId, m.OrganizationId })
+            .ToListAsync();
+
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        var userIds = candidates.Select(c => c.UserId).Distinct().ToList();
+        var organizationIds = candidates.Select(c => c.OrganizationId).Distinct().ToList();
+
+        var roleNameById = await context.Roles.ToDictionaryAsync(r => r.Id, r => r.Name ?? string.Empty);
+        var userRolePairs = await context.UserRoles
+            .Where(ur => userIds.Contains(ur.UserId))
+            .Select(ur => new { ur.UserId, ur.RoleId })
+            .ToListAsync();
+
+        var rolesByUser = userRolePairs
+            .GroupBy(x => x.UserId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => roleNameById.TryGetValue(x.RoleId, out var name) ? name : string.Empty)
+                      .Where(n => !string.IsNullOrWhiteSpace(n))
+                      .ToList(),
+                StringComparer.Ordinal);
+
+        var organizationRoles = await context.OrganizationRoles
+            .Where(r => organizationIds.Contains(r.OrganizationId))
+            .Select(r => new { r.Id, r.OrganizationId, r.Name })
+            .ToListAsync();
+        var rolesByOrganization = organizationRoles
+            .GroupBy(r => r.OrganizationId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.ToDictionary(r => r.Name, r => r.Id, StringComparer.OrdinalIgnoreCase));
+
+        var candidateIds = candidates.Select(c => c.Id).ToList();
+        var members = await context.OrganizationMembers
+            .Where(m => candidateIds.Contains(m.Id))
+            .ToListAsync();
+
+        var changed = false;
+        foreach (var member in members)
+        {
+            if (!rolesByUser.TryGetValue(member.UserId, out var identityRoles))
+            {
+                continue;
+            }
+
+            var mappedRoleName = OrganizationRoleTemplates.ToOrganizationRoleName(identityRoles);
+            if (string.IsNullOrWhiteSpace(mappedRoleName)
+                || string.Equals(mappedRoleName, OrganizationRoleTemplates.Names.Admin, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (rolesByOrganization.TryGetValue(member.OrganizationId, out var roleMap)
+                && roleMap.TryGetValue(mappedRoleName!, out var targetRoleId)
+                && member.OrganizationRoleId != targetRoleId)
+            {
+                member.OrganizationRoleId = targetRoleId;
+                member.UpdatedAt = DateTime.UtcNow;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await context.SaveChangesAsync();
         }
     }
 
