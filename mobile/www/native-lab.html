@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="color-scheme" content="light" />
+    <title>آزمایشگاه Native — سالمندیار</title>
+    <style>
+      :root {
+        --brand: #0f766e;
+        --brand-2: #14b8a6;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --line: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --ok: #047857;
+        --warn: #b45309;
+        --err: #b91c1c;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: Vazirmatn, Tahoma, system-ui, -apple-system, "Segoe UI",
+          sans-serif;
+        padding: calc(env(safe-area-inset-top, 0px) + 14px)
+          calc(env(safe-area-inset-right, 0px) + 14px)
+          calc(env(safe-area-inset-bottom, 0px) + 28px)
+          calc(env(safe-area-inset-left, 0px) + 14px);
+        line-height: 1.9;
+      }
+      .wrap {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0;
+        font-weight: 800;
+      }
+      .back {
+        font-size: 13px;
+        color: #fff;
+        background: var(--brand);
+        text-decoration: none;
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+      .env {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 14px 15px 16px;
+        margin-bottom: 13px;
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--brand);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        flex: 1 1 46%;
+        min-height: 46px;
+        padding: 11px 12px;
+        border: 1px solid var(--brand);
+        border-radius: 12px;
+        background: #fff;
+        color: var(--brand);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button.solid {
+        background: linear-gradient(135deg, var(--brand), var(--brand-2));
+        border-color: transparent;
+        color: #fff;
+      }
+      button.danger {
+        border-color: var(--err);
+        color: var(--err);
+      }
+      button:active {
+        opacity: 0.85;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      pre {
+        margin: 10px 0 0;
+        padding: 11px;
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 11px;
+        font-size: 11.5px;
+        line-height: 1.75;
+        direction: ltr;
+        text-align: left;
+        white-space: pre-wrap;
+        word-break: break-all;
+        max-height: 260px;
+        overflow: auto;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+      }
+      .none {
+        color: var(--muted);
+        font-size: 12.5px;
+        margin: 8px 0 0;
+      }
+      .msg {
+        font-size: 13px;
+        margin: 8px 0 0;
+        font-weight: 700;
+      }
+      .msg.ok {
+        color: var(--ok);
+      }
+      .msg.warn {
+        color: var(--warn);
+      }
+      .msg.err {
+        color: var(--err);
+      }
+      .preview {
+        margin-top: 11px;
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+        padding: 8px;
+        text-align: center;
+        min-height: 60px;
+      }
+      .preview img {
+        max-width: 100%;
+        max-height: 240px;
+        border-radius: 8px;
+        display: block;
+        margin: 0 auto;
+      }
+      .preview .none {
+        margin: 12px 0;
+      }
+      input[type="text"] {
+        width: 100%;
+        min-height: 46px;
+        padding: 11px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 15px;
+        margin-bottom: 8px;
+      }
+      .blocked {
+        background: var(--surface);
+        border: 1px solid var(--err);
+        border-radius: 18px;
+        padding: 20px;
+        text-align: center;
+      }
+      .blocked h2 {
+        color: var(--err);
+        margin: 0 0 8px;
+        font-size: 17px;
+      }
+      .blocked p {
+        color: var(--muted);
+        margin: 0;
+        font-size: 13.5px;
+      }
+      .hint {
+        margin: 9px 0 0;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="back" href="index.html">بازگشت</a>
+        <h1>آزمایشگاه Native</h1>
+      </header>
+      <p class="env" id="env">—</p>
+
+      <section class="blocked" id="gate" hidden>
+        <h2>صفحه آزمایشی غیرفعال است</h2>
+        <p id="gateMsg">
+          این صفحه فقط در محیط «پوسته محلی» و با فعال‌سازی صریح
+          <code>CAP_NATIVE_LAB=1</code> قابل مشاهده است.
+        </p>
+      </section>
+
+      <div id="lab" hidden>
+        <section class="card">
+          <h2>۱. وضعیت مجوزها</h2>
+          <div class="row">
+            <button id="btnPermCheck">خواندن وضعیت مجوزها</button>
+            <button id="btnPermRequest">درخواست مجوز دوربین</button>
+          </div>
+          <pre id="permOut">—</pre>
+          <p class="hint">
+            برای تست «ردکردن مجوز»: در تنظیمات اندروید مجوز دوربین را لغو کنید و
+            سپس «گرفتن عکس» را بزنید.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>۲. دوربین و گالری</h2>
+          <div class="row">
+            <button id="btnCamera" class="solid">گرفتن عکس با دوربین</button>
+            <button id="btnGallery">انتخاب تصویر از گالری</button>
+          </div>
+          <div class="preview" id="preview">
+            <p class="none">تصویری انتخاب نشده است.</p>
+          </div>
+          <p class="msg" id="mediaMsg"></p>
+          <pre id="mediaOut">—</pre>
+          <div class="row">
+            <button id="btnKeep">ذخیره در فضای خصوصی اپ</button>
+            <button id="btnShareImage">اشتراک‌گذاری تصویر</button>
+          </div>
+          <p class="hint">
+            تصاویر آزمایشی هرگز به گالری عمومی ذخیره نمی‌شوند
+            (saveToGallery=false) و حداکثر حجم مجاز ۸ مگابایت است.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>۳. فایل</h2>
+          <div class="row">
+            <button id="btnWrite">نوشتن فایل آزمایشی</button>
+            <button id="btnRead">خواندن فایل آزمایشی</button>
+            <button id="btnStat">اندازه و مسیر فایل</button>
+            <button id="btnDeleteFile" class="danger">حذف فایل آزمایشی</button>
+          </div>
+          <pre id="fileOut">—</pre>
+          <p class="hint">
+            محتوای فایل آزمایشی فقط یک نشانگر ساختگی است و هیچ داده بیماری در آن
+            وجود ندارد.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>۴. مرورگر سیستم</h2>
+          <div class="row">
+            <button id="btnBrowser">بازکردن لینک خارجی</button>
+          </div>
+          <pre id="browserOut">—</pre>
+          <p class="hint">
+            فقط نشانی‌های https مجازند؛ پروتکل‌های دیگر (مثل http، javascript و
+            intent) رد می‌شوند. لینک‌های داخلی سالمندیار در WebView می‌مانند.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>۵. کیبورد</h2>
+          <input
+            id="kbInput"
+            type="text"
+            placeholder="برای تست کیبورد اینجا بنویسید…"
+            autocomplete="off"
+          />
+          <div class="row">
+            <button id="btnKbShow">نمایش کیبورد</button>
+            <button id="btnKbHide">بستن کیبورد</button>
+          </div>
+          <pre id="kbOut">—</pre>
+        </section>
+
+        <section class="card">
+          <h2>۶. پاک‌سازی داده‌های آزمایشی</h2>
+          <div class="row">
+            <button id="btnCleanup" class="danger">
+              پاک‌کردن همه داده‌های آزمایشی
+            </button>
+          </div>
+          <pre id="cleanOut">—</pre>
+        </section>
+
+        <section class="card">
+          <h2>۷. گزارش عملیات</h2>
+          <pre id="logOut">—</pre>
+          <div class="row">
+            <button id="btnClearLog">پاک‌کردن گزارش</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script src="runtime-config.js"></script>
+    <script>
+      // آزمایشگاه Native — صفحه تشخیصی فاز ۶
+      //
+      // هدف: اجرای واقعی قابلیت‌های بومی (دوربین، فایل، اشتراک‌گذاری، مرورگر
+      // سیستمی و کیبورد) پیش از اتصال به Staging.
+      //
+      // قواعد:
+      //  - فقط در محیط local و با CAP_NATIVE_LAB=1 فعال می‌شود.
+      //  - هیچ داده بیمار واقعی تولید یا ذخیره نمی‌کند.
+      //  - هیچ Mock یا پاسخ جعلی وجود ندارد؛ هر دکمه همان API بومی را صدا می‌زند.
+      (function () {
+        var runtime = window.SALMANDYAR_RUNTIME || {};
+        var envEl = document.getElementById("env");
+        var gateEl = document.getElementById("gate");
+        var gateMsgEl = document.getElementById("gateMsg");
+        var labEl = document.getElementById("lab");
+
+        envEl.textContent = "محیط: " + (runtime.label || runtime.env || "نامشخص");
+
+        // --- دروازه امنیتی: صفحه هرگز بیرون از محیط local فعال نمی‌شود ---
+        if (!runtime.nativeLab) {
+          gateEl.hidden = false;
+          labEl.hidden = true;
+          if (runtime.env === "production") {
+            gateMsgEl.textContent =
+              "طبق سیاست پروژه، اتصال و ابزارهای محیط تولید در این فاز غیرفعال هستند.";
+          }
+          return;
+        }
+        gateEl.hidden = true;
+        labEl.hidden = false;
+
+        // --- دسترسی به پلاگین‌های بومی ---
+        var Plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+        var Camera = Plugins.Camera;
+        var Filesystem = Plugins.Filesystem;
+        var Share = Plugins.Share;
+        var Browser = Plugins.Browser;
+        var Keyboard = Plugins.Keyboard;
+
+        // مسیرهای آزمایشی داخل فضای خصوصی اپلیکیشن (Directory.Data)
+        var LAB_DIR = "native-lab";
+        var TEXT_FILE = LAB_DIR + "/lab-note.txt";
+        var IMAGE_FILE = LAB_DIR + "/lab-photo.jpg";
+        var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+        // نشانی آزمایشی خارجی: دامنه رزروشده IANA، بدون داده کاربر.
+        var EXTERNAL_TEST_URL = "https://example.com/";
+
+        var lastMedia = null;
+
+        // --- گزارش عملیات (بدون هیچ داده حساس) ---
+        var logEl = document.getElementById("logOut");
+        var logLines = [];
+        function log(label, result) {
+          var stamp = new Date().toLocaleTimeString("fa-IR");
+          logLines.push("[" + stamp + "] " + label + " → " + result);
+          logEl.textContent = logLines.slice(-40).join("\n");
+          logEl.scrollTop = logEl.scrollHeight;
+        }
+        function safe(value) {
+          if (value === undefined) return "undefined";
+          if (value === null) return "null";
+          try {
+            if (typeof value === "string") return value;
+            return JSON.stringify(value);
+          } catch (e) {
+            return String(value);
+          }
+        }
+        function show(id, value) {
+          document.getElementById(id).textContent =
+            typeof value === "string" ? value : JSON.stringify(value, null, 2);
+        }
+        function setMsg(el, kind, text) {
+          el.className = "msg " + kind;
+          el.textContent = text;
+        }
+        function busy(button, on, labelBusy, labelIdle) {
+          button.disabled = on;
+          button.textContent = on ? labelBusy : labelIdle;
+        }
+        // پیام‌های خطای Capacitor به زبان قابل‌فهم کاربر
+        function humanError(err) {
+          var raw = (err && (err.message || err.errorMessage)) || String(err);
+          if (/cancel/i.test(raw)) return "عملیات توسط کاربر لغو شد.";
+          if (/denied|permission/i.test(raw)) {
+            return "مجوز لازم داده نشده است. از بخش «وضعیت مجوزها» مجوز را بررسی کنید.";
+          }
+          if (/not implemented|unimplemented|not available/i.test(raw)) {
+            return "این قابلیت در این پلتفرم در دسترس نیست.";
+          }
+          if (/no image picked|no image/i.test(raw)) return "تصویری انتخاب نشد.";
+          return raw;
+        }
+        function requirePlugin(plugin, name) {
+          if (plugin) return true;
+          log(name, "پلاگین در دسترس نیست");
+          return false;
+        }
+
+        // =================== ۱. مجوزها ===================
+        var permOut = "—";
+        document
+          .getElementById("btnPermCheck")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Camera, "بررسی مجوزها")) return;
+            try {
+              var st = await Camera.checkPermissions();
+              permOut = JSON.stringify(st, null, 2);
+              show("permOut", permOut);
+              log("بررسی مجوزها", "camera=" + st.camera + " photos=" + st.photos);
+            } catch (e) {
+              show("permOut", humanError(e));
+              log("بررسی مجوزها", "خطا: " + humanError(e));
+            }
+          });
+
+        document
+          .getElementById("btnPermRequest")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Camera, "درخواست مجوز")) return;
+            try {
+              var st = await Camera.requestPermissions({
+                permissions: ["camera", "photos"],
+              });
+              show("permOut", JSON.stringify(st, null, 2));
+              log("درخواست مجوز", "camera=" + st.camera + " photos=" + st.photos);
+            } catch (e) {
+              show("permOut", humanError(e));
+              log("درخواست مجوز", "خطا: " + humanError(e));
+            }
+          });
+
+        // =================== ۲. دوربین و گالری ===================
+        var mediaMsg = document.getElementById("mediaMsg");
+        var previewEl = document.getElementById("preview");
+
+        function renderMedia(res) {
+          if (!res || !res.webPath) {
+            previewEl.innerHTML =
+              '<p class="none">تصویری برای نمایش وجود ندارد.</p>';
+            return;
+          }
+          previewEl.innerHTML = "";
+          var img = document.createElement("img");
+          img.alt = "پیش‌نمایش تصویر آزمایشی";
+          img.src = res.webPath;
+          previewEl.appendChild(img);
+        }
+
+        function acceptMedia(res, label) {
+          var meta = res.metadata || {};
+          var size = typeof meta.size === "number" ? meta.size : null;
+          var info = {
+            uri: res.uri || "(فقط وب)",
+            webPath: res.webPath || "(ندارد)",
+            format: meta.format || "(نامشخص)",
+            sizeBytes: size,
+            resolution: meta.resolution || "(نامشخص)",
+            // ذخیره در گالری عمومی باید در همه حال false بماند.
+            savedToPublicGallery: res.saved === true,
+          };
+          show("mediaOut", info);
+
+          if (size !== null && size > MAX_IMAGE_BYTES) {
+            lastMedia = null;
+            renderMedia(null);
+            setMsg(
+              mediaMsg,
+              "warn",
+              "تصویر انتخاب‌شده بزرگ‌تر از حد مجاز (۸ مگابایت) است و پذیرفته نشد."
+            );
+            log(label, "رد شد — حجم " + size + " بایت");
+            return;
+          }
+
+          lastMedia = res;
+          renderMedia(res);
+          setMsg(mediaMsg, "ok", "تصویر پذیرفته شد (" + label + ").");
+          log(
+            label,
+            "موفق — format=" +
+              info.format +
+              " size=" +
+              (size === null ? "نامشخص" : size + "B") +
+              " gallerySaved=" +
+              info.savedToPublicGallery
+          );
+        }
+
+        function handleMediaError(label, err) {
+          lastMedia = null;
+          renderMedia(null);
+          setMsg(mediaMsg, "err", humanError(err));
+          show("mediaOut", humanError(err));
+          log(label, "خطا: " + humanError(err));
+        }
+
+        var btnCamera = document.getElementById("btnCamera");
+        btnCamera.addEventListener("click", async function () {
+          if (!requirePlugin(Camera, "دوربین")) return;
+          busy(btnCamera, true, "در حال بازکردن دوربین…", "گرفتن عکس با دوربین");
+          try {
+            // includeMetadata برای بررسی حجم/فرمت بدون درخواست اضافه؛
+            // خروجی به‌صورت URI است تا تبدیل غیرضروری به Base64 انجام نشود.
+            var res = await Camera.takePhoto({
+              quality: 70,
+              targetWidth: 1280,
+              correctOrientation: true,
+              saveToGallery: false,
+              includeMetadata: true,
+            });
+            acceptMedia(res, "دوربین");
+          } catch (e) {
+            handleMediaError("دوربین", e);
+          } finally {
+            busy(btnCamera, false, "", "گرفتن عکس با دوربین");
+          }
+        });
+
+        var btnGallery = document.getElementById("btnGallery");
+        btnGallery.addEventListener("click", async function () {
+          if (!requirePlugin(Camera, "گالری")) return;
+          busy(btnGallery, true, "در حال بازکردن گالری…", "انتخاب تصویر از گالری");
+          try {
+            var out = await Camera.chooseFromGallery({
+              mediaType: "photo",
+              allowMultipleSelection: false,
+              includeMetadata: true,
+            });
+            var first = out && out.results && out.results[0];
+            if (!first) {
+              setMsg(mediaMsg, "warn", "تصویری انتخاب نشد.");
+              log("گالری", "بدون نتیجه");
+              return;
+            }
+            acceptMedia(first, "گالری");
+          } catch (e) {
+            handleMediaError("گالری", e);
+          } finally {
+            busy(btnGallery, false, "", "انتخاب تصویر از گالری");
+          }
+        });
+
+        // --- ذخیره در فضای خصوصی اپ ---
+        var btnKeep = document.getElementById("btnKeep");
+        btnKeep.addEventListener("click", async function () {
+          if (!requirePlugin(Filesystem, "ذخیره فایل")) return;
+          if (!lastMedia || !lastMedia.uri) {
+            setMsg(mediaMsg, "warn", "ابتدا یک تصویر انتخاب کنید.");
+            return;
+          }
+          busy(btnKeep, true, "در حال ذخیره…", "ذخیره در فضای خصوصی اپ");
+          try {
+            // اطمینان از وجود پوشه آزمایشی
+            try {
+              await Filesystem.mkdir({
+                path: LAB_DIR,
+                directory: "DATA",
+                recursive: true,
+              });
+            } catch (e) {
+              /* پوشه از قبل موجود است */
+            }
+            var res = await Filesystem.copy({
+              from: lastMedia.uri,
+              to: IMAGE_FILE,
+              toDirectory: "DATA",
+            });
+            var st = await Filesystem.stat({
+              path: IMAGE_FILE,
+              directory: "DATA",
+            });
+            show("mediaOut", {
+              savedUri: res.uri,
+              sizeBytes: st.size,
+              modifiedAt: st.mtime,
+            });
+            setMsg(mediaMsg, "ok", "تصویر در فضای خصوصی اپ ذخیره شد.");
+            log("ذخیره تصویر", "موفق — " + st.size + " بایت");
+          } catch (e) {
+            setMsg(mediaMsg, "err", humanError(e));
+            log("ذخیره تصویر", "خطا: " + humanError(e));
+          } finally {
+            busy(btnKeep, false, "", "ذخیره در فضای خصوصی اپ");
+          }
+        });
+
+        // --- اشتراک‌گذاری تصویر ---
+        var btnShareImage = document.getElementById("btnShareImage");
+        btnShareImage.addEventListener("click", async function () {
+          if (!requirePlugin(Share, "اشتراک‌گذاری")) return;
+          busy(btnShareImage, true, "در حال آماده‌سازی…", "اشتراک‌گذاری تصویر");
+          try {
+            var fileUri;
+            try {
+              var st = await Filesystem.stat({
+                path: IMAGE_FILE,
+                directory: "DATA",
+              });
+              var got = await Filesystem.getUri({
+                path: IMAGE_FILE,
+                directory: "DATA",
+              });
+              fileUri = got.uri;
+            } catch (e) {
+              if (!lastMedia || !lastMedia.uri) {
+                setMsg(mediaMsg, "warn", "ابتدا یک تصویر انتخاب یا ذخیره کنید.");
+                return;
+              }
+              fileUri = lastMedia.uri;
+            }
+            await Share.share({
+              title: "تصویر آزمایشی سالمندیار",
+              text: "این یک فایل آزمایشی است و هیچ داده بیماری ندارد.",
+              files: [fileUri],
+              dialogTitle: "اشتراک‌گذاری فایل آزمایشی",
+            });
+            setMsg(mediaMsg, "ok", "پنجره اشتراک‌گذاری باز شد.");
+            log("اشتراک‌گذاری", "موفق — " + fileUri.slice(-40));
+          } catch (e) {
+            setMsg(mediaMsg, "err", humanError(e));
+            log("اشتراک‌گذاری", "خطا: " + humanError(e));
+          } finally {
+            busy(btnShareImage, false, "", "اشتراک‌گذاری تصویر");
+          }
+        });
+
+        // =================== ۳. فایل ===================
+        async function ensureDir() {
+          try {
+            await Filesystem.mkdir({
+              path: LAB_DIR,
+              directory: "DATA",
+              recursive: true,
+            });
+          } catch (e) {
+            /* از قبل موجود است */
+          }
+        }
+
+        document
+          .getElementById("btnWrite")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Filesystem, "نوشتن فایل")) return;
+            try {
+              await ensureDir();
+              var body =
+                "SALMANDYAR NATIVE LAB\n" +
+                "نشانگر ساختگی — بدون هیچ داده بیمار\n" +
+                "زمان: " +
+                new Date().toISOString() +
+                "\n";
+              var res = await Filesystem.writeFile({
+                path: TEXT_FILE,
+                data: body,
+                directory: "DATA",
+                encoding: "utf8",
+              });
+              show("fileOut", { written: TEXT_FILE, uri: res.uri });
+              log("نوشتن فایل", "موفق");
+            } catch (e) {
+              show("fileOut", humanError(e));
+              log("نوشتن فایل", "خطا: " + humanError(e));
+            }
+          });
+
+        document
+          .getElementById("btnRead")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Filesystem, "خواندن فایل")) return;
+            try {
+              var res = await Filesystem.readFile({
+                path: TEXT_FILE,
+                directory: "DATA",
+                encoding: "utf8",
+              });
+              show("fileOut", res.data);
+              log("خواندن فایل", "موفق — " + String(res.data).length + " کاراکتر");
+            } catch (e) {
+              show("fileOut", humanError(e));
+              log("خواندن فایل", "خطا: " + humanError(e));
+            }
+          });
+
+        document
+          .getElementById("btnStat")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Filesystem, "اطلاعات فایل")) return;
+            try {
+              var got = await Filesystem.getUri({
+                path: TEXT_FILE,
+                directory: "DATA",
+              });
+              var st = await Filesystem.stat({
+                path: TEXT_FILE,
+                directory: "DATA",
+              });
+              show("fileOut", { uri: got.uri, size: st.size, mtime: st.mtime });
+              log("اطلاعات فایل", "موفق — " + st.size + " بایت");
+            } catch (e) {
+              show("fileOut", humanError(e));
+              log("اطلاعات فایل", "خطا: " + humanError(e));
+            }
+          });
+
+        document
+          .getElementById("btnDeleteFile")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Filesystem, "حذف فایل")) return;
+            try {
+              await Filesystem.deleteFile({
+                path: TEXT_FILE,
+                directory: "DATA",
+              });
+              show("fileOut", "فایل آزمایشی حذف شد: " + TEXT_FILE);
+              log("حذف فایل", "موفق");
+            } catch (e) {
+              show("fileOut", humanError(e));
+              log("حذف فایل", "خطا: " + humanError(e));
+            }
+          });
+
+        // =================== ۴. مرورگر سیستم ===================
+        document
+          .getElementById("btnBrowser")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Browser, "مرورگر")) return;
+            var target = EXTERNAL_TEST_URL;
+            try {
+              // فقط https مجاز است؛ هر پروتکل دیگری رد می‌شود.
+              var parsed = new URL(target);
+              if (parsed.protocol !== "https:") {
+                throw new Error("فقط نشانی‌های https مجاز هستند.");
+              }
+              await Browser.open({ url: parsed.toString() });
+              show("browserOut", { opened: parsed.toString() });
+              log("بازکردن مرورگر", "موفق — " + parsed.host);
+            } catch (e) {
+              show("browserOut", humanError(e));
+              log("بازکردن مرورگر", "خطا: " + humanError(e));
+            }
+          });
+
+        // =================== ۵. کیبورد ===================
+        var kbOut = document.getElementById("kbOut");
+        var kbState = { visible: false, height: 0, events: [] };
+
+        function renderKb() {
+          show("kbOut", kbState);
+        }
+
+        if (Keyboard) {
+          Keyboard.addListener("keyboardWillShow", function (info) {
+            kbState.events.push("willShow");
+            kbState.height = info && info.keyboardHeight;
+            renderKb();
+          });
+          Keyboard.addListener("keyboardDidShow", function (info) {
+            kbState.visible = true;
+            kbState.events.push("didShow");
+            kbState.height = info && info.keyboardHeight;
+            renderKb();
+            log("کیبورد", "نمایش داده شد — ارتفاع " + kbState.height);
+          });
+          Keyboard.addListener("keyboardWillHide", function () {
+            kbState.events.push("willHide");
+            renderKb();
+          });
+          Keyboard.addListener("keyboardDidHide", function () {
+            kbState.visible = false;
+            kbState.height = 0;
+            kbState.events.push("didHide");
+            renderKb();
+            log("کیبورد", "بسته شد");
+          });
+          renderKb();
+        } else {
+          show("kbOut", "پلاگین Keyboard در دسترس نیست.");
+        }
+
+        document
+          .getElementById("btnKbShow")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Keyboard, "کیبورد")) return;
+            try {
+              document.getElementById("kbInput").focus();
+              await Keyboard.show();
+              log("کیبورد", "درخواست نمایش");
+            } catch (e) {
+              log("کیبورد", "خطا: " + humanError(e));
+            }
+          });
+
+        document
+          .getElementById("btnKbHide")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Keyboard, "کیبورد")) return;
+            try {
+              await Keyboard.hide();
+              log("کیبورد", "درخواست بستن");
+            } catch (e) {
+              log("کیبورد", "خطا: " + humanError(e));
+            }
+          });
+
+        // =================== ۶. پاک‌سازی ===================
+        document
+          .getElementById("btnCleanup")
+          .addEventListener("click", async function () {
+            if (!requirePlugin(Filesystem, "پاک‌سازی")) return;
+            var removed = [];
+            var skipped = [];
+            var failed = [];
+            // ۱) کل پوشه آزمایشی در فضای خصوصی اپ
+            try {
+              await Filesystem.rmdir({
+                path: LAB_DIR,
+                directory: "DATA",
+                recursive: true,
+              });
+              removed.push("DATA/" + LAB_DIR);
+            } catch (e) {
+              var dirErr = humanError(e);
+              // نبودن پوشه یعنی هدف (پاک‌بودن) از قبل محقق شده است.
+              if (/does not exist|no such file|not exist/i.test(dirErr)) {
+                skipped.push("DATA/" + LAB_DIR + " (از قبل پاک بود)");
+              } else {
+                failed.push("DATA/" + LAB_DIR + ": " + dirErr);
+              }
+            }
+            // ۲) فایل موقت دوربین در حافظه پنهان
+            if (lastMedia && lastMedia.uri) {
+              try {
+                await Filesystem.deleteFile({ path: lastMedia.uri });
+                removed.push("کش دوربین");
+              } catch (e) {
+                failed.push("کش دوربین: " + humanError(e));
+              }
+            }
+            lastMedia = null;
+            renderMedia(null);
+            setMsg(mediaMsg, "ok", "داده‌های آزمایشی پاک شد.");
+            show("cleanOut", {
+              removed: removed,
+              skipped: skipped,
+              failed: failed,
+            });
+            log(
+              "پاک‌سازی",
+              "حذف‌شده=" +
+                removed.length +
+                " رد‌شده=" +
+                skipped.length +
+                " ناموفق=" +
+                failed.length
+            );
+          });
+
+        document
+          .getElementById("btnClearLog")
+          .addEventListener("click", function () {
+            logLines = [];
+            logEl.textContent = "—";
+          });
+
+        log("راه‌اندازی", "آزمایشگاه Native آماده است");
+      })();
+    </script>
+  </body>
+</html>

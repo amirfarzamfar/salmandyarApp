@@ -1,0 +1,44 @@
+# --- Dependencies ---
+node_modules/
+
+# --- Environment / secrets (never commit) ---
+.env
+.env.*
+!.env.example
+
+# --- Signing keys & provisioning profiles (never commit) ---
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+
+# --- Capacitor / web build artifacts ---
+www-dist/
+.capacitor/
+
+# پیکربندی زمان‌اجرا: وابسته به محیط است و با «npm run config:runtime» بازساخته می‌شود.
+www/runtime-config.js
+
+# --- Android build outputs ---
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/.cxx/
+android/*.iml
+
+# --- iOS build outputs ---
+ios/App/Pods/
+ios/App/build/
+ios/App/output/
+ios/App/public/
+ios/DerivedData/
+ios/*.xcworkspace/xcuserdata/
+ios/*.xcodeproj/xcuserdata/
+
+# --- Misc ---
+*.log
+.DS_Store
