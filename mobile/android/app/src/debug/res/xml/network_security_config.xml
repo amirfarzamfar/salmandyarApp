@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    فاز ۷-ب — سیاست ترافیک شبکه (فقط بیلد Debug / Development):
+    اجازهٔ ترافیک HTTP بدون TLS برای اتصال WebView به Frontend محلی
+    (مثلاً http://192.168.21.183:3000).
+
+    این فایل صرفاً برای سورس‌ست debug است و روی Res مربوطه در بیلدهای
+    release/production را بازنویسی (override) می‌کند؛ بنابراین بیلد رسمی
+    هیچ‌گاه HTTP را مجاز نمی‌داند.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -7,14 +7,35 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// --- نسخه‌بندی اندروید (تنها منبع حقیقت: android/gradle.properties) ---
+// برای افزایش نسخه فقط دو مقدار salmandyarVersionCode / salmandyarVersionName
+// در gradle.properties را تغییر دهید؛ versionName و versionCode همیشه هماهنگ می‌مانند.
+def salmandyarVersionCodeValue = (project.findProperty("salmandyarVersionCode") ?: "1").toString().toInteger()
+def salmandyarVersionNameValue = (project.findProperty("salmandyarVersionName") ?: "1.0").toString()
+
+// --- امضای نسخهٔ Release (امن، خارج از Git) ---
+// مقادیر امضا فقط از فایل محلی «android/keystore.properties» (در .gitignore) یا
+// متغیرهای محیطی خوانده می‌شوند. هیچ رمز یا کلید پیش‌فرضی اینجا تعریف نمی‌شود.
+// اگر اطلاعات کامل نباشد، نسخهٔ Release بدون امضا ساخته می‌شود و build شکست نمی‌خورد.
+def releaseKeystorePropsFile = rootProject.file("keystore.properties")
+def releaseKeystoreProps = new Properties()
+if (releaseKeystorePropsFile.exists()) {
+    releaseKeystorePropsFile.withInputStream { releaseKeystoreProps.load(it) }
+}
+def releaseStoreFile = releaseKeystoreProps.getProperty("storeFile") ?: System.getenv("SALMANDYAR_KEYSTORE_PATH")
+def releaseStorePassword = releaseKeystoreProps.getProperty("storePassword") ?: System.getenv("SALMANDYAR_KEYSTORE_PASSWORD")
+def releaseKeyAlias = releaseKeystoreProps.getProperty("keyAlias") ?: System.getenv("SALMANDYAR_KEY_ALIAS")
+def releaseKeyPassword = releaseKeystoreProps.getProperty("keyPassword") ?: System.getenv("SALMANDYAR_KEY_PASSWORD")
+def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword && file(releaseStoreFile).exists()
+
 android {
     namespace = "ir.salmandyar.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "ir.salmandyar.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode salmandyarVersionCodeValue
+        versionName salmandyarVersionNameValue
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,10 +43,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

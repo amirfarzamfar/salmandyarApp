@@ -33,7 +33,9 @@ const config: CapacitorConfig = {
     ...(hasRemoteUrl
       ? {
           url: activeProfile.url,
-          cleartext: activeProfile.cleartext,
+          // توجه: کلید «cleartext» عمداً تنظیم نمی‌شود. اجازهٔ HTTP به‌صورت
+          // build-type-scoped مدیریت می‌شود (debug = مجاز، release = قفل) تا
+          // CLI کپسیتور نتواند سیاست امنیتی بیلد رسمی را تغییر دهد.
           // فقط این دامنه‌ها داخل WebView می‌مانند؛ بقیه لینک‌ها در مرورگر سیستم باز می‌شوند.
           allowNavigation: activeProfile.allowNavigation,
           // در صورت خطای بارگذاری/قطع اتصال، صفحه خطای محلی نمایش داده می‌شود.

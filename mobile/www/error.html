@@ -145,19 +145,21 @@
 
     <script src="runtime-config.js"></script>
     <script>
-      // صفحه خطای محلی.
-      // زمانی نمایش داده می‌شود که Capacitor در بارگذاری نسخه آنلاین با خطا
-      // روبه‌رو شود (errorPath در capacitor.config.ts).
+      // صفحه خطای محلی (errorPath در capacitor.config.ts).
+      //
+      // نکته کلیدی معماری Capacitor:
+      // وقتی server.url روی یک آدرس Remote تنظیم شده باشد، WebViewLocalServer
+      // تمام درخواست‌های دارایی‌های محلی (مثل runtime-config.js) را به همان
+      // سرور Remote پروکسی می‌کند و صرفاً خودِ صفحه خطا محلی سرو می‌شود؛ پس در
+      // حالت Remote تکیه بر runtime-config.js بی‌فایده است.
+      // در عوض Capacitor نشانی سرور فعال را به‌صورت window.WEBVIEW_SERVER_URL
+      // مستقیماً داخل صفحه تزریق می‌کند که همیشه در دسترس است.
       (function () {
         var runtime = window.SALMANDYAR_RUNTIME || {};
         var titleEl = document.getElementById("title");
         var statusEl = document.getElementById("status");
         var envEl = document.getElementById("env");
         var retryBtn = document.getElementById("retry");
-
-        if (runtime.label) {
-          envEl.textContent = "محیط: " + runtime.label;
-        }
 
         // خطای پیکربندی نباید با «تلاش مجدد» یا بازگشت خودکار به محیط دیگر
         // (به‌ویژه Production) پوشانده شود.
@@ -185,6 +187,36 @@
           return;
         }
 
+        // نشانی محیط فعال: اول مقدار تزریق‌شده Capacitor، سپس پیکربندی درون‌صفحه.
+        // (در حالت Remote فقط منبع اول در دسترس است.)
+        var injectedServerUrl =
+          typeof window.WEBVIEW_SERVER_URL === "string"
+            ? window.WEBVIEW_SERVER_URL
+            : "";
+        var targetUrl = injectedServerUrl || runtime.url || "";
+
+        // جلوگیری از حلقه: اگر نشانی به همان مبدأ صفحه خطا اشاره کند، بازگشت
+        // بی‌فایده است و فقط همین صفحه را دوباره بارگذاری می‌کند.
+        if (targetUrl) {
+          try {
+            if (new URL(targetUrl, location.href).origin === location.origin) {
+              targetUrl = "";
+            }
+          } catch (e) {
+            targetUrl = "";
+          }
+        }
+
+        if (runtime.label) {
+          envEl.textContent = "محیط: " + runtime.label;
+        } else if (targetUrl) {
+          try {
+            envEl.textContent = "سرور: " + new URL(targetUrl).host;
+          } catch (e) {
+            /* بی‌اثر */
+          }
+        }
+
         function render(online) {
           if (online) {
             document.body.classList.remove("offline");
@@ -197,67 +229,185 @@
           }
         }
 
-        // تشخیص وضعیت شبکه:
-        // navigator.onLine در WebView اندروید قابل اعتماد نیست؛ بنابراین اگر
-        // افزونه @capacitor/network در دسترس باشد از آن استفاده می‌کنیم و در
-        // محیط وب خالص به رویدادهای online/offline برمی‌گردیم.
-        var Network =
-          window.Capacitor &&
-          window.Capacitor.Plugins &&
-          window.Capacitor.Plugins.Network;
-
         function apply(online) {
+          if (document.body.classList.contains("blocked")) return;
           render(!!online);
         }
 
-        if (Network) {
-          Network.addListener("networkStatusChange", function (status) {
-            apply(status && status.connected);
-          });
-          Network.getStatus()
-            .then(function (status) {
-              apply(status && status.connected);
-            })
-            .catch(function () {
-              apply(navigator.onLine);
-            });
-        } else {
-          window.addEventListener("online", function () {
-            apply(true);
-          });
-          window.addEventListener("offline", function () {
-            apply(false);
-          });
-          apply(navigator.onLine);
+        // افزونه‌های Capacitor ممکن است کمی دیرتر از اسکریپت صفحه تزریق شوند؛
+        // بنابراین آن‌ها را «در لحظه استفاده» می‌خوانیم، نه یک‌بار در ابتدا.
+        // (CapacitorHttp یک درخواست بومی انجام می‌دهد و از محدودیت‌های CORS و
+        // Mixed-Content یعنی https://localhost → http://… عبور می‌کند.)
+        function capPlugins() {
+          return (window.Capacitor && window.Capacitor.Plugins) || {};
         }
 
-        retryBtn.addEventListener("click", function () {
-          function doRetry(online) {
-            if (!online) {
-              render(false);
-              return;
-            }
-            retryBtn.disabled = true;
-            if (runtime.url) {
-              // بازگشت به همان نسخه آنلاین؛ دامنه مورداعتماد در WebView می‌ماند.
-              // نکته: برای Production مقدار runtime.url همیشه خالی است، پس
-              // بازگشت خودکار به محیط تولید ممکن نیست.
-              window.location.replace(runtime.url);
-            } else {
-              window.location.reload();
-            }
-          }
+        function isOnline(cb) {
+          var Network = capPlugins().Network;
           if (Network) {
             Network.getStatus()
               .then(function (status) {
-                doRetry(status && status.connected);
+                cb(!!(status && status.connected));
               })
               .catch(function () {
-                doRetry(navigator.onLine);
+                cb(navigator.onLine);
               });
           } else {
-            doRetry(navigator.onLine);
+            cb(navigator.onLine);
           }
+        }
+
+        // انتظار کوتاه برای آماده‌شدن پل بومی (CapacitorHttp) پیش از بررسی دسترسی.
+        function whenBridgeReady(cb) {
+          var tries = 0;
+          (function check() {
+            if (capPlugins().CapacitorHttp || tries >= 10) {
+              cb();
+              return;
+            }
+            tries++;
+            setTimeout(check, 150);
+          })();
+        }
+
+        // نقطه بررسی سبک سلامت نسخه وب. بررسی خودِ صفحه اصلی در حالت توسعه
+        // می‌تواند به‌دلیل کامپایل درخواستی طول بکشد و نتیجه نادرست بدهد.
+        function healthUrlFor(base) {
+          try {
+            return new URL("/api/health", base).href;
+          } catch (e) {
+            return base;
+          }
+        }
+
+        // بررسی «دسترسی واقعی» به نشانی تنظیم‌شده محیط فعال.
+        // cb(true)=در دسترس، cb(false)=در دسترس نیست، cb(null)=نامشخص.
+        function probe(cb) {
+          if (!targetUrl) {
+            cb(null);
+            return;
+          }
+          var probeUrl = healthUrlFor(targetUrl);
+          var done = false;
+          function finish(v) {
+            if (done) return;
+            done = true;
+            cb(v);
+          }
+          var CapHttp = capPlugins().CapacitorHttp;
+          if (CapHttp) {
+            CapHttp.get({
+              url: probeUrl,
+              connectTimeout: 5000,
+              readTimeout: 8000,
+            })
+              .then(function () {
+                finish(true);
+              })
+              .catch(function () {
+                finish(false);
+              });
+            return;
+          }
+          // اجرای وب خالص (بدون افزونه بومی). در این حالت ممکن است درخواست به
+          // دلیل Mixed-Content ناموفق باشد و «نامشخص» بماند تا تلاش انجام شود.
+          if (typeof fetch === "function") {
+            fetch(probeUrl, { mode: "no-cors", cache: "no-store" })
+              .then(function () {
+                finish(true);
+              })
+              .catch(function () {
+                finish(null);
+              });
+            return;
+          }
+          finish(null);
+        }
+
+        // پایه: رویدادهای شبکه مرورگر (همیشه در دسترس).
+        window.addEventListener("online", function () {
+          apply(true);
+        });
+        window.addEventListener("offline", function () {
+          apply(false);
+        });
+        apply(navigator.onLine);
+
+        // اگر افزونه Network در دسترس شد، از آن استفاده می‌کنیم (دقیق‌تر).
+        var networkBound = false;
+        var networkTries = 0;
+        (function bindNetwork() {
+          var Network = capPlugins().Network;
+          if (Network && !networkBound) {
+            networkBound = true;
+            try {
+              Network.addListener("networkStatusChange", function (status) {
+                apply(status && status.connected);
+              });
+            } catch (e) {
+              /* بی‌اثر */
+            }
+            Network.getStatus()
+              .then(function (status) {
+                apply(status && status.connected);
+              })
+              .catch(function () {
+                /* بی‌اثر */
+              });
+            return;
+          }
+          if (!networkBound && networkTries < 15) {
+            networkTries++;
+            setTimeout(bindNetwork, 200);
+          }
+        })();
+
+        var navigating = false;
+        var idleText = retryBtn.textContent;
+
+        function resetButton() {
+          navigating = false;
+          retryBtn.disabled = false;
+          retryBtn.textContent = idleText;
+        }
+
+        retryBtn.addEventListener("click", function () {
+          if (navigating) return;
+          if (!targetUrl) {
+            // نشانی محیط فعال در دسترس نیست؛ بازگشت خودکار ممکن نیست و هرگز
+            // نباید به محیط دیگری (به‌ویژه Production) هدایت شویم.
+            showBlocked(
+              "بازگشت خودکار ممکن نیست",
+              "نشانی سرور در پیکربندی اپلیکیشن یافت نشد. لطفاً برنامه را ببندید و دوباره باز کنید."
+            );
+            return;
+          }
+
+          navigating = true;
+          retryBtn.disabled = true;
+          retryBtn.textContent = "در حال بررسی…";
+
+          whenBridgeReady(function () {
+            isOnline(function (online) {
+              if (!online) {
+                resetButton();
+                render(false);
+                return;
+              }
+              probe(function (reachable) {
+                if (reachable === false) {
+                  resetButton();
+                  render(true);
+                  statusEl.textContent =
+                    "سرور در دسترس نیست. از اجرای سالمندیار روی شبکه محلی مطمئن شوید و دوباره تلاش کنید.";
+                  return;
+                }
+                // reachable === true (قطعی) یا null (نامشخص): بازگشت به همان
+                // نشانی محیط فعال داخل WebView؛ هیچ مسیر جایگزینی وجود ندارد.
+                window.location.replace(targetUrl);
+              });
+            });
+          });
         });
 
         apply(navigator.onLine);

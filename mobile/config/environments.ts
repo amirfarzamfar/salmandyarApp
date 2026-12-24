@@ -40,8 +40,6 @@ export interface EnvironmentProfile {
    * هر لینکی خارج از این فهرست در مرورگر سیستم باز می‌شود.
    */
   allowNavigation: string[];
-  /** اجازه ترافیک HTTP بدون TLS — فقط برای سرور توسعه محلی. */
-  cleartext: boolean;
 }
 
 /** خواندن متغیر محیطی بدون وابستگی به تایپ‌های Node. */
@@ -80,7 +78,6 @@ export const environments: Record<CapEnvironment, EnvironmentProfile> = {
     label: "پوسته محلی (بدون اتصال)",
     url: "",
     allowNavigation: [],
-    cleartext: false,
   },
 
   // توسعه روی شبکه محلی. آدرس 10.0.2.2 یعنی «میزبان» از دید شبیه‌ساز اندروید.
@@ -93,7 +90,6 @@ export const environments: Record<CapEnvironment, EnvironmentProfile> = {
       "10.0.2.2",
       ...extraTrustedHosts,
     ]),
-    cleartext: true,
   },
 
   // محیط آزمایشی. آدرس باید با CAP_STAGING_URL تعیین شود.
@@ -101,19 +97,29 @@ export const environments: Record<CapEnvironment, EnvironmentProfile> = {
     label: "آزمایشی (Staging)",
     url: stagingUrl,
     allowNavigation: unique([hostnameOf(stagingUrl), ...extraTrustedHosts]),
-    cleartext: false,
   },
 
-  // طبق سیاست پروژه، اتصال Remote برای Production در این فاز فعال نیست.
+  /*
+   * فاز ۸ — نقطهٔ تصمیم‌گیری Production (مستند):
+   *
+   * طبق سیاست پروژه، اتصال Remote برای Production در این فاز عمداً غیرفعال
+   * است و باید غیرفعال بماند. هیچ دامنه‌ای حدس زده یا تنظیم نمی‌شود.
+   *
+   * برای فعال‌سازی نسخهٔ تولید در آینده، باید آدرس رسمی و تأییدشدهٔ Production
+   * توسط مالک پروژه اعلام شود؛ سپس مقدار آن به‌صورت زیر تعیین می‌گردد:
+   *     $env:CAP_ENV='production'; $env:CAP_PRODUCTION_URL='https://<official-host>'
+   * و پس از تأیید، فیلد url این پروفایل از متغیر محیطی CAP_PRODUCTION_URL پر شود.
+   * تا آن زمان اپ نسخهٔ Release به هیچ محیطی (نه Local و نه Development) متصل نمی‌شود.
+   *
+   * allowNavigation فقط با hostname دقیق تعریف می‌شود؛ الگوی Wildcard ممنوع است.
+   */
   production: {
     label: "تولید — Remote URL غیرفعال (سیاست پروژه)",
     url: "",
     allowNavigation: unique([
       "salmandyarapp.ir",
-      "*.salmandyarapp.ir",
       ...extraTrustedHosts,
     ]),
-    cleartext: false,
   },
 };
 
