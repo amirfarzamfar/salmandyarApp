@@ -1,0 +1,203 @@
+/* استایل‌های اختصاصی صفحهٔ اصلی — فقط روی صفحهٔ اصلی اثر می‌گذارند.
+   همهٔ قواعد با پیشوند .salmandyar-home یا کلاس‌های اختصاصی همین صفحه محدود شده‌اند
+   تا سایر صفحات (آگهی‌ها، پنل‌ها، لندینگ خدمات) دست‌نخورده بمانند.
+   سطوح اختصاصی (specifity) عمداً بالاتر از یوتیلیتی‌های Tailwind است تا مستقل از
+   ترتیب بارگذاری فایل‌های CSS عمل کند. */
+
+/* ————— سطوح شناور بیرون از .salmandyar-home (createPortal در body) ————— */
+
+/* شیت تمام‌صفحهٔ دموی پنل بیمار در موبایل */
+body .home-demo-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+body .home-demo-sheet :is(button, a) { min-height: 44px; min-width: 44px; }
+
+/* دیالوگ ثبت درخواست خدمت در موبایل */
+body .home-request-dialog {
+  max-height: 90vh;
+  max-height: calc(100dvh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
+  padding-inline: 0.75rem;
+}
+body .home-request-dialog :is(button, a) { min-height: 44px; min-width: 44px; }
+body .home-request-dialog :is(input, textarea, select, button) { font-size: 1rem; }
+
+/* ————— نوار اقدام چسبان پایین در موبایل ————— */
+.home-action-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: #ffffff;
+  border-top: 1px solid #cbdedb;
+  box-shadow: 0 -6px 20px -12px rgba(15, 23, 42, 0.35);
+  padding: 0.5rem max(1rem, env(safe-area-inset-right, 0px))
+    calc(0.5rem + env(safe-area-inset-bottom, 0px))
+    max(1rem, env(safe-area-inset-left, 0px));
+}
+.home-action-bar a {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding-inline: 0.5rem;
+  border-radius: 0.875rem;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+/* دکمهٔ اصلی (ثبت درخواست) پهن‌تر از دو دکمهٔ کوتاه کنارش باشد */
+.home-action-bar__primary { flex: 1.7 1 0%; }
+/* پنهان‌سازی نوار وقتی لایهٔ شناور دیگری بالای صفحه است */
+body:has([role="dialog"][data-state="open"]) .home-action-bar,
+.salmandyar-home:has(nav button[aria-expanded="true"]) .home-action-bar,
+.salmandyar-home:has(input:focus, textarea:focus, select:focus) .home-action-bar {
+  display: none;
+}
+/* در دسکتاپ/تبلت بزرگ هرگز نمایش داده نمی‌شود */
+@media (min-width: 768px) {
+  .home-action-bar { display: none; }
+}
+
+/* ————— چیدمان موبایل ————— */
+@media (max-width: 767px) {
+  .salmandyar-home {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .salmandyar-home :focus-visible,
+  body .home-demo-sheet :focus-visible {
+    outline: 3px solid #0d9488;
+    outline-offset: 2px;
+  }
+
+  /* هدر: احترام به ناحیهٔ امن بالای صفحه */
+  .salmandyar-home nav {
+    padding-top: env(safe-area-inset-top, 0px);
+    background: #ffffff;
+  }
+  .salmandyar-home nav [aria-expanded] { border-radius: 0.75rem; }
+  .salmandyar-home nav > .fixed {
+    top: calc(4rem + env(safe-area-inset-top, 0px));
+  }
+  .salmandyar-home nav > .overflow-y-auto {
+    max-height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  .salmandyar-home .home-account { padding-inline: 0.25rem; }
+
+  /* ریتم عمودی یکنواخت بخش‌ها + جبران هدر ثابت هنگام لنگر انداختن */
+  .salmandyar-home main > section {
+    padding-block: 2.5rem;
+    scroll-margin-top: 5rem;
+  }
+
+  /* ————— Hero تک‌ستونه ————— */
+  .salmandyar-home #home-hero { padding-block: 5.5rem 1.25rem; }
+  .salmandyar-home #home-hero .grid { gap: 1.25rem; }
+  .salmandyar-home #home-hero h1 {
+    font-size: clamp(2.25rem, 9vw, 3.25rem);
+    line-height: 1.35;
+    margin-bottom: 0.5rem;
+  }
+  /* حذف «شرح‌بالا» (eyebrow)، ردیف اعتماد و کارت شناور روی تصویر در موبایل */
+  .salmandyar-home #home-hero div.inline-block,
+  .salmandyar-home #home-hero .mt-10,
+  .salmandyar-home #home-hero .absolute.-bottom-6 { display: none; }
+  .salmandyar-home #home-hero .flex-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .salmandyar-home #home-hero .flex-col > :first-child,
+  .salmandyar-home #home-hero .flex-col > :nth-child(2) { grid-column: 1 / -1; }
+  .salmandyar-home #home-hero .flex-col :is(a, button) {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    white-space: normal;
+  }
+
+  /* ————— ثبت درخواست ————— */
+  .salmandyar-home #guest-request .grid { gap: 1rem; }
+  .salmandyar-home #guest-request .grid.gap-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .salmandyar-home #guest-request .grid.gap-3 > div { padding: 0.75rem; gap: 0.5rem; }
+
+  /* ————— دموی پنل بیمار (پیش‌نمایش خلاصه) ————— */
+  .salmandyar-home #patient-demo-section .grid.grid-cols-2 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+  .salmandyar-home #patient-demo-section .whitespace-nowrap { white-space: normal; }
+
+  /* ————— کارت‌های خدمات (تک‌ستونه زیر ۳۷۵px، دوستونه از ۳۷۵px) ————— */
+  .salmandyar-home #services .grid { gap: 0.75rem; }
+  .salmandyar-home #services .grid > a {
+    padding: 1rem;
+    border-radius: 1.25rem;
+  }
+  .salmandyar-home #services .grid h3 { font-size: 1.125rem; line-height: 1.6; margin-bottom: 0.5rem; }
+  .salmandyar-home #services .grid p { font-size: 0.9375rem; line-height: 1.75; margin-bottom: 0.75rem; }
+  .salmandyar-home #services .grid ul { display: none; }
+  .salmandyar-home #services .grid .w-16 { width: 3rem; height: 3rem; margin-bottom: 0.75rem; }
+  .salmandyar-home #services .mb-16 { margin-bottom: 1.5rem; }
+
+  /* ————— مقالات ————— */
+  .salmandyar-home #home-articles .mb-12 { margin-bottom: 1.5rem; }
+  .salmandyar-home #home-articles .min-h-\[450px\] { min-height: 0; }
+  .salmandyar-home #home-articles h3 { font-size: 1.25rem; line-height: 1.5; margin-bottom: 0.5rem; }
+  .salmandyar-home #home-articles .group .absolute.bottom-0 { padding: 1rem; }
+  .salmandyar-home #home-articles .group .w-32 { width: 4.5rem; height: 5.5rem; }
+  .salmandyar-home #home-articles .group .absolute.bottom-0 > div { flex-wrap: wrap; gap: 0.375rem; }
+
+  /* ————— مراحل کار: تایم‌لاین عمودی ————— */
+  .salmandyar-home #process .mb-16 { margin-bottom: 1.5rem; }
+  .salmandyar-home #process .grid { gap: 0; }
+  .salmandyar-home #process .grid > div {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    padding: 0 0 1.5rem;
+    text-align: start;
+    background: transparent;
+  }
+  .salmandyar-home #process .grid > div:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 1.45rem;
+    top: 3.25rem;
+    bottom: 0;
+    width: 2px;
+    background: #99d5cd;
+  }
+  .salmandyar-home #process .grid .w-16 {
+    grid-row: span 2;
+    width: 3rem;
+    height: 3rem;
+    margin: 0;
+  }
+  .salmandyar-home #process .grid h3 { margin: 0; font-size: 1.125rem; }
+  .salmandyar-home #process .grid .w-8 { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; }
+  .salmandyar-home #process .grid p { text-align: start; }
+
+  /* ————— فوتر آکاردئونی ————— */
+  .salmandyar-home footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  .salmandyar-home footer li a { display: flex; align-items: center; }
+}
+
+/* دوستونه شدن کارت‌های خدمات از عرض ۳۷۵ پیکسل */
+@media (min-width: 375px) and (max-width: 767px) {
+  .salmandyar-home #services .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

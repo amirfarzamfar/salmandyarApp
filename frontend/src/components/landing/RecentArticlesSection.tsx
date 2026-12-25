@@ -28,7 +28,7 @@ export default async function RecentArticlesSection() {
   }
 
   return (
-    <section className="py-20 bg-gradient-to-b from-white to-slate-50 overflow-hidden">
+    <section id="home-articles" className="py-20 bg-gradient-to-b from-white to-slate-50 overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-12 gap-4">
           <div>
@@ -120,7 +120,7 @@ function FeaturedCard({ article }: { article: Article }) {
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-white/20 border border-white/30 overflow-hidden">
                   {article.author.profileImageUrl ? (
-                    <img src={article.author.profileImageUrl} alt={article.author.fullName} className="w-full h-full object-cover" />
+                    <img src={article.author.profileImageUrl} loading="lazy" alt={article.author.fullName} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-xs font-bold">{article.author.fullName?.[0]}</div>
                   )}

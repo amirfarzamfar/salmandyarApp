@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useHomeOverlay } from './useHomeOverlay';
 import { Button } from '@/components/ui/Button';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ import { ArrowLeft, PlayCircle, Handshake } from 'lucide-react';
 export default function HeroSection() {
   const { user, loading } = useUser();
   const panelHref = resolveRoleHomePath(user?.role);
-  const [guestRequestOpen, setGuestRequestOpen] = useState(false);
+  const [guestRequestOpen, setGuestRequestOpen] = useHomeOverlay('hero-request');
 
   const scrollToDemo = () => {
     const el = document.getElementById('patient-demo-section');
@@ -21,7 +21,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative bg-gradient-to-br from-teal-50 to-white pt-32 pb-20 overflow-hidden">
+    <section id="home-hero" className="relative bg-gradient-to-br from-teal-50 to-white pt-32 pb-20 overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <motion.div
@@ -36,7 +36,8 @@ export default function HeroSection() {
               مراقبت دلسوزانه <br />
               <span className="text-teal-600">در آرامش خانه</span>
             </h1>
-            <p className="text-lg text-gray-600 mb-8 max-w-lg leading-relaxed">
+            <p className="md:hidden text-base text-slate-700 leading-8 mb-5">برای مراقبت از سالمند یا بیمار در خانه، درخواست پرستار ثبت کنید.</p>
+            <p className="hidden md:block text-lg text-gray-600 mb-8 max-w-lg leading-relaxed">
               ما شما را با پرستاران حرفه‌ای و تایید شده مرتبط می‌کنیم تا اطمینان حاصل کنیم که عزیزان شما بهترین حمایت، راحتی و مراقبت‌های پزشکی را در امنیت خانه خود دریافت می‌کنند.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
@@ -83,7 +84,7 @@ export default function HeroSection() {
                 </Button>
               </Link>
             </div>
-            
+
             <div className="mt-10 flex items-center gap-6">
               <div className="flex -space-x-4 flex-row-reverse">
                 {[1, 2, 3, 4].map((i) => (
@@ -98,15 +99,14 @@ export default function HeroSection() {
               </div>
             </div>
           </motion.div>
-          
+
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative"
+            className="relative hidden md:block"
           >
-             {/* Placeholder for Hero Image - Using a decorative div for now or an SVG */}
-             <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-teal-100 to-white aspect-square sm:aspect-[4/3] flex items-center justify-center">
+             <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-teal-100 to-white aspect-square sm:aspect-[4/3] hidden md:flex items-center justify-center">
                 <svg viewBox="0 0 800 600" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
                   <defs>
                     <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -114,7 +114,7 @@ export default function HeroSection() {
                       <stop offset="100%" style={{ stopColor: '#99f6e4', stopOpacity: 1 }} />
                     </linearGradient>
                   </defs>
-                  
+
                   {/* Background Blob */}
                   <motion.path
                     d="M400,300 Q600,100 700,300 T400,500 T100,300 T400,300"
@@ -130,7 +130,7 @@ export default function HeroSection() {
                     {/* Hair */}
                     <path d="M280,200 Q320,150 360,200 L360,240 Q320,250 280,240 Z" fill="#334155" />
                     {/* Face */}
-                    <circle cx="320" cy="220" r="35" fill="#fde047" opacity="0.5" /> 
+                    <circle cx="320" cy="220" r="35" fill="#fde047" opacity="0.5" />
                     <circle cx="320" cy="220" r="35" fill="#ffedd5" />
                     {/* Body */}
                     <path d="M270,260 Q320,260 370,260 L390,450 L250,450 Z" fill="#0d9488" />
@@ -143,13 +143,13 @@ export default function HeroSection() {
                     {/* Chair */}
                     <path d="M420,300 L550,300 L550,450 L420,450 Z" fill="#94a3b8" />
                     <rect x="540" y="250" width="20" height="200" fill="#64748b" rx="5" />
-                    
+
                     {/* Body */}
                     <path d="M440,280 Q480,280 520,280 L530,420 L430,420 Z" fill="#60a5fa" />
                     {/* Head */}
                     <circle cx="480" cy="240" r="35" fill="#ffedd5" />
                     <path d="M445,240 Q480,200 515,240" fill="none" stroke="#cbd5e1" strokeWidth="10" strokeLinecap="round" />
-                    
+
                     {/* Legs */}
                     <path d="M440,420 L440,480" stroke="#1e293b" strokeWidth="15" strokeLinecap="round" />
                     <path d="M500,420 L500,480" stroke="#1e293b" strokeWidth="15" strokeLinecap="round" />
@@ -160,9 +160,9 @@ export default function HeroSection() {
                   <motion.circle cx="600" cy="100" r="15" fill="#facc15" animate={{ y: [0, 20, 0] }} transition={{ duration: 4, repeat: Infinity, delay: 1 }} />
                 </svg>
              </div>
-             
+
              {/* Floating Cards */}
-             <motion.div 
+             <motion.div
                 animate={{ y: [0, -10, 0] }}
                 transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
                 className="absolute -bottom-6 -right-6 bg-white p-4 rounded-xl shadow-lg max-w-xs"
@@ -182,7 +182,7 @@ export default function HeroSection() {
       </div>
 
       <Dialog open={guestRequestOpen} onOpenChange={setGuestRequestOpen}>
-        <DialogContent className="max-w-xl border-white/50 bg-white/80 backdrop-blur-xl sm:rounded-3xl">
+          <DialogContent className="home-request-dialog max-w-xl border-white/50 bg-white/80 backdrop-blur-xl sm:rounded-3xl">
           <DialogHeader className="space-y-2 text-right">
             <DialogTitle className="text-xl font-black text-slate-900">ثبت درخواست بدون ثبت‌نام</DialogTitle>
             <DialogDescription className="text-sm text-slate-500">

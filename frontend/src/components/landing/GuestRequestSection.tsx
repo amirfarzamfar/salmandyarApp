@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useHomeOverlay } from './useHomeOverlay';
 import { Sparkles, ShieldCheck, Timer, ArrowLeft } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/Button';
@@ -8,7 +8,7 @@ import GuestRequestWizard from '@/components/requests/GuestRequestWizard';
 import { DemoEntryButton } from './DemoSection';
 
 export default function GuestRequestSection() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useHomeOverlay('guest-request');
 
   return (
     <section id="guest-request" className="relative overflow-hidden py-14 sm:py-20">
@@ -59,7 +59,7 @@ export default function GuestRequestSection() {
                   </Button>
                 </DialogTrigger>
 
-                <DialogContent className="max-w-xl border-white/50 bg-white/80 backdrop-blur-xl sm:rounded-3xl">
+                <DialogContent className="home-request-dialog max-w-xl border-white/50 bg-white/80 backdrop-blur-xl sm:rounded-3xl">
                   <DialogHeader className="space-y-2 text-right">
                     <DialogTitle className="text-xl font-black text-slate-900">ثبت درخواست بدون ثبت‌نام</DialogTitle>
                     <DialogDescription className="text-sm text-slate-500">
@@ -96,4 +96,3 @@ function FeatureBadge({ icon, title, desc }: { icon: React.ReactNode; title: str
     </div>
   );
 }
-

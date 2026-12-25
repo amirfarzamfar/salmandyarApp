@@ -1,6 +1,8 @@
 import { Heart, Mail, Phone, MapPin, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import NewsletterSubscribeForm from './NewsletterSubscribeForm';
+import { Fragment } from 'react';
+import { HomeFooterLinks } from './HomeFooterLinks';
 import { FooterDynamicMenus } from '@/components/menu/SiteMenu';
 import {
   InstagramIcon,
@@ -20,7 +22,8 @@ import {
   getSocialLinks,
 } from '@/lib/content-api';
 
-export default async function Footer() {
+export default async function Footer({ home = false }: { home?: boolean }) {
+  const LinkGroup = home ? HomeFooterLinks : Fragment;
   const [
     servicesSeoResult,
     categoriesResult,
@@ -148,6 +151,7 @@ export default async function Footer() {
         </div>
 
         {/* Links Section */}
+        <LinkGroup>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 mb-12">
           {/* Services */}
           <FooterColumn
@@ -217,6 +221,7 @@ export default async function Footer() {
 
         {/* منوهای داینامیک فوتر (تنها در صورت تعریف در پنل ادمین نمایش داده می‌شوند) */}
         <FooterDynamicMenus />
+        </LinkGroup>
 
         {/* Medical Reviewers Section */}
         {topAuthors.length > 0 && (
@@ -230,7 +235,7 @@ export default async function Footer() {
                 <div key={author.id} className="flex items-center gap-3 p-3 rounded-2xl bg-slate-800/30 border border-slate-700/50 hover:border-teal-500/30 transition">
                   <div className="w-12 h-12 rounded-2xl overflow-hidden bg-gradient-to-br from-teal-100 to-teal-50 flex-shrink-0 border border-slate-700">
                     {author.profileImageUrl ? (
-                      <img src={author.profileImageUrl} alt={author.fullName} className="w-full h-full object-cover" />
+                      <img src={author.profileImageUrl} loading={home ? 'lazy' : undefined} alt={author.fullName} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-lg font-black text-teal-600">
                         {author.firstName[0]}

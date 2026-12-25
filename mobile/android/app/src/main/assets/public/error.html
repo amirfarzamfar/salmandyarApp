@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="color-scheme" content="light" />
+    <title>سالمندیار — خطای اتصال</title>
+    <style>
+      :root {
+        --brand: #0f766e;
+        --brand-2: #14b8a6;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --warn: #b45309;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+      }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(env(safe-area-inset-top, 0px) + 24px)
+          calc(env(safe-area-inset-right, 0px) + 20px)
+          calc(env(safe-area-inset-bottom, 0px) + 24px)
+          calc(env(safe-area-inset-left, 0px) + 20px);
+        background: var(--bg);
+        color: var(--text);
+        font-family: Vazirmatn, Tahoma, system-ui, -apple-system, "Segoe UI",
+          sans-serif;
+        text-align: center;
+        overflow-x: hidden;
+        overscroll-behavior: none;
+        user-select: none;
+      }
+      .shell {
+        width: 100%;
+        max-width: 420px;
+        margin: auto;
+        padding: 36px 24px;
+        background: var(--surface);
+        border-radius: 28px;
+        box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
+      }
+      .mark {
+        width: 88px;
+        height: 88px;
+        margin: 0 auto 22px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, var(--brand), var(--brand-2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 14px 34px rgba(15, 118, 110, 0.28);
+      }
+      .mark svg {
+        width: 48px;
+        height: 48px;
+        display: block;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 21px;
+        font-weight: 800;
+      }
+      .status {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 2;
+      }
+      body.offline .status {
+        color: var(--warn);
+      }
+      /* خطای پیکربندی: تلاش مجدد بی‌اثر است. */
+      body.blocked .status {
+        color: var(--warn);
+      }
+      body.blocked button {
+        display: none;
+      }
+      .env {
+        margin: 18px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+        opacity: 0.8;
+      }
+      button {
+        width: 100%;
+        margin-top: 26px;
+        padding: 15px 16px;
+        border: 0;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--brand), var(--brand-2));
+        color: #fff;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.12s ease, opacity 0.12s ease;
+      }
+      button:active {
+        transform: scale(0.98);
+        opacity: 0.92;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
+          <path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" />
+        </svg>
+      </div>
+      <h1 id="title">اتصال برقرار نشد</h1>
+      <p class="status" id="status">در حال بررسی وضعیت اتصال…</p>
+      <p class="env" id="env"></p>
+      <button type="button" id="retry">تلاش مجدد</button>
+    </main>
+
+    <script src="runtime-config.js"></script>
+    <script>
+      // صفحه خطای محلی (errorPath در capacitor.config.ts).
+      //
+      // نکته کلیدی معماری Capacitor:
+      // وقتی server.url روی یک آدرس Remote تنظیم شده باشد، WebViewLocalServer
+      // تمام درخواست‌های دارایی‌های محلی (مثل runtime-config.js) را به همان
+      // سرور Remote پروکسی می‌کند و صرفاً خودِ صفحه خطا محلی سرو می‌شود؛ پس در
+      // حالت Remote تکیه بر runtime-config.js بی‌فایده است.
+      // در عوض Capacitor نشانی سرور فعال را به‌صورت window.WEBVIEW_SERVER_URL
+      // مستقیماً داخل صفحه تزریق می‌کند که همیشه در دسترس است.
+      (function () {
+        var runtime = window.SALMANDYAR_RUNTIME || {};
+        var titleEl = document.getElementById("title");
+        var statusEl = document.getElementById("status");
+        var envEl = document.getElementById("env");
+        var retryBtn = document.getElementById("retry");
+
+        // خطای پیکربندی نباید با «تلاش مجدد» یا بازگشت خودکار به محیط دیگر
+        // (به‌ویژه Production) پوشانده شود.
+        function showBlocked(title, message) {
+          document.body.classList.add("blocked");
+          titleEl.textContent = title;
+          statusEl.textContent = message;
+        }
+
+        if (runtime.urlMissing) {
+          showBlocked(
+            "تنظیمات محیط ناقص است",
+            "آدرس محیط «" +
+              (runtime.label || runtime.env) +
+              "» تعیین نشده است. مقدار متغیر محیطی مربوطه را تنظیم کرده و اپلیکیشن را دوباره بسازید."
+          );
+          return;
+        }
+
+        if (runtime.remoteLocked) {
+          showBlocked(
+            "نسخه تولید غیرفعال است",
+            "طبق سیاست پروژه، اتصال به نسخه تولید در این فاز فعال نیست."
+          );
+          return;
+        }
+
+        // نشانی محیط فعال: اول مقدار تزریق‌شده Capacitor، سپس پیکربندی درون‌صفحه.
+        // (در حالت Remote فقط منبع اول در دسترس است.)
+        var injectedServerUrl =
+          typeof window.WEBVIEW_SERVER_URL === "string"
+            ? window.WEBVIEW_SERVER_URL
+            : "";
+        var targetUrl = injectedServerUrl || runtime.url || "";
+
+        // جلوگیری از حلقه: اگر نشانی به همان مبدأ صفحه خطا اشاره کند، بازگشت
+        // بی‌فایده است و فقط همین صفحه را دوباره بارگذاری می‌کند.
+        if (targetUrl) {
+          try {
+            if (new URL(targetUrl, location.href).origin === location.origin) {
+              targetUrl = "";
+            }
+          } catch (e) {
+            targetUrl = "";
+          }
+        }
+
+        if (runtime.label) {
+          envEl.textContent = "محیط: " + runtime.label;
+        } else if (targetUrl) {
+          try {
+            envEl.textContent = "سرور: " + new URL(targetUrl).host;
+          } catch (e) {
+            /* بی‌اثر */
+          }
+        }
+
+        function render(online) {
+          if (online) {
+            document.body.classList.remove("offline");
+            statusEl.textContent =
+              "ارتباط با سرور برقرار نشد. لطفاً چند لحظه بعد دوباره تلاش کنید.";
+          } else {
+            document.body.classList.add("offline");
+            statusEl.textContent =
+              "اتصال اینترنت برقرار نیست. لطفاً اتصال خود را بررسی و دوباره تلاش کنید.";
+          }
+        }
+
+        function apply(online) {
+          if (document.body.classList.contains("blocked")) return;
+          render(!!online);
+        }
+
+        // افزونه‌های Capacitor ممکن است کمی دیرتر از اسکریپت صفحه تزریق شوند؛
+        // بنابراین آن‌ها را «در لحظه استفاده» می‌خوانیم، نه یک‌بار در ابتدا.
+        // (CapacitorHttp یک درخواست بومی انجام می‌دهد و از محدودیت‌های CORS و
+        // Mixed-Content یعنی https://localhost → http://… عبور می‌کند.)
+        function capPlugins() {
+          return (window.Capacitor && window.Capacitor.Plugins) || {};
+        }
+
+        function isOnline(cb) {
+          var Network = capPlugins().Network;
+          if (Network) {
+            Network.getStatus()
+              .then(function (status) {
+                cb(!!(status && status.connected));
+              })
+              .catch(function () {
+                cb(navigator.onLine);
+              });
+          } else {
+            cb(navigator.onLine);
+          }
+        }
+
+        // انتظار کوتاه برای آماده‌شدن پل بومی (CapacitorHttp) پیش از بررسی دسترسی.
+        function whenBridgeReady(cb) {
+          var tries = 0;
+          (function check() {
+            if (capPlugins().CapacitorHttp || tries >= 10) {
+              cb();
+              return;
+            }
+            tries++;
+            setTimeout(check, 150);
+          })();
+        }
+
+        // نقطه بررسی سبک سلامت نسخه وب. بررسی خودِ صفحه اصلی در حالت توسعه
+        // می‌تواند به‌دلیل کامپایل درخواستی طول بکشد و نتیجه نادرست بدهد.
+        function healthUrlFor(base) {
+          try {
+            return new URL("/api/health", base).href;
+          } catch (e) {
+            return base;
+          }
+        }
+
+        // بررسی «دسترسی واقعی» به نشانی تنظیم‌شده محیط فعال.
+        // cb(true)=در دسترس، cb(false)=در دسترس نیست، cb(null)=نامشخص.
+        function probe(cb) {
+          if (!targetUrl) {
+            cb(null);
+            return;
+          }
+          var probeUrl = healthUrlFor(targetUrl);
+          var done = false;
+          function finish(v) {
+            if (done) return;
+            done = true;
+            cb(v);
+          }
+          var CapHttp = capPlugins().CapacitorHttp;
+          if (CapHttp) {
+            CapHttp.get({
+              url: probeUrl,
+              connectTimeout: 5000,
+              readTimeout: 8000,
+            })
+              .then(function () {
+                finish(true);
+              })
+              .catch(function () {
+                finish(false);
+              });
+            return;
+          }
+          // اجرای وب خالص (بدون افزونه بومی). در این حالت ممکن است درخواست به
+          // دلیل Mixed-Content ناموفق باشد و «نامشخص» بماند تا تلاش انجام شود.
+          if (typeof fetch === "function") {
+            fetch(probeUrl, { mode: "no-cors", cache: "no-store" })
+              .then(function () {
+                finish(true);
+              })
+              .catch(function () {
+                finish(null);
+              });
+            return;
+          }
+          finish(null);
+        }
+
+        // پایه: رویدادهای شبکه مرورگر (همیشه در دسترس).
+        window.addEventListener("online", function () {
+          apply(true);
+        });
+        window.addEventListener("offline", function () {
+          apply(false);
+        });
+        apply(navigator.onLine);
+
+        // اگر افزونه Network در دسترس شد، از آن استفاده می‌کنیم (دقیق‌تر).
+        var networkBound = false;
+        var networkTries = 0;
+        (function bindNetwork() {
+          var Network = capPlugins().Network;
+          if (Network && !networkBound) {
+            networkBound = true;
+            try {
+              Network.addListener("networkStatusChange", function (status) {
+                apply(status && status.connected);
+              });
+            } catch (e) {
+              /* بی‌اثر */
+            }
+            Network.getStatus()
+              .then(function (status) {
+                apply(status && status.connected);
+              })
+              .catch(function () {
+                /* بی‌اثر */
+              });
+            return;
+          }
+          if (!networkBound && networkTries < 15) {
+            networkTries++;
+            setTimeout(bindNetwork, 200);
+          }
+        })();
+
+        var navigating = false;
+        var idleText = retryBtn.textContent;
+
+        function resetButton() {
+          navigating = false;
+          retryBtn.disabled = false;
+          retryBtn.textContent = idleText;
+        }
+
+        retryBtn.addEventListener("click", function () {
+          if (navigating) return;
+          if (!targetUrl) {
+            // نشانی محیط فعال در دسترس نیست؛ بازگشت خودکار ممکن نیست و هرگز
+            // نباید به محیط دیگری (به‌ویژه Production) هدایت شویم.
+            showBlocked(
+              "بازگشت خودکار ممکن نیست",
+              "نشانی سرور در پیکربندی اپلیکیشن یافت نشد. لطفاً برنامه را ببندید و دوباره باز کنید."
+            );
+            return;
+          }
+
+          navigating = true;
+          retryBtn.disabled = true;
+          retryBtn.textContent = "در حال بررسی…";
+
+          whenBridgeReady(function () {
+            isOnline(function (online) {
+              if (!online) {
+                resetButton();
+                render(false);
+                return;
+              }
+              probe(function (reachable) {
+                if (reachable === false) {
+                  resetButton();
+                  render(true);
+                  statusEl.textContent =
+                    "سرور در دسترس نیست. از اجرای سالمندیار روی شبکه محلی مطمئن شوید و دوباره تلاش کنید.";
+                  return;
+                }
+                // reachable === true (قطعی) یا null (نامشخص): بازگشت به همان
+                // نشانی محیط فعال داخل WebView؛ هیچ مسیر جایگزینی وجود ندارد.
+                window.location.replace(targetUrl);
+              });
+            });
+          });
+        });
+
+        apply(navigator.onLine);
+      })();
+    </script>
+  </body>
+</html>

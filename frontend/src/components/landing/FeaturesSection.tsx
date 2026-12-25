@@ -35,7 +35,7 @@ export default function FeaturesSection() {
             </div>
           </div>
           
-          <div className="relative">
+          <div className="relative hidden md:block">
              <div className="bg-white/10 backdrop-blur-sm p-8 rounded-2xl border border-white/20">
                 <div className="flex items-start gap-4 mb-6">
                    <div className="w-12 h-12 bg-teal-500 rounded-full flex items-center justify-center font-bold text-xl">

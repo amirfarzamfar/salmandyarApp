@@ -1,0 +1,35 @@
+{
+	"appId": "ir.salmandyar.app",
+	"appName": "سالمندیار",
+	"webDir": "www",
+	"backgroundColor": "#f8fafc",
+	"server": {
+		"androidScheme": "https",
+		"iosScheme": "https",
+		"url": "http://192.168.21.183:3000",
+		"allowNavigation": [
+			"192.168.21.183",
+			"localhost",
+			"10.0.2.2"
+		],
+		"errorPath": "error.html"
+	},
+	"plugins": {
+		"StatusBar": {
+			"style": "DARK",
+			"backgroundColor": "#0f766e",
+			"overlaysWebView": false
+		},
+		"SystemBars": {
+			"style": "DARK"
+		},
+		"SplashScreen": {
+			"launchShowDuration": 1200,
+			"backgroundColor": "#0f766e",
+			"androidScaleType": "CENTER_CROP",
+			"showSpinner": false,
+			"splashFullScreen": true,
+			"splashImmersive": false
+		}
+	}
+}

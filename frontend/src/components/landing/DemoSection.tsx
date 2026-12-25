@@ -1,21 +1,30 @@
 'use client';
 
 import { motion, useInView } from 'framer-motion';
-import { useRef } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { Activity, Sparkles, ArrowDown, PlayCircle, ShieldCheck, MonitorSmartphone, Lock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
+import * as Dialog from '@radix-ui/react-dialog';
 import { DemoPatientPanel } from './demo/DemoPatientPanel';
+import { useHomeOverlay } from './useHomeOverlay';
 import Link from 'next/link';
+
+const wide = () => window.matchMedia('(min-width: 768px)');
+const subscribe = (notify: () => void) => {
+  const query = wide();
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+};
 
 export default function DemoSection() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.1 });
 
-  const scrollToDemo = () => {
-    const el = document.getElementById('patient-demo-section');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  // سرور و اولین رندر کلاینت «دسکتاپ» فرض می‌شود تا SSR بدون تغییر بماند؛
+  // سپس روی موبایل پنل سنگین unmount و فقط پس از لمس کاربر mount می‌شود.
+  const inline = useSyncExternalStore(subscribe, () => wide().matches, () => true);
+  const [open, setOpen] = useHomeOverlay('demo');
 
   return (
     <section
@@ -122,7 +131,7 @@ export default function DemoSection() {
             initial={{ opacity: 0 }}
             animate={inView ? { opacity: 1 } : {}}
             transition={{ delay: 0.4 }}
-            className="mt-7 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-bold text-slate-400"
+            className="mt-7 hidden md:flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-bold text-slate-400"
           >
             <ArrowDown className="w-4 h-4 animate-bounce" />
             <span>پنل تعاملی را پایین‌تر مشاهده کنید</span>
@@ -134,8 +143,25 @@ export default function DemoSection() {
           animate={inView ? { opacity: 1, y: 0, scale: 1 } : {}}
           transition={{ delay: 0.25, duration: 0.7, ease: 'easeOut' }}
         >
-          <DemoPatientPanel />
+          {inline && <DemoPatientPanel />}
         </motion.div>
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+          <Dialog.Trigger className="md:hidden flex items-center justify-center gap-2 rounded-xl bg-teal-800 text-white font-bold mx-auto px-6 py-3">
+            <PlayCircle size={20} /> مشاهده دمو
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-[104] bg-slate-900/70" />
+            <Dialog.Content className="home-demo-sheet fixed inset-0 z-[105] bg-white" aria-describedby={undefined}>
+              <header className="flex items-center justify-between gap-2 border-b bg-white px-4">
+                <Dialog.Title className="font-bold text-teal-900">پیش‌نمایش پنل بیمار</Dialog.Title>
+                <Dialog.Close className="px-3 text-teal-800">بستن دمو</Dialog.Close>
+              </header>
+              <div className="min-h-0 overflow-y-auto overscroll-contain">
+                <DemoPatientPanel />
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}

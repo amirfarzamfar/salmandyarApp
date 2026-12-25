@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Menu, X, Phone, HeartPulse, UserRound } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useHomeOverlay } from './useHomeOverlay';
 import { useUser } from '@/components/auth/UserContext';
 import { resolveRoleHomePath } from '@/utils/role-routing';
 import {
@@ -14,8 +15,8 @@ import {
   MobileMenuSectionDynamic,
 } from '@/components/menu/SiteMenu';
 
-export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
+export default function Navbar({ home = false }: { home?: boolean }) {
+  const [isOpen, setIsOpen] = useHomeOverlay('menu', home);
   const { user, loading } = useUser();
 
   const panelHref = resolveRoleHomePath(user?.role);
@@ -46,9 +47,14 @@ export default function Navbar() {
   useEffect(() => {
     if (!isOpen) return;
     const previous = document.body.style.overflow;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    if (home) window.addEventListener('keydown', escape);
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previous;
+      window.removeEventListener('keydown', escape);
     };
   }, [isOpen]);
 
@@ -119,8 +125,13 @@ export default function Navbar() {
 
           {/* دکمه منوی موبایل/تبلت */}
           <div className="flex shrink-0 xl:hidden">
+            {home && !loading && (
+              <Link href={user ? panelHref : '/login'} aria-label={user ? panelLabel : 'ورود به حساب کاربری'} className="home-account xl:hidden inline-flex items-center justify-center text-teal-800">
+                <UserRound size={21} />
+              </Link>
+            )}
             <button
-              onClick={() => setIsOpen((v) => !v)}
+              onClick={() => setIsOpen(!isOpen)}
               className="inline-flex items-center justify-center rounded-xl p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none transition"
               aria-label={isOpen ? 'بستن منو' : 'باز کردن منو'}
               aria-expanded={isOpen}

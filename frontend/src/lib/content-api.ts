@@ -580,6 +580,14 @@ async function fetchServiceLandingOverrides(): Promise<ServiceLandingOverride[]>
   return Array.isArray(list) ? list : [];
 }
 
+// Only published admin entries, never the seeded service-profile fallback.
+export async function getHomeReviews() {
+  const rows = await fetchServiceLandingOverrides();
+  return rows.filter(row => row.isActive !== false && row.showInHomePage === true)
+    .flatMap(row => (row.testimonials ?? []).filter(t => t.isApproved === true && t.content?.trim())
+      .map(t => ({ content: t.content, author: t.clientFullName }))).slice(0, 8);
+}
+
 /**
  * ادغام بازنویسی روی پروفایل پایه.
  * چون هر بار کل فرم ذخیره می‌شود، بازنویسی به‌عنوان «عکس کامل» در نظر گرفته می‌شود:
