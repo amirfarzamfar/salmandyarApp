@@ -564,6 +564,7 @@ export interface AdListingListItemDto {
   province?: string | null;
   cityId?: number | null;
   cityName?: string | null;
+  cityEnglishSlug?: string | null;
   region?: string | null;
   minSalary?: number | null;
   maxSalary?: number | null;
@@ -760,6 +761,7 @@ export interface AdPublicListingDetailDto {
   province?: string | null;
   cityId?: number | null;
   cityName?: string | null;
+  cityEnglishSlug?: string | null;
   region?: string | null;
   neighborhood?: string | null;
   publishedAt?: string | null;
@@ -1114,6 +1116,7 @@ export interface AdDashboardStatsDto {
 /** آیتم Sitemap آگهی‌های منتشرشده؛ دقیقاً مطابق پاسخ «GET /api/public/ads/sitemap». */
 export interface AdSitemapItemDto {
   slug: string;
+  cityEnglishSlug?: string | null;
   updatedAt?: string | null;
   publishedAt?: string | null;
   isFeatured: boolean;

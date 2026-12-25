@@ -90,8 +90,7 @@ public class AdListingService : IAdListingService
         await ValidateReferencesAsync(dto);
 
         var code = await GenerateUniqueCodeAsync();
-        var slug = await EnsureUniqueSlugAsync(
-            await BuildListingSlugAsync(dto.CityId, dto.Title, code), null);
+        var slug = await EnsureUniqueSlugAsync(BuildListingSlug(dto.Title, code), null);
 
         var listing = new AdListing
         {
@@ -324,7 +323,7 @@ public class AdListingService : IAdListingService
                 // اگر آگهی قبلاً منتشر شده، آدرس قدیمی نباید ۴۰۴ شود؛ ریدایرکت ۳۰۱ به نامک جدید ثبت می‌شود.
                 if (listing.PublishedAt != null)
                 {
-                    await RecordSlugRedirectAsync(previousSlug, newSlug);
+                    await RecordSlugRedirectAsync(previousSlug, listing.CityId, newSlug);
                 }
             }
         }
@@ -499,8 +498,7 @@ public class AdListingService : IAdListingService
 
         var code = await GenerateUniqueCodeAsync();
         var title = string.IsNullOrWhiteSpace(newTitle) ? $"{source.Title} (کپی)" : newTitle!.Trim();
-        var slug = await EnsureUniqueSlugAsync(
-            await BuildListingSlugAsync(source.CityId, title, code), null);
+        var slug = await EnsureUniqueSlugAsync(BuildListingSlug(title, code), null);
 
         var copy = new AdListing
         {
@@ -729,37 +727,59 @@ public class AdListingService : IAdListingService
     }
 
     /// <summary>
-    /// ساخت نامک آگهی بر پایهٔ «نامک شهر + عنوان آگهی» به‌همراه کد یکتای آگهی.
-    /// در نبود شهر، تنها از عنوان آگهی استفاده می‌شود.
+    /// ساخت نامک آگهی بر پایهٔ عنوان آگهی به‌همراه کد یکتای آگهی.
+    /// نام شهر در نامک نمی‌آید؛ چون شهر به‌صورت سگمنت جداگانه و انگلیسی در آدرس ظاهر
+    /// می‌شود (‎/ads/{شهر-انگلیسی}/{نامک}) و نامک دوم باید فقط عنوان و کد را داشته باشد.
     /// </summary>
-    private async Task<string> BuildListingSlugAsync(int? cityId, string title, string code)
-    {
-        string? citySlug = null;
-        if (cityId.HasValue)
-        {
-            citySlug = await _context.Cities
-                .Where(c => c.Id == cityId.Value)
-                .Select(c => c.Slug)
-                .FirstOrDefaultAsync();
-        }
+    private static string BuildListingSlug(string title, string code) =>
+        AdHelpers.BuildSlug(title, code);
 
-        var basis = string.IsNullOrWhiteSpace(citySlug) ? title : $"{citySlug} {title}";
-        return AdHelpers.BuildSlug(basis, code);
+    /// <summary>
+    /// سگمنت انگلیسی شهر برای ساختار آدرس دوسگمنتی آگهی.
+    /// در نبود شهر از مقدار پیش‌فرض «iran» استفاده می‌شود تا ساختار دوسگمنتی همیشه حفظ شود.
+    /// </summary>
+    private async Task<string> ResolveCitySegmentAsync(int? cityId)
+    {
+        if (!cityId.HasValue) return "iran";
+
+        var englishSlug = await _context.Cities
+            .Where(c => c.Id == cityId.Value)
+            .Select(c => c.EnglishSlug)
+            .FirstOrDefaultAsync();
+
+        return string.IsNullOrWhiteSpace(englishSlug) ? "iran" : englishSlug!.Trim();
     }
 
     /// <summary>
     /// ثبت/به‌روزرسانی ریدایرکت ۳۰۱ داخلی از آدرس قدیمی آگهی به نامک جدید.
-    /// مسیر جدید به‌عنوان صفحهٔ زنده تضمین می‌شود (ریدایرکت قدیمیِ همان مسیر غیرفعال می‌گردد)
-    /// و با دنبال کردن زنجیرهٔ فعال، از ایجاد حلقه جلوگیری می‌شود.
+    /// هم آدرس تک‌سگمنتی قدیمی (‎/ads/{نامک}) و هم آدرس دوسگمنتی پیشین
+    /// (‎/ads/{شهر}/{نامک}) به مقصد جدید هدایت می‌شوند تا هیچ لینک ایندکس‌شده‌ای ۴۰۴ نشود.
     /// </summary>
-    private async Task RecordSlugRedirectAsync(string oldSlug, string newSlug)
+    private async Task RecordSlugRedirectAsync(string oldSlug, int? cityId, string newSlug)
     {
-        var fromPath = NormalizeRedirectPath($"/ads/{oldSlug}");
-        var toPath = NormalizeRedirectPath($"/ads/{newSlug}");
+        var citySegment = await ResolveCitySegmentAsync(cityId);
+        var toPath = NormalizeRedirectPath($"/ads/{citySegment}/{newSlug}");
+        if (string.IsNullOrWhiteSpace(toPath)) return;
 
-        if (string.IsNullOrWhiteSpace(fromPath) || string.IsNullOrWhiteSpace(toPath)) return;
-        if (string.Equals(fromPath, toPath, StringComparison.OrdinalIgnoreCase)) return;
+        var fromPaths = new[]
+        {
+            NormalizeRedirectPath($"/ads/{oldSlug}"),
+            NormalizeRedirectPath($"/ads/{citySegment}/{oldSlug}")
+        };
 
+        foreach (var fromPath in fromPaths)
+        {
+            if (string.IsNullOrWhiteSpace(fromPath)) continue;
+            if (string.Equals(fromPath, toPath, StringComparison.OrdinalIgnoreCase)) continue;
+            await UpsertSlugRedirectAsync(fromPath, toPath);
+        }
+    }
+
+    /// <summary>
+    /// درج/به‌روزرسانی یک ریدایرکت ۳۰۱ با تضمین زنده بودن مقصد و جلوگیری از حلقه و زنجیرهٔ چندمرحله‌ای.
+    /// </summary>
+    private async Task UpsertSlugRedirectAsync(string fromPath, string toPath)
+    {
         // نامک جدید اکنون آدرس زندهٔ همین آگهی است؛ اگر خودش مبدأ ریدایرکت فعال بوده، غیرفعال می‌شود.
         var liveSource = await _context.SeoRedirects.FirstOrDefaultAsync(r => r.FromPath == toPath && r.IsActive);
         if (liveSource != null)

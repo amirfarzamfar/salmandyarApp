@@ -4395,6 +4395,7 @@ public static class DbInitializer
                 {
                     Name = name,
                     Slug = slug,
+                    EnglishSlug = BuildCityEnglishSlug(name, slug),
                     Province = province,
                     IsActive = true,
                     DisplayOrder = order++
@@ -4407,7 +4408,207 @@ public static class DbInitializer
             context.Cities.AddRange(newCities);
             await context.SaveChangesAsync();
         }
+
+        // تکمیل نامک انگلیسی شهرهای موجود که هنوز مقدار ندارند (idempotent).
+        await BackfillCityEnglishSlugsAsync(context);
     }
+
+    /// <summary>
+    /// تکمیل نامک انگلیسی شهرهای فاقد مقدار. برای شهرهای بزرگ از تصحیح دستی و در غیر آن
+    /// از ترانسیلریشن خودکار استفاده می‌شود تا هیچ شهری بی‌نامک انگلیسی نماند.
+    /// </summary>
+    private static async Task BackfillCityEnglishSlugsAsync(ApplicationDbContext context)
+    {
+        var pending = await context.Cities
+            .Where(c => c.EnglishSlug == null || c.EnglishSlug == string.Empty)
+            .ToListAsync();
+
+        if (pending.Count == 0) return;
+
+        foreach (var city in pending)
+        {
+            city.EnglishSlug = BuildCityEnglishSlug(city.Name, city.Slug);
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// نامک انگلیسی شهر: اولویت با تصحیح دستی شهرهای بزرگ، سپس نامک لاتین موجود شهر
+    /// (مثل tehran/isfahan) و در نهایت ترانسیلریشن خودکار از نام فارسی.
+    /// </summary>
+    private static string BuildCityEnglishSlug(string name, string? existingSlug)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        if (MajorCityEnglishSlugs.TryGetValue(trimmed, out var manual)) return manual;
+
+        if (!string.IsNullOrWhiteSpace(existingSlug) && IsLatinSlug(existingSlug!))
+        {
+            return existingSlug!.Trim().ToLowerInvariant();
+        }
+
+        var transliterated = TransliterateToLatin(trimmed);
+        return string.IsNullOrEmpty(transliterated) ? "city" : transliterated;
+    }
+
+    /// <summary>آیا نامک صرفاً از حروف/ارقام لاتین و خط تیره ساخته شده است؟</summary>
+    private static bool IsLatinSlug(string value)
+    {
+        var hasLetterOrDigit = false;
+        foreach (var ch in value)
+        {
+            var lower = char.ToLowerInvariant(ch);
+            if (lower is >= 'a' and <= 'z' or >= '0' and <= '9')
+            {
+                hasLetterOrDigit = true;
+                continue;
+            }
+
+            if (lower != '-') return false;
+        }
+
+        return hasLetterOrDigit;
+    }
+
+    /// <summary>ترانسیلریشن سادهٔ حروف فارسی/عربی به لاتین برای ساخت نامک انگلیسی شهر.</summary>
+    private static string TransliterateToLatin(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+
+        var sb = new StringBuilder(value.Length * 2);
+        foreach (var raw in value)
+        {
+            // حذف اعراب، کشیده و نویسه‌های کنترلی جهت متن.
+            if (raw is '\u064B' or '\u064C' or '\u064D' or '\u064E' or '\u064F'
+                or '\u0650' or '\u0651' or '\u0652' or '\u0640' or '\u200c' or '\u200e' or '\u200f')
+            {
+                continue;
+            }
+
+            if (raw is ' ' or '\u00A0') continue;
+
+            if (PersianToLatinMap.TryGetValue(raw, out var mapped))
+            {
+                sb.Append(mapped);
+                continue;
+            }
+
+            var lower = char.ToLowerInvariant(raw);
+            if (lower is >= 'a' and <= 'z' or >= '0' and <= '9')
+            {
+                sb.Append(lower);
+            }
+        }
+
+        var slug = sb.ToString();
+        return slug.Length > 100 ? slug[..100] : slug;
+    }
+
+    private static readonly Dictionary<char, string> PersianToLatinMap = new()
+    {
+        ['ا'] = "a", ['آ'] = "a", ['أ'] = "a", ['إ'] = "a", ['ء'] = "", ['ب'] = "b",
+        ['پ'] = "p", ['ت'] = "t", ['ث'] = "s", ['ج'] = "j", ['چ'] = "ch", ['ح'] = "h",
+        ['خ'] = "kh", ['د'] = "d", ['ذ'] = "z", ['ر'] = "r", ['ز'] = "z", ['ژ'] = "zh",
+        ['س'] = "s", ['ش'] = "sh", ['ص'] = "s", ['ض'] = "z", ['ط'] = "t", ['ظ'] = "z",
+        ['ع'] = "", ['غ'] = "gh", ['ف'] = "f", ['ق'] = "gh", ['ک'] = "k", ['گ'] = "g",
+        ['ل'] = "l", ['م'] = "m", ['ن'] = "n", ['و'] = "v", ['ه'] = "h", ['ی'] = "y",
+        ['ي'] = "y", ['ك'] = "k", ['ى'] = "y", ['ة'] = "h", ['ئ'] = "y", ['ؤ'] = "o",
+        ['۰'] = "0", ['۱'] = "1", ['۲'] = "2", ['۳'] = "3", ['۴'] = "4",
+        ['۵'] = "5", ['۶'] = "6", ['۷'] = "7", ['۸'] = "8", ['۹'] = "9"
+    };
+
+    /// <summary>تصحیح دستی نامک انگلیسی شهرهای بزرگ و پرکاربرد (شکل رایج لاتین).</summary>
+    private static readonly Dictionary<string, string> MajorCityEnglishSlugs = new(StringComparer.Ordinal)
+    {
+        ["تهران"] = "tehran",
+        ["کرج"] = "karaj",
+        ["اصفهان"] = "isfahan",
+        ["مشهد"] = "mashhad",
+        ["شیراز"] = "shiraz",
+        ["تبریز"] = "tabriz",
+        ["اهواز"] = "ahvaz",
+        ["قم"] = "qom",
+        ["کرمانشاه"] = "kermanshah",
+        ["ارومیه"] = "urmia",
+        ["رشت"] = "rasht",
+        ["زاهدان"] = "zahedan",
+        ["همدان"] = "hamedan",
+        ["کرمان"] = "kerman",
+        ["یزد"] = "yazd",
+        ["اردبیل"] = "ardabil",
+        ["بندرعباس"] = "bandar-abbas",
+        ["اراک"] = "arak",
+        ["اسلامشهر"] = "eslamshahr",
+        ["زنجان"] = "zanjan",
+        ["سنندج"] = "sanandaj",
+        ["قزوین"] = "qazvin",
+        ["خرم‌آباد"] = "khorramabad",
+        ["گرگان"] = "gorgan",
+        ["ساری"] = "sari",
+        ["بابل"] = "babol",
+        ["آمل"] = "amol",
+        ["قائم‌شهر"] = "qaemshahr",
+        ["ورامین"] = "varamin",
+        ["نجف‌آباد"] = "najafabad",
+        ["کاشان"] = "kashan",
+        ["شهریار"] = "shahriar",
+        ["دزفول"] = "dezful",
+        ["آبادان"] = "abadan",
+        ["بروجرد"] = "borujerd",
+        ["بجنورد"] = "bojnord",
+        ["بیرجند"] = "birjand",
+        ["ایلام"] = "ilam",
+        ["بوشهر"] = "bushehr",
+        ["شهرکرد"] = "shahrekord",
+        ["یاسوج"] = "yasuj",
+        ["سمنان"] = "semnan",
+        ["کاشمر"] = "kashmar",
+        ["سبزوار"] = "sabzevar",
+        ["نیشابور"] = "neyshabur",
+        ["انزلی"] = "anzali",
+        ["لاهیجان"] = "lahijan",
+        ["مراغه"] = "maragheh",
+        ["خوی"] = "khoy",
+        ["مهاباد"] = "mahabad",
+        ["بوکان"] = "bukan",
+        ["سقز"] = "saqqez",
+        ["مریوان"] = "marivan",
+        ["رفسنجان"] = "rafsanjan",
+        ["سیرجان"] = "sirjan",
+        ["جیرفت"] = "jiroft",
+        ["بم"] = "bam",
+        ["زابل"] = "zabol",
+        ["ایرانشهر"] = "iranshahr",
+        ["چابهار"] = "chabahar",
+        ["خرمشهر"] = "khorramshahr",
+        ["بندر ماهشهر"] = "bandar-mahshahr",
+        ["ماهشهر"] = "mahshahr",
+        ["شوشتر"] = "shushtar",
+        ["اندیمشک"] = "andimeshk",
+        ["بهبهان"] = "behbahan",
+        ["مرودشت"] = "marvdasht",
+        ["کازرون"] = "kazerun",
+        ["جهرم"] = "jahrom",
+        ["فسا"] = "fasa",
+        ["داراب"] = "darab",
+        ["قشم"] = "qeshm",
+        ["میناب"] = "minab",
+        ["کیش"] = "kish",
+        ["نطنز"] = "natanz",
+        ["شهرضا"] = "shahreza",
+        ["خمینی‌شهر"] = "khomeinishahr",
+        ["فولادشهر"] = "fooladshahr",
+        ["پاکدشت"] = "pakdasht",
+        ["پردیس"] = "pardis",
+        ["رباط‌کریم"] = "robatkarim",
+        ["نسیم شهر"] = "nasimshahr",
+        ["قدس"] = "qods",
+        ["ملارد"] = "malard",
+        ["گنبدکاووس"] = "gonbad-kavus",
+        ["تربت حیدریه"] = "torbat-heydarieh",
+        ["تربت جام"] = "torbat-jam",
+        ["بندر لنگه"] = "bandar-lengeh"
+    };
 
     /// <summary>ساخت نامک شهر از نام فارسی با حفظ حروف فارسی/ارقام (هم‌سو با الگوی نامک محتوای سایت).</summary>
     private static string SlugifyCity(string name)

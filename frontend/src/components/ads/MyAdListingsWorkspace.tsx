@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Loader2, Megaphone, Plus, X } from 'lucide-react';
 import { myAdService } from '@/services/my-ad.service';
+import { buildAdPath } from '@/lib/ads';
 import { iranProvinces } from '@/data/iran-locations';
 import type { City } from '@/lib/types/content';
 import {
@@ -319,7 +320,7 @@ function MyListingCard({ item }: { item: AdMyListingItemDto }) {
 
         {item.status === AdStatus.Published && item.slug && (
           <a
-            href={`/ads/${item.slug}`}
+            href={buildAdPath(item.slug)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex self-start items-center gap-1.5 rounded-full border border-teal-200 px-4 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-50"

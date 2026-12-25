@@ -170,3 +170,21 @@ export function buildBaleLink(username?: string | null): string | null {
   const handle = normalizeBaleUsername(username);
   return handle ? `https://ble.ir/${encodeURIComponent(handle)}` : null;
 }
+
+/** سگمنت پیش‌فرض شهر برای آگهی‌های بدون شهر، تا ساختار دوسگمنتی آدرس همیشه حفظ شود. */
+export const AD_CITY_SEGMENT_FALLBACK = 'iran';
+
+/**
+ * ساخت مسیر عمومی آگهی مطابق ساختار دوسگمنتی `/ads/{شهر-انگلیسی}/{نامک}`.
+ *
+ * سگمنت نخست نام انگلیسی شهر است (نقش سئویی/خوانا) و سگمنت دوم نامک یکتای آگهی
+ * (شامل کد آگهی) است. اگر شهر مشخص نباشد، از سگمنت پیش‌فرض استفاده می‌شود تا آدرس
+ * هرگز تک‌سگمنتی نشود.
+ */
+export function buildAdPath(slug: string, cityEnglishSlug?: string | null): string {
+  const safeSlug = (slug || '').trim().replace(/^\/+|\/+$/g, '');
+  if (!safeSlug) return '/ads';
+  const citySegment =
+    (cityEnglishSlug || '').trim().replace(/^\/+|\/+$/g, '') || AD_CITY_SEGMENT_FALLBACK;
+  return `/ads/${citySegment}/${safeSlug}`;
+}
