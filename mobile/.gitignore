@@ -17,6 +17,10 @@ node_modules/
 # پیکربندی امضای Release (مسیر keystore + رمزها) — هرگز نباید در Git ثبت شود.
 keystore.properties
 android/keystore.properties
+# کلید مستقل کافه‌بازار + رمز پشتیبان Keystore
+android/keystore-bazaar.properties
+android/keystore-*.properties
+android/keystore-backup-password.txt
 
 # --- Capacitor / web build artifacts ---
 www-dist/

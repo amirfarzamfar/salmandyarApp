@@ -47,9 +47,9 @@ const config: CapacitorConfig = {
   // --- تنظیمات Native (Status Bar / Splash / Safe Area) ---
   plugins: {
     StatusBar: {
-      // "DARK" یعنی آیکون‌های روشن (سفید) برای پس‌زمینه سبزآبی برند.
+      // "DARK" یعنی آیکون‌های روشن (سفید) برای پس‌زمینهٔ سبز برند.
       style: "DARK",
-      backgroundColor: "#0f766e",
+      backgroundColor: "#00773B",
       // روی‌هم‌نیفتادن محتوا با Status Bar و رعایت Safe Area
       overlaysWebView: false,
     },

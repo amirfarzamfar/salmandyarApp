@@ -215,6 +215,7 @@ export default async function Footer({ home = false }: { home?: boolean }) {
               { label: 'تماس با ما', href: '/contact' },
               { label: 'قوانین و مقررات', href: '/terms' },
               { label: 'حریم خصوصی', href: '/privacy' },
+              { label: 'حذف حساب کاربری', href: '/account-deletion' },
             ]}
           />
         </div>

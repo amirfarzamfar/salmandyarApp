@@ -9,7 +9,7 @@ const tokenStorageKey = "token";
 const userStorageKey = "user";
 const authChannelName = "salmandyar-auth";
 
-type AuthEventReason = "login" | "logout" | "expired" | "invalid" | "replaced";
+type AuthEventReason = "login" | "logout" | "expired" | "invalid" | "replaced" | "account-deleted";
 type StorageMode = "local" | "session";
 
 let authBroadcastChannel: BroadcastChannel | null = null;

@@ -10,6 +10,8 @@ public interface IUserManagementService
     Task<UserDetailDto> UpdateUserAsync(string userId, UpdateAdminUserDto dto, string adminId);
     Task DeleteUserAsync(string userId, string adminId);
     Task ForceDeleteUserAsync(string userId, string adminId);
+    /// <summary>حذف حساب توسط خود کاربر (الزام حذف حساب Google Play).</summary>
+    Task DeleteOwnAccountAsync(string userId);
     Task<bool> AddUserToPatientsListAsync(string userId, string adminId);
     Task<bool> ChangeUserStatusAsync(string userId, ChangeUserStatusDto dto, string adminId);
     Task<bool> ChangeUserRoleAsync(string userId, UpdateUserRoleDto dto, string adminId);

@@ -50,6 +50,10 @@ export const authService = {
       clearAuthSession('logout');
     }
   },
+  deleteAccount: async () => {
+    const response = await api.post('/account/delete', { confirm: 'DELETE' });
+    return response.data;
+  },
   getToken: () => {
     return getStoredToken();
   },

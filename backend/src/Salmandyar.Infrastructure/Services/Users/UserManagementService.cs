@@ -626,6 +626,25 @@ public class UserManagementService : IUserManagementService
             throw new KeyNotFoundException("کاربر یافت نشد.");
         }
 
+        await PerformFullDeletionAsync(user);
+
+        await _auditLogService.LogAsync(
+            adminId,
+            "ForceDeleteUser",
+            "User",
+            userId,
+            $"حذف کامل کاربر '{user.FirstName} {user.LastName}' همراه با پرونده بیمار و تخصیص‌های مراقبتی مرتبط.",
+            null);
+    }
+
+    /// <summary>
+    /// حذف کامل و اتمیک کاربر همراه با داده‌های وابسته.
+    /// تنها نقطهٔ حذف کامل حساب است و هم توسط ادمین (ForceDeleteUserAsync) و هم توسط
+    /// خود کاربر (DeleteOwnAccountAsync) استفاده می‌شود تا منطق موازی ایجاد نشود.
+    /// </summary>
+    private async Task PerformFullDeletionAsync(User user)
+    {
+        var userId = user.Id;
         var strategy = _context.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
         {
@@ -666,13 +685,20 @@ public class UserManagementService : IUserManagementService
 
             await transaction.CommitAsync();
         });
+    }
+
+    public async Task DeleteOwnAccountAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("کاربر یافت نشد.");
+
+        await PerformFullDeletionAsync(user);
 
         await _auditLogService.LogAsync(
-            adminId,
-            "ForceDeleteUser",
+            userId,
+            "SelfDeleteAccount",
             "User",
             userId,
-            $"حذف کامل کاربر '{user.FirstName} {user.LastName}' همراه با پرونده بیمار و تخصیص‌های مراقبتی مرتبط.",
+            $"حذف حساب و داده‌های مرتبط توسط خود کاربر '{user.FirstName} {user.LastName}'.",
             null);
     }
 

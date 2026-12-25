@@ -14,19 +14,47 @@ def salmandyarVersionCodeValue = (project.findProperty("salmandyarVersionCode") 
 def salmandyarVersionNameValue = (project.findProperty("salmandyarVersionName") ?: "1.0").toString()
 
 // --- امضای نسخهٔ Release (امن، خارج از Git) ---
-// مقادیر امضا فقط از فایل محلی «android/keystore.properties» (در .gitignore) یا
-// متغیرهای محیطی خوانده می‌شوند. هیچ رمز یا کلید پیش‌فرضی اینجا تعریف نمی‌شود.
-// اگر اطلاعات کامل نباشد، نسخهٔ Release بدون امضا ساخته می‌شود و build شکست نمی‌خورد.
-def releaseKeystorePropsFile = rootProject.file("keystore.properties")
-def releaseKeystoreProps = new Properties()
-if (releaseKeystorePropsFile.exists()) {
-    releaseKeystorePropsFile.withInputStream { releaseKeystoreProps.load(it) }
+// دو کلید مستقل نگه‌داری می‌شود:
+//   ۱) کلید Upload برای Google Play  → فایل «android/keystore.properties»
+//   ۲) کلید مستقل کافه‌بازار          → فایل «android/keystore-bazaar.properties»
+// انتخاب کلید هنگام بیلد با پرچم Gradle انجام می‌شود:
+//     gradlew bundleRelease  -PsignTarget=play     (پیش‌فرض)
+//     gradlew assembleRelease -PsignTarget=bazaar
+// مقادیر فقط از فایل‌های محلی (در .gitignore) یا متغیرهای محیطی خوانده می‌شوند و
+// هیچ رمز یا کلید پیش‌فرضی در سورس تعریف نمی‌شود. اگر اطلاعات کامل نباشد، نسخهٔ
+// Release بدون امضا ساخته می‌شود و build شکست نمی‌خورد.
+def signTarget = (project.findProperty("signTarget") ?: "play").toString().trim().toLowerCase()
+if (!(signTarget in ["play", "bazaar"])) {
+    throw new GradleException("مقدار signTarget نامعتبر است: '${signTarget}'. مقادیر مجاز: play | bazaar")
 }
-def releaseStoreFile = releaseKeystoreProps.getProperty("storeFile") ?: System.getenv("SALMANDYAR_KEYSTORE_PATH")
-def releaseStorePassword = releaseKeystoreProps.getProperty("storePassword") ?: System.getenv("SALMANDYAR_KEYSTORE_PASSWORD")
-def releaseKeyAlias = releaseKeystoreProps.getProperty("keyAlias") ?: System.getenv("SALMANDYAR_KEY_ALIAS")
-def releaseKeyPassword = releaseKeystoreProps.getProperty("keyPassword") ?: System.getenv("SALMANDYAR_KEY_PASSWORD")
-def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword && file(releaseStoreFile).exists()
+
+def loadSigningProperties = { String fileName ->
+    def propsFile = rootProject.file(fileName)
+    def props = new Properties()
+    if (propsFile.exists()) {
+        propsFile.withInputStream { props.load(it) }
+    }
+    return props
+}
+
+def playSigningProps = loadSigningProperties("keystore.properties")
+def bazaarSigningProps = loadSigningProperties("keystore-bazaar.properties")
+
+def resolveSigning = { Properties props, String envPrefix ->
+    def storeFile = props.getProperty("storeFile") ?: System.getenv("${envPrefix}_KEYSTORE_PATH")
+    def storePassword = props.getProperty("storePassword") ?: System.getenv("${envPrefix}_KEYSTORE_PASSWORD")
+    def keyAlias = props.getProperty("keyAlias") ?: System.getenv("${envPrefix}_KEY_ALIAS")
+    def keyPassword = props.getProperty("keyPassword") ?: System.getenv("${envPrefix}_KEY_PASSWORD")
+    if (storeFile && storePassword && keyAlias && keyPassword && file(storeFile).exists()) {
+        return [storeFile: storeFile, storePassword: storePassword, keyAlias: keyAlias, keyPassword: keyPassword]
+    }
+    return null
+}
+
+def playSigning = resolveSigning(playSigningProps, "SALMANDYAR")
+def bazaarSigning = resolveSigning(bazaarSigningProps, "SALMANDYAR_BAZAAR")
+def activeSigning = (signTarget == "bazaar") ? bazaarSigning : playSigning
+def hasReleaseSigning = activeSigning != null
 
 android {
     namespace = "ir.salmandyar.app"
@@ -34,6 +62,9 @@ android {
     defaultConfig {
         applicationId "ir.salmandyar.app"
         minSdkVersion rootProject.ext.minSdkVersion
+        // targetSdk از variables.gradle خوانده می‌شود تا الزام فروشگاه‌ها (Google Play)
+        // صریح و قابل‌ردیابی باشد و به پیش‌فرض نسخهٔ AGP وابسته نماند.
+        targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode salmandyarVersionCodeValue
         versionName salmandyarVersionNameValue
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -43,13 +74,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    if (hasReleaseSigning) {
-        signingConfigs {
+    signingConfigs {
+        if (playSigning) {
             release {
-                storeFile file(releaseStoreFile)
-                storePassword releaseStorePassword
-                keyAlias releaseKeyAlias
-                keyPassword releaseKeyPassword
+                storeFile file(playSigning.storeFile)
+                storePassword playSigning.storePassword
+                keyAlias playSigning.keyAlias
+                keyPassword playSigning.keyPassword
+            }
+        }
+        if (bazaarSigning) {
+            bazaar {
+                storeFile file(bazaarSigning.storeFile)
+                storePassword bazaarSigning.storePassword
+                keyAlias bazaarSigning.keyAlias
+                keyPassword bazaarSigning.keyPassword
             }
         }
     }
@@ -58,7 +97,8 @@ android {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasReleaseSigning) {
-                signingConfig signingConfigs.release
+                // کلید فعال بر اساس signTarget انتخاب می‌شود (play پیش‌فرض).
+                signingConfig = (signTarget == "bazaar") ? signingConfigs.bazaar : signingConfigs.release
             }
         }
     }
