@@ -42,4 +42,23 @@ internal static class AdProjections
         ViewCount = l.ViewCount,
         ContactRequestCount = l.ContactRequestCount
     };
+
+    /// <summary>پروجکشن کارت آگهی در بخش «آگهی‌های من» (شامل دلیل رد برای نمایش به مالک).</summary>
+    public static Expression<Func<AdListing, AdMyListingItemDto>> MyListItem { get; } = l => new AdMyListingItemDto
+    {
+        Id = l.Id,
+        Code = l.Code,
+        Slug = l.Slug,
+        Title = l.Title,
+        Type = l.Type,
+        CategoryId = l.CategoryId,
+        CategoryTitle = l.Category.Title,
+        SubCategoryId = l.SubCategoryId,
+        SubCategoryTitle = l.SubCategory != null ? l.SubCategory.Title : null,
+        Status = l.Status,
+        RejectionReason = l.RejectionReason,
+        CreatedAt = l.CreatedAt,
+        PublishedAt = l.PublishedAt,
+        ExpiresAt = l.ExpiresAt
+    };
 }

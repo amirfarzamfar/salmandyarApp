@@ -56,6 +56,16 @@ function getProtectedPrefix(pathname: string) {
  * این محدوده (matcher محدود) تضمین می‌کند منطق دیگر بخش‌های سایت دست‌نخورده بماند؛
  * اگر API ریدایرکت در دسترس نباشد، نقشهٔ خالی برمی‌گردد و صفحه بدون تغییر سرو می‌شود.
  */
+function safeDecodePath(value: string): string {
+  // مسیر آگهی‌های فارسی در Next.js به‌صورت percent-encoded برمی‌گردد؛ برای تطبیق با
+  // کلیدهای خام نقشهٔ ریدایرکت باید یک‌بار decode شود (نامک‌های غیرفارسی نیز بی‌اثر می‌مانند).
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 async function resolveInternalRedirect(request: NextRequest): Promise<NextResponse | null> {
   const { pathname } = request.nextUrl;
   if (pathname !== '/ads' && !pathname.startsWith('/ads/')) return null;
@@ -66,8 +76,9 @@ async function resolveInternalRedirect(request: NextRequest): Promise<NextRespon
   origins.push(request.nextUrl.origin);
 
   const map = await getSeoRedirectMap(origins);
-  const match = map.get(pathname);
-  if (!match || match.to === pathname) return null;
+  const decodedPathname = safeDecodePath(pathname);
+  const match = map.get(pathname) ?? map.get(decodedPathname);
+  if (!match || match.to === pathname || match.to === decodedPathname) return null;
 
   const target = match.to.startsWith('http')
     ? new URL(match.to)

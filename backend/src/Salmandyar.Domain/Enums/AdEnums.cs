@@ -199,5 +199,8 @@ public enum AdDutyType
 public enum AdStatusChangedBy
 {
     Admin = 0,
-    System = 1
+    System = 1,
+
+    /// <summary>تغییر وضعیت توسط خودِ کاربر (صاحب آگهی) — مثلاً ثبت آگهی و ارسال برای بررسی.</summary>
+    User = 2
 }

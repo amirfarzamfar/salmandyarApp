@@ -10,7 +10,7 @@ import { listCities } from '@/lib/content-api';
 import { MediaField } from '@/components/media/MediaPicker';
 import JalaliDateInput from '@/components/admin/ads/JalaliDateInput';
 import { serviceCatalogService } from '@/services/service-catalog.service';
-import { iranProvinces, getCitiesByProvince } from '@/data/iran-locations';
+import { iranProvinces } from '@/data/iran-locations';
 import type { City } from '@/lib/types/content';
 import type { ServiceDefinition } from '@/types/service';
 import {
@@ -467,18 +467,16 @@ export default function AdListingForm({ initial, submitting = false, onSubmit, o
     return Array.from(set);
   }, [cities, form.province]);
 
-  /** شهرهای وابسته به استان انتخاب‌شده؛ در نبود اطلاعات استان در دیتابیس، تطبیق بر اساس نام انجام می‌شود. */
+  /** شهرهای وابسته به استان انتخاب‌شده؛ شهر انتخاب‌شدهٔ فعلی (در حالت ویرایش) هم برای جلوگیری از حذف دادهٔ قبلی نمایش داده می‌شود. */
   const cityOptions = useMemo(() => {
     const province = form.province.trim();
     if (!province) return cities;
 
-    const byProvince = cities.filter((c) => (c.province ?? '').trim() === province);
-    if (byProvince.length > 0) return byProvince;
-
-    const names = new Set(getCitiesByProvince(province));
-    const byName = cities.filter((c) => names.has(c.name));
-    return byName.length > 0 ? byName : cities;
-  }, [cities, form.province]);
+    const selectedId = form.cityId;
+    return cities.filter(
+      (c) => (c.province ?? '').trim() === province || String(c.id) === selectedId,
+    );
+  }, [cities, form.province, form.cityId]);
 
   const handleTypeChange = (value: AdType) => {
     patch({ type: value, categoryId: '', subCategoryId: '', serviceDefinitionId: '' });

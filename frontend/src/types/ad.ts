@@ -1119,3 +1119,56 @@ export interface AdSitemapItemDto {
   isFeatured: boolean;
   type: AdType;
 }
+
+/* ============================ My listings (user) ============================ */
+
+/**
+ * ورودی محدود ثبت آگهی توسط کاربر عادی (درمانگر یا متقاضی خدمات).
+ * فقط فیلدهای عمومی مجازند؛ وضعیت، نامک، SEO، «ویژه» و اطلاعات مدیریتی
+ * کاملاً توسط سرور تعیین می‌شوند. دقیقاً مطابق «CreateMyAdListingDto» بک‌اند.
+ */
+export interface CreateMyAdListingPayload {
+  title: string;
+  categoryId: number;
+  subCategoryId?: number | null;
+  type: AdType;
+  summary?: string | null;
+  description?: string | null;
+  isContactPhonePublic: boolean;
+  province?: string | null;
+  cityId?: number | null;
+  region?: string | null;
+  advertiserName?: string | null;
+  publicPhone?: string | null;
+  /** نام کاربری بله برای گفت‌وگوی مستقیم (بدون @). */
+  baleUsername?: string | null;
+  employmentDetail?: AdEmploymentDetailInputDto | null;
+  careRecipientDetail?: AdCareRecipientDetailInputDto | null;
+  serviceDetail?: AdServiceDetailInputDto | null;
+}
+
+/** فیلترهای فهرست «آگهی‌های من». */
+export interface AdMyListingQueryParams {
+  pageNumber?: number;
+  pageSize?: number;
+  status?: AdStatus;
+}
+
+/** کارت آگهی در بخش «آگهی‌های من» (فقط اطلاعات عمومی و مالکانه). */
+export interface AdMyListingItemDto {
+  id: string;
+  code: string;
+  slug: string;
+  title: string;
+  type: AdType;
+  categoryId: number;
+  categoryTitle: string;
+  subCategoryId?: number | null;
+  subCategoryTitle?: string | null;
+  status: AdStatus;
+  /** دلیل رد آگهی (در صورت رد شدن توسط ادمین). */
+  rejectionReason?: string | null;
+  createdAt: string;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
+}
