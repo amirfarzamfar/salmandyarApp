@@ -60,19 +60,14 @@ export const metadata: Metadata = {
   // همهٔ صفحات بدون Canonical اختصاصی به صفحهٔ اصلی کانونیکال شوند (خطای فاز ۶ سئو).
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icons/icon-192x192.svg", sizes: "192x192", type: "image/svg+xml" },
-      { url: "/icons/icon-512x512.svg", sizes: "512x512", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
-      { url: "/icons/apple-touch-icon.svg", sizes: "180x180", type: "image/svg+xml" },
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
-    shortcut: ["/favicon.svg"],
-    other: {
-      rel: "mask-icon",
-      url: "/favicon.svg",
-      color: "#0f766e",
-    },
+    shortcut: ["/favicon.ico"],
   },
   openGraph: {
     type: "website",
@@ -119,7 +114,7 @@ export const metadata: Metadata = {
   },
   category: "health",
   other: {
-    "msapplication-TileColor": "#0f766e",
+    "msapplication-TileColor": "#00773B",
     "msapplication-tap-highlight": "no",
     "mobile-web-app-capable": "yes",
   },
@@ -127,8 +122,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0f766e" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f766e" },
+    { media: "(prefers-color-scheme: light)", color: "#00773B" },
+    { media: "(prefers-color-scheme: dark)", color: "#00773B" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -150,6 +145,7 @@ export default function RootLayout({
         className={`${vazirmatn.className} antialiased bg-white dark:bg-gray-900 transition-colors duration-300`}
         suppressHydrationWarning
       >
+        <div className="app-splash" aria-hidden="true" />
         <OrganizationSchema />
         <WebSiteSchema />
         <ThemeProvider

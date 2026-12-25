@@ -950,3 +950,47 @@ table {
     font-size: 1.15rem;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* PWA launch splash — green brand screen with the white Salmandyar    */
+/* logo. Shown only when the site runs as an installed PWA; it fades   */
+/* out automatically (pure CSS, works before/without JS hydration).    */
+/* ------------------------------------------------------------------ */
+.app-splash {
+  display: none;
+}
+
+@media all and (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen) {
+  .app-splash {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    background-color: #00773b;
+    pointer-events: none;
+    animation: app-splash-out 900ms ease-in 1100ms forwards;
+  }
+
+  .app-splash::before {
+    content: "";
+    width: min(62vw, 340px);
+    aspect-ratio: 864 / 346;
+    background: url("/icons/splash-logo.png") center / contain no-repeat;
+  }
+}
+
+@keyframes app-splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash {
+    animation-duration: 1ms;
+    animation-delay: 600ms;
+  }
+}

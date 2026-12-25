@@ -47,7 +47,7 @@ export function OrganizationSchema() {
     name: 'سالمندیار | پلتفرم پرستاری و مراقبت در منزل',
     legalName: 'سالمندیار',
     url: SITE_URL,
-    logo: `${SITE_URL}/icons/salmandyar-logo.svg`,
+    logo: `${SITE_URL}/icons/salmandyar-logo.png`,
     description: 'پلتفرم جامع خدمات پرستاری و مراقبت در منزل با کادر پرستاری حرفه‌ای و دارای مجوز',
     foundingDate: '2023',
     contactPoint: [
