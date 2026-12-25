@@ -417,6 +417,16 @@ function getNurseNav(pathname: string): PanelNav {
     };
   }
 
+  if (pathname.startsWith("/nurse-portal/my-ads")) {
+    return {
+      title: "آگهی‌های من",
+      description: "ثبت آگهی خدمات یا همکاری و پیگیری وضعیت تأیید آن.",
+      breadcrumbs: [...breadcrumbs, { label: "آگهی‌های من" }],
+      backHref: "/nurse-portal",
+      show: true,
+    };
+  }
+
   return { title: "پنل پرستار", breadcrumbs, backHref: "/nurse-portal", show: true };
 }
 
@@ -426,6 +436,16 @@ function getPortalNav(pathname: string): PanelNav {
   const breadcrumbs: BreadcrumbItem[] = [{ label: "پورتال سلامت", href: "/portal" }];
 
   if (pathname === "/portal") return { title: "پورتال سلامت", breadcrumbs, show: false };
+
+  if (pathname.startsWith("/portal/my-ads")) {
+    return {
+      title: "آگهی‌های من",
+      description: "ثبت درخواست دریافت خدمات مراقبتی و پیگیری وضعیت تأیید آن.",
+      breadcrumbs: [...breadcrumbs, { label: "آگهی‌های من" }],
+      backHref: "/portal",
+      show: true,
+    };
+  }
 
   if (pathname.startsWith("/portal/profile")) {
     return { title: "پروفایل", breadcrumbs: [...breadcrumbs, { label: "پروفایل" }], backHref: "/portal", show: true };

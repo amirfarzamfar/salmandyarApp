@@ -4,6 +4,7 @@ using Salmandyar.Application.DTOs.Ads;
 using Salmandyar.Application.DTOs.Common;
 using Salmandyar.Application.Services.Ads;
 using Salmandyar.Domain.Entities.Ads;
+using Salmandyar.Domain.Entities.Seo;
 using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
 
@@ -11,7 +12,8 @@ namespace Salmandyar.Infrastructure.Services.Ads;
 
 /// <summary>
 /// مدیریت کامل آگهی‌ها (ثبت، ویرایش، گردش وضعیت سایت، تمدید، کپی و انقضا).
-/// ثبت آگهی فقط از پنل ادمین انجام می‌شود.
+/// ثبت آگهی از پنل ادمین و همچنین توسط کاربران عادی (درمانگر/متقاضی) با ورودی محدود انجام می‌شود؛
+/// آگهی‌های کاربران عادی پس از ثبت وارد وضعیت «در انتظار تأیید» شده و انتشار آن‌ها فقط از مسیر ادمین است.
 /// </summary>
 public class AdListingService : IAdListingService
 {
@@ -83,13 +85,13 @@ public class AdListingService : IAdListingService
         return listing == null ? null : MapDetails(listing);
     }
 
-    public async Task<AdListingDetailsDto> CreateAsync(CreateAdListingDto dto, string? actorUserId)
+    public async Task<AdListingDetailsDto> CreateAsync(CreateAdListingDto dto, string? actorUserId, AdStatusChangedBy changedBy = AdStatusChangedBy.Admin)
     {
         await ValidateReferencesAsync(dto);
 
         var code = await GenerateUniqueCodeAsync();
         var slug = await EnsureUniqueSlugAsync(
-            await BuildListingSlugAsync(dto.CategoryId, dto.SubCategoryId, dto.CityId, dto.Title, code), null);
+            await BuildListingSlugAsync(dto.CityId, dto.Title, code), null);
 
         var listing = new AdListing
         {
@@ -132,12 +134,143 @@ public class AdListingService : IAdListingService
         ApplyDuties(listing, dto.Duties);
         ApplyImages(listing, dto.Images);
 
-        AddStatusHistory(listing, null, AdStatus.Draft, null, actorUserId, AdStatusChangedBy.Admin);
+        AddStatusHistory(listing, null, AdStatus.Draft, null, actorUserId, changedBy);
 
         await _context.SaveChangesAsync();
 
         var created = await LoadForDetailsAsync(listing.Id);
         return MapDetails(created!);
+    }
+
+    /// <summary>
+    /// ثبت آگهی توسط کاربر عادی. فقط فیلدهای عمومی از ورودی پذیرفته می‌شوند و
+    /// تمام فیلدهای مدیریتی (وضعیت، ویژه، SEO، نامک، اطلاعات تماس داخلی) توسط سرور تعیین می‌گردند.
+    /// مالک آگهی از کاربر احرازشده گرفته می‌شود و آگهی پس از ثبت به وضعیت «در انتظار تأیید» می‌رود.
+    /// </summary>
+    public async Task<AdMyListingItemDto> CreateMyListingAsync(
+        CreateMyAdListingDto dto,
+        string actorUserId,
+        IReadOnlyCollection<AdType> allowedTypes)
+    {
+        if (string.IsNullOrWhiteSpace(actorUserId))
+        {
+            throw new InvalidOperationException("برای ثبت آگهی باید وارد حساب کاربری خود شوید.");
+        }
+
+        if (allowedTypes == null || !allowedTypes.Contains(dto.Type))
+        {
+            throw new InvalidOperationException("این نوع آگهی برای نقش کاربری شما مجاز نیست.");
+        }
+
+        // اعتبارسنجی سمت سرور دسته‌بندی: دستهٔ انتخابی باید متعلق به یکی از انواع آگهی مجازِ نقش کاربر باشد
+        // و با نوع آگهی ارسالی مطابقت داشته باشد؛ زیردسته هم باید فرزند همان دسته باشد.
+        var category = await _context.AdCategories
+            .AsNoTracking()
+            .Where(c => c.Id == dto.CategoryId)
+            .Select(c => new { c.Id, c.AdType })
+            .FirstOrDefaultAsync();
+
+        if (category == null)
+        {
+            throw new InvalidOperationException("دسته‌بندی انتخاب‌شده یافت نشد.");
+        }
+
+        if (category.AdType == null || !allowedTypes.Contains(category.AdType.Value) || category.AdType.Value != dto.Type)
+        {
+            throw new InvalidOperationException("دسته‌بندی انتخاب‌شده برای نقش کاربری شما مجاز نیست.");
+        }
+
+        if (dto.SubCategoryId.HasValue)
+        {
+            var subCategory = await _context.AdCategories
+                .AsNoTracking()
+                .Where(c => c.Id == dto.SubCategoryId.Value)
+                .Select(c => new { c.Id, c.ParentId })
+                .FirstOrDefaultAsync();
+
+            if (subCategory == null || subCategory.ParentId != category.Id)
+            {
+                throw new InvalidOperationException("زیردسته انتخاب‌شده معتبر نیست.");
+            }
+        }
+
+        // نگاشت به DTO کامل با مقادیر مدیریتیِ امن؛ هیچ فیلد حساسی از کاربر پذیرفته نمی‌شود.
+        var createDto = new CreateAdListingDto
+        {
+            Title = dto.Title,
+            Slug = null,
+            CategoryId = dto.CategoryId,
+            SubCategoryId = dto.SubCategoryId,
+            Type = dto.Type,
+            Summary = dto.Summary,
+            Description = dto.Description ?? string.Empty,
+            FeaturedImageUrl = null,
+            IsFeatured = false,
+            IsContactPhonePublic = dto.IsContactPhonePublic,
+            ValidFrom = null,
+            ExpiresAt = null,
+            Province = dto.Province,
+            CityId = dto.CityId,
+            Region = dto.Region,
+            AdvertiserName = dto.AdvertiserName,
+            PublicPhone = dto.PublicPhone,
+            BaleUsername = dto.BaleUsername,
+            EmploymentDetail = dto.EmploymentDetail,
+            CareRecipientDetail = dto.CareRecipientDetail,
+            ServiceDetail = dto.ServiceDetail
+        };
+
+        var created = await CreateAsync(createDto, actorUserId, AdStatusChangedBy.User);
+
+        // بدون انتشار خودکار؛ ورود به صف بررسی ادمین با همان منطق فعلی.
+        var submitted = await SubmitForApprovalAsync(created.Id, actorUserId, AdStatusChangedBy.User);
+
+        return new AdMyListingItemDto
+        {
+            Id = submitted.Id,
+            Code = submitted.Code,
+            Slug = submitted.Slug,
+            Title = submitted.Title,
+            Type = submitted.Type,
+            CategoryId = submitted.CategoryId,
+            CategoryTitle = submitted.CategoryTitle,
+            SubCategoryId = submitted.SubCategoryId,
+            SubCategoryTitle = submitted.SubCategoryTitle,
+            Status = submitted.Status,
+            RejectionReason = submitted.RejectionReason,
+            CreatedAt = submitted.CreatedAt,
+            PublishedAt = submitted.PublishedAt,
+            ExpiresAt = submitted.ExpiresAt
+        };
+    }
+
+    public async Task<PagedResponse<AdMyListingItemDto>> GetMyListingsAsync(string userId, AdMyListingQueryDto query)
+    {
+        var pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
+        var pageSize = query.PageSize is < 1 or > 100 ? 20 : query.PageSize;
+
+        var q = _context.AdListings
+            .AsNoTracking()
+            .Where(l => !l.IsDeleted && l.CreatedByUserId == userId);
+
+        if (query.Status.HasValue) q = q.Where(l => l.Status == query.Status.Value);
+
+        var totalCount = await q.CountAsync();
+
+        var items = await q
+            .OrderByDescending(l => l.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(AdProjections.MyListItem)
+            .ToListAsync();
+
+        return new PagedResponse<AdMyListingItemDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            PageNumber = pageNumber,
+            PageSize = pageSize
+        };
     }
 
     public async Task<AdListingDetailsDto> UpdateAsync(Guid id, UpdateAdListingDto dto, string? actorUserId)
@@ -182,7 +315,18 @@ public class AdListingService : IAdListingService
 
         if (!string.IsNullOrWhiteSpace(dto.Slug) && dto.Slug != listing.Slug)
         {
-            listing.Slug = await EnsureUniqueSlugAsync(AdHelpers.BuildSlug(dto.Slug, listing.Code), listing.Id);
+            var previousSlug = listing.Slug;
+            var newSlug = await EnsureUniqueSlugAsync(AdHelpers.BuildSlug(dto.Slug, listing.Code), listing.Id);
+            if (!string.Equals(newSlug, previousSlug, StringComparison.OrdinalIgnoreCase))
+            {
+                listing.Slug = newSlug;
+
+                // اگر آگهی قبلاً منتشر شده، آدرس قدیمی نباید ۴۰۴ شود؛ ریدایرکت ۳۰۱ به نامک جدید ثبت می‌شود.
+                if (listing.PublishedAt != null)
+                {
+                    await RecordSlugRedirectAsync(previousSlug, newSlug);
+                }
+            }
         }
 
         ApplyDetails(listing, dto);
@@ -211,8 +355,8 @@ public class AdListingService : IAdListingService
         await _context.SaveChangesAsync();
     }
 
-    public Task<AdListingDetailsDto> SubmitForApprovalAsync(Guid id, string? actorUserId) =>
-        TransitionAsync(id, AdStatus.PendingApproval, null, actorUserId, AdStatusChangedBy.Admin);
+    public Task<AdListingDetailsDto> SubmitForApprovalAsync(Guid id, string? actorUserId, AdStatusChangedBy changedBy = AdStatusChangedBy.Admin) =>
+        TransitionAsync(id, AdStatus.PendingApproval, null, actorUserId, changedBy);
 
     public async Task<AdListingDetailsDto> ApproveAsync(Guid id, string? actorUserId)
     {
@@ -356,7 +500,7 @@ public class AdListingService : IAdListingService
         var code = await GenerateUniqueCodeAsync();
         var title = string.IsNullOrWhiteSpace(newTitle) ? $"{source.Title} (کپی)" : newTitle!.Trim();
         var slug = await EnsureUniqueSlugAsync(
-            await BuildListingSlugAsync(source.CategoryId, source.SubCategoryId, source.CityId, title, code), null);
+            await BuildListingSlugAsync(source.CityId, title, code), null);
 
         var copy = new AdListing
         {
@@ -542,9 +686,26 @@ public class AdListingService : IAdListingService
             throw new InvalidOperationException("خدمت انتخاب‌شده یافت نشد.");
         }
 
-        if (dto.CityId.HasValue && !await _context.Cities.AnyAsync(c => c.Id == dto.CityId.Value))
+        if (dto.CityId.HasValue)
         {
-            throw new InvalidOperationException("شهر انتخاب‌شده یافت نشد.");
+            var city = await _context.Cities
+                .AsNoTracking()
+                .Where(c => c.Id == dto.CityId.Value)
+                .Select(c => new { c.Province })
+                .FirstOrDefaultAsync();
+
+            if (city == null)
+            {
+                throw new InvalidOperationException("شهر انتخاب‌شده یافت نشد.");
+            }
+
+            // اعتبارسنجی تعلق شهر به استان: در صورت ارسال هر دو مقدار، باید با استان واقعی شهر مطابقت داشته باشد.
+            if (!string.IsNullOrWhiteSpace(dto.Province) &&
+                !string.IsNullOrWhiteSpace(city.Province) &&
+                !string.Equals(city.Province.Trim(), dto.Province.Trim(), StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("شهر انتخاب‌شده متعلق به استان انتخاب‌شده نیست.");
+            }
         }
 
         if (dto.ValidFrom.HasValue && dto.ExpiresAt.HasValue && dto.ExpiresAt.Value <= dto.ValidFrom.Value)
@@ -568,39 +729,103 @@ public class AdListingService : IAdListingService
     }
 
     /// <summary>
-    /// ساخت نامک آگهی بر پایهٔ نامک دسته، زیردسته و شهر (به‌همراه کد یکتای آگهی).
-    /// اگر هیچ‌کدام از این مقادیر موجود نباشد، از عنوان آگهی استفاده می‌شود.
+    /// ساخت نامک آگهی بر پایهٔ «نامک شهر + عنوان آگهی» به‌همراه کد یکتای آگهی.
+    /// در نبود شهر، تنها از عنوان آگهی استفاده می‌شود.
     /// </summary>
-    private async Task<string> BuildListingSlugAsync(int categoryId, int? subCategoryId, int? cityId, string fallbackTitle, string code)
+    private async Task<string> BuildListingSlugAsync(int? cityId, string title, string code)
     {
-        var parts = new List<string>();
-
-        var categorySlug = await _context.AdCategories
-            .Where(c => c.Id == categoryId)
-            .Select(c => c.Slug)
-            .FirstOrDefaultAsync();
-        if (!string.IsNullOrWhiteSpace(categorySlug)) parts.Add(categorySlug!);
-
-        if (subCategoryId.HasValue)
-        {
-            var subCategorySlug = await _context.AdCategories
-                .Where(c => c.Id == subCategoryId.Value)
-                .Select(c => c.Slug)
-                .FirstOrDefaultAsync();
-            if (!string.IsNullOrWhiteSpace(subCategorySlug)) parts.Add(subCategorySlug!);
-        }
-
+        string? citySlug = null;
         if (cityId.HasValue)
         {
-            var citySlug = await _context.Cities
+            citySlug = await _context.Cities
                 .Where(c => c.Id == cityId.Value)
                 .Select(c => c.Slug)
                 .FirstOrDefaultAsync();
-            if (!string.IsNullOrWhiteSpace(citySlug)) parts.Add(citySlug!);
         }
 
-        var basis = parts.Count > 0 ? string.Join("-", parts) : fallbackTitle;
+        var basis = string.IsNullOrWhiteSpace(citySlug) ? title : $"{citySlug} {title}";
         return AdHelpers.BuildSlug(basis, code);
+    }
+
+    /// <summary>
+    /// ثبت/به‌روزرسانی ریدایرکت ۳۰۱ داخلی از آدرس قدیمی آگهی به نامک جدید.
+    /// مسیر جدید به‌عنوان صفحهٔ زنده تضمین می‌شود (ریدایرکت قدیمیِ همان مسیر غیرفعال می‌گردد)
+    /// و با دنبال کردن زنجیرهٔ فعال، از ایجاد حلقه جلوگیری می‌شود.
+    /// </summary>
+    private async Task RecordSlugRedirectAsync(string oldSlug, string newSlug)
+    {
+        var fromPath = NormalizeRedirectPath($"/ads/{oldSlug}");
+        var toPath = NormalizeRedirectPath($"/ads/{newSlug}");
+
+        if (string.IsNullOrWhiteSpace(fromPath) || string.IsNullOrWhiteSpace(toPath)) return;
+        if (string.Equals(fromPath, toPath, StringComparison.OrdinalIgnoreCase)) return;
+
+        // نامک جدید اکنون آدرس زندهٔ همین آگهی است؛ اگر خودش مبدأ ریدایرکت فعال بوده، غیرفعال می‌شود.
+        var liveSource = await _context.SeoRedirects.FirstOrDefaultAsync(r => r.FromPath == toPath && r.IsActive);
+        if (liveSource != null)
+        {
+            liveSource.IsActive = false;
+            liveSource.UpdatedAt = DateTime.UtcNow;
+        }
+
+        // بررسی حلقه: با دنبال کردن زنجیرهٔ فعال از مقصد، اگر به مبدأ برسیم ریدایرکت ثبت نمی‌شود.
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { fromPath, toPath };
+        var cursor = toPath;
+        for (var hop = 0; hop < 20; hop++)
+        {
+            var next = await _context.SeoRedirects
+                .AsNoTracking()
+                .Where(r => r.FromPath == cursor && r.IsActive && r.FromPath != toPath)
+                .Select(r => r.ToPath)
+                .FirstOrDefaultAsync();
+
+            if (string.IsNullOrWhiteSpace(next) || string.Equals(next, cursor, StringComparison.OrdinalIgnoreCase)) break;
+            if (string.Equals(next, fromPath, StringComparison.OrdinalIgnoreCase)) return; // حلقه → ثبت نکن
+            if (!visited.Add(next)) break; // حلقه در بخش دیگری از زنجیره
+            cursor = next;
+        }
+
+        toPath = cursor;
+
+        // جمع‌کردن زنجیره: هر ریدایرکتی که مقصدش «مبدأ» است مستقیماً به مقصد نهایی هدایت می‌شود
+        // تا هیچ زنجیرهٔ چندمرحله‌ای یا ریدایرکت میانی باقی نماند.
+        var chainedSources = await _context.SeoRedirects
+            .Where(r => r.ToPath == fromPath && r.IsActive && r.FromPath != fromPath && r.FromPath != toPath)
+            .ToListAsync();
+        foreach (var chainedSource in chainedSources)
+        {
+            chainedSource.ToPath = toPath;
+            chainedSource.UpdatedAt = DateTime.UtcNow;
+        }
+
+        var existing = await _context.SeoRedirects.FirstOrDefaultAsync(r => r.FromPath == fromPath);
+        if (existing != null)
+        {
+            existing.ToPath = toPath;
+            existing.StatusCode = 301;
+            existing.IsActive = true;
+            existing.UpdatedAt = DateTime.UtcNow;
+        }
+        else
+        {
+            _context.SeoRedirects.Add(new SeoRedirect
+            {
+                FromPath = fromPath,
+                ToPath = toPath,
+                StatusCode = 301,
+                IsActive = true,
+                Notes = "تغییر خودکار نامک آگهی",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+    }
+
+    private static string NormalizeRedirectPath(string value)
+    {
+        var raw = (value ?? string.Empty).Trim();
+        if (raw.Length == 0) return string.Empty;
+        if (!raw.StartsWith('/')) raw = "/" + raw;
+        return "/" + raw.Trim('/');
     }
 
     private async Task<string> EnsureUniqueSlugAsync(string baseSlug, Guid? excludeId)
