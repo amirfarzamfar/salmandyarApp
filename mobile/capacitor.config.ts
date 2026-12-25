@@ -9,7 +9,7 @@ import { activeProfile } from "./config/environments.ts";
  *   local        → پوسته محلی باندل‌شده، بدون هیچ اتصال
  *   development  → آدرس تعیین‌شده در CAP_DEV_URL
  *   staging      → آدرس تعیین‌شده در CAP_STAGING_URL
- *   production   → Remote URL عمداً غیرفعال است (سیاست پروژه)
+ *   production   → نسخه آنلاین رسمی (https://salmandyarapp.ir؛ قابل بازنویسی با CAP_PRODUCTION_URL)
  *
  * این فایل مستقل از وب (frontend/) و بک‌اند (backend/) است و هیچ اثری روی
  * نسخه وب یا Production ندارد.

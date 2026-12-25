@@ -11,7 +11,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { activeEnvironment, activeProfile, isNativeLabEnabled, isRemoteLocked, isRemoteUrlMissing } from "../config/environments.ts";
+import { activeEnvironment, activeProfile, isNativeLabEnabled, isRemoteUrlMissing } from "../config/environments.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outputFile = join(here, "..", "www", "runtime-config.js");
@@ -23,7 +23,6 @@ const payload = {
   allowNavigation: activeProfile.allowNavigation,
   // حالت‌های پیکربندی که پوسته محلی باید بر اساس آن‌ها تصمیم بگیرد.
   urlMissing: isRemoteUrlMissing,
-  remoteLocked: isRemoteLocked,
   // صفحه تشخیصی Native (فاز ۶) — فقط در محیط local با CAP_NATIVE_LAB=1.
   nativeLab: isNativeLabEnabled,
 };
@@ -44,12 +43,6 @@ if (isRemoteUrlMissing) {
     `[runtime-config] خطای پیکربندی: برای محیط «${activeProfile.label}» آدرس تعیین نشده است. ` +
       `متغیر محیطی ${variable} را تنظیم کنید. تا آن زمان اپ خطای پیکربندی نمایش می‌دهد ` +
       `و به هیچ محیط دیگری (از جمله Production) متصل نمی‌شود.`
-  );
-}
-
-if (isRemoteLocked) {
-  console.warn(
-    "[runtime-config] توجه: طبق سیاست پروژه، اتصال راموت برای Production در این فاز غیرفعال است."
   );
 }
 

@@ -67,6 +67,9 @@ function unique(values: string[]): string[] {
 
 const devUrl = readEnv("CAP_DEV_URL");
 const stagingUrl = readEnv("CAP_STAGING_URL");
+// آدرس رسمی تولید. در صورت نیاز با CAP_PRODUCTION_URL قابل بازنویسی است
+// (مثلاً برای تست دامنه دیگر)؛ مقدار پیش‌فرض همان دامنه تأییدشدهٔ رسمی پروژه است.
+const productionUrl = readEnv("CAP_PRODUCTION_URL") || "https://salmandyarapp.ir";
 const extraTrustedHosts = readEnv("CAP_TRUSTED_HOSTS")
   .split(",")
   .map((host) => host.trim())
@@ -100,24 +103,25 @@ export const environments: Record<CapEnvironment, EnvironmentProfile> = {
   },
 
   /*
-   * فاز ۸ — نقطهٔ تصمیم‌گیری Production (مستند):
+   * فاز ۸ — فعال‌سازی Production:
    *
-   * طبق سیاست پروژه، اتصال Remote برای Production در این فاز عمداً غیرفعال
-   * است و باید غیرفعال بماند. هیچ دامنه‌ای حدس زده یا تنظیم نمی‌شود.
+   * آدرس رسمی و تأییدشدهٔ مالک پروژه «https://salmandyarapp.ir» است و اپ نسخهٔ
+   * Release همین نسخهٔ آنلاین را داخل WebView بارگذاری می‌کند. در نتیجه تغییرات
+   * آیندهٔ سایت نیازی به ساخت مجدد APK ندارند.
    *
-   * برای فعال‌سازی نسخهٔ تولید در آینده، باید آدرس رسمی و تأییدشدهٔ Production
-   * توسط مالک پروژه اعلام شود؛ سپس مقدار آن به‌صورت زیر تعیین می‌گردد:
-   *     $env:CAP_ENV='production'; $env:CAP_PRODUCTION_URL='https://<official-host>'
-   * و پس از تأیید، فیلد url این پروفایل از متغیر محیطی CAP_PRODUCTION_URL پر شود.
-   * تا آن زمان اپ نسخهٔ Release به هیچ محیطی (نه Local و نه Development) متصل نمی‌شود.
+   * در صورت نیاز به تست دامنه‌ای دیگر می‌توان مقدار را با متغیر محیطی
+   * CAP_PRODUCTION_URL بازنویسی کرد:
+   *     $env:CAP_ENV='production'; $env:CAP_PRODUCTION_URL='https://<host>'
    *
    * allowNavigation فقط با hostname دقیق تعریف می‌شود؛ الگوی Wildcard ممنوع است.
    */
   production: {
-    label: "تولید — Remote URL غیرفعال (سیاست پروژه)",
-    url: "",
+    label: "تولید (سالمندیار)",
+    url: productionUrl,
     allowNavigation: unique([
+      hostnameOf(productionUrl),
       "salmandyarapp.ir",
+      "www.salmandyarapp.ir",
       ...extraTrustedHosts,
     ]),
   },
@@ -144,15 +148,7 @@ export const activeProfile: EnvironmentProfile = environments[activeEnvironment]
  * Production) برگردد؛ بلکه باید خطای پیکربندی واضح نمایش دهد.
  */
 export const isRemoteUrlMissing =
-  activeEnvironment !== "local" &&
-  activeEnvironment !== "production" &&
-  activeProfile.url.length === 0;
-
-/**
- * محیط فعال، اتصال راموت را عمداً غیرفعال کرده است (سیاست پروژه برای Production).
- * این یک خطای پیکربندی نیست.
- */
-export const isRemoteLocked = activeEnvironment === "production";
+  activeEnvironment !== "local" && activeProfile.url.length === 0;
 
 /**
  * فعال‌بودن «آزمایشگاه Native» (صفحه تشخیصی فاز ۶).

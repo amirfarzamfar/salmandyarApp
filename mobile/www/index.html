@@ -245,14 +245,6 @@
           return;
         }
 
-        if (runtime.remoteLocked) {
-          showBlocked(
-            "نسخه تولید غیرفعال است",
-            "طبق سیاست پروژه، اتصال به نسخه تولید در این فاز فعال نیست."
-          );
-          return;
-        }
-
         function render(online) {
           if (online) {
             document.body.classList.remove("offline");
