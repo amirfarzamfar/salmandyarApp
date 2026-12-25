@@ -637,3 +637,316 @@ table {
 .ProseMirror.richtext-content .is-empty.has-focus::before {
   color: #64748b;
 }
+
+/* ---------- کارت پیش‌نمایش فرم در ویرایشگر مقاله ---------- */
+.rt-form-node {
+  position: relative;
+  margin: 1.25rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px dashed #99f6e4;
+  border-radius: 1rem;
+  background: #f0fdfa;
+}
+
+.rt-form-node.is-selected {
+  border-style: solid;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
+}
+
+.rt-form-node__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.rt-form-node__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  background: #0d9488;
+  color: #ffffff;
+}
+
+.rt-form-node__icon-svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.rt-form-node__info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rt-form-node__title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.rt-form-node__desc {
+  font-size: 0.75rem;
+  line-height: 1.8;
+  color: #64748b;
+}
+
+.rt-form-node__remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #0f766e;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.rt-form-node__remove:hover {
+  opacity: 1;
+  background: #ffffff;
+  color: #b91c1c;
+}
+
+.rt-form-node__remove-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.rt-form-node__badge {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed #99f6e4;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0d9488;
+}
+
+/* ---------- فرم‌های درج‌شده در مقاله ---------- */
+
+/* نشانگر خروجی HTML؛ در صفحهٔ عمومی با فرم واقعی پر و جانشین می‌شود.
+   اگر جاوااسکریپت اجرا نشود، این لینک به‌عنوان جایگزین نمایش داده می‌شود. */
+.rt-embed-form {
+  display: block;
+  margin: 1.75rem 0;
+}
+
+.rt-embed-form__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid #99f6e4;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.rt-embed-form__link:hover {
+  background: #ccfbf1;
+}
+
+/* پوشش عمومی فرم‌های درج‌شده */
+.rt-form-embed {
+  display: block;
+  width: 100%;
+  margin: 1.75rem 0;
+}
+
+/* کارت فرم درخواست تماس */
+.rt-callback {
+  padding: 1.1rem;
+  border-radius: 1.25rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.rt-callback__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.rt-callback__head-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.85rem;
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.rt-callback__head-icon-svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.rt-callback__headings {
+  min-width: 0;
+}
+
+.rt-callback__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rt-callback__subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.9;
+  color: #64748b;
+}
+
+.rt-callback__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.rt-callback__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.rt-callback__label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.rt-callback__input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.rt-callback__input:focus {
+  border-color: #14b8a6;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12);
+}
+
+.rt-callback__textarea {
+  resize: vertical;
+  min-height: 3rem;
+}
+
+.rt-callback__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: #0d9488;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.rt-callback__submit:hover:not(:disabled) {
+  background: #0f766e;
+}
+
+.rt-callback__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rt-callback__submit-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.rt-callback__privacy {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.rt-callback__privacy-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+}
+
+.rt-callback__success {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.rt-callback__success-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+}
+
+.rt-callback__success-title {
+  margin: 0;
+  font-weight: 800;
+}
+
+.rt-callback__success-text {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+}
+
+@media (min-width: 640px) {
+  .rt-form-embed {
+    margin: 2rem 0;
+  }
+
+  .rt-callback {
+    padding: 1.4rem 1.5rem;
+  }
+
+  .rt-callback__title {
+    font-size: 1.15rem;
+  }
+}

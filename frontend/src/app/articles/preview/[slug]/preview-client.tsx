@@ -10,7 +10,7 @@ import {
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import { Button } from '@/components/ui/Button';
-import DOMPurify from 'isomorphic-dompurify';
+import ArticleRichContent from '@/components/content/ArticleRichContent';
 
 // کلید یکسان با صفحه‌ی ویرایش مقاله در پنل ادمین
 const PREVIEW_STORAGE_KEY = 'salmandyar:article-preview';
@@ -383,10 +383,7 @@ export default function ArticlePreviewClient({ slug, initialArticle }: PreviewCl
                 </div>
               )}
 
-              <div
-                className="richtext-content max-w-none"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(art.content || '', { ADD_ATTR: ['target', 'rel'], ADD_TAGS: ['iframe'] }) }}
-              />
+              <ArticleRichContent html={art.content || ''} />
 
               {approvedReview && (approvedReview.medicalReviewer || approvedReview.reviewer) && (
                 <div className="mt-10 p-6 rounded-3xl bg-gradient-to-br from-teal-50 via-white to-blue-50/50 border border-teal-200/40">

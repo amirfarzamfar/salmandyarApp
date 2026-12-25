@@ -20,11 +20,11 @@ export default function DashboardLayout({
 
   return (
     <ProtectedRoute allowedRoles={adminPanelRoles}>
-      <div className="flex min-h-screen bg-gray-100 font-[family-name:var(--font-vazirmatn)]" dir="rtl">
+      <div className="flex h-dvh overflow-hidden bg-gray-100 font-[family-name:var(--font-vazirmatn)]" dir="rtl">
         <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden lg:pr-64">
           <Header onMenuClick={() => setIsSidebarOpen(true)} />
-          <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+          <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
             <PanelPageNav panel="dashboard" />
             <DashboardAlert />
             <div className="mb-6">

@@ -21,6 +21,7 @@ import {
   Bold,
   Check,
   ChevronDown,
+  ClipboardList,
   Code,
   Columns3,
   Eye,
@@ -67,6 +68,11 @@ import SalmandyarBox, {
   defaultBoxTitle,
   type RtBoxVariant,
 } from './extensions/SalmandyarBox';
+import SalmandyarForm, {
+  RT_FORM_KINDS,
+  RT_FORM_META,
+  type RtFormKind,
+} from './extensions/SalmandyarForm';
 import { RtFigcaption, RtFigure, RtImage } from './extensions/RtFigure';
 
 /* ============================ ثابت‌های نوار ابزار ============================ */
@@ -152,6 +158,7 @@ function createRichTextExtensions(placeholderText?: string) {
     RtFigure,
     RtFigcaption,
     SalmandyarBox,
+    SalmandyarForm,
     Placeholder.configure({
       showOnlyCurrent: true,
       placeholder: ({ node }) => {
@@ -197,6 +204,7 @@ function buildToolbarState(current: Editor | null) {
     inTable: !!current?.isActive('table'),
     imageSelected: !!current?.isActive('image') || !!current?.isActive('figure'),
     boxSelected: !!current?.isActive('rtBox'),
+    formSelected: !!current?.isActive('rtForm'),
     headingLevel:
       ([1, 2, 3, 4, 5, 6] as const).find((level) => current?.isActive('heading', { level })) ?? 0,
     alignRight: !!current?.isActive({ textAlign: 'right' }),
@@ -592,7 +600,8 @@ export default function RichTextEditor({ value, onChange, minHeight = 420, place
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
       {/* ------------------------- نوار ابزار ------------------------- */}
-      <div className="flex flex-wrap items-center gap-1 rounded-t-2xl border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white p-2 sm:p-3">
+      {/* چسبیدن نوار ابزار در بالای کادر اسکرول (main پنل) هنگام اسکرول متن */}
+      <div className="sticky top-0 z-30 flex flex-wrap items-center gap-1 rounded-t-2xl border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white p-2 shadow-sm sm:p-3">
         <div className="flex items-center gap-0.5">
           <ToolbarButton
             title="بازگردانی (Ctrl+Z)"
@@ -1222,6 +1231,42 @@ export default function RichTextEditor({ value, onChange, minHeight = 420, place
                             content: [{ type: 'paragraph' }],
                           })
                           .run();
+                        close();
+                      }}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Icon className="h-4 w-4 text-teal-600" />
+                        {meta.label}
+                      </span>
+                    </PanelItem>
+                  );
+                })}
+              </div>
+            )}
+          </Dropdown>
+
+          <Dropdown
+            title="افزودن فرم به مقاله"
+            active={state.formSelected}
+            trigger={
+              <>
+                <ClipboardList className={triggerIconClass} />
+                <span className="hidden text-[11px] font-black sm:inline">افزودن فرم</span>
+              </>
+            }
+            panelClassName="w-64"
+          >
+            {(close) => (
+              <div className="space-y-0.5">
+                <span className={PANEL_LABEL}>درج فرم تعاملی در متن</span>
+                {RT_FORM_KINDS.map((kind: RtFormKind) => {
+                  const meta = RT_FORM_META[kind];
+                  const Icon = meta.Icon;
+                  return (
+                    <PanelItem
+                      key={kind}
+                      onClick={() => {
+                        editor?.chain().focus().insertContent({ type: 'rtForm', attrs: { kind } }).run();
                         close();
                       }}
                     >

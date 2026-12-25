@@ -10,7 +10,7 @@ import RecruitmentPopup from '@/components/recruitment/RecruitmentPopup';
 import { ArticleSchema, FAQSchema } from '@/lib/seo/structured-data';
 import { listArticles, getArticleBySlug, listServicesWithSeo } from '@/lib/content-api';
 import type { Article } from '@/lib/types/content';
-import DOMPurify from 'isomorphic-dompurify';
+import ArticleRichContent from '@/components/content/ArticleRichContent';
 
 /** اسلاگ مقاله‌ی همکاری/استخدام که دکمه‌ها و پاپ‌آپ جذب نیرو در آن نمایش داده می‌شود. */
 const RECRUITMENT_ARTICLE_SLUG = 'salmandyar-career-opportunity';
@@ -238,10 +238,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
               )}
 
               {/* Article Content */}
-              <div
-                className="richtext-content max-w-none"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(art.content || '', { ADD_ATTR: ['target', 'rel'], ADD_TAGS: ['iframe'] }) }}
-              />
+              <ArticleRichContent html={art.content || ''} />
 
               {/* Recruitment CTA (only on the cooperation article) */}
               {isRecruitmentArticle && <RecruitmentCTA variant="banner" />}
