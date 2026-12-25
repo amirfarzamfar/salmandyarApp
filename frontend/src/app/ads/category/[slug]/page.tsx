@@ -24,5 +24,5 @@ export default async function LegacyAdCategoryPage({
   const category = findAdCategoryBySlug(categories, slug);
   if (!category) notFound();
 
-  permanentRedirect(buildAdCategoryPath(categories, category));
+  permanentRedirect(encodeURI(buildAdCategoryPath(categories, category)));
 }

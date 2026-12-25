@@ -13,6 +13,11 @@ public static class NotificationEventKeys
     public const string GuestServiceRequestCreated = "guest_service_request_created";
     public const string GuestServiceRequestAdminAlert = "guest_service_request_admin_alert";
     public const string AdContactRequestAdminAlert = "ad_contact_request_admin_alert";
+
+    // ---- ماژول گفت‌وگوی آگهی (Ad Marketplace) ----
+    public const string AdMarketplaceRequestCreated = "ad_marketplace_request_created";
+    public const string AdMarketplaceAdminAlert = "ad_marketplace_admin_alert";
+    public const string AdMarketplaceNewMessage = "ad_marketplace_new_message";
     public const string UserRegistered = "user_registered";
     public const string OtpLogin = "otp_login";
     public const string PasswordReset = "password_reset";

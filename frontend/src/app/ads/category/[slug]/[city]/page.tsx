@@ -43,7 +43,7 @@ export default async function LegacyAdCategoryCityPage({
   const category = findAdCategoryBySlug(categories, slug);
   if (!category) notFound();
 
-  const path = buildAdCategoryPath(categories, category);
+  const path = encodeURI(buildAdCategoryPath(categories, category));
   const cityEntry = findCityEntry(category, city);
   if (cityEntry) {
     permanentRedirect(`${path}?city=${encodeURIComponent(cityEntry.citySlug)}`);

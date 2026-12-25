@@ -59,12 +59,12 @@ export default async function LegacyAdCityCategorySubPage({
 
   if (cityEntry && subCategory) {
     permanentRedirect(
-      `/ads/${category.slug}/${subCategory.slug}?city=${encodeURIComponent(cityEntry.citySlug)}`,
+      `/ads/${encodeURIComponent(category.slug)}/${encodeURIComponent(subCategory.slug)}?city=${encodeURIComponent(cityEntry.citySlug)}`,
     );
   }
 
   if (cityEntry) {
-    permanentRedirect(`/ads/${category.slug}?city=${encodeURIComponent(cityEntry.citySlug)}`);
+    permanentRedirect(`/ads/${encodeURIComponent(category.slug)}?city=${encodeURIComponent(cityEntry.citySlug)}`);
   }
 
   notFound();

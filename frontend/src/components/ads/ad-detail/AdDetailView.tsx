@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { AdCard } from '@/components/ads/AdCard';
 import { AdContactForm } from '@/components/ads/AdContactForm';
+import { AdMarketplaceRequestButton } from '@/components/ads/marketplace/AdMarketplaceRequestButton';
 import { AdShareButton } from '@/components/ads/AdShareButton';
 import { AdViewTracker } from '@/components/ads/AdViewTracker';
 import { AdTypeBadge } from '@/components/admin/ads/AdBadges';
@@ -508,6 +509,8 @@ export default async function AdDetailView({ detail }: { detail: AdPublicListing
                   </div>
 
                   <AdShareButton title={detail.title} />
+
+                  <AdMarketplaceRequestButton adListingId={detail.id} adTitle={detail.title} />
 
                   <div className="border-t border-dashed border-slate-200 pt-4">
                     <AdContactForm adListingId={detail.id} title="یا درخواست خود را ثبت کنید" />

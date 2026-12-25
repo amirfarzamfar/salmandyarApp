@@ -195,6 +195,28 @@ public static class Permissions
         public const string ViewReports = "ads.view_reports";
     }
 
+    /// <summary>
+    /// سیستم درخواست و گفت‌وگوی داخلی آگهی (مارکت‌پلیس آگهی).
+    /// گروه مستقل با مجوزهای اختصاصی؛ «نظارت» فقط برای سوپرادمین فعال می‌شود.
+    /// </summary>
+    public static class AdMarketplace
+    {
+        /// <summary>مشاهدهٔ درخواست‌های گفت‌وگو در محدودهٔ مسئولیت کاربر.</summary>
+        public const string View = "ad_marketplace.view";
+        /// <summary>پاسخ‌گویی و ارسال پیام در مکالمه‌های در محدودهٔ مسئولیت.</summary>
+        public const string Respond = "ad_marketplace.respond";
+        /// <summary>مشاهده و مدیریت صندوق مدیریتی (تخصیص مسئول، تغییر وضعیت).</summary>
+        public const string ManageInbox = "ad_marketplace.inbox.manage";
+        /// <summary>تعیین مسئول پاسخ‌گویی پیش‌فرض آگهی‌های ادمین.</summary>
+        public const string ManageListingResponder = "ad_marketplace.listing_responder.manage";
+        /// <summary>نظارت کامل سوپرادمین روی همهٔ مکالمه‌ها (با ثبت در AuditLog).</summary>
+        public const string Monitor = "ad_marketplace.monitor";
+        /// <summary>بررسی و مدیریت گزارش‌های تخلف.</summary>
+        public const string ManageReports = "ad_marketplace.reports.manage";
+        /// <summary>مدیریت تنظیمات ماژول گفت‌وگوی آگهی.</summary>
+        public const string ManageSettings = "ad_marketplace.settings.manage";
+    }
+
     public static class CarePlans
     {
         public const string View = "care_plans.view";
@@ -332,6 +354,14 @@ public static class Permissions
         new(Ads.PublicationManage, "ads", "مدیریت نیازمندی‌ها", "مدیریت انتشار بله", "اجازه زمان‌بندی، ویرایش، لغو و ارسال مجدد آگهی در پیام‌رسان بله را می‌دهد."),
         new(Ads.SettingsManage, "ads", "مدیریت نیازمندی‌ها", "تنظیمات نیازمندی‌ها", "اجازه پیکربندی ربات بله، قالب پیام و تنظیمات ماژول نیازمندی‌ها را می‌دهد."),
         new(Ads.ViewReports, "ads", "مدیریت نیازمندی‌ها", "مشاهده گزارش نیازمندی‌ها", "اجازه مشاهده داشبورد، آمار و گزارش‌های انتشار آگهی‌ها را می‌دهد."),
+
+        new(AdMarketplace.View, "ad_marketplace", "گفت‌وگوی آگهی", "مشاهده درخواست‌های گفت‌وگو", "اجازه مشاهده درخواست‌ها و مکالمه‌های در محدودهٔ مسئولیت کاربر را می‌دهد."),
+        new(AdMarketplace.Respond, "ad_marketplace", "گفت‌وگوی آگهی", "پاسخ‌گویی به درخواست‌ها", "اجازه ارسال پیام و پاسخ‌گویی در مکالمه‌های در محدودهٔ مسئولیت کاربر را می‌دهد."),
+        new(AdMarketplace.ManageInbox, "ad_marketplace", "گفت‌وگوی آگهی", "مدیریت صندوق درخواست‌ها", "اجازه مشاهدهٔ صندوق مدیریتی، تخصیص مسئول پاسخ‌گویی و تغییر وضعیت درخواست‌ها را می‌دهد."),
+        new(AdMarketplace.ManageListingResponder, "ad_marketplace", "گفت‌وگوی آگهی", "تعیین مسئول پاسخ‌گویی آگهی", "اجازه تعیین مسئول پاسخ‌گویی پیش‌فرض برای آگهی‌های ادمین را می‌دهد."),
+        new(AdMarketplace.Monitor, "ad_marketplace", "گفت‌وگوی آگهی", "نظارت کامل سوپرادمین", "اجازهٔ نظارت کامل روی تمام مکالمه‌های آگهی همراه با ثبت رخداد در لاگ حسابرسی را می‌دهد. این مجوز اختصاصی است."),
+        new(AdMarketplace.ManageReports, "ad_marketplace", "گفت‌وگوی آگهی", "مدیریت گزارش‌های تخلف", "اجازه بررسی، تأیید یا رد گزارش‌های تخلف مکالمه را می‌دهد."),
+        new(AdMarketplace.ManageSettings, "ad_marketplace", "گفت‌وگوی آگهی", "تنظیمات گفت‌وگوی آگهی", "اجازهٔ مدیریت تنظیمات ماژول گفت‌وگو (فعال‌سازی چت، پیامک و پیوست) را می‌دهد."),
 
         new(CarePlans.View, "care_plans", "برنامه مراقبتی", "مشاهده برنامه مراقبتی", "اجازه مشاهده لیست و جزئیات برنامه‌های مراقبتی در محدوده دسترسی را می‌دهد."),
         new(CarePlans.Create, "care_plans", "برنامه مراقبتی", "ایجاد برنامه مراقبتی", "اجازه ایجاد، کپی و تمدید برنامه مراقبتی را می‌دهد."),

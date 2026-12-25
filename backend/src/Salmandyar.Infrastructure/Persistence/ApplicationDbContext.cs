@@ -186,6 +186,18 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<AdBaleSettings> AdBaleSettings { get; set; }
     public DbSet<AdBaleTemplate> AdBaleTemplates { get; set; }
 
+    // Ad Marketplace (درخواست و گفت‌وگوی داخلی آگهی — مستقل از AdContactRequest)
+    public DbSet<AdMarketplaceRequest> AdMarketplaceRequests { get; set; }
+    public DbSet<AdMarketplaceTimelineEvent> AdMarketplaceTimelineEvents { get; set; }
+    public DbSet<AdMarketplaceAdminNote> AdMarketplaceAdminNotes { get; set; }
+    public DbSet<AdMarketplaceConversation> AdMarketplaceConversations { get; set; }
+    public DbSet<AdMarketplaceConversationParticipant> AdMarketplaceConversationParticipants { get; set; }
+    public DbSet<AdMarketplaceMessage> AdMarketplaceMessages { get; set; }
+    public DbSet<AdMarketplaceMessageAttachment> AdMarketplaceMessageAttachments { get; set; }
+    public DbSet<AdMarketplaceReport> AdMarketplaceReports { get; set; }
+    public DbSet<AdMarketplaceListingSetting> AdMarketplaceListingSettings { get; set; }
+    public DbSet<AdMarketplaceChatSettings> AdMarketplaceChatSettings { get; set; }
+
     // Care Plan Module (ماژول برنامه مراقبتی)
     public DbSet<CarePlan> CarePlans { get; set; }
     public DbSet<CarePlanAssessment> CarePlanAssessments { get; set; }
@@ -3608,6 +3620,241 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
 
         builder.Entity<AdBaleTemplate>()
             .HasIndex(t => new { t.AdType, t.IsDefault });
+
+        // ===== Ad Marketplace (درخواست و گفت‌وگوی داخلی آگهی) =====
+        builder.Entity<AdMarketplaceRequest>().ToTable("AdMarketplaceRequests");
+        builder.Entity<AdMarketplaceTimelineEvent>().ToTable("AdMarketplaceTimelineEvents");
+        builder.Entity<AdMarketplaceAdminNote>().ToTable("AdMarketplaceAdminNotes");
+        builder.Entity<AdMarketplaceConversation>().ToTable("AdMarketplaceConversations");
+        builder.Entity<AdMarketplaceConversationParticipant>().ToTable("AdMarketplaceConversationParticipants");
+        builder.Entity<AdMarketplaceMessage>().ToTable("AdMarketplaceMessages");
+        builder.Entity<AdMarketplaceMessageAttachment>().ToTable("AdMarketplaceMessageAttachments");
+        builder.Entity<AdMarketplaceReport>().ToTable("AdMarketplaceReports");
+        builder.Entity<AdMarketplaceListingSetting>().ToTable("AdMarketplaceListingSettings");
+        builder.Entity<AdMarketplaceChatSettings>().ToTable("AdMarketplaceChatSettings");
+
+        builder.Entity<AdMarketplaceRequest>()
+            .Property(r => r.RequestType)
+            .HasConversion<string>();
+
+        builder.Entity<AdMarketplaceRequest>()
+            .Property(r => r.Status)
+            .HasConversion<string>();
+
+        builder.Entity<AdMarketplaceRequest>()
+            .Property(r => r.Code)
+            .HasMaxLength(30);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .Property(r => r.Subject)
+            .HasMaxLength(300);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .Property(r => r.Message)
+            .HasMaxLength(4000);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .Property(r => r.ContactPhone)
+            .HasMaxLength(20);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasIndex(r => r.Code)
+            .IsUnique();
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasOne(r => r.AdListing)
+            .WithMany()
+            .HasForeignKey(r => r.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasOne(r => r.SenderUser)
+            .WithMany()
+            .HasForeignKey(r => r.SenderUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasOne(r => r.AssignedResponderUser)
+            .WithMany()
+            .HasForeignKey(r => r.AssignedResponderUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasIndex(r => new { r.AdListingId, r.Status });
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasIndex(r => r.SenderUserId);
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasIndex(r => new { r.AssignedResponderUserId, r.Status });
+
+        builder.Entity<AdMarketplaceRequest>()
+            .HasIndex(r => r.CreatedAt);
+
+        builder.Entity<AdMarketplaceTimelineEvent>()
+            .Property(e => e.EventType)
+            .HasConversion<string>();
+
+        builder.Entity<AdMarketplaceTimelineEvent>()
+            .Property(e => e.Title)
+            .HasMaxLength(200);
+
+        builder.Entity<AdMarketplaceTimelineEvent>()
+            .HasOne(e => e.Request)
+            .WithMany(r => r.TimelineEvents)
+            .HasForeignKey(e => e.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceTimelineEvent>()
+            .HasOne(e => e.ActorUser)
+            .WithMany()
+            .HasForeignKey(e => e.ActorUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdMarketplaceAdminNote>()
+            .Property(n => n.Note)
+            .HasMaxLength(4000);
+
+        builder.Entity<AdMarketplaceAdminNote>()
+            .HasOne(n => n.Request)
+            .WithMany(r => r.AdminNotes)
+            .HasForeignKey(n => n.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceAdminNote>()
+            .HasOne(n => n.AuthorUser)
+            .WithMany()
+            .HasForeignKey(n => n.AuthorUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<AdMarketplaceConversation>()
+            .Property(c => c.Status)
+            .HasConversion<string>();
+
+        builder.Entity<AdMarketplaceConversation>()
+            .HasOne(c => c.Request)
+            .WithMany(r => r.Conversations)
+            .HasForeignKey(c => c.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceConversation>()
+            .HasIndex(c => c.RequestId);
+
+        builder.Entity<AdMarketplaceConversationParticipant>()
+            .HasOne(p => p.Conversation)
+            .WithMany(c => c.Participants)
+            .HasForeignKey(p => p.ConversationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceConversationParticipant>()
+            .HasOne(p => p.User)
+            .WithMany()
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<AdMarketplaceConversationParticipant>()
+            .HasIndex(p => new { p.ConversationId, p.UserId })
+            .IsUnique();
+
+        builder.Entity<AdMarketplaceConversationParticipant>()
+            .HasIndex(p => p.UserId);
+
+        builder.Entity<AdMarketplaceMessage>()
+            .Property(m => m.MessageType)
+            .HasConversion<string>();
+
+        builder.Entity<AdMarketplaceMessage>()
+            .Property(m => m.Body)
+            .HasMaxLength(4000);
+
+        builder.Entity<AdMarketplaceMessage>()
+            .HasOne(m => m.Conversation)
+            .WithMany(c => c.Messages)
+            .HasForeignKey(m => m.ConversationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceMessage>()
+            .HasOne(m => m.SenderUser)
+            .WithMany()
+            .HasForeignKey(m => m.SenderUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdMarketplaceMessage>()
+            .HasIndex(m => new { m.ConversationId, m.SentAt });
+
+        builder.Entity<AdMarketplaceMessageAttachment>()
+            .HasOne(a => a.Message)
+            .WithMany(m => m.Attachments)
+            .HasForeignKey(a => a.MessageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceReport>()
+            .Property(r => r.Status)
+            .HasConversion<string>();
+
+        builder.Entity<AdMarketplaceReport>()
+            .Property(r => r.Reason)
+            .HasMaxLength(200);
+
+        builder.Entity<AdMarketplaceReport>()
+            .Property(r => r.Description)
+            .HasMaxLength(2000);
+
+        builder.Entity<AdMarketplaceReport>()
+            .HasOne(r => r.Conversation)
+            .WithMany(c => c.Reports)
+            .HasForeignKey(r => r.ConversationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceReport>()
+            .HasOne(r => r.ReporterUser)
+            .WithMany()
+            .HasForeignKey(r => r.ReporterUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<AdMarketplaceReport>()
+            .HasOne(r => r.ReviewedByUser)
+            .WithMany()
+            .HasForeignKey(r => r.ReviewedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdMarketplaceReport>()
+            .HasIndex(r => r.Status);
+
+        builder.Entity<AdMarketplaceListingSetting>()
+            .HasKey(s => s.AdListingId);
+
+        builder.Entity<AdMarketplaceListingSetting>()
+            .Property(s => s.AutoReplyMessage)
+            .HasMaxLength(1000);
+
+        builder.Entity<AdMarketplaceListingSetting>()
+            .HasOne(s => s.AdListing)
+            .WithMany()
+            .HasForeignKey(s => s.AdListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<AdMarketplaceListingSetting>()
+            .HasOne(s => s.ResponderUser)
+            .WithMany()
+            .HasForeignKey(s => s.ResponderUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AdMarketplaceChatSettings>()
+            .Property(s => s.MaxMessageLength)
+            .HasDefaultValue(2000);
+
+        builder.Entity<AdMarketplaceChatSettings>()
+            .Property(s => s.SmsNotificationsEnabled)
+            .HasDefaultValue(false);
+
+        builder.Entity<AdMarketplaceChatSettings>()
+            .Property(s => s.ChatEnabled)
+            .HasDefaultValue(true);
+
+        builder.Entity<AdMarketplaceChatSettings>()
+            .Property(s => s.AllowAttachments)
+            .HasDefaultValue(true);
     }
 
     private const string DefaultContractText = @"
