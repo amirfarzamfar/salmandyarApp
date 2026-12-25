@@ -60,7 +60,11 @@ const config: CapacitorConfig = {
     },
     SplashScreen: {
       launchShowDuration: 1200,
-      backgroundColor: "#0f766e",
+      // رنگ پس‌زمینهٔ Splash دقیقاً سبز برند تصویر اصلی (#00773B) است؛
+      // روی اندروید ۱۲+ همین رنگ در windowSplashScreenBackground هم ست شده.
+      backgroundColor: "#00773B",
+      // CENTER_CROP نسبت تصویر را حفظ می‌کند (بدون کشیدگی/فشردگی) و فقط
+      // مسیر قدیمی (پیش از اندروید ۱۲) را پوشش می‌دهد.
       androidScaleType: "CENTER_CROP",
       showSpinner: false,
       splashFullScreen: true,

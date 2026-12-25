@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    آیکون تطبیقی گرد سالمندیار — API 26+
+
+    همان پیکربندی ic_launcher؛ لوگو از قبل داخل دایره امن قرار گرفته و با
+    ماسک گرد سیستم بریده نمی‌شود. رنگ پس‌زمینه #00773B مطابق تصویر اصلی است.
+-->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background>
-        <inset android:drawable="@mipmap/ic_launcher_background" android:inset="16.7%" />
-    </background>
-    <foreground>
-        <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.7%" />
-    </foreground>
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>

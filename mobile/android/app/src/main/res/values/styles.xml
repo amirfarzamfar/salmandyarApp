@@ -28,11 +28,26 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- مسیر پیش از اندروید ۱۲ (API < 31):
+             تصویر پیوستهٔ Splash که برای هر density و هر دو جهت پرتره/افقی
+             نسخهٔ اختصاصی دارد (drawable-port-*/splash.png و ...).
+             مقیاس‌بندی با CENTER_CROP انجام می‌شود و نسبت تصویر حفظ می‌گردد. -->
         <item name="android:background">@drawable/splash</item>
-        <!-- رنگ نوار وضعیت باید در تم هم ست شود؛ در غیر این صورت مقدار
-             پیش‌فرض تم پس از بسته‌شدن Splash، مقدار اِعمال‌شده توسط افزونه
-             Status Bar را بازنشانی می‌کند. -->
-        <item name="android:statusBarColor">#FF0F766E</item>
+
+        <!-- مسیر اندروید ۱۲+ (API 31): Splash Screen بومی سیستم.
+             سیستم به‌جای تصویر پیوسته، یک آیکون مرکزی روی رنگ پس‌زمینه
+             نمایش می‌دهد. پس‌زمینه همان سبز برند تصویر اصلی (#00773B) و
+             آیکون، لوگوی سفید داخل «ماسک دایره‌ای» است. سیستم تصویر را با
+             FIT_CENTER و بدون کشیدگی/فشردگی رسم می‌کند. -->
+        <item name="windowSplashScreenBackground">#FF00773B</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+
+        <!-- تمی که بلافاصله پس از پایان Splash اعمال می‌شود؛ همان تم اصلی
+             برنامه است تا وضعیت Status Bar توسط افزونهٔ Status Bar بازنشانی نشود. -->
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+
+        <!-- رنگ نوار وضعیت هم‌زمان با نمایش Splash (هم‌رنگ پس‌زمینهٔ سبز). -->
+        <item name="android:statusBarColor">#FF00773B</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
