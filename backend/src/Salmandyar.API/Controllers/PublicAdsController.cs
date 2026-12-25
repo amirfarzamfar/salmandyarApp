@@ -45,7 +45,9 @@ public class PublicAdsController : ControllerBase
     [ProducesResponseType(410)]
     public async Task<IActionResult> GetBySlug(string slug)
     {
-        var result = await _publicService.GetBySlugAsync(slug);
+        // اطلاعات تماس (بله/شماره) تنها وقتی برگردانده می‌شود که درخواست با توکن معتبر آمده باشد.
+        var includeContact = User.Identity?.IsAuthenticated ?? false;
+        var result = await _publicService.GetBySlugAsync(slug, includeContact);
         if (result != null) return Ok(result);
 
         // آگهی «منقضی‌شده» وجود داشته و باید به‌صورت دائمی از ایندکس حذف شود؛
@@ -61,7 +63,8 @@ public class PublicAdsController : ControllerBase
     [HttpGet("id/{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var result = await _publicService.GetByIdAsync(id);
+        var includeContact = User.Identity?.IsAuthenticated ?? false;
+        var result = await _publicService.GetByIdAsync(id, includeContact);
         if (result == null) return NotFound();
         return Ok(result);
     }

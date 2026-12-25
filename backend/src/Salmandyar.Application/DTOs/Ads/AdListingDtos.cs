@@ -286,6 +286,8 @@ public class AdPublicListingDetailDto
     public string? FeaturedImageUrl { get; set; }
     public bool IsFeatured { get; set; }
     public bool IsContactPhonePublic { get; set; }
+    /// <summary>آگهی راه تماس مستقیم دارد یا نه (بدون افشای مقدار؛ برای تصمیم‌گیری در حالت مهمان).</summary>
+    public bool HasDirectContact { get; set; }
     public string? PublicPhone { get; set; }
     public string? AdvertiserName { get; set; }
     public string? BaleUsername { get; set; }

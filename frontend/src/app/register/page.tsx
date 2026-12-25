@@ -1,15 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { authService } from '@/services/auth.service';
 import Swal from 'sweetalert2';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, UserPlus, Phone, User, Mail, Lock, Briefcase, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { resolveRoleHomePath } from '@/utils/role-routing';
+import { canRoleAccessPath, resolveRoleHomePath } from '@/utils/role-routing';
 import { persistAuthSession } from '@/lib/auth-session';
 import { GuestOnlyRoute } from '@/components/auth/GuestOnlyRoute';
 import { useUser } from '@/components/auth/UserContext';
@@ -47,12 +47,19 @@ const fieldClass =
   'block w-full rounded-xl border border-slate-200 bg-slate-50/60 py-3 text-sm font-medium text-slate-900 shadow-sm outline-none transition-all duration-200 placeholder:font-normal placeholder:text-slate-400 hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-500/10';
 const labelClass = 'mb-2 block text-[13px] font-semibold text-slate-600';
 
-export default function RegisterPage() {
+function RegisterPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { refreshUser } = useUser();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  const redirectTarget = searchParams.get('redirect');
+  const loginHref =
+    redirectTarget && redirectTarget.startsWith('/')
+      ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
+      : '/login';
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -84,7 +91,11 @@ export default function RegisterPage() {
         confirmButtonText: 'ورود به پنل',
         confirmButtonColor: '#0d9488'
       }).then(() => {
-        router.replace(resolveRoleHomePath(response.role));
+        const safeRedirectTarget =
+          redirectTarget?.startsWith('/') && canRoleAccessPath(response.role, redirectTarget)
+            ? redirectTarget
+            : null;
+        router.replace(safeRedirectTarget || resolveRoleHomePath(response.role));
       });
     } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       Swal.fire({
@@ -107,7 +118,7 @@ export default function RegisterPage() {
             <h2 className="text-2xl font-black tracking-tight text-slate-900">ایجاد حساب کاربری</h2>
             <p className="mt-2 text-sm text-slate-500">
               قبلاً ثبت‌نام کرده‌اید؟{' '}
-              <Link href="/login" className="font-bold text-teal-600 transition-colors hover:text-teal-500">
+              <Link href={loginHref} className="font-bold text-teal-600 transition-colors hover:text-teal-500">
                 وارد شوید
               </Link>
             </p>
@@ -284,5 +295,13 @@ export default function RegisterPage() {
         </div>
       </AuthSplitShell>
     </GuestOnlyRoute>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterPageContent />
+    </Suspense>
   );
 }

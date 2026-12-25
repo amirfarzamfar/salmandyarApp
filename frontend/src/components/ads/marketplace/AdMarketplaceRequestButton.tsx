@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { Loader2, MessagesSquare, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useUser } from '@/components/auth/UserContext';
+import { AuthModal } from '@/components/auth/AuthModal';
+import { AdChatModal } from '@/components/ads/ad-detail/AdChatModal';
 import { adMarketplaceService } from '@/services/ad-marketplace.service';
 import {
   AdServiceRequestType,
@@ -15,7 +17,13 @@ import {
 interface AdMarketplaceRequestButtonProps {
   adListingId: string;
   adTitle?: string;
+  /** در صورت نیاز به دکمهٔ سفارشی (مثل نوار پایین موبایل). */
+  triggerClassName?: string;
+  triggerLabel?: string;
 }
+
+const DEFAULT_TRIGGER_CLASS =
+  'flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-l from-teal-600 to-cyan-600 px-4 py-3 text-sm font-black text-white shadow-md shadow-teal-500/25 transition hover:-translate-y-0.5 hover:shadow-lg';
 
 const REQUEST_TYPES = Object.values(AdServiceRequestType).filter((v) => typeof v === 'number') as AdServiceRequestType[];
 
@@ -25,11 +33,21 @@ const INPUT_CLASS =
 /**
  * ورودی سیستم «درخواست و گفت‌وگوی داخلی» روی صفحهٔ آگهی.
  * کاملاً مستقل از فرم تماس مهمان (AdContactForm) است.
+ *
+ * کاربر مهمان بدون ترک صفحهٔ آگهی، ابتدا در یک Modal احراز هویت می‌کند و بلافاصله
+ * فرم ثبت درخواست همین آگهی باز می‌شود. پس از ثبت موفق نیز کاربر در همان صفحه می‌ماند
+ * و گفت‌وگوی همان آگهی (شامل متن درخواست ارسالی) در یک پاپ‌آپ نمایش داده می‌شود.
  */
-export function AdMarketplaceRequestButton({ adListingId, adTitle }: AdMarketplaceRequestButtonProps) {
+export function AdMarketplaceRequestButton({
+  adListingId,
+  adTitle,
+  triggerClassName,
+  triggerLabel,
+}: AdMarketplaceRequestButtonProps) {
   const { isAuthenticated } = useUser();
-  const router = useRouter();
+  const [authOpen, setAuthOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [requestType, setRequestType] = useState<AdServiceRequestType>(AdServiceRequestType.General);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -39,7 +57,8 @@ export function AdMarketplaceRequestButton({ adListingId, adTitle }: AdMarketpla
 
   const handleOpen = () => {
     if (!isAuthenticated) {
-      router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+      // بدون ریدایرکت: احراز هویت داخل پاپ‌آپ انجام می‌شود و کاربر در همین صفحه می‌ماند.
+      setAuthOpen(true);
       return;
     }
     setOpen(true);
@@ -70,13 +89,14 @@ export function AdMarketplaceRequestButton({ adListingId, adTitle }: AdMarketpla
         contactPhone: trimmedPhone || null,
         honeypot,
       });
-      toast.success('درخواست شما ثبت شد و گفت‌وگوی داخلی ایجاد گردید.');
+      toast.success('درخواست شما ثبت شد و گفت‌وگو ایجاد گردید.');
       setOpen(false);
       setSubject('');
       setMessage('');
       setContactPhone('');
       setHoneypot('');
-      router.push('/portal/ad-marketplace');
+      // بدون ترک صفحه: گفت‌وگوی همان آگهی (همراه متن درخواست) در پاپ‌آپ باز می‌شود.
+      setChatOpen(true);
     } catch (error) {
       const err = error as { response?: { data?: string } };
       toast.error(err?.response?.data || 'ثبت درخواست ناموفق بود');
@@ -90,15 +110,38 @@ export function AdMarketplaceRequestButton({ adListingId, adTitle }: AdMarketpla
       <button
         type="button"
         onClick={handleOpen}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-l from-teal-600 to-cyan-600 px-4 py-3 text-sm font-black text-white shadow-md shadow-teal-500/25 transition hover:-translate-y-0.5 hover:shadow-lg"
+        className={triggerClassName ?? DEFAULT_TRIGGER_CLASS}
       >
         <MessagesSquare size={17} />
-        ثبت درخواست و گفت‌وگوی داخلی
+        {triggerLabel ?? 'ثبت درخواست و گفت‌وگوی داخلی'}
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" dir="rtl">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
+      <AuthModal
+        open={authOpen}
+        initialMode="login"
+        contextMessage="برای ثبت درخواست و شروع گفت‌وگو، ابتدا وارد شوید یا ثبت‌نام کنید."
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={() => {
+          setAuthOpen(false);
+          setOpen(true);
+        }}
+      />
+
+      {/* رندر در ریشهٔ document: مودال از stacking context والدها (مثل نوار اقدام موبایل با z-40)
+          خارج می‌شود تا در موبایل تمام‌صفحه و بالای نوبار نمایش داده شود. */}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4"
+          dir="rtl"
+          onClick={() => setOpen(false)}
+          role="presentation"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-h-[88vh] sm:rounded-3xl"
+          >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-bold text-slate-800">ثبت درخواست و شروع گفت‌وگو</h3>
@@ -176,8 +219,15 @@ export function AdMarketplaceRequestButton({ adListingId, adTitle }: AdMarketpla
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
+
+      <AdChatModal
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
+        adListingId={adListingId}
+      />
     </>
   );
 }

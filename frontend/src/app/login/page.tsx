@@ -47,6 +47,12 @@ function LoginPageContent() {
     resolver: zodResolver(schema),
   });
 
+  const redirectParam = searchParams.get('redirect');
+  const registerHref =
+    redirectParam && redirectParam.startsWith('/')
+      ? `/register?redirect=${encodeURIComponent(redirectParam)}`
+      : '/register';
+
   const completeLogin = async (response: AuthResponse) => {
     persistAuthSession(response, rememberMe);
     await refreshUser();
@@ -159,7 +165,7 @@ function LoginPageContent() {
             <h2 className="text-2xl font-black tracking-tight text-slate-900">ورود به حساب کاربری</h2>
             <p className="mt-2 text-sm text-slate-500">
               حساب کاربری ندارید؟{' '}
-              <Link href="/register" className="font-bold text-teal-600 transition-colors hover:text-teal-500">
+              <Link href={registerHref} className="font-bold text-teal-600 transition-colors hover:text-teal-500">
                 همین حالا ثبت‌نام کنید
               </Link>
             </p>

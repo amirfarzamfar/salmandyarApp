@@ -46,3 +46,10 @@ export function resolveRoleHomePath(role?: string | null) {
 
   return "/dashboard";
 }
+
+/** مسیر بخش «درخواست‌ها و گفت‌وگوی آگهی» بر اساس نقش کاربر. */
+export function resolveMarketplacePath(role?: string | null) {
+  return caregiverRoles.has(role ?? "")
+    ? "/nurse-portal/ad-marketplace"
+    : "/portal/ad-marketplace";
+}

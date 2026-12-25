@@ -133,6 +133,15 @@ public class AdMarketplaceRequestService : IAdMarketplaceRequestService
                 SentAt = now
             });
 
+            // متن درخواست کاربر به‌عنوان اولین پیام گفت‌وگو ثبت می‌شود تا در چت همان آگهی نمایش داده شود.
+            conversation.Messages.Add(new AdMarketplaceMessage
+            {
+                SenderUserId = userId,
+                MessageType = AdMarketplaceMessageType.Text,
+                Body = message,
+                SentAt = now.AddMilliseconds(1)
+            });
+
             if (!string.IsNullOrWhiteSpace(responderId))
             {
                 conversation.Participants.Add(new AdMarketplaceConversationParticipant
@@ -150,7 +159,7 @@ public class AdMarketplaceRequestService : IAdMarketplaceRequestService
                     SenderUserId = null,
                     MessageType = AdMarketplaceMessageType.System,
                     Body = listingSetting!.AutoReplyMessage!.Trim(),
-                    SentAt = now
+                    SentAt = now.AddMilliseconds(2)
                 });
             }
 

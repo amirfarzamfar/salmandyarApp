@@ -9,16 +9,14 @@ import {
   ImageIcon,
   MapPin,
   MessageCircle,
-  Phone,
   ScrollText,
-  Send,
   Sparkles,
   Tag,
   type LucideIcon,
 } from 'lucide-react';
 import { AdCard } from '@/components/ads/AdCard';
-import { AdContactForm } from '@/components/ads/AdContactForm';
 import { AdMarketplaceRequestButton } from '@/components/ads/marketplace/AdMarketplaceRequestButton';
+import { AdMobileActionBar, AdSidebarContact } from '@/components/ads/ad-detail/AdContactActions';
 import { AdShareButton } from '@/components/ads/AdShareButton';
 import { AdViewTracker } from '@/components/ads/AdViewTracker';
 import { AdTypeBadge } from '@/components/admin/ads/AdBadges';
@@ -27,7 +25,7 @@ import Footer from '@/components/landing/Footer';
 import { Button } from '@/components/ui/Button';
 import { getPublicAdListings } from '@/lib/ads-api';
 import { buildAdJsonLd, buildBreadcrumbList } from '@/lib/seo/ad-json-ld';
-import { buildAdPath, buildBaleLink, formatFaDate, formatFaNumber, formatToman, toFaDigits } from '@/lib/ads';
+import { buildAdPath, formatFaDate, formatFaNumber, formatToman, toFaDigits } from '@/lib/ads';
 import {
   AdCareRecipientTypeLabels,
   AdConsciousnessLevelLabels,
@@ -292,11 +290,6 @@ export default async function AdDetailView({ detail }: { detail: AdPublicListing
   const cityIds = new Set<string>([...relatedIds, ...sameCategory.map((item) => item.id)]);
   const sameCity = (cityResult?.items ?? []).filter((item) => !cityIds.has(item.id)).slice(0, 3);
 
-  const baleLink = buildBaleLink(detail.baleUsername);
-  const canBale = !!baleLink;
-  const canCall = detail.isContactPhonePublic && !!detail.publicPhone;
-  const hasDirectContact = canBale || canCall;
-
   const location =
     [detail.cityName || detail.province, detail.region, detail.neighborhood]
       .filter((part) => part && part.trim() !== '')
@@ -473,35 +466,11 @@ export default async function AdDetailView({ detail }: { detail: AdPublicListing
                   )}
                 </div>
 
-                <div className="space-y-3 p-5">
-                  {canBale && (
-                    <a
-                      href={baleLink!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-l from-emerald-500 to-green-600 px-4 py-3 text-sm font-black text-white shadow-md shadow-emerald-500/25 transition hover:-translate-y-0.5 hover:shadow-lg"
-                    >
-                      <Send size={17} />
-                      گفت‌وگو در بله با ثبت‌کننده
-                    </a>
-                  )}
-
-                  {canCall && (
-                    <a
-                      href={`tel:${detail.publicPhone}`}
-                      className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-teal-600 px-4 py-3 text-sm font-black text-teal-700 transition hover:bg-teal-50"
-                    >
-                      <Phone size={17} />
-                      <span dir="ltr">{detail.publicPhone}</span>
-                    </a>
-                  )}
-
-                  {!hasDirectContact && (
-                    <p className="rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-6 text-slate-500">
-                      اطلاعات تماس مستقیم برای این آگهی فعال نیست؛ از فرم زیر درخواست خود را ثبت کنید تا
-                      با شما هماهنگ شود.
-                    </p>
-                  )}
+                <div id="ad-contact-section" className="space-y-3 p-5">
+                  <AdSidebarContact
+                    adListingId={detail.id}
+                    hasDirectContact={detail.hasDirectContact}
+                  />
 
                   <div className="flex items-center gap-2 rounded-2xl bg-teal-50/60 px-4 py-2.5 text-[11px] font-medium text-teal-700">
                     <BadgeCheck size={14} className="shrink-0" />
@@ -510,11 +479,10 @@ export default async function AdDetailView({ detail }: { detail: AdPublicListing
 
                   <AdShareButton title={detail.title} />
 
-                  <AdMarketplaceRequestButton adListingId={detail.id} adTitle={detail.title} />
-
-                  <div className="border-t border-dashed border-slate-200 pt-4">
-                    <AdContactForm adListingId={detail.id} title="یا درخواست خود را ثبت کنید" />
-                  </div>
+                  <AdMarketplaceRequestButton
+                    adListingId={detail.id}
+                    adTitle={detail.title}
+                  />
                 </div>
               </div>
             </div>
@@ -595,34 +563,11 @@ export default async function AdDetailView({ detail }: { detail: AdPublicListing
       </div>
 
       {/* ============================== MOBILE STICKY BAR ============================== */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-slate-200 bg-white/95 p-3 backdrop-blur lg:hidden">
-        {canBale && (
-          <a
-            href={baleLink!}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-l from-emerald-500 to-green-600 py-3 text-sm font-black text-white shadow-md"
-          >
-            <Send size={16} />
-            بله
-          </a>
-        )}
-        {canCall && (
-          <a
-            href={`tel:${detail.publicPhone}`}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-teal-600 py-3 text-sm font-black text-teal-700"
-          >
-            <Phone size={16} />
-            تماس
-          </a>
-        )}
-        <a
-          href="#contact-form"
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-teal-600 py-3 text-sm font-black text-white shadow-md"
-        >
-          ثبت درخواست
-        </a>
-      </div>
+      <AdMobileActionBar
+        adListingId={detail.id}
+        adTitle={detail.title}
+        hasDirectContact={detail.hasDirectContact}
+      />
     </div>
   );
 }

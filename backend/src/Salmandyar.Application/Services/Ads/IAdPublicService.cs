@@ -8,8 +8,15 @@ namespace Salmandyar.Application.Services.Ads;
 public interface IAdPublicService
 {
     Task<PagedResponse<AdListingListItemDto>> GetPublishedPagedAsync(AdPublicQueryDto query);
-    Task<AdPublicListingDetailDto?> GetBySlugAsync(string slug);
-    Task<AdPublicListingDetailDto?> GetByIdAsync(Guid id);
+    /// <summary>
+    /// جزئیات عمومی آگهی بر اساس نامک. اگر <paramref name="includeContact"/> روشن باشد
+    /// (یعنی درخواست با احراز هویت ارسال شده)، نام کاربری بله و شماره تماس عمومی هم برگردانده می‌شوند؛
+    /// در غیر این صورت این فیلدها پنهان می‌مانند و فقط <c>HasDirectContact</c> اعلام می‌شود.
+    /// </summary>
+    Task<AdPublicListingDetailDto?> GetBySlugAsync(string slug, bool includeContact = false);
+
+    /// <summary>جزئیات عمومی آگهی بر اساس شناسه؛ رفتار <paramref name="includeContact"/> مانند بالا است.</summary>
+    Task<AdPublicListingDetailDto?> GetByIdAsync(Guid id, bool includeContact = false);
     Task<List<AdCategoryDto>> GetPublicCategoriesAsync();
     Task RegisterViewAsync(Guid id);
 

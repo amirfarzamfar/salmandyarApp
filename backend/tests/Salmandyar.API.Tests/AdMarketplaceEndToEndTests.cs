@@ -98,9 +98,10 @@ public sealed class AdMarketplaceEndToEndTests : IDisposable
         Assert.Equal(2, conversation.Participants.Count);
         Assert.Contains(conversation.Participants, p => p.UserId == "sender-1");
         Assert.Contains(conversation.Participants, p => p.UserId == "responder-1");
-        // پیام سیستمی ثبت درخواست + پیام خودکار آگهی
-        Assert.Equal(2, conversation.Messages.Count);
-        Assert.All(conversation.Messages, m => Assert.True(m.SenderUserId == null));
+        // پیام سیستمی ثبت درخواست + متن درخواست کاربر + پیام خودکار آگهی
+        Assert.Equal(3, conversation.Messages.Count);
+        Assert.Contains(conversation.Messages, m =>
+            m.SenderUserId == "sender-1" && m.MessageType == AdMarketplaceMessageType.Text);
 
         Assert.NotEmpty(_notifications.Calls);
         // پیامک به‌صورت پیش‌فرض غیرفعال است (تصمیم کاربر)
@@ -247,10 +248,13 @@ public sealed class AdMarketplaceEndToEndTests : IDisposable
         }, null);
         var conversationId = created.ConversationId!.Value;
 
-        // یک پیام سیستمی در آغاز مکالمه وجود دارد (بدون auto-reply).
+        // پیام سیستمی ثبت درخواست + متن درخواست کاربر (بدون auto-reply).
         var initialMessages = await _chatService.GetMessagesAsync(conversationId, "sender-1", elevatedAccess: false);
-        Assert.Single(initialMessages);
+        Assert.Equal(2, initialMessages.Count);
         Assert.True(initialMessages[0].IsSystem);
+        Assert.False(initialMessages[1].IsSystem);
+        Assert.Equal("sender-1", initialMessages[1].SenderUserId);
+        Assert.Equal("درخواست شروع گفت‌وگو برای آزمون چت", initialMessages[1].Body);
 
         // ارسال پیام واقعی توسط درخواست‌دهنده و ذخیره‌سازی آن.
         var sent = await _chatService.SendMessageAsync("sender-1", new SendAdMarketplaceMessageDto
@@ -264,15 +268,15 @@ public sealed class AdMarketplaceEndToEndTests : IDisposable
         Assert.False(sent.IsSystem);
         Assert.True(sent.CanReply);
 
-        // تاریخچه شامل پیام سیستمی + پیام ارسالی است.
+        // تاریخچه شامل پیام سیستمی + متن درخواست + پیام ارسالی است.
         var history = await _chatService.GetMessagesAsync(conversationId, "sender-1", elevatedAccess: false);
-        Assert.Equal(2, history.Count);
+        Assert.Equal(3, history.Count);
         Assert.Contains(history, m => m.IsSystem);
         Assert.Contains(history, m => m.Id == sent.Id && m.Body == sent.Body);
 
-        // پیام خوانده‌نشده برای پاسخ‌دهنده: پیام سیستمی + پیام درخواست‌دهنده.
+        // پیام خوانده‌نشده برای پاسخ‌دهنده: پیام سیستمی + متن درخواست + پیام درخواست‌دهنده.
         var responderUnreadBefore = await _requestService.GetUnreadSummaryAsync("responder-1", includeInbox: false);
-        Assert.Equal(2, responderUnreadBefore.TotalUnread);
+        Assert.Equal(3, responderUnreadBefore.TotalUnread);
 
         await _chatService.MarkReadAsync(conversationId, "responder-1", elevatedAccess: false);
 

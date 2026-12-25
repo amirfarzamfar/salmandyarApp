@@ -101,7 +101,7 @@ public class AdPublicService : IAdPublicService
         };
     }
 
-    public async Task<AdPublicListingDetailDto?> GetBySlugAsync(string slug)
+    public async Task<AdPublicListingDetailDto?> GetBySlugAsync(string slug, bool includeContact = false)
     {
         if (string.IsNullOrWhiteSpace(slug))
         {
@@ -128,12 +128,12 @@ public class AdPublicService : IAdPublicService
             return null;
         }
 
-        var dto = MapPublicDetail(listing);
+        var dto = MapPublicDetail(listing, includeContact);
         dto.RelatedListings = await GetRelatedAsync(listing, now);
         return dto;
     }
 
-    public async Task<AdPublicListingDetailDto?> GetByIdAsync(Guid id)
+    public async Task<AdPublicListingDetailDto?> GetByIdAsync(Guid id, bool includeContact = false)
     {
         var now = DateTime.UtcNow;
 
@@ -155,7 +155,7 @@ public class AdPublicService : IAdPublicService
             return null;
         }
 
-        var dto = MapPublicDetail(listing);
+        var dto = MapPublicDetail(listing, includeContact);
         dto.RelatedListings = await GetRelatedAsync(listing, now);
         return dto;
     }
@@ -376,7 +376,7 @@ public class AdPublicService : IAdPublicService
         };
     }
 
-    private static AdPublicListingDetailDto MapPublicDetail(AdListing l)
+    private static AdPublicListingDetailDto MapPublicDetail(AdListing l, bool includeContact)
     {
         var dto = new AdPublicListingDetailDto
         {
@@ -395,8 +395,13 @@ public class AdPublicService : IAdPublicService
             FeaturedImageUrl = l.FeaturedImageUrl,
             IsFeatured = l.IsFeatured,
             IsContactPhonePublic = l.IsContactPhonePublic,
-            PublicPhone = l.IsContactPhonePublic ? l.PublicPhone : null,
-            BaleUsername = l.BaleUsername,
+            // وجود راه تماس به‌صورت بولین اعلام می‌شود اما مقدار آن افشا نمی‌گردد؛
+            // حالت مهمان فقط می‌فهمد «تماس دارد/ندارد» تا دعوت به ورود نمایش دهد.
+            HasDirectContact = !string.IsNullOrWhiteSpace(l.BaleUsername) ||
+                               (l.IsContactPhonePublic && !string.IsNullOrWhiteSpace(l.PublicPhone)),
+            // مقدار واقعی تماس تنها برای درخواست‌های احراز‌شده بازگردانده می‌شود.
+            PublicPhone = l.IsContactPhonePublic && includeContact ? l.PublicPhone : null,
+            BaleUsername = includeContact ? l.BaleUsername : null,
             AdvertiserName = l.AdvertiserName,
             Province = l.Province,
             CityId = l.CityId,

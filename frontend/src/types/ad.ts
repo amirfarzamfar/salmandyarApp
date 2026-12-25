@@ -755,6 +755,8 @@ export interface AdPublicListingDetailDto {
   featuredImageUrl?: string | null;
   isFeatured: boolean;
   isContactPhonePublic: boolean;
+  /** آگهی راه تماس مستقیم دارد یا نه (مقدار واقعی تماس برای مهمان پنهان است). */
+  hasDirectContact: boolean;
   publicPhone?: string | null;
   baleUsername?: string | null;
   advertiserName?: string | null;
