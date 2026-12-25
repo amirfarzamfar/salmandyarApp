@@ -15,7 +15,7 @@
 | نسخه | 1.0.0 (versionCode 1) | 1.0.0 (versionCode 1) |
 | آیکون ۵۱۲ | ✅ `assets/icon/play-store-icon-512.png` | ✅ همان فایل |
 | Feature Graphic ۱۰۲۴×۵۰۰ | ✅ `assets/feature-graphic.png` | — (الزامی نیست) |
-| اسکرین‌شات | ⏳ نیاز به تهیه از دستگاه واقعی | ⏳ همان مجموعه |
+| اسکرین‌شات | ✅ ۶ عدد ۱۰۸۰×۲۴۰۰ در `assets/screenshots/` | ✅ همان مجموعه |
 | Privacy Policy زنده | ❌ **نیازمند انتشار روی سایت** (بخش ۴) | ❌ همان |
 | Account Deletion زنده | ❌ **نیازمند انتشار روی سایت** (بخش ۴) | الزامی نیست |
 
