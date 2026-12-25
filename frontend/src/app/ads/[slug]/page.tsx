@@ -70,7 +70,7 @@ export default async function AdDetailPage({
   const category = findAdCategoryBySlug(categories, slug);
   if (category) {
     const canonicalPath = buildAdCategoryPath(categories, category);
-    if (canonicalPath !== `/ads/${slug}`) permanentRedirect(canonicalPath);
+    if (canonicalPath !== `/ads/${slug}`) permanentRedirect(encodeURI(canonicalPath));
     return <AdCategoryPageView categorySlug={slug} searchParams={await searchParams} />;
   }
 
@@ -82,5 +82,5 @@ export default async function AdDetailPage({
   const detail = result.data;
 
   // آدرس قدیمی تک‌سگمنتی به آدرس دوسگمنتی (Canonical) ریدایرکت دائمی می‌شود.
-  permanentRedirect(buildAdPath(detail.slug, detail.cityEnglishSlug));
+  permanentRedirect(encodeURI(buildAdPath(detail.slug, detail.cityEnglishSlug)));
 }

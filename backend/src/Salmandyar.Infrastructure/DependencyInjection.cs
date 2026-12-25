@@ -206,6 +206,13 @@ public static class DependencyInjection
         services.AddScoped<Salmandyar.Application.Services.Ads.IAdBaleClient, Salmandyar.Infrastructure.Services.Ads.AdBaleClient>();
         services.AddSingleton<Salmandyar.Application.Services.Ads.IAdBaleMessageComposer, Salmandyar.Infrastructure.Services.Ads.AdBaleMessageComposer>();
 
+        // Ad Marketplace (درخواست و گفت‌وگوی داخلی آگهی — کاملاً مستقل از AdContactRequest)
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdMarketplaceRequestService, Salmandyar.Infrastructure.Services.Ads.AdMarketplaceRequestService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdMarketplaceChatService, Salmandyar.Infrastructure.Services.Ads.AdMarketplaceChatService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdMarketplaceAdminService, Salmandyar.Infrastructure.Services.Ads.AdMarketplaceAdminService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdMarketplaceMonitorService, Salmandyar.Infrastructure.Services.Ads.AdMarketplaceMonitorService>();
+        services.AddScoped<Salmandyar.Application.Services.Ads.IAdMarketplaceSettingsService, Salmandyar.Infrastructure.Services.Ads.AdMarketplaceSettingsService>();
+
         // SEO Module (مدیریت ریدایرکت داخلی)
         services.AddScoped<Salmandyar.Application.Services.Seo.ISeoRedirectService, Salmandyar.Infrastructure.Services.Seo.SeoRedirectService>();
 
@@ -321,7 +328,8 @@ public static class DependencyInjection
                     var path = context.HttpContext.Request.Path;
                     if (!string.IsNullOrWhiteSpace(accessToken) &&
                         (path.StartsWithSegments("/notificationHub") ||
-                         path.StartsWithSegments("/serviceHub")))
+                         path.StartsWithSegments("/serviceHub") ||
+                         path.StartsWithSegments("/adChatHub")))
                     {
                         context.Token = accessToken;
                     }

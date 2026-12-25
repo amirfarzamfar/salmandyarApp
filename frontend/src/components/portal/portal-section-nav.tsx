@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Activity, Bell, BarChart3, ClipboardCheck, FileText, FlaskConical, HeartHandshake, Home, LogOut, Megaphone, Menu, MoreHorizontal, Pill, Smartphone, Store, User, X } from "lucide-react";
+import { Activity, Bell, BarChart3, ClipboardCheck, FileText, FlaskConical, HeartHandshake, Home, LogOut, Megaphone, Menu, MessagesSquare, MoreHorizontal, Pill, Smartphone, Store, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useElderMode } from "./elder-mode-context";
 import { useUser } from "@/components/auth/UserContext";
@@ -23,6 +23,7 @@ export const portalNavItems = [
   { label: "آزمون‌ها", href: "/portal/assessments", icon: ClipboardCheck },
   { label: "خدمات منزل", href: "/portal/home-care", icon: HeartHandshake },
   { label: "آگهی‌های من", href: "/portal/my-ads", icon: Megaphone },
+  { label: "درخواست‌ها و گفت‌وگو", href: "/portal/ad-marketplace", icon: MessagesSquare },
   { label: "یار بازار", href: "/portal/marketplace", icon: Store },
   { label: "پیشنهاد هوشمند", href: "/portal/marketplace/smart-match", icon: BarChart3 },
   { label: "پرداخت و قرارداد", href: "/portal/marketplace/business", icon: FileText },

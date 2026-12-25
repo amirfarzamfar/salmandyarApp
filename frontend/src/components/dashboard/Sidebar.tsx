@@ -132,6 +132,10 @@ const navigation: NavItem[] = [
       { key: 'ads.categories', name: 'دسته‌بندی‌ها', href: '/dashboard/admin/ads/categories', icon: Tag },
       { key: 'ads.redirects', name: 'ریدایرکت‌های داخلی', href: '/dashboard/admin/ads/redirects', icon: Repeat },
       { key: 'ads.contact-requests', name: 'درخواست‌های ارتباط', href: '/dashboard/admin/ads/contact-requests', icon: MessageSquareMore },
+      { key: 'ads.marketplace-inbox', name: 'صندوق درخواست‌ها و گفت‌وگو', href: '/dashboard/admin/ads/marketplace', icon: MessageSquareMore },
+      { key: 'ads.marketplace-reports', name: 'گزارش‌های گفت‌وگو', href: '/dashboard/admin/ads/marketplace/reports', icon: MessageSquareWarning },
+      { key: 'ads.marketplace-monitor', name: 'نظارت گفت‌وگو (سوپرادمین)', href: '/dashboard/admin/ads/marketplace/monitor', icon: ShieldCheck },
+      { key: 'ads.marketplace-settings', name: 'تنظیمات گفت‌وگو', href: '/dashboard/admin/ads/marketplace/settings', icon: Settings },
       { key: 'ads.publications', name: 'انتشار بله', href: '/dashboard/admin/ads/publications', icon: Send },
       { key: 'ads.settings', name: 'تنظیمات و قالب‌ها', href: '/dashboard/admin/ads/settings', icon: Settings },
     ]

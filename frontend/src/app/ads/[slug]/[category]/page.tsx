@@ -111,7 +111,7 @@ export default async function AdCategorySubPage({
   if (targetCategory) {
     const cityEntry = findCityEntry(targetCategory, slug);
     if (cityEntry) {
-      permanentRedirect(`/ads/${targetCategory.slug}?city=${encodeURIComponent(cityEntry.citySlug)}`);
+      permanentRedirect(`/ads/${encodeURIComponent(targetCategory.slug)}?city=${encodeURIComponent(cityEntry.citySlug)}`);
     }
   }
 
@@ -121,7 +121,7 @@ export default async function AdCategorySubPage({
     // سگمنت شهر نقش سئویی دارد؛ اگر با شهر واقعی آگهی هم‌خوان نباشد، به آدرس Canonical منتقل می‌شود.
     const canonicalPath = buildAdPath(adResult.data.slug, adResult.data.cityEnglishSlug);
     if (canonicalPath !== `/ads/${decodeParam(slug)}/${decodeParam(childParam)}`) {
-      permanentRedirect(canonicalPath);
+      permanentRedirect(encodeURI(canonicalPath));
     }
     return <AdDetailView detail={adResult.data} />;
   }

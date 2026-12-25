@@ -58,6 +58,7 @@ internal static class AdProjections
         SubCategoryTitle = l.SubCategory != null ? l.SubCategory.Title : null,
         Status = l.Status,
         RejectionReason = l.RejectionReason,
+        CityEnglishSlug = l.City != null ? l.City.EnglishSlug : null,
         CreatedAt = l.CreatedAt,
         PublishedAt = l.PublishedAt,
         ExpiresAt = l.ExpiresAt

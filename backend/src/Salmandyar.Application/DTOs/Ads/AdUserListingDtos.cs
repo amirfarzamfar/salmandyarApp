@@ -60,6 +60,9 @@ public class AdMyListingItemDto
     /// <summary>دلیل رد آگهی (در صورت رد شدن توسط ادمین).</summary>
     public string? RejectionReason { get; set; }
 
+    /// <summary>نامک انگلیسی شهر (برای ساخت آدرس عمومی آگهی بدون نیاز به ریدایرکت).</summary>
+    public string? CityEnglishSlug { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }

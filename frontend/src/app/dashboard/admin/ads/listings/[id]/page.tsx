@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { AdStatusBadge, AdBaleStatusBadge, AdTypeBadge } from '@/components/admin/ads/AdBadges';
+import { AdMarketplaceListingResponderCard } from '@/components/ads/marketplace/AdMarketplaceListingResponderCard';
 import { adAdminService } from '@/services/ad-admin.service';
 import {
   AdCareRecipientTypeLabels,
@@ -535,6 +536,9 @@ export default function AdListingDetailPage({ params }: { params: Promise<{ id: 
           </div>
         )}
       </div>
+
+      {/* Ad marketplace responder & chat settings */}
+      <AdMarketplaceListingResponderCard adListingId={id} />
 
       {/* Contact requests */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

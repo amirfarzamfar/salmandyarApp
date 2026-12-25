@@ -24,6 +24,7 @@ builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Salmandyar.Application.Services.Notifications.IRealtimeNotificationDispatcher, SignalRRealtimeNotificationDispatcher>();
 builder.Services.AddScoped<Salmandyar.Application.Services.CarePlans.ICarePlanRealtimeDispatcher, Salmandyar.API.Services.SignalRCarePlanRealtimeDispatcher>();
+builder.Services.AddScoped<Salmandyar.Application.Services.Ads.IAdMarketplaceRealtimeDispatcher, Salmandyar.API.Services.AdMarketplaceRealtimeDispatcher>();
 builder.Services.AddSingleton<Salmandyar.Application.Services.Users.IUserPresenceTracker, UserPresenceTracker>();
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaStorageService>();
 builder.Services.AddScoped<Salmandyar.API.Services.Media.MediaUsageService>();
@@ -201,6 +202,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 app.MapHub<ServiceHub>("/serviceHub").RequireCors(corsPolicyName);
 app.MapHub<NotificationHub>("/notificationHub").RequireCors(corsPolicyName);
+app.MapHub<AdChatHub>("/adChatHub").RequireCors(corsPolicyName);
 
 app.Run();
 

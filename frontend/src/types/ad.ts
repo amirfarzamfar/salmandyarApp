@@ -1171,6 +1171,8 @@ export interface AdMyListingItemDto {
   status: AdStatus;
   /** دلیل رد آگهی (در صورت رد شدن توسط ادمین). */
   rejectionReason?: string | null;
+  /** نامک انگلیسی شهر (برای ساخت آدرس عمومی آگهی بدون ریدایرکت). */
+  cityEnglishSlug?: string | null;
   createdAt: string;
   publishedAt?: string | null;
   expiresAt?: string | null;

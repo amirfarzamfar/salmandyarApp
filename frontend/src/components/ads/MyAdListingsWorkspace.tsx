@@ -320,7 +320,7 @@ function MyListingCard({ item }: { item: AdMyListingItemDto }) {
 
         {item.status === AdStatus.Published && item.slug && (
           <a
-            href={buildAdPath(item.slug)}
+            href={buildAdPath(item.slug, item.cityEnglishSlug)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex self-start items-center gap-1.5 rounded-full border border-teal-200 px-4 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-50"
