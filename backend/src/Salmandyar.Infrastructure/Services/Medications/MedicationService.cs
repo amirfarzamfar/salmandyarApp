@@ -1249,6 +1249,7 @@ public class MedicationService : IMedicationService
             }
 
             EnsureDelayReasonWhenLate(dose, dto, recordedMoment, isAdminLike);
+            EnsureNurseNotBeforeAdministrationWindow(dose, dto, recordedMoment, isAdminLike);
         }
 
         var timingStatus = ResolveNurseTimingStatus(dose, dto.Outcome, recordedMoment, applyNurseShiftRules);
@@ -1360,6 +1361,38 @@ public class MedicationService : IMedicationService
             throw new InvalidOperationException(
                 "ثبت دارودهی با تأخیر بیش از یک ساعت پس از زمان مقرر فقط با وارد کردن دلیل تأخیر مجاز است.");
         }
+    }
+
+    /// <summary>
+    /// ثبت «زودهنگام» دارودهی توسط پرستار مجاز نیست: پنجرهٔ مجاز ثبت، یک ساعت پیش تا یک ساعت
+    /// پس از زمان مقرر کاردکس است؛ بنابراین بیش از یک ساعت پیش از موعد، ثبت مسدود می‌شود.
+    /// مدیران/ادمین از این محدودیت مستثنا هستند.
+    /// </summary>
+    private static void EnsureNurseNotBeforeAdministrationWindow(
+        MedicationDose dose,
+        NurseRecordMedicationDoseDto dto,
+        DateTime? recordedMoment,
+        bool isAdminLike)
+    {
+        if (isAdminLike || dto.Outcome != MedicationAdministrationOutcome.Taken || !recordedMoment.HasValue)
+        {
+            return;
+        }
+
+        var scheduledUtc = NormalizeUtc(dose.ScheduledTime);
+        var earlyMinutes = (scheduledUtc - recordedMoment.Value).TotalMinutes;
+        if (earlyMinutes <= NurseOnTimeThresholdMinutes)
+        {
+            return;
+        }
+
+        var tz = GetIranTimeZone();
+        var earliestAllowedLocal = TimeZoneInfo.ConvertTimeFromUtc(
+            scheduledUtc.AddMinutes(-NurseOnTimeThresholdMinutes), tz);
+        var scheduledLocal = TimeZoneInfo.ConvertTimeFromUtc(scheduledUtc, tz);
+
+        throw new InvalidOperationException(
+            $"ثبت دارودهی پیش از بازهٔ مجاز امکان‌پذیر نیست. ثبت این نوبت فقط از ساعت {earliestAllowedLocal:HH:mm} (یک ساعت پیش از زمان مقرر {scheduledLocal:HH:mm}) مجاز است.");
     }
 
     /// <summary>

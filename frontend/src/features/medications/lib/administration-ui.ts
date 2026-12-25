@@ -104,6 +104,28 @@ export function isDoseCompleted(dose: MedicationDose) {
   );
 }
 
+/** حد آستانهٔ پنجرهٔ مجاز ثبت دارودهی توسط پرستار (دقیقه): یک ساعت پیش از زمان مقرر کاردکس. */
+export const NURSE_RECORDING_WINDOW_MINUTES = 60;
+
+/**
+ * آیا این نوبت برای ثبت مصرف «زودهنگام» است؟ یعنی بیش از یک ساعت پیش از زمان مقرر کاردکس.
+ * فقط نوبت‌های ثبت‌نشده مشمول‌اند و این با محدودیت بک‌اند (EnsureNurseNotBeforeAdministrationWindow) هم‌سو است.
+ */
+export function isDoseTooEarlyForRecord(dose: MedicationDose, now: Date = new Date()) {
+  if (isDoseCompleted(dose)) return false;
+  const scheduled = new Date(dose.scheduledTime);
+  if (Number.isNaN(scheduled.getTime())) return false;
+  const earliest = scheduled.getTime() - NURSE_RECORDING_WINDOW_MINUTES * 60 * 1000;
+  return now.getTime() < earliest;
+}
+
+/** زمان محلی شروع بازهٔ مجاز ثبت مصرف (یک ساعت پیش از زمان مقرر) برای نمایش راهنما به پرستار. */
+export function getDoseEarliestRecordingTime(dose: MedicationDose) {
+  const scheduled = new Date(dose.scheduledTime);
+  if (Number.isNaN(scheduled.getTime())) return null;
+  return new Date(scheduled.getTime() - NURSE_RECORDING_WINDOW_MINUTES * 60 * 1000);
+}
+
 export function isDosePendingReview(dose: MedicationDose) {
   return (
     dose.verificationStatus === MedicationVerificationStatus.Pending &&

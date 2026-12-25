@@ -34,11 +34,13 @@ import {
   ShiftSlot,
 } from "@/types/medication";
 import {
+  getDoseEarliestRecordingTime,
   getMedicationDoseStatusPresentation,
   getMedicationDoseStatusTone,
   getShiftSlotLabel,
   isDoseCompleted,
   isDosePendingReview,
+  isDoseTooEarlyForRecord,
 } from "@/features/medications/lib/administration-ui";
 import { ClinicalPanel } from "@/components/nurse-portal/ui/clinical-panel";
 import { ClinicalStatusBadge } from "@/components/nurse-portal/ui/clinical-status-badge";
@@ -166,6 +168,8 @@ export function ShiftMedicationBoard() {
       dose.isLowStockAlertActive;
     const note = dose.patientComment || dose.clinicalNotes || dose.notes;
     const overdue = isOverdue(dose) && !completed;
+    const tooEarly = isDoseTooEarlyForRecord(dose);
+    const earliestRecordingAt = tooEarly ? getDoseEarliestRecordingTime(dose) : null;
 
     return (
       <article
@@ -249,6 +253,12 @@ export function ShiftMedicationBoard() {
           </div>
         ) : null}
 
+        {tooEarly && earliestRecordingAt ? (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold leading-5 text-amber-800">
+            هنوز موعد این نوبت فرا نرسیده است؛ ثبت مصرف فقط از ساعت {timeOf(earliestRecordingAt.toISOString())} (یک ساعت پیش از موعد مقرر) امکان‌پذیر است.
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap gap-2">
           {pendingReview ? (
             <>
@@ -273,6 +283,7 @@ export function ShiftMedicationBoard() {
             <>
               <button
                 type="button"
+                disabled={tooEarly}
                 onClick={() =>
                   setActionRequest({
                     kind: "record",
@@ -280,7 +291,7 @@ export function ShiftMedicationBoard() {
                     outcome: MedicationAdministrationOutcome.Taken,
                   })
                 }
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-medical-600 px-4 text-sm font-black text-white sm:flex-none"
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-medical-600 px-4 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
               >
                 <Check className="h-4 w-4" aria-hidden="true" />
                 ثبت مصرف

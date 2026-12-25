@@ -196,13 +196,23 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
       // Combine date + time for ALL assignment types so admin can set any start/end hour.
       const finalStartDate = combineDateAndTime(data.startDate, data.startTime) ?? data.startDate;
 
+      const isShiftBased = data.assignmentType === AssignmentType.ShiftBased.toString();
+
       let finalEndDate: string | undefined;
-      if (data.endDate) {
+      if (isTwentyFourHour) {
+        // شیفت «۲۴ ساعته» همیشه دقیقاً ۲۴ ساعت بعد از شروع تمام می‌شود. مقادیر
+        // تاریخ/ساعت پایان فرم نادیده گرفته می‌شوند تا تخصیص‌های قدیمی که پایان
+        // اشتباه (مثلاً ۱۳:۰۰ همان روز) داشتند هنگام ویرایش اصلاح شوند.
+        finalEndDate = undefined;
+      } else if (data.endDate) {
         finalEndDate = combineDateAndTime(data.endDate, data.endTime) ?? data.endDate;
-      } else if (data.endTime) {
-        // No end date selected — use start date as the base for end time.
+      } else if (isShiftBased && data.endTime) {
+        // فقط برای تخصیص شیفتی پایان از «ساعت پایان» روز شروع محاسبه می‌شود
+        // (نوبت شب به‌طور خودکار یک روز جلو می‌رود).
         finalEndDate = combineDateAndTime(data.startDate, data.endTime);
       }
+      // برای «۲۴ ساعته» پایان در ادامه به‌صورت شروع + ۲۴ ساعت محاسبه می‌شود و برای
+      // «روزانه/ماهانه» در صورت خالی‌بودن تاریخ پایان، تخصیص باز (بدون انقضا) می‌ماند.
 
       // For night / 24h shifts the end time is numerically earlier than the start
       // time (e.g. 19:00 -> 07:00), so the end falls on the next day.
@@ -467,8 +477,8 @@ export function AssignmentWizard({ isOpen, onClose, onSuccess, initialData }: As
                 }}
                 className="w-full p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all font-sans"
               />
-              {assignmentType === AssignmentType.TwentyFourHour.toString() && !watch("endDate") && (
-                <p className="text-xs text-gray-500 mt-1">در صورت خالی بودن، پایان ۲۴ ساعت پس از شروع محاسبه می‌شود.</p>
+              {assignmentType === AssignmentType.TwentyFourHour.toString() && (
+                <p className="text-xs text-gray-500 mt-1">برای شیفت «۲۴ ساعته»، پایان به‌طور خودکار ۲۴ ساعت پس از شروع محاسبه می‌شود.</p>
               )}
             </div>
           </div>
