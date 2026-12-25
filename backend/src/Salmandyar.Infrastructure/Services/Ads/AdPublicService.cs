@@ -303,6 +303,7 @@ public class AdPublicService : IAdPublicService
             .Select(l => new AdSitemapItemDto
             {
                 Slug = l.Slug,
+                CityEnglishSlug = l.City != null ? l.City.EnglishSlug : null,
                 UpdatedAt = l.UpdatedAt,
                 PublishedAt = l.PublishedAt,
                 IsFeatured = l.IsFeatured,
@@ -400,6 +401,7 @@ public class AdPublicService : IAdPublicService
             Province = l.Province,
             CityId = l.CityId,
             CityName = l.City?.Name,
+            CityEnglishSlug = l.City?.EnglishSlug,
             Region = l.Region,
             Neighborhood = l.Neighborhood,
             PublishedAt = l.PublishedAt,

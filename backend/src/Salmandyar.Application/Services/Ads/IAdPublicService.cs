@@ -27,6 +27,7 @@ public interface IAdPublicService
 public class AdSitemapItemDto
 {
     public string Slug { get; set; } = string.Empty;
+    public string? CityEnglishSlug { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public DateTime? PublishedAt { get; set; }
     public bool IsFeatured { get; set; }

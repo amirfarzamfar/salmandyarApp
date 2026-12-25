@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, FileText, Loader2, Search, Tag, X } from 'lucide-react';
 import { adPublicService } from '@/services/ad-public.service';
-import { faMatches } from '@/lib/ads';
+import { buildAdPath, faMatches } from '@/lib/ads';
 import type { AdCategoryDto, AdListingListItemDto } from '@/types/ad';
 
 interface AdsSearchBarProps {
@@ -26,7 +26,7 @@ interface AdsSearchBarProps {
 type Row =
   | { kind: 'query'; key: string; text: string }
   | { kind: 'category'; key: string; id: number; title: string }
-  | { kind: 'listing'; key: string; id: string; title: string; meta: string; slug: string };
+  | { kind: 'listing'; key: string; id: string; title: string; meta: string; slug: string; cityEnglishSlug?: string | null };
 
 interface FlatCategory {
   id: number;
@@ -139,6 +139,7 @@ export function AdsSearchBar({
         title: item.title,
         meta: listingMeta(item),
         slug: item.slug,
+        cityEnglishSlug: item.cityEnglishSlug,
       });
     }
 
@@ -183,7 +184,7 @@ export function AdsSearchBar({
         close();
         return;
       }
-      router.push(`/ads/${row.slug}`);
+      router.push(buildAdPath(row.slug, row.cityEnglishSlug));
       close();
     },
     [runSearch, onSelectCategory, router, close],

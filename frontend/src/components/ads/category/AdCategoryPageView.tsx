@@ -16,7 +16,7 @@ import {
 } from '@/lib/ads-api';
 import { getFaqs } from '@/lib/content-api';
 import { buildBreadcrumbList } from '@/lib/seo/ad-json-ld';
-import { formatFaNumber } from '@/lib/ads';
+import { buildAdPath, formatFaNumber } from '@/lib/ads';
 import type { AdCategoryCityDto, AdCategoryDto } from '@/types/ad';
 import type { FAQItem } from '@/lib/types/content';
 
@@ -209,7 +209,7 @@ export default async function AdCategoryPageView({
       itemListElement: items.map((item, index) => ({
         '@type': 'ListItem',
         position: index + 1,
-        url: `${SITE_URL}/ads/${item.slug}`,
+        url: `${SITE_URL}${buildAdPath(item.slug, item.cityEnglishSlug)}`,
         name: item.title,
       })),
     },

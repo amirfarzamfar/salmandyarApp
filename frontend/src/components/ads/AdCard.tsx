@@ -13,7 +13,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { AdTypeBadge } from '@/components/admin/ads/AdBadges';
-import { formatFaDate, formatFaNumber, formatToman } from '@/lib/ads';
+import { buildAdPath, formatFaDate, formatFaNumber, formatToman } from '@/lib/ads';
 import { AdCooperationTypeLabels, AdSalaryUnitLabels, AdType, type AdListingListItemDto } from '@/types/ad';
 
 interface AdCardProps {
@@ -69,7 +69,7 @@ export function AdCard({ item, variant = 'grid' }: AdCardProps) {
   if (variant === 'list') {
     return (
       <Link
-        href={`/ads/${item.slug}`}
+        href={buildAdPath(item.slug, item.cityEnglishSlug)}
         className="group flex h-full gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_1px_10px_-6px_rgba(15,23,42,0.2)] transition duration-200 hover:border-teal-200 hover:bg-teal-50/30 hover:shadow-[0_12px_30px_-18px_rgba(15,118,110,0.5)] sm:gap-4 sm:p-3"
       >
         {/* اطلاعات و متن — سمت راست کارت (RTL) */}
@@ -161,7 +161,7 @@ export function AdCard({ item, variant = 'grid' }: AdCardProps) {
   // variant === 'grid'
   return (
     <Link
-      href={`/ads/${item.slug}`}
+      href={buildAdPath(item.slug, item.cityEnglishSlug)}
       className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_2px_14px_-8px_rgba(15,23,42,0.18)] transition duration-300 hover:-translate-y-1 hover:border-teal-200 hover:shadow-[0_20px_42px_-22px_rgba(15,118,110,0.45)]"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-teal-100 via-teal-50 to-emerald-50">

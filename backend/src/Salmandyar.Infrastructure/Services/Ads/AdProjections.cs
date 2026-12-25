@@ -27,6 +27,7 @@ internal static class AdProjections
         Province = l.Province,
         CityId = l.CityId,
         CityName = l.City != null ? l.City.Name : null,
+        CityEnglishSlug = l.City != null ? l.City.EnglishSlug : null,
         Region = l.Region,
         MinSalary = l.EmploymentDetail != null ? l.EmploymentDetail.MinSalary : null,
         MaxSalary = l.EmploymentDetail != null ? l.EmploymentDetail.MaxSalary : null,

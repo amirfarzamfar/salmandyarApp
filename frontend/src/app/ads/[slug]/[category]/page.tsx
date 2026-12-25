@@ -3,16 +3,26 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import AdCategoryPageView, {
   buildAdCategoryMetadata,
 } from '@/components/ads/category/AdCategoryPageView';
-import { findAdCategoryBySlug, getPublicAdCategories } from '@/lib/ads-api';
+import AdDetailView, {
+  AdExpiredView,
+  buildAdDetailMetadata,
+} from '@/components/ads/ad-detail/AdDetailView';
+import { buildAdPath } from '@/lib/ads';
+import {
+  findAdCategoryBySlug,
+  getPublicAdBySlug,
+  getPublicAdCategories,
+} from '@/lib/ads-api';
 import type { AdCategoryCityDto, AdCategoryDto } from '@/types/ad';
 
 /**
- * مسیر دو سگمنتی `/ads/{والد}/{زیردسته}` برای صفحهٔ زیردستهٔ آگهی.
+ * مسیر دو سگمنتی `/ads/{سگمنت‌اول}/{سگمنت‌دوم}`.
  *
  * توجه مسیریابی: Next.js اجازه نمی‌دهد دو سگمنت داینامیک هم‌سطح نام متفاوت داشته باشند؛ پس
- * این مسیر همان `[slug]/[category]` را به اشتراک می‌گذارد. علاوه بر زیردسته، مسیر قدیمی
- * «شهر × دسته» (`/ads/{شهر}/{دسته}`) نیز همین‌جا تشخیص داده و با ریدایرکت دائمی به فرمت
- * جدید `/ads/{دسته}?city={شهر}` منتقل می‌شود.
+ * این مسیر همان `[slug]/[category]` را به اشتراک می‌گذارد و سه حالت را تشخیص می‌دهد:
+ * ۱) `/ads/{والد}/{زیردسته}` → صفحهٔ زیردسته؛
+ * ۲) (قدیمی) `/ads/{شهر}/{دسته}` → ریدایرکت دائمی به `/ads/{دسته}?city={شهر}`؛
+ * ۳) `/ads/{شهر-انگلیسی}/{نامک آگهی}` → صفحهٔ جزئیات آگهی (ساختار دوسگمنتی جدید).
  */
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +56,15 @@ function findCityEntry(category: AdCategoryDto, cityParam: string): AdCategoryCi
   );
 }
 
+/** متادیتای صفحهٔ «آگهی منقضی‌شده» برای مسیر آگهی (noindex). */
+function expiredAdMetadata(): Metadata {
+  return {
+    title: 'این آگهی منقضی شده است',
+    description: 'مدت اعتبار این آگهی به پایان رسیده است. آگهی‌های فعال مشابه را در سالمندیار ببینید.',
+    robots: { index: false, follow: true },
+  };
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -58,6 +77,11 @@ export async function generateMetadata({
   if (parent && findChildCategory(parent, childParam)) {
     return buildAdCategoryMetadata(childParam);
   }
+
+  // حالت آگهی دوسگمنتی: `/ads/{شهر-انگلیسی}/{نامک آگهی}`.
+  const adResult = await getPublicAdBySlug(childParam);
+  if (adResult.kind === 'ok') return buildAdDetailMetadata(adResult.data);
+  if (adResult.kind === 'gone') return expiredAdMetadata();
 
   // مسیر قدیمی «شهر × دسته» → ریدایرکت می‌شود و نباید ایندکس شود.
   return { robots: { index: false, follow: true } };
@@ -90,6 +114,18 @@ export default async function AdCategorySubPage({
       permanentRedirect(`/ads/${targetCategory.slug}?city=${encodeURIComponent(cityEntry.citySlug)}`);
     }
   }
+
+  // حالت ۳ (جدید): `/ads/{شهر-انگلیسی}/{نامک آگهی}` → صفحهٔ جزئیات آگهی.
+  const adResult = await getPublicAdBySlug(childParam);
+  if (adResult.kind === 'ok') {
+    // سگمنت شهر نقش سئویی دارد؛ اگر با شهر واقعی آگهی هم‌خوان نباشد، به آدرس Canonical منتقل می‌شود.
+    const canonicalPath = buildAdPath(adResult.data.slug, adResult.data.cityEnglishSlug);
+    if (canonicalPath !== `/ads/${decodeParam(slug)}/${decodeParam(childParam)}`) {
+      permanentRedirect(canonicalPath);
+    }
+    return <AdDetailView detail={adResult.data} />;
+  }
+  if (adResult.kind === 'gone') return <AdExpiredView />;
 
   notFound();
 }

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { articles, authors, contentCategories, cities, diseases, guides, healthTools } from '@/lib/data/content-data';
 import { serviceSeoProfiles } from '@/lib/data/content-data';
 import { buildAdCategoryPath, getPublicAdCategories, getPublicAdSitemap } from '@/lib/ads-api';
+import { buildAdPath } from '@/lib/ads';
 import { getMarketplaceSitemap } from '@/lib/marketplace-api';
 import { MOCK_FALLBACK_ENABLED, getSitemapSlugs } from '@/lib/content-api';
 import type { AdCategoryDto } from '@/types/ad';
@@ -169,7 +170,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   adListings
     .filter(a => a.slug)
     .forEach(a => routes.push({
-      url: `${baseUrl}/ads/${a.slug}`,
+      url: `${baseUrl}${buildAdPath(a.slug, a.cityEnglishSlug)}`,
       // آخرین زمان تغییر واقعی آگهی؛ در نبود آن زمان انتشار و در نهایت زمان Build.
       lastModified: a.updatedAt || a.publishedAt || lastModified,
       changeFrequency: a.isFeatured ? 'daily' : 'weekly',

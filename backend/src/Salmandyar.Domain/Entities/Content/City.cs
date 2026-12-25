@@ -12,6 +12,10 @@ public class City
     [MaxLength(100)]
     public string Slug { get; set; } = string.Empty;
 
+    /// <summary>نامک انگلیسی شهر برای ساختار URL آگهی‌ها (مثل /ads/tehran/{slug}).</summary>
+    [MaxLength(100)]
+    public string? EnglishSlug { get; set; }
+
     [MaxLength(50)]
     public string? Province { get; set; }
 

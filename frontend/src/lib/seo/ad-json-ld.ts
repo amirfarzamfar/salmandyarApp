@@ -1,4 +1,5 @@
 import { AdCooperationType, AdSalaryUnit, AdType, type AdPublicListingDetailDto } from '@/types/ad';
+import { buildAdPath } from '@/lib/ads';
 
 /**
  * ساخت داده‌ی ساختاریافتهٔ (JSON-LD) اختصاصی هر آگهی.
@@ -132,7 +133,7 @@ function buildJobPosting(detail: AdPublicListingDetailDto, siteUrl: string): Jso
       '@type': 'Place',
       address: buildPostalAddress(detail),
     },
-    url: `${siteUrl}/ads/${detail.slug}`,
+    url: `${siteUrl}${buildAdPath(detail.slug, detail.cityEnglishSlug)}`,
     identifier: {
       '@type': 'PropertyValue',
       name: 'کد آگهی',
@@ -178,7 +179,7 @@ function buildCareRequestSchema(detail: AdPublicListingDetailDto, siteUrl: strin
     '@type': 'Demand',
     name: detail.title,
     description: detail.description,
-    url: `${siteUrl}/ads/${detail.slug}`,
+    url: `${siteUrl}${buildAdPath(detail.slug, detail.cityEnglishSlug)}`,
     itemOffered: {
       '@type': 'Service',
       name: detail.categoryTitle?.trim() || 'خدمات مراقبت و پرستاری',
@@ -202,7 +203,7 @@ function buildServiceSchema(detail: AdPublicListingDetailDto, siteUrl: string): 
       '@type': 'City',
       name: detail.cityName?.trim() || detail.province?.trim() || 'ایران',
     },
-    url: `${siteUrl}/ads/${detail.slug}`,
+    url: `${siteUrl}${buildAdPath(detail.slug, detail.cityEnglishSlug)}`,
     ...(detail.featuredImageUrl ? { image: detail.featuredImageUrl } : {}),
   };
 }
@@ -216,7 +217,7 @@ function buildOrganizationSchema(detail: AdPublicListingDetailDto, siteUrl: stri
     '@type': 'Organization',
     name: coop?.centerName?.trim() || detail.title,
     description: detail.description,
-    url: `${siteUrl}/ads/${detail.slug}`,
+    url: `${siteUrl}${buildAdPath(detail.slug, detail.cityEnglishSlug)}`,
     ...(detail.featuredImageUrl ? { logo: detail.featuredImageUrl } : {}),
     address: buildPostalAddress(detail),
     ...(coop?.contactPhone?.trim() ? { telephone: coop.contactPhone.trim() } : {}),
@@ -227,7 +228,7 @@ function buildOrganizationSchema(detail: AdPublicListingDetailDto, siteUrl: stri
 /** تجهیزات پزشکی → `Product` (با `Offer` تنها در صورت وجود قیمت واقعی). */
 function buildProductSchema(detail: AdPublicListingDetailDto, siteUrl: string): JsonLdObject {
   const eq = detail.equipmentDetail;
-  const url = `${siteUrl}/ads/${detail.slug}`;
+  const url = `${siteUrl}${buildAdPath(detail.slug, detail.cityEnglishSlug)}`;
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',

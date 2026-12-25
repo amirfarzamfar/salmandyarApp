@@ -63,6 +63,7 @@ public class AdListingListItemDto
     public string? Province { get; set; }
     public int? CityId { get; set; }
     public string? CityName { get; set; }
+    public string? CityEnglishSlug { get; set; }
     public string? Region { get; set; }
 
     public decimal? MinSalary { get; set; }
@@ -291,6 +292,7 @@ public class AdPublicListingDetailDto
     public string? Province { get; set; }
     public int? CityId { get; set; }
     public string? CityName { get; set; }
+    public string? CityEnglishSlug { get; set; }
     public string? Region { get; set; }
     public string? Neighborhood { get; set; }
     public DateTime? PublishedAt { get; set; }
