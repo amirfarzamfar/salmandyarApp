@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    فاز ۷-ب — سیاست ترافیک شبکه (بیلد Release / Production):
+    در بیلد رسمی هرگونه ترافیک HTTP (cleartext) مسدود است و فقط HTTPS مجاز است.
+
+    اجازهٔ HTTP صرفاً برای سرور توسعهٔ محلی، در سورس‌ست «debug» تعریف شده است:
+        android/app/src/debug/res/xml/network_security_config.xml
+
+    این فایل عمداً بدون نشانگر «capacitor:cleartext» نگه داشته می‌شود تا CLI
+    کپسیتور مقدار آن را در sync بازنویسی نکند و بیلد رسمی به‌صورت قطعی قفل بماند.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
