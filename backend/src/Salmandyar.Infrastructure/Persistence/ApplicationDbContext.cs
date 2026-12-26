@@ -140,6 +140,7 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<HealthTool> HealthTools { get; set; }
     public DbSet<City> Cities { get; set; }
     public DbSet<CityService> CityServices { get; set; }
+    public DbSet<CityArea> CityAreas { get; set; }
     public DbSet<ServiceSeoProfile> ServiceSeoProfiles { get; set; }
     public DbSet<ServiceBenefit> ServiceBenefits { get; set; }
     public DbSet<ServiceTargetPatient> ServiceTargetPatients { get; set; }
@@ -2051,6 +2052,24 @@ public partial class ApplicationDbContext : IdentityDbContext<User>
             .IsUnique();
         builder.Entity<City>()
             .HasIndex(c => new { c.Province, c.Name });
+        builder.Entity<City>()
+            .Property(c => c.MarketStatus)
+            .HasConversion<string>();
+        builder.Entity<City>()
+            .Property(c => c.PublishStatus)
+            .HasConversion<string>();
+        builder.Entity<City>()
+            .HasIndex(c => c.PublishStatus);
+
+        // City Areas (مناطق و محله‌های تحت پوشش هر شهر)
+        builder.Entity<CityArea>().ToTable("CityAreas");
+        builder.Entity<CityArea>()
+            .HasIndex(a => new { a.CityId, a.Name });
+        builder.Entity<CityArea>()
+            .HasOne(a => a.City)
+            .WithMany(c => c.Areas)
+            .HasForeignKey(a => a.CityId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // City Services (Which services are available in each city)
         builder.Entity<CityService>().ToTable("CityServices");

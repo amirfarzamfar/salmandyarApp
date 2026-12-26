@@ -253,12 +253,56 @@ export interface CityServiceInput {
   pricingNotes?: string | null;
   estimatedResponseMinutes?: number;
   has24HourService?: boolean;
+  cityTitle?: string | null;
+  cityDescription?: string | null;
+  imageUrl?: string | null;
+  iconName?: string | null;
+  serviceType?: string | null;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  priceUnit?: string | null;
+  priceUpdatedAt?: string | null;
+  priceSource?: string | null;
+  showPricePublicly?: boolean | null;
+  coveredAreas?: string[];
+  displayOrder?: number | null;
+  isFeatured?: boolean | null;
+  requestUrl?: string | null;
+  landingUrl?: string | null;
+}
+
+export interface CityAreaInput {
+  id?: number;
+  name: string;
+  neighborhood?: string | null;
+  slug?: string | null;
+  description?: string | null;
+  isCovered?: boolean | null;
+  supportsDispatch?: boolean | null;
+  services?: string[];
+  displayOrder?: number | null;
+  isActive?: boolean | null;
+}
+
+export interface CityAreaDetail {
+  id: number;
+  name: string;
+  neighborhood: string | null;
+  slug: string | null;
+  description: string | null;
+  isCovered: boolean;
+  supportsDispatch: boolean;
+  services: string[];
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
 }
 
 export interface CityListItem {
   id: number;
   name: string;
   slug: string;
+  englishSlug: string | null;
   province: string | null;
   shortDescription: string | null;
   coverImageUrl: string | null;
@@ -271,9 +315,45 @@ export interface CityListItem {
   serviceCount: number;
   createdAt: string;
   updatedAt: string | null;
+  // وضعیت بازار و انتشار
+  marketStatus: string;
+  publishStatus: string;
+  isNoIndex: boolean;
+  isNoFollow: boolean;
+  showInPublicList: boolean;
+  acceptsAdListings: boolean;
+  acceptsServiceRequests: boolean;
+  acceptsNurseRecruitment: boolean;
+  providesDispatchedServices: boolean;
+  adOnlyMarket: boolean;
+  heroTitle: string | null;
+  heroSubtitle: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  publishedAt: string | null;
+  // آمار واقعی
+  activeAdCount: number;
+  verifiedProviderCount: number;
+  serviceRequestCount: number;
+  areasCount: number;
+  seoScore: number;
+  readinessScore: number;
+  readinessLevel: string;
 }
 
 export interface CityPagedResult { total: number; page: number; pageSize: number; items: CityListItem[]; }
+
+export interface CityReadinessChecklistItem {
+  key: string;
+  label: string;
+  passed: boolean;
+}
+
+export interface CityReadinessResult {
+  score: number;
+  level: string;
+  checklist: CityReadinessChecklistItem[];
+}
 
 export interface CityServiceDetail {
   id: number;
@@ -283,6 +363,30 @@ export interface CityServiceDetail {
   pricingNotes: string | null;
   estimatedResponseMinutes: number;
   has24HourService: boolean;
+  cityTitle: string | null;
+  cityDescription: string | null;
+  imageUrl: string | null;
+  iconName: string | null;
+  serviceType: string | null;
+  minPrice: number | null;
+  maxPrice: number | null;
+  priceUnit: string | null;
+  priceUpdatedAt: string | null;
+  priceSource: string | null;
+  showPricePublicly: boolean;
+  coveredAreaNames: string[];
+  displayOrder: number;
+  isFeatured: boolean;
+  requestUrl: string | null;
+  landingUrl: string | null;
+}
+
+export interface CityStats {
+  activeServices: number;
+  activeAds: number;
+  verifiedProviders: number;
+  serviceRequests: number;
+  areasCount: number;
 }
 
 export interface CityDetail {
@@ -311,7 +415,47 @@ export interface CityDetail {
   viewCount: number | null;
   createdAt: string;
   updatedAt: string | null;
+  // وضعیت بازار
+  marketStatus: string;
+  acceptsServiceRequests: boolean;
+  acceptsAdListings: boolean;
+  acceptsNurseRecruitment: boolean;
+  providesDispatchedServices: boolean;
+  adOnlyMarket: boolean;
+  showInPublicList: boolean;
+  // انتشار و ایندکس
+  publishStatus: string;
+  isNoIndex: boolean;
+  isNoFollow: boolean;
+  publishedAt: string | null;
+  // Hero
+  heroTitle: string | null;
+  heroSubtitle: string | null;
+  heroDescription: string | null;
+  heroPrimaryButtonText: string | null;
+  heroPrimaryButtonUrl: string | null;
+  heroSecondaryButtonText: string | null;
+  heroSecondaryButtonUrl: string | null;
+  showHeroPrimaryButton: boolean;
+  showHeroSecondaryButton: boolean;
+  showHeroStats: boolean;
+  showCityServices: boolean;
+  showCityAds: boolean;
+  // JSON بخش‌های صفحه
+  ctaButtonsJson: string | null;
+  pageSectionsJson: string | null;
+  sectionSettingsJson: string | null;
+  trustSectionJson: string | null;
+  growthSettingsJson: string | null;
+  // OG/Twitter
+  ogTitle: string | null;
+  ogDescription: string | null;
+  twitterImageUrl: string | null;
+  twitterCardType: string | null;
   services: CityServiceDetail[];
+  areas: CityAreaDetail[];
+  stats: CityStats;
+  readiness: CityReadinessResult;
 }
 
 export interface CreateCityPayload {
@@ -337,6 +481,44 @@ export interface CreateCityPayload {
   displayOrder?: number;
   population?: number | null;
   services?: CityServiceInput[];
+  // وضعیت بازار
+  marketStatus?: string | null;
+  acceptsServiceRequests?: boolean | null;
+  acceptsAdListings?: boolean | null;
+  acceptsNurseRecruitment?: boolean | null;
+  providesDispatchedServices?: boolean | null;
+  adOnlyMarket?: boolean | null;
+  showInPublicList?: boolean | null;
+  // انتشار و ایندکس
+  publishStatus?: string | null;
+  isNoIndex?: boolean | null;
+  isNoFollow?: boolean | null;
+  // Hero
+  heroTitle?: string | null;
+  heroSubtitle?: string | null;
+  heroDescription?: string | null;
+  heroPrimaryButtonText?: string | null;
+  heroPrimaryButtonUrl?: string | null;
+  heroSecondaryButtonText?: string | null;
+  heroSecondaryButtonUrl?: string | null;
+  showHeroPrimaryButton?: boolean | null;
+  showHeroSecondaryButton?: boolean | null;
+  showHeroStats?: boolean | null;
+  showCityServices?: boolean | null;
+  showCityAds?: boolean | null;
+  // JSON بخش‌ها
+  ctaButtonsJson?: string | null;
+  pageSectionsJson?: string | null;
+  sectionSettingsJson?: string | null;
+  trustSectionJson?: string | null;
+  growthSettingsJson?: string | null;
+  // OG/Twitter
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  twitterImageUrl?: string | null;
+  twitterCardType?: string | null;
+  // مناطق تحت پوشش
+  areas?: CityAreaInput[];
 }
 export interface UpdateCityPayload extends Partial<CreateCityPayload> { }
 
@@ -869,15 +1051,35 @@ export const adminContentApi = {
   /* ============ City (شهرها) ============ */
   listCities: (params?: {
     page?: number; pageSize?: number; search?: string; isActive?: boolean;
+    province?: string; publishStatus?: string; marketStatus?: string; indexStatus?: string;
+    sortBy?: string; sortDir?: 'asc' | 'desc';
   }): Promise<CityPagedResult> => {
-    const { page = 1, pageSize = DEFAULT_PAGE_SIZE, search, isActive } = params ?? {};
+    const {
+      page = 1, pageSize = DEFAULT_PAGE_SIZE, search, isActive,
+      province, publishStatus, marketStatus, indexStatus, sortBy, sortDir,
+    } = params ?? {};
     const qs = new URLSearchParams();
     qs.set('page', String(page));
     qs.set('pageSize', String(pageSize));
     if (search) qs.set('search', search);
     if (isActive != null) qs.set('isActive', String(isActive));
+    if (province) qs.set('province', province);
+    if (publishStatus) qs.set('publishStatus', publishStatus);
+    if (marketStatus) qs.set('marketStatus', marketStatus);
+    if (indexStatus) qs.set('indexStatus', indexStatus);
+    if (sortBy) qs.set('sortBy', sortBy);
+    if (sortDir) qs.set('sortDir', sortDir);
     return api.get(`/admin/content/cities?${qs.toString()}`).then(r => r.data as CityPagedResult);
   },
+
+  listCityProvinces: (): Promise<string[]> =>
+    api.get('/admin/content/cities/provinces').then(r => r.data as string[]),
+
+  getCityReadiness: (id: number): Promise<CityReadinessResult> =>
+    api.get(`/admin/content/cities/${id}/readiness`).then(r => r.data as CityReadinessResult),
+
+  bulkCityAction: (ids: number[], action: 'activate' | 'deactivate' | 'delete') =>
+    api.post('/admin/content/cities/bulk', { ids, action }).then(r => r.data),
 
   getCity: (id: number): Promise<CityDetail> =>
     api.get(`/admin/content/cities/${id}`).then(r => r.data as CityDetail),

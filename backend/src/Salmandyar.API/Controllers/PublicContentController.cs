@@ -509,13 +509,23 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
     public async Task<IActionResult> ListCities()
     {
         var items = await _db.Cities.AsNoTracking()
+            .Where(c => c.IsActive && c.ShowInPublicList
+                        && (c.PublishStatus == CityPublishStatus.Published
+                            || c.PublishStatus == CityPublishStatus.PublishedNoIndex))
             .OrderBy(c => c.DisplayOrder)
             .Select(c => new
             {
                 c.Id, c.Name, c.Slug, c.Province, c.DisplayOrder, c.Population,
                 c.Latitude, c.Longitude, c.CoverImageUrl, IsActive = c.IsActive,
                 // فیلدهای لازم برای صفحهٔ فهرست عمومی شهرها (کارت هر شهر)
-                c.ShortDescription, AboutRegion = c.AboutRegion, c.CoveredAreas, c.PhoneNumber
+                c.ShortDescription, AboutRegion = c.AboutRegion, c.CoveredAreas, c.PhoneNumber,
+                c.HeroTitle, c.HeroSubtitle,
+                MarketStatus = c.MarketStatus.ToString(),
+                AcceptsServiceRequests = c.AcceptsServiceRequests,
+                AcceptsAdListings = c.AcceptsAdListings,
+                ProvidesDispatchedServices = c.ProvidesDispatchedServices,
+                AdOnlyMarket = c.AdOnlyMarket,
+                IsNoIndex = c.IsNoIndex
             })
             .ToListAsync();
         return Ok(items);
@@ -525,7 +535,9 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
     public async Task<IActionResult> GetFeaturedCities([FromQuery] int count = 5)
     {
         var items = await _db.Cities.AsNoTracking()
-            .Where(c => c.IsActive)
+            .Where(c => c.IsActive && c.ShowInPublicList
+                        && (c.PublishStatus == CityPublishStatus.Published
+                            || c.PublishStatus == CityPublishStatus.PublishedNoIndex))
             .OrderBy(c => c.DisplayOrder)
             .Take(count)
             .Select(c => new { c.Id, c.Name, c.Slug, c.Province, c.CoverImageUrl, Summary = c.AboutRegion })
@@ -538,8 +550,15 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCityBySlug(string slug)
     {
-        var city = await _db.Cities.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == slug);
+        var city = await _db.Cities.AsNoTracking()
+            .Include(c => c.Areas)
+            .FirstOrDefaultAsync(c => c.Slug == slug);
         if (city == null) return NotFound($"City '{slug}' not found.");
+
+        // شهرهای پیش‌نویس/غیرفعال به‌صورت عمومی نمایش داده نمی‌شوند (رفتار مطابق معماری فعلی).
+        if (!city.IsActive || city.PublishStatus is CityPublishStatus.Draft
+                or CityPublishStatus.Inactive or CityPublishStatus.NeedsCompletion)
+            return NotFound($"City '{slug}' is not published.");
 
         var faqs = await _db.FAQs.AsNoTracking()
             .Where(f => f.EntityType == FAQEntityType.City && f.EntityId == city.Id && f.IsActive)
@@ -548,13 +567,52 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             .ToListAsync();
 
         var cityServices = await _db.CityServices.AsNoTracking()
-            .Where(cs => cs.CityId == city.Id)
+            .Where(cs => cs.CityId == city.Id && cs.IsActive)
             .Include(cs => cs.ServiceDefinition)
+            .OrderBy(cs => cs.DisplayOrder).ThenBy(cs => cs.Id)
             .Select(cs => new
             {
-                cs.Id, cs.ServiceDefinitionId, cs.ServiceDefinition.Code, cs.ServiceDefinition.Title,
-                cs.StartingPrice, cs.PricingNotes, cs.IsActive, cs.EstimatedResponseMinutes, cs.Has24HourService
+                cs.Id, cs.ServiceDefinitionId,
+                ServiceCode = cs.ServiceDefinition.Code,
+                ServiceSlug = cs.ServiceDefinition.Code,
+                Title = cs.CityTitle ?? cs.ServiceDefinition.Title,
+                BaseTitle = cs.ServiceDefinition.Title,
+                cs.CityDescription, cs.ImageUrl, cs.IconName, cs.ServiceType,
+                cs.StartingPrice, cs.MinPrice, cs.MaxPrice, cs.PriceUnit, cs.PricingNotes,
+                cs.PriceUpdatedAt, cs.PriceSource,
+                ShowPrice = cs.ShowPricePublicly,
+                cs.EstimatedResponseMinutes, cs.Has24HourService,
+                cs.IsFeatured, cs.RequestUrl, cs.LandingUrl
             })
+            .ToListAsync();
+
+        var areas = city.Areas
+            .Where(a => a.IsActive)
+            .OrderBy(a => a.DisplayOrder).ThenBy(a => a.Id)
+            .Select(a => new
+            {
+                a.Id, a.Name, a.Neighborhood, a.Slug,
+                a.IsCovered, a.SupportsDispatch, a.DisplayOrder
+            })
+            .ToList();
+
+        // آمار واقعی از دیتابیس (بدون دادهٔ ساختگی)
+        var now = DateTime.UtcNow;
+        var activeAds = await _db.AdListings.AsNoTracking()
+            .CountAsync(a => a.CityId == city.Id && !a.IsDeleted && a.Status == AdStatus.Published
+                             && (a.ExpiresAt == null || a.ExpiresAt > now));
+        var verifiedProviders = await _db.MarketplaceProviderProfiles.AsNoTracking()
+            .CountAsync(p => p.City == city.Name && p.Status == MarketplaceProviderStatus.Verified);
+        var completedRequests = await _db.MarketplaceServiceRequests.AsNoTracking()
+            .CountAsync(r => r.City == city.Name && !r.IsDeleted);
+
+        var relatedCities = await _db.Cities.AsNoTracking()
+            .Where(c => c.Id != city.Id && c.Province == city.Province && c.IsActive && c.ShowInPublicList
+                        && (c.PublishStatus == CityPublishStatus.Published
+                            || c.PublishStatus == CityPublishStatus.PublishedNoIndex))
+            .OrderBy(c => c.DisplayOrder)
+            .Take(6)
+            .Select(c => new { c.Id, c.Name, c.Slug, c.Province, c.CoverImageUrl })
             .ToListAsync();
 
         return Ok(new
@@ -567,8 +625,125 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             city.CoverImageUrl, city.OgImageUrl,
             city.MetaTitle, city.MetaDescription, city.CanonicalUrl, city.PrimaryKeyword, city.SecondaryKeywordsJson,
             city.DisplayOrder, IsActive = city.IsActive, city.CreatedAt, city.UpdatedAt, city.ViewCount,
+            // Hero
+            city.HeroTitle, city.HeroSubtitle, city.HeroDescription,
+            city.HeroPrimaryButtonText, city.HeroPrimaryButtonUrl,
+            city.HeroSecondaryButtonText, city.HeroSecondaryButtonUrl,
+            city.ShowHeroPrimaryButton, city.ShowHeroSecondaryButton, city.ShowHeroStats,
+            city.ShowCityServices, city.ShowCityAds,
+            // وضعیت بازار
+            MarketStatus = city.MarketStatus.ToString(),
+            city.AcceptsServiceRequests, city.AcceptsAdListings, city.AcceptsNurseRecruitment,
+            city.ProvidesDispatchedServices, city.AdOnlyMarket,
+            // بخش‌ها و CTA (JSON)
+            city.CtaButtonsJson, city.PageSectionsJson, city.SectionSettingsJson, city.TrustSectionJson, city.GrowthSettingsJson,
+            // SEO / index
+            IsNoIndex = city.IsNoIndex, IsNoFollow = city.IsNoFollow,
+            city.OgTitle, city.OgDescription, city.TwitterImageUrl, city.TwitterCardType,
+            PublishedAt = city.PublishedAt,
             FAQs = faqs,
-            CityServices = cityServices
+            CityServices = cityServices,
+            Areas = areas,
+            Stats = new
+            {
+                ActiveAds = activeAds,
+                VerifiedProviders = verifiedProviders,
+                ServiceRequests = completedRequests,
+                ActiveServices = cityServices.Count,
+                AreasCount = areas.Count
+            },
+            RelatedCities = relatedCities
+        });
+    }
+
+    /// <summary>ارائه‌دهندگان تأییدشدهٔ یک شهر (فقط اطلاعات عمومی مجاز؛ بدون دادهٔ حساس).</summary>
+    [HttpGet("cities/{slug}/providers")]
+    public async Task<IActionResult> GetCityProviders(string slug, [FromQuery] int count = 12)
+    {
+        var city = await _db.Cities.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == slug);
+        if (city == null) return NotFound($"City '{slug}' not found.");
+        if (count < 1) count = 12;
+        if (count > 50) count = 50;
+
+        var providers = await _db.MarketplaceProviderProfiles.AsNoTracking()
+            .Where(p => p.City == city.Name && p.Status == MarketplaceProviderStatus.Verified)
+            .OrderByDescending(p => p.ProfessionalVerified).ThenByDescending(p => p.RatingAverage)
+            .Take(count)
+            .Select(p => new
+            {
+                p.Id, p.DisplayName, p.Slug, p.Bio, p.AvatarUrl,
+                p.City, p.Province,
+                p.RatingAverage, p.RatingCount, p.CompletedBookingsCount,
+                p.IdentityVerified, p.ProfessionalVerified,
+                Kind = p.Kind.ToString()
+            })
+            .ToListAsync();
+
+        return Ok(providers);
+    }
+
+    /// <summary>
+    /// آگهی‌های منتشرشدهٔ یک شهر، تفکیک‌شده به دو بخش مجزا:
+    /// «خانواده‌های متقاضی خدمات» (استخدام/درخواست مراقبت) و «ارائه‌دهندگان خدمات» (خدمات درمانی/آمادگی همکاری).
+    /// فقط آگهی‌های منتشرشده، فعال، منقضی‌نشده و مجاز به نمایش عمومی بازگردانده می‌شوند.
+    /// هیچ اطلاع تماس خصوصی (تلفن داخلی/آیدی بله) در این اندپوینت عمومی بازگردانده نمی‌شود.
+    /// </summary>
+    [HttpGet("cities/{slug}/ads")]
+    public async Task<IActionResult> GetCityAds(string slug, [FromQuery] int countPerSection = 8)
+    {
+        var city = await _db.Cities.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == slug);
+        if (city == null) return NotFound($"City '{slug}' not found.");
+
+        if (countPerSection < 1) countPerSection = 8;
+        if (countPerSection > 24) countPerSection = 24;
+
+        var now = DateTime.UtcNow;
+        var baseQuery = _db.AdListings.AsNoTracking()
+            .Where(a => a.CityId == city.Id && !a.IsDeleted && a.Status == AdStatus.Published
+                        && (a.ExpiresAt == null || a.ExpiresAt > now));
+
+        // بخش خانواده‌های متقاضی: فرصت‌های شغلی (استخدام) و درخواست‌های مراقبت.
+        var familyTypes = new[] { AdType.Employment, AdType.Care };
+        // بخش ارائه‌دهندگان: خدمات درمانی/پرستاری و آمادگی همکاری.
+        var providerTypes = new[] { AdType.MedicalService, AdType.Cooperation };
+
+        var familyTotal = await baseQuery.CountAsync(a => familyTypes.Contains(a.Type));
+        var providerTotal = await baseQuery.CountAsync(a => providerTypes.Contains(a.Type));
+
+        var familyItems = await baseQuery
+            .Where(a => familyTypes.Contains(a.Type))
+            .OrderByDescending(a => a.IsFeatured).ThenByDescending(a => a.PublishedAt ?? a.CreatedAt)
+            .Take(countPerSection)
+            .Select(a => new
+            {
+                a.Id, a.Code, a.Slug, a.Title, a.Summary,
+                Type = a.Type.ToString(),
+                a.FeaturedImageUrl, a.Province, a.Region, a.Neighborhood,
+                a.IsFeatured, a.PublishedAt, a.CreatedAt, a.ViewCount
+            })
+            .ToListAsync();
+
+        var providerItems = await baseQuery
+            .Where(a => providerTypes.Contains(a.Type))
+            .OrderByDescending(a => a.IsFeatured).ThenByDescending(a => a.PublishedAt ?? a.CreatedAt)
+            .Take(countPerSection)
+            .Select(a => new
+            {
+                a.Id, a.Code, a.Slug, a.Title, a.Summary,
+                Type = a.Type.ToString(),
+                a.FeaturedImageUrl, a.Province, a.Region, a.Neighborhood,
+                a.IsFeatured, a.PublishedAt, a.CreatedAt, a.ViewCount
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            CityId = city.Id,
+            city.Name, city.Slug,
+            ShowAds = city.ShowCityAds,
+            city.AcceptsAdListings,
+            FamilySection = new { Total = familyTotal, Items = familyItems },
+            ProviderSection = new { Total = providerTotal, Items = providerItems }
         });
     }
 
@@ -880,7 +1055,14 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
         var articles = await _db.Articles.AsNoTracking().Where(a => a.Status == ArticleStatus.Published).Select(a => new { Type = "article", a.Slug, Updated = a.LastUpdatedAt ?? a.UpdatedAt ?? a.CreatedAt }).ToListAsync();
         var diseases = await _db.Diseases.AsNoTracking().Select(d => new { Type = "disease", d.Slug, Updated = (DateTime?)(d.UpdatedAt ?? d.CreatedAt) }).ToListAsync();
         var services = await _db.ServiceSeoProfiles.AsNoTracking().Select(s => new { Type = "service", s.Slug, Updated = (DateTime?)(s.UpdatedAt ?? s.CreatedAt) }).ToListAsync();
-        var cities = await _db.Cities.AsNoTracking().Select(c => new { Type = "city", c.Slug, Updated = (DateTime?)(c.UpdatedAt ?? c.CreatedAt) }).ToListAsync();
+        // فقط شهرهای منتشرشده، فعال و مجاز به ایندکس وارد نقشهٔ سایت می‌شوند
+        // (پیش‌نویس/غیرفعال/Noindex هرگز در Sitemap قرار نمی‌گیرند).
+        var cities = await _db.Cities.AsNoTracking()
+            .Where(c => c.IsActive && !c.IsNoIndex
+                        && (c.PublishStatus == CityPublishStatus.Published
+                            || c.PublishStatus == CityPublishStatus.PublishedNoIndex))
+            .Select(c => new { Type = "city", c.Slug, Updated = (DateTime?)(c.UpdatedAt ?? c.CreatedAt) })
+            .ToListAsync();
         var guides = await _db.Guides.AsNoTracking().Select(g => new { Type = "guide", g.Slug, Updated = (DateTime?)(g.UpdatedAt ?? g.CreatedAt) }).ToListAsync();
         var tools = await _db.HealthTools.AsNoTracking().Select(t => new { Type = "tool", t.Slug, Updated = (DateTime?)(t.UpdatedAt ?? t.CreatedAt) }).ToListAsync();
         var authors = await _db.Authors.AsNoTracking().Where(a => a.IsActive).Select(a => new { Type = "author", a.Slug, Updated = (DateTime?)(a.UpdatedAt ?? a.CreatedAt) }).ToListAsync();

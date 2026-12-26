@@ -107,6 +107,8 @@ public sealed class CityContentControllerTests : IDisposable
             IsActive: true,
             DisplayOrder: 3,
             Population: 8700000,
+            // شهر منتشرشده؛ چون صفحهٔ عمومی فقط شهرهای منتشرشده/باNoindex را برمی‌گرداند.
+            PublishStatus: "Published",
             Services: services);
 
     // ----------------------------------------------------------- Create + Fields
@@ -394,6 +396,37 @@ public sealed class CityContentControllerTests : IDisposable
         var publicController = CreatePublicController();
         var result = await publicController.GetCityBySlug("unknown-city");
         Assert.IsType<NotFoundObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task PublicGetCityBySlug_ReturnsNotFound_ForDraftCity()
+    {
+        var controller = CreateAdminController();
+        // شهر پیش‌نویس (بدون PublishStatus) نباید به‌صورت عمومی نمایش داده شود.
+        await controller.CreateCity(BuildFullCreateDto() with { PublishStatus = null });
+
+        var publicController = CreatePublicController();
+        var result = await publicController.GetCityBySlug("tehran");
+        Assert.IsType<NotFoundObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task SitemapSlugs_ExcludesNoIndexCity_ButIncludesPublishedCity()
+    {
+        var controller = CreateAdminController();
+        await controller.CreateCity(BuildFullCreateDto(name: "تهران", slug: "tehran"));
+        await controller.CreateCity(BuildFullCreateDto(name: "تبریز", slug: "tabriz") with { IsNoIndex = true });
+
+        var publicController = CreatePublicController();
+        var ok = Assert.IsType<OkObjectResult>(await publicController.GetAllSlugsForSitemap());
+        var items = Json(ok.Value).EnumerateArray().ToList();
+
+        Assert.Contains(items, el =>
+            el.GetProperty("Type").GetString() == "city" &&
+            el.GetProperty("Slug").GetString() == "tehran");
+        Assert.DoesNotContain(items, el =>
+            el.GetProperty("Type").GetString() == "city" &&
+            el.GetProperty("Slug").GetString() == "tabriz");
     }
 
     [Fact]

@@ -249,9 +249,155 @@ export interface City {
   ogImageUrl?: string;
   metaTitle?: string;
   metaDescription?: string;
+  primaryKeyword?: string;
+  canonicalUrl?: string;
   latitude?: number;
   longitude?: number;
   displayOrder: number;
+  viewCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string;
+  // وضعیت بازار (مستقل از انتشار/سئو)
+  marketStatus?: string;
+  acceptsServiceRequests?: boolean;
+  acceptsAdListings?: boolean;
+  acceptsNurseRecruitment?: boolean;
+  providesDispatchedServices?: boolean;
+  adOnlyMarket?: boolean;
+  // انتشار و ایندکس
+  publishStatus?: string;
+  isNoIndex?: boolean;
+  isNoFollow?: boolean;
+  // Hero
+  heroTitle?: string;
+  heroSubtitle?: string;
+  heroDescription?: string;
+  heroPrimaryButtonText?: string;
+  heroPrimaryButtonUrl?: string;
+  heroSecondaryButtonText?: string;
+  heroSecondaryButtonUrl?: string;
+  showHeroPrimaryButton?: boolean;
+  showHeroSecondaryButton?: boolean;
+  showHeroStats?: boolean;
+  showCityServices?: boolean;
+  showCityAds?: boolean;
+  // بخش‌های ماژولار و CTA (JSON خام)
+  ctaButtonsJson?: string;
+  pageSectionsJson?: string;
+  sectionSettingsJson?: string;
+  trustSectionJson?: string;
+  growthSettingsJson?: string;
+  // OG/Twitter
+  ogTitle?: string;
+  ogDescription?: string;
+  twitterImageUrl?: string;
+  twitterCardType?: string;
+  // داده‌های متصل
+  cityServices?: CityServicePublic[];
+  areas?: CityAreaPublic[];
+  stats?: CityStatsPublic;
+  relatedCities?: RelatedCity[];
+}
+
+export interface CityServicePublic {
+  id: number;
+  serviceDefinitionId: number;
+  serviceCode?: string;
+  serviceSlug?: string;
+  title: string;
+  baseTitle?: string;
+  cityDescription?: string;
+  imageUrl?: string;
+  iconName?: string;
+  serviceType?: string;
+  startingPrice?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  priceUnit?: string;
+  pricingNotes?: string;
+  priceUpdatedAt?: string;
+  priceSource?: string;
+  showPrice?: boolean;
+  estimatedResponseMinutes?: number;
+  has24HourService?: boolean;
+  isFeatured?: boolean;
+  requestUrl?: string;
+  landingUrl?: string;
+}
+
+export interface CityAreaPublic {
+  id: number;
+  name: string;
+  neighborhood?: string;
+  slug?: string;
+  isCovered?: boolean;
+  supportsDispatch?: boolean;
+  displayOrder: number;
+}
+
+export interface CityStatsPublic {
+  activeAds: number;
+  verifiedProviders: number;
+  serviceRequests: number;
+  activeServices: number;
+  areasCount: number;
+}
+
+export interface RelatedCity {
+  id: number;
+  name: string;
+  slug: string;
+  province?: string;
+  coverImageUrl?: string;
+}
+
+export interface CityAdItem {
+  id: string;
+  code: string;
+  slug: string;
+  title: string;
+  summary?: string;
+  type: string;
+  featuredImageUrl?: string;
+  province?: string;
+  region?: string;
+  neighborhood?: string;
+  isFeatured: boolean;
+  publishedAt?: string;
+  createdAt: string;
+  viewCount: number;
+}
+
+export interface CityAdSection {
+  total: number;
+  items: CityAdItem[];
+}
+
+export interface CityAdsResponse {
+  cityId: number;
+  name: string;
+  slug: string;
+  showAds: boolean;
+  acceptsAdListings: boolean;
+  familySection: CityAdSection;
+  providerSection: CityAdSection;
+}
+
+export interface CityProviderPublic {
+  id: string;
+  displayName: string;
+  slug: string;
+  bio?: string;
+  avatarUrl?: string;
+  city?: string;
+  province?: string;
+  ratingAverage?: number;
+  ratingCount?: number;
+  completedBookingsCount?: number;
+  identityVerified?: boolean;
+  professionalVerified?: boolean;
+  kind?: string;
 }
 
 export interface Guide {

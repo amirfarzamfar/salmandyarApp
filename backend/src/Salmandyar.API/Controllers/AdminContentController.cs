@@ -5,7 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Salmandyar.API.Services;
 using Salmandyar.Domain.Constants;
+using Salmandyar.Domain.Entities.Ads;
 using Salmandyar.Domain.Entities.Content;
+using Salmandyar.Domain.Entities.Marketplace;
+using Salmandyar.Domain.Entities.Seo;
+using Salmandyar.Domain.Enums;
 using Salmandyar.Infrastructure.Persistence;
 
 namespace Salmandyar.API.Controllers;
@@ -1224,8 +1228,14 @@ public class AdminContentController : ControllerBase
 
     [HttpGet("cities")]
     public async Task<ActionResult<object>> GetCities(int page = 1, int pageSize = 20,
-        string? search = null, bool? isActive = null)
+        string? search = null, bool? isActive = null, string? province = null,
+        string? publishStatus = null, string? marketStatus = null, string? indexStatus = null,
+        string? sortBy = null, string? sortDir = null)
     {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 20;
+        if (pageSize > 200) pageSize = 200;
+
         var q = _db.Cities.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -1234,33 +1244,141 @@ public class AdminContentController : ControllerBase
                              (c.Province != null && c.Province.Contains(search)) ||
                              (c.PhoneNumber != null && c.PhoneNumber.Contains(search)));
         if (isActive.HasValue) q = q.Where(c => c.IsActive == isActive);
+        if (!string.IsNullOrWhiteSpace(province)) q = q.Where(c => c.Province == province);
 
+        if (!string.IsNullOrWhiteSpace(publishStatus) &&
+            Enum.TryParse<CityPublishStatus>(publishStatus, true, out var ps))
+            q = q.Where(c => c.PublishStatus == ps);
+
+        if (!string.IsNullOrWhiteSpace(marketStatus) &&
+            Enum.TryParse<CityMarketStatus>(marketStatus, true, out var ms))
+            q = q.Where(c => c.MarketStatus == ms);
+
+        if (!string.IsNullOrWhiteSpace(indexStatus))
+        {
+            if (string.Equals(indexStatus, "noindex", StringComparison.OrdinalIgnoreCase))
+                q = q.Where(c => c.IsNoIndex);
+            else if (string.Equals(indexStatus, "index", StringComparison.OrdinalIgnoreCase))
+                q = q.Where(c => !c.IsNoIndex);
+        }
+
+        var sortDesc = string.Equals(sortDir, "desc", StringComparison.OrdinalIgnoreCase);
+        q = (sortBy?.ToLowerInvariant()) switch
+        {
+            "name" => sortDesc ? q.OrderByDescending(c => c.Name) : q.OrderBy(c => c.Name),
+            "createdat" => sortDesc ? q.OrderByDescending(c => c.CreatedAt) : q.OrderBy(c => c.CreatedAt),
+            "updatedat" => sortDesc ? q.OrderByDescending(c => c.UpdatedAt) : q.OrderBy(c => c.UpdatedAt),
+            "publishedat" => sortDesc ? q.OrderByDescending(c => c.PublishedAt) : q.OrderBy(c => c.PublishedAt),
+            "servicecount" => sortDesc
+                ? q.OrderByDescending(c => c.CityServices.Count(s => s.IsActive))
+                : q.OrderBy(c => c.CityServices.Count(s => s.IsActive)),
+            "areascount" => sortDesc
+                ? q.OrderByDescending(c => c.Areas.Count(a => a.IsActive))
+                : q.OrderBy(c => c.Areas.Count(a => a.IsActive)),
+            _ => q.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Id)
+        };
+
+        var now = DateTime.UtcNow;
         var total = await q.CountAsync();
+
         var raw = await q
-            .OrderBy(c => c.DisplayOrder).ThenBy(c => c.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(c => new
             {
-                c.Id, c.Name, c.Slug, c.Province, c.ShortDescription, c.CoverImageUrl,
+                c.Id, c.Name, c.Slug, c.EnglishSlug, c.Province, c.ShortDescription, c.CoverImageUrl,
                 c.PhoneNumber, c.Population, c.IsActive, c.DisplayOrder, c.ViewCount,
-                c.CoveredAreas, c.CreatedAt, c.UpdatedAt,
-                ServiceCount = c.CityServices.Count
+                c.CoveredAreas, c.AboutRegion, c.LocalFAQs,
+                c.HeroTitle, c.HeroSubtitle, c.MetaTitle, c.MetaDescription, c.CanonicalUrl,
+                c.MarketStatus, c.PublishStatus, c.IsNoIndex, c.IsNoFollow,
+                c.ShowInPublicList, c.AcceptsAdListings, c.AcceptsServiceRequests, c.AcceptsNurseRecruitment,
+                c.ProvidesDispatchedServices, c.AdOnlyMarket, c.PublishedAt,
+                c.CreatedAt, c.UpdatedAt,
+                ServiceCount = c.CityServices.Count(s => s.IsActive),
+                AreasCount = c.Areas.Count(a => a.IsActive)
             })
             .ToListAsync();
 
-        var items = raw.Select(c => new
+        var rawIds = raw.Select(c => c.Id).ToList();
+        var cityNames = raw.Select(c => c.Name).Distinct().ToList();
+
+        // آمار واقعی از دیتابیس: آگهی‌های فعال، درخواست‌های خدمات و ارائه‌دهندگان تأییدشده
+        var adMap = (await _db.AdListings.AsNoTracking()
+                .Where(a => a.CityId != null && rawIds.Contains(a.CityId.Value)
+                            && !a.IsDeleted && a.Status == AdStatus.Published
+                            && (a.ExpiresAt == null || a.ExpiresAt > now))
+                .GroupBy(a => a.CityId!.Value)
+                .Select(g => new { CityId = g.Key, Count = g.Count() })
+                .ToListAsync())
+            .ToDictionary(x => x.CityId, x => x.Count);
+
+        var providerMap = (await _db.MarketplaceProviderProfiles.AsNoTracking()
+                .Where(p => p.City != null && cityNames.Contains(p.City) && p.Status == MarketplaceProviderStatus.Verified)
+                .GroupBy(p => p.City!)
+                .Select(g => new { City = g.Key, Count = g.Count() })
+                .ToListAsync())
+            .ToDictionary(x => x.City, x => x.Count, StringComparer.OrdinalIgnoreCase);
+
+        var requestMap = (await _db.MarketplaceServiceRequests.AsNoTracking()
+                .Where(r => r.City != null && cityNames.Contains(r.City) && !r.IsDeleted)
+                .GroupBy(r => r.City!)
+                .Select(g => new { City = g.Key, Count = g.Count() })
+                .ToListAsync())
+            .ToDictionary(x => x.City, x => x.Count, StringComparer.OrdinalIgnoreCase);
+
+        var items = raw.Select(c =>
         {
-            c.Id, c.Name, c.Slug, c.Province, c.ShortDescription, c.CoverImageUrl,
-            c.PhoneNumber, c.Population, c.IsActive, c.DisplayOrder, c.ViewCount,
-            CoveredAreasCount = CityJsonList(c.CoveredAreas).Count,
-            c.CreatedAt, c.UpdatedAt, c.ServiceCount
+            var activeAds = adMap.TryGetValue(c.Id, out var ac) ? ac : 0;
+            var verifiedProviders = providerMap.TryGetValue(c.Name, out var pc) ? pc : 0;
+            var serviceRequests = requestMap.TryGetValue(c.Name, out var rc) ? rc : 0;
+            var readiness = ComputeCityReadiness(new CityReadinessInput(
+                MetaTitle: c.MetaTitle, HeroTitle: c.HeroTitle, MetaDescription: c.MetaDescription,
+                ShortDescription: c.ShortDescription, AboutRegion: c.AboutRegion, CoverImageUrl: c.CoverImageUrl,
+                PhoneNumber: c.PhoneNumber, CanonicalUrl: c.CanonicalUrl, LocalFaqs: c.LocalFAQs,
+                CoveredAreas: c.CoveredAreas, AreasCount: c.AreasCount, ActiveServices: c.ServiceCount,
+                ActiveAds: activeAds, AcceptsAds: c.AcceptsAdListings, AcceptsRequests: c.AcceptsServiceRequests,
+                MarketStatus: c.MarketStatus, PublishStatus: c.PublishStatus));
+
+            return new
+            {
+                c.Id, c.Name, c.Slug, c.EnglishSlug, c.Province, c.ShortDescription, c.CoverImageUrl,
+                c.PhoneNumber, c.Population, c.IsActive, c.DisplayOrder, c.ViewCount,
+                CoveredAreasCount = CityJsonList(c.CoveredAreas).Count,
+                MarketStatus = c.MarketStatus.ToString(),
+                PublishStatus = c.PublishStatus.ToString(),
+                c.IsNoIndex, c.IsNoFollow, c.ShowInPublicList,
+                c.AcceptsAdListings, c.AcceptsServiceRequests, c.AcceptsNurseRecruitment,
+                c.ProvidesDispatchedServices, c.AdOnlyMarket,
+                c.HeroTitle, c.HeroSubtitle, c.MetaTitle, c.MetaDescription,
+                c.PublishedAt, c.CreatedAt, c.UpdatedAt,
+                ServiceCount = c.ServiceCount,
+                ActiveAdCount = activeAds,
+                VerifiedProviderCount = verifiedProviders,
+                ServiceRequestCount = serviceRequests,
+                AreasCount = c.AreasCount,
+                SeoScore = readiness.Score,
+                ReadinessScore = readiness.Score,
+                ReadinessLevel = readiness.Level
+            };
         }).ToList();
 
         _logger.LogDebug(
-            "AdminCities.List page={Page} pageSize={PageSize} search={Search} isActive={IsActive} total={Total} returned={Returned}",
-            page, pageSize, search, isActive, total, items.Count);
+            "AdminCities.List page={Page} pageSize={PageSize} search={Search} isActive={IsActive} province={Province} publish={Publish} market={Market} total={Total} returned={Returned}",
+            page, pageSize, search, isActive, province, publishStatus, marketStatus, total, items.Count);
 
         return Ok(new { total, page, pageSize, items });
+    }
+
+    /// <summary>فهرست استان‌های موجود برای فیلتر لیست شهرها (فقط نام‌های غیرخالی).</summary>
+    [HttpGet("cities/provinces")]
+    public async Task<ActionResult<List<string>>> GetCityProvinces()
+    {
+        var provinces = await _db.Cities.AsNoTracking()
+            .Where(c => c.Province != null && c.Province != "")
+            .Select(c => c.Province!)
+            .Distinct()
+            .OrderBy(p => p)
+            .ToListAsync();
+        return Ok(provinces);
     }
 
     [HttpGet("cities/{id:int}")]
@@ -1268,17 +1386,52 @@ public class AdminContentController : ControllerBase
     {
         var city = await _db.Cities.AsNoTracking()
             .Include(c => c.CityServices)
+            .Include(c => c.Areas)
             .FirstOrDefaultAsync(c => c.Id == id);
         if (city == null) return NotFound(new { message = "شهر یافت نشد" });
 
         var services = city.CityServices
-            .OrderBy(s => s.Id)
+            .OrderBy(s => s.DisplayOrder).ThenBy(s => s.Id)
             .Select(s => new
             {
-                s.Id, s.ServiceDefinitionId, s.IsActive, s.StartingPrice,
-                s.PricingNotes, s.EstimatedResponseMinutes, s.Has24HourService
+                s.Id, s.ServiceDefinitionId, s.IsActive,
+                s.CityTitle, s.CityDescription, s.ImageUrl, s.IconName, s.ServiceType,
+                s.StartingPrice, s.MinPrice, s.MaxPrice, s.PriceUnit, s.PricingNotes,
+                s.PriceUpdatedAt, s.PriceSource, s.ShowPricePublicly,
+                s.EstimatedResponseMinutes, s.Has24HourService,
+                CoveredAreaNames = CityJsonList(s.CoveredAreaNamesJson),
+                s.DisplayOrder, s.IsFeatured, s.RequestUrl, s.LandingUrl
             })
             .ToList();
+
+        var areas = city.Areas
+            .OrderBy(a => a.DisplayOrder).ThenBy(a => a.Id)
+            .Select(a => new
+            {
+                a.Id, a.Name, a.Neighborhood, a.Slug, a.Description,
+                a.IsCovered, a.SupportsDispatch,
+                Services = CityJsonList(a.ServicesJson),
+                a.DisplayOrder, a.IsActive, a.CreatedAt
+            })
+            .ToList();
+
+        var now = DateTime.UtcNow;
+        var activeAds = await _db.AdListings.AsNoTracking()
+            .CountAsync(a => a.CityId == id && !a.IsDeleted && a.Status == AdStatus.Published
+                             && (a.ExpiresAt == null || a.ExpiresAt > now));
+        var verifiedProviders = await _db.MarketplaceProviderProfiles.AsNoTracking()
+            .CountAsync(p => p.City == city.Name && p.Status == MarketplaceProviderStatus.Verified);
+        var serviceRequests = await _db.MarketplaceServiceRequests.AsNoTracking()
+            .CountAsync(r => r.City == city.Name && !r.IsDeleted);
+        var activeServices = city.CityServices.Count(s => s.IsActive);
+
+        var readiness = ComputeCityReadiness(new CityReadinessInput(
+            MetaTitle: city.MetaTitle, HeroTitle: city.HeroTitle, MetaDescription: city.MetaDescription,
+            ShortDescription: city.ShortDescription, AboutRegion: city.AboutRegion, CoverImageUrl: city.CoverImageUrl,
+            PhoneNumber: city.PhoneNumber, CanonicalUrl: city.CanonicalUrl, LocalFaqs: city.LocalFAQs,
+            CoveredAreas: city.CoveredAreas, AreasCount: areas.Count(a => a.IsActive), ActiveServices: activeServices,
+            ActiveAds: activeAds, AcceptsAds: city.AcceptsAdListings, AcceptsRequests: city.AcceptsServiceRequests,
+            MarketStatus: city.MarketStatus, PublishStatus: city.PublishStatus));
 
         return Ok(new
         {
@@ -1292,8 +1445,62 @@ public class AdminContentController : ControllerBase
             city.CanonicalUrl, city.Latitude, city.Longitude,
             city.IsActive, city.DisplayOrder, city.Population, city.ViewCount,
             city.CreatedAt, city.UpdatedAt,
-            Services = services
+            // وضعیت بازار
+            MarketStatus = city.MarketStatus.ToString(),
+            city.AcceptsServiceRequests, city.AcceptsAdListings, city.AcceptsNurseRecruitment,
+            city.ProvidesDispatchedServices, city.AdOnlyMarket, city.ShowInPublicList,
+            // انتشار و ایندکس
+            PublishStatus = city.PublishStatus.ToString(),
+            city.IsNoIndex, city.IsNoFollow, city.PublishedAt,
+            // Hero
+            city.HeroTitle, city.HeroSubtitle, city.HeroDescription,
+            city.HeroPrimaryButtonText, city.HeroPrimaryButtonUrl,
+            city.HeroSecondaryButtonText, city.HeroSecondaryButtonUrl,
+            city.ShowHeroPrimaryButton, city.ShowHeroSecondaryButton, city.ShowHeroStats,
+            city.ShowCityServices, city.ShowCityAds,
+            // JSON بخش‌ها
+            CtaButtonsJson = city.CtaButtonsJson, PageSectionsJson = city.PageSectionsJson,
+            SectionSettingsJson = city.SectionSettingsJson, TrustSectionJson = city.TrustSectionJson,
+            GrowthSettingsJson = city.GrowthSettingsJson,
+            // OG/Twitter
+            city.OgTitle, city.OgDescription, city.TwitterImageUrl, city.TwitterCardType,
+            Services = services,
+            Areas = areas,
+            Stats = new
+            {
+                ActiveServices = activeServices,
+                ActiveAds = activeAds,
+                VerifiedProviders = verifiedProviders,
+                ServiceRequests = serviceRequests,
+                AreasCount = areas.Count(a => a.IsActive)
+            },
+            Readiness = readiness
         });
+    }
+
+    /// <summary>امتیاز و چک‌لیست آمادگی انتشار/ایندکس یک شهر (بدون انتشار خودکار).</summary>
+    [HttpGet("cities/{id:int}/readiness")]
+    public async Task<ActionResult<object>> GetCityReadiness(int id)
+    {
+        var city = await _db.Cities.AsNoTracking()
+            .Include(c => c.CityServices)
+            .Include(c => c.Areas)
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (city == null) return NotFound(new { message = "شهر یافت نشد" });
+
+        var now = DateTime.UtcNow;
+        var activeAds = await _db.AdListings.AsNoTracking()
+            .CountAsync(a => a.CityId == id && !a.IsDeleted && a.Status == AdStatus.Published
+                             && (a.ExpiresAt == null || a.ExpiresAt > now));
+        var readiness = ComputeCityReadiness(new CityReadinessInput(
+            MetaTitle: city.MetaTitle, HeroTitle: city.HeroTitle, MetaDescription: city.MetaDescription,
+            ShortDescription: city.ShortDescription, AboutRegion: city.AboutRegion, CoverImageUrl: city.CoverImageUrl,
+            PhoneNumber: city.PhoneNumber, CanonicalUrl: city.CanonicalUrl, LocalFaqs: city.LocalFAQs,
+            CoveredAreas: city.CoveredAreas, AreasCount: city.Areas.Count(a => a.IsActive),
+            ActiveServices: city.CityServices.Count(s => s.IsActive), ActiveAds: activeAds,
+            AcceptsAds: city.AcceptsAdListings, AcceptsRequests: city.AcceptsServiceRequests,
+            MarketStatus: city.MarketStatus, PublishStatus: city.PublishStatus));
+        return Ok(readiness);
     }
 
     [HttpPost("cities")]
@@ -1335,10 +1542,22 @@ public class AdminContentController : ControllerBase
             Population = dto.Population,
             CreatedAt = DateTime.UtcNow
         };
+
+        ApplyCityMarketFields(city, dto.MarketStatus, dto.AcceptsServiceRequests, dto.AcceptsAdListings,
+            dto.AcceptsNurseRecruitment, dto.ProvidesDispatchedServices, dto.AdOnlyMarket, dto.ShowInPublicList);
+        ApplyCityPublishFields(city, dto.PublishStatus, dto.IsNoIndex, dto.IsNoFollow);
+        ApplyCityHeroFields(city, dto.HeroTitle, dto.HeroSubtitle, dto.HeroDescription,
+            dto.HeroPrimaryButtonText, dto.HeroPrimaryButtonUrl, dto.HeroSecondaryButtonText, dto.HeroSecondaryButtonUrl,
+            dto.ShowHeroPrimaryButton, dto.ShowHeroSecondaryButton, dto.ShowHeroStats, dto.ShowCityServices, dto.ShowCityAds);
+        ApplyCityJsonFields(city, dto.CtaButtonsJson, dto.PageSectionsJson, dto.SectionSettingsJson,
+            dto.TrustSectionJson, dto.GrowthSettingsJson);
+        ApplyCityOgFields(city, dto.OgTitle, dto.OgDescription, dto.TwitterImageUrl, dto.TwitterCardType);
+
         _db.Cities.Add(city);
         await _db.SaveChangesAsync();
 
         await SyncCityServices(city.Id, dto.Services);
+        await SyncCityAreas(city.Id, dto.Areas);
 
         _logger.LogInformation("AdminCities.Create id={Id} name={Name} slug={Slug}", city.Id, city.Name, city.Slug);
         return Ok(new { message = "شهر با موفقیت ایجاد شد", id = city.Id, name = city.Name, slug = city.Slug });
@@ -1357,11 +1576,14 @@ public class AdminContentController : ControllerBase
             city.Name = dto.Name.Trim();
         }
 
+        // تغییر نامک → ثبت خودکار ریدایرکت ۳۰۱ از آدرس قبلی به جدید
+        string? oldSlugForRedirect = null;
         if (!string.IsNullOrWhiteSpace(dto.Slug) && dto.Slug.Trim().ToLowerInvariant() != city.Slug)
         {
             var slug = dto.Slug.Trim().ToLowerInvariant();
             if (await _db.Cities.AnyAsync(c => c.Slug == slug && c.Id != id))
                 return Conflict(new { message = "این نامک شهر قبلاً ثبت شده است" });
+            oldSlugForRedirect = city.Slug;
             city.Slug = slug;
         }
 
@@ -1383,6 +1605,16 @@ public class AdminContentController : ControllerBase
         if (dto.DisplayOrder.HasValue) city.DisplayOrder = dto.DisplayOrder.Value;
         if (dto.Population.HasValue) city.Population = dto.Population;
 
+        ApplyCityMarketFields(city, dto.MarketStatus, dto.AcceptsServiceRequests, dto.AcceptsAdListings,
+            dto.AcceptsNurseRecruitment, dto.ProvidesDispatchedServices, dto.AdOnlyMarket, dto.ShowInPublicList);
+        ApplyCityPublishFields(city, dto.PublishStatus, dto.IsNoIndex, dto.IsNoFollow);
+        ApplyCityHeroFields(city, dto.HeroTitle, dto.HeroSubtitle, dto.HeroDescription,
+            dto.HeroPrimaryButtonText, dto.HeroPrimaryButtonUrl, dto.HeroSecondaryButtonText, dto.HeroSecondaryButtonUrl,
+            dto.ShowHeroPrimaryButton, dto.ShowHeroSecondaryButton, dto.ShowHeroStats, dto.ShowCityServices, dto.ShowCityAds);
+        ApplyCityJsonFields(city, dto.CtaButtonsJson, dto.PageSectionsJson, dto.SectionSettingsJson,
+            dto.TrustSectionJson, dto.GrowthSettingsJson);
+        ApplyCityOgFields(city, dto.OgTitle, dto.OgDescription, dto.TwitterImageUrl, dto.TwitterCardType);
+
         SyncImage(city.CoverImageUrl, dto.CoverImageUrl, url => city.CoverImageUrl = url);
         SyncImage(city.OgImageUrl, dto.OgImageUrl, url => city.OgImageUrl = url);
 
@@ -1390,6 +1622,10 @@ public class AdminContentController : ControllerBase
         await _db.SaveChangesAsync();
 
         await SyncCityServices(city.Id, dto.Services);
+        await SyncCityAreas(city.Id, dto.Areas);
+
+        if (oldSlugForRedirect != null)
+            await UpsertCitySlugRedirect(oldSlugForRedirect, city.Slug);
 
         return Ok(new { message = "شهر با موفقیت به‌روزرسانی شد", id = city.Id, name = city.Name, slug = city.Slug });
     }
@@ -1400,9 +1636,12 @@ public class AdminContentController : ControllerBase
         var city = await _db.Cities.FirstOrDefaultAsync(c => c.Id == id);
         if (city == null) return NotFound(new { message = "شهر یافت نشد" });
 
-        // خدمات مرتبط با شهر باید حذف شوند تا کلید خارجی معتبر بماند.
+        // خدمات و مناطق مرتبط با شهر باید حذف شوند تا کلید خارجی معتبر بماند.
         var services = await _db.CityServices.Where(s => s.CityId == id).ToListAsync();
         if (services.Count > 0) _db.CityServices.RemoveRange(services);
+
+        var areas = await _db.CityAreas.Where(a => a.CityId == id).ToListAsync();
+        if (areas.Count > 0) _db.CityAreas.RemoveRange(areas);
 
         if (!string.IsNullOrWhiteSpace(city.CoverImageUrl))
             _ = Task.Run(() => ContentImageStorage.TryDeleteImage(_env, city.CoverImageUrl));
@@ -1412,6 +1651,44 @@ public class AdminContentController : ControllerBase
 
         _logger.LogInformation("AdminCities.Delete id={Id} name={Name}", id, city.Name);
         return Ok(new { message = "شهر با موفقیت حذف شد", id });
+    }
+
+    /// <summary>عملیات گروهی روی چند شهر (فعال‌سازی/غیرفعال‌سازی/حذف).</summary>
+    [HttpPost("cities/bulk")]
+    public async Task<IActionResult> BulkCityAction([FromBody] CityBulkActionDto dto)
+    {
+        if (dto.Ids == null || dto.Ids.Count == 0)
+            return BadRequest(new { message = "هیچ شهری انتخاب نشده است" });
+
+        var action = (dto.Action ?? "").Trim().ToLowerInvariant();
+        if (action != "delete" && action != "activate" && action != "deactivate")
+            return BadRequest(new { message = "عملیات گروهی نامعتبر است" });
+
+        var cities = await _db.Cities.Where(c => dto.Ids.Contains(c.Id)).ToListAsync();
+        if (cities.Count == 0) return NotFound(new { message = "شهری یافت نشد" });
+
+        if (action == "delete")
+        {
+            var ids = cities.Select(c => c.Id).ToList();
+            var services = await _db.CityServices.Where(s => ids.Contains(s.CityId)).ToListAsync();
+            if (services.Count > 0) _db.CityServices.RemoveRange(services);
+            var areas = await _db.CityAreas.Where(a => ids.Contains(a.CityId)).ToListAsync();
+            if (areas.Count > 0) _db.CityAreas.RemoveRange(areas);
+            _db.Cities.RemoveRange(cities);
+        }
+        else
+        {
+            var active = action == "activate";
+            foreach (var c in cities)
+            {
+                c.IsActive = active;
+                c.UpdatedAt = DateTime.UtcNow;
+            }
+        }
+
+        await _db.SaveChangesAsync();
+        _logger.LogInformation("AdminCities.Bulk action={Action} count={Count}", action, cities.Count);
+        return Ok(new { message = "عملیات گروهی با موفقیت انجام شد", affected = cities.Count, action });
     }
 
     /// <summary>همگام‌سازی خدمات مرتبط شهر با فهرست ارسالی (افزودن/به‌روزرسانی/حذف).</summary>
@@ -1433,35 +1710,218 @@ public class AdminContentController : ControllerBase
         var toRemove = existing.Where(e => !incomingIds.Contains(e.ServiceDefinitionId)).ToList();
         if (toRemove.Count > 0) _db.CityServices.RemoveRange(toRemove);
 
+        var order = 0;
         foreach (var input in incoming)
         {
+            order++;
             var current = existing.FirstOrDefault(e => e.ServiceDefinitionId == input.ServiceDefinitionId);
             if (current == null)
             {
-                _db.CityServices.Add(new CityService
+                current = new CityService
                 {
                     CityId = cityId,
                     ServiceDefinitionId = input.ServiceDefinitionId,
-                    IsActive = input.IsActive,
-                    StartingPrice = input.StartingPrice,
-                    PricingNotes = Clean(input.PricingNotes),
-                    EstimatedResponseMinutes = input.EstimatedResponseMinutes,
-                    Has24HourService = input.Has24HourService,
                     CreatedAt = DateTime.UtcNow
-                });
+                };
+                _db.CityServices.Add(current);
             }
-            else
-            {
-                current.IsActive = input.IsActive;
-                current.StartingPrice = input.StartingPrice;
-                current.PricingNotes = Clean(input.PricingNotes);
-                current.EstimatedResponseMinutes = input.EstimatedResponseMinutes;
-                current.Has24HourService = input.Has24HourService;
-            }
+
+            ApplyCityServiceFields(current, input, order);
         }
 
         await _db.SaveChangesAsync();
     }
+
+    /// <summary>اعمال تمام فیلدهای اختصاصی/قیمت خدمت شهر روی موجودیت.</summary>
+    private static void ApplyCityServiceFields(CityService entity, CityServiceInputDto input, int order)
+    {
+        entity.IsActive = input.IsActive;
+        entity.CityTitle = Clean(input.CityTitle);
+        entity.CityDescription = string.IsNullOrWhiteSpace(input.CityDescription) ? null : input.CityDescription;
+        entity.ImageUrl = Clean(input.ImageUrl);
+        entity.IconName = Clean(input.IconName);
+        entity.ServiceType = Clean(input.ServiceType);
+        entity.StartingPrice = input.StartingPrice;
+        entity.MinPrice = input.MinPrice;
+        entity.MaxPrice = input.MaxPrice;
+        entity.PriceUnit = Clean(input.PriceUnit);
+        entity.PricingNotes = Clean(input.PricingNotes);
+        entity.PriceUpdatedAt = input.PriceUpdatedAt;
+        entity.PriceSource = Clean(input.PriceSource);
+        entity.ShowPricePublicly = input.ShowPricePublicly ?? true;
+        entity.EstimatedResponseMinutes = input.EstimatedResponseMinutes;
+        entity.Has24HourService = input.Has24HourService;
+        entity.CoveredAreaNamesJson = SerializeCityJsonList(input.CoveredAreas);
+        entity.DisplayOrder = input.DisplayOrder ?? order;
+        entity.IsFeatured = input.IsFeatured ?? false;
+        entity.RequestUrl = Clean(input.RequestUrl);
+        entity.LandingUrl = Clean(input.LandingUrl);
+    }
+
+    /// <summary>همگام‌سازی مناطق/محله‌های شهر؛ با جلوگیری از ثبت موارد تکراری.</summary>
+    private async Task SyncCityAreas(int cityId, List<CityAreaInputDto>? areas)
+    {
+        if (areas == null) return;
+
+        // حذف تکرارها بر اساس نام (بدون حساسیت به بزرگی/کوچکی و فاصله‌های اضافی)
+        var incoming = areas
+            .Where(a => !string.IsNullOrWhiteSpace(a.Name))
+            .GroupBy(a => a.Name.Trim().ToLowerInvariant())
+            .Select(g => g.First())
+            .ToList();
+
+        var existing = await _db.CityAreas.Where(a => a.CityId == cityId).ToListAsync();
+
+        var incomingExistingIds = incoming.Where(a => a.Id > 0).Select(a => a.Id).ToHashSet();
+        var incomingNames = incoming.Select(a => a.Name.Trim().ToLowerInvariant()).ToHashSet();
+
+        var toRemove = existing.Where(e => !incomingExistingIds.Contains(e.Id)
+                                           && !incomingNames.Contains(e.Name.Trim().ToLowerInvariant())).ToList();
+        if (toRemove.Count > 0) _db.CityAreas.RemoveRange(toRemove);
+
+        var order = 0;
+        foreach (var input in incoming)
+        {
+            order++;
+            CityArea? current = input.Id > 0 ? existing.FirstOrDefault(e => e.Id == input.Id) : null;
+            current ??= existing.FirstOrDefault(e => e.Name.Trim().ToLowerInvariant() == input.Name.Trim().ToLowerInvariant());
+
+            if (current == null)
+            {
+                current = new CityArea { CityId = cityId, CreatedAt = DateTime.UtcNow };
+                _db.CityAreas.Add(current);
+            }
+
+            current.Name = input.Name.Trim();
+            current.Neighborhood = Clean(input.Neighborhood);
+            current.Slug = Clean(input.Slug);
+            current.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description;
+            current.IsCovered = input.IsCovered ?? true;
+            current.SupportsDispatch = input.SupportsDispatch ?? true;
+            current.ServicesJson = SerializeCityJsonList(input.Services);
+            current.DisplayOrder = input.DisplayOrder ?? order;
+            current.IsActive = input.IsActive ?? true;
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    /// <summary>ثبت یا به‌روزرسانی ریدایرکت ۳۰۱ از نامک قدیمی شهر به نامک جدید.</summary>
+    private async Task UpsertCitySlugRedirect(string oldSlug, string newSlug)
+    {
+        var from = "/cities/" + oldSlug.Trim().Trim('/').ToLowerInvariant();
+        var to = "/cities/" + newSlug.Trim().Trim('/').ToLowerInvariant();
+        if (from == to) return;
+
+        var existing = await _db.SeoRedirects.FirstOrDefaultAsync(r => r.FromPath == from);
+        if (existing == null)
+        {
+            _db.SeoRedirects.Add(new SeoRedirect
+            {
+                FromPath = from,
+                ToPath = to,
+                StatusCode = 301,
+                IsActive = true,
+                Notes = "ریدایرکت خودکار تغییر نامک شهر",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+        else
+        {
+            existing.ToPath = to;
+            existing.StatusCode = 301;
+            existing.IsActive = true;
+            existing.UpdatedAt = DateTime.UtcNow;
+        }
+
+        await _db.SaveChangesAsync();
+        _logger.LogInformation("AdminCities.SlugRedirect from={From} to={To}", from, to);
+    }
+
+    // ==================== اعمال فیلدهای شهر ====================
+
+    private static void ApplyCityMarketFields(City city, string? marketStatus, bool? acceptsRequests,
+        bool? acceptsAds, bool? acceptsRecruitment, bool? dispatched, bool? adOnly, bool? showInPublicList)
+    {
+        if (!string.IsNullOrWhiteSpace(marketStatus) &&
+            Enum.TryParse<CityMarketStatus>(marketStatus, true, out var ms))
+            city.MarketStatus = ms;
+        if (acceptsRequests.HasValue) city.AcceptsServiceRequests = acceptsRequests.Value;
+        if (acceptsAds.HasValue) city.AcceptsAdListings = acceptsAds.Value;
+        if (acceptsRecruitment.HasValue) city.AcceptsNurseRecruitment = acceptsRecruitment.Value;
+        if (dispatched.HasValue) city.ProvidesDispatchedServices = dispatched.Value;
+        if (adOnly.HasValue) city.AdOnlyMarket = adOnly.Value;
+        if (showInPublicList.HasValue) city.ShowInPublicList = showInPublicList.Value;
+    }
+
+    private static void ApplyCityPublishFields(City city, string? publishStatus, bool? isNoIndex, bool? isNoFollow)
+    {
+        if (!string.IsNullOrWhiteSpace(publishStatus) &&
+            Enum.TryParse<CityPublishStatus>(publishStatus, true, out var ps))
+        {
+            city.PublishStatus = ps;
+            if (ps is CityPublishStatus.Published or CityPublishStatus.PublishedNoIndex && city.PublishedAt == null)
+                city.PublishedAt = DateTime.UtcNow;
+        }
+
+        if (isNoIndex.HasValue) city.IsNoIndex = isNoIndex.Value;
+        if (isNoFollow.HasValue) city.IsNoFollow = isNoFollow.Value;
+    }
+
+    private static void ApplyCityHeroFields(City city, string? heroTitle, string? heroSubtitle, string? heroDescription,
+        string? primaryText, string? primaryUrl, string? secondaryText, string? secondaryUrl,
+        bool? showPrimary, bool? showSecondary, bool? showStats, bool? showServices, bool? showAds)
+    {
+        if (heroTitle != null) city.HeroTitle = Clean(heroTitle);
+        if (heroSubtitle != null) city.HeroSubtitle = Clean(heroSubtitle);
+        if (heroDescription != null) city.HeroDescription = string.IsNullOrWhiteSpace(heroDescription) ? null : heroDescription;
+        if (primaryText != null) city.HeroPrimaryButtonText = Clean(primaryText);
+        if (primaryUrl != null) city.HeroPrimaryButtonUrl = Clean(primaryUrl);
+        if (secondaryText != null) city.HeroSecondaryButtonText = Clean(secondaryText);
+        if (secondaryUrl != null) city.HeroSecondaryButtonUrl = Clean(secondaryUrl);
+        if (showPrimary.HasValue) city.ShowHeroPrimaryButton = showPrimary.Value;
+        if (showSecondary.HasValue) city.ShowHeroSecondaryButton = showSecondary.Value;
+        if (showStats.HasValue) city.ShowHeroStats = showStats.Value;
+        if (showServices.HasValue) city.ShowCityServices = showServices.Value;
+        if (showAds.HasValue) city.ShowCityAds = showAds.Value;
+    }
+
+    private static void ApplyCityJsonFields(City city, string? cta, string? pageSections, string? sectionSettings,
+        string? trust, string? growth)
+    {
+        if (cta != null) city.CtaButtonsJson = NormalizeCityJson(cta);
+        if (pageSections != null) city.PageSectionsJson = NormalizeCityJson(pageSections);
+        if (sectionSettings != null) city.SectionSettingsJson = NormalizeCityJson(sectionSettings);
+        if (trust != null) city.TrustSectionJson = NormalizeCityJson(trust);
+        if (growth != null) city.GrowthSettingsJson = NormalizeCityJson(growth);
+    }
+
+    private static void ApplyCityOgFields(City city, string? ogTitle, string? ogDescription, string? twitterImage, string? twitterCard)
+    {
+        if (ogTitle != null) city.OgTitle = Clean(ogTitle);
+        if (ogDescription != null) city.OgDescription = Clean(ogDescription);
+        if (twitterImage != null) city.TwitterImageUrl = Clean(twitterImage);
+        if (twitterCard != null) city.TwitterCardType = Clean(twitterCard);
+    }
+
+    /// <summary>اعتبارسنجی و فشرده‌سازی یک رشته JSON (شیء یا آرایه)؛ در صورت نامعتبر بودن null برمی‌گرداند.</summary>
+    private static string? NormalizeCityJson(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object && doc.RootElement.ValueKind != JsonValueKind.Array)
+                return null;
+            return JsonSerializer.Serialize(doc.RootElement, CityJsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public record CityReadinessResult(int Score, string Level, List<object> Checklist);
 
     private static readonly JsonSerializerOptions CityJsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -1555,9 +2015,46 @@ public class AdminContentController : ControllerBase
         decimal? StartingPrice = null,
         string? PricingNotes = null,
         int EstimatedResponseMinutes = 60,
-        bool Has24HourService = false);
+        bool Has24HourService = false,
+        string? CityTitle = null,
+        string? CityDescription = null,
+        string? ImageUrl = null,
+        string? IconName = null,
+        string? ServiceType = null,
+        decimal? MinPrice = null,
+        decimal? MaxPrice = null,
+        string? PriceUnit = null,
+        DateTime? PriceUpdatedAt = null,
+        string? PriceSource = null,
+        bool? ShowPricePublicly = null,
+        List<string>? CoveredAreas = null,
+        int? DisplayOrder = null,
+        bool? IsFeatured = null,
+        string? RequestUrl = null,
+        string? LandingUrl = null);
+
+    public record CityAreaInputDto(
+        int Id = 0,
+        string Name = "",
+        string? Neighborhood = null,
+        string? Slug = null,
+        string? Description = null,
+        bool? IsCovered = null,
+        bool? SupportsDispatch = null,
+        List<string>? Services = null,
+        int? DisplayOrder = null,
+        bool? IsActive = null);
+
+    public record CityBulkActionDto(List<int> Ids, string? Action = null);
 
     public record CityFaqDto(string Question, string? Answer = null, int DisplayOrder = 0);
+
+    /// <summary>ورودی محاسبهٔ امتیاز آمادگی انتشار/ایندکس شهر.</summary>
+    public record CityReadinessInput(
+        string? MetaTitle, string? HeroTitle, string? MetaDescription, string? ShortDescription,
+        string? AboutRegion, string? CoverImageUrl, string? PhoneNumber, string? CanonicalUrl,
+        string? LocalFaqs, string? CoveredAreas, int AreasCount, int ActiveServices, int ActiveAds,
+        bool AcceptsAds, bool AcceptsRequests, CityMarketStatus MarketStatus, CityPublishStatus PublishStatus);
 
     public record CreateCityDto(
         string Name, string Slug,
@@ -1569,7 +2066,26 @@ public class AdminContentController : ControllerBase
         string? PrimaryKeyword = null, List<string>? SecondaryKeywords = null, string? CanonicalUrl = null,
         double? Latitude = null, double? Longitude = null,
         bool IsActive = true, int DisplayOrder = 0, int? Population = null,
-        List<CityServiceInputDto>? Services = null);
+        List<CityServiceInputDto>? Services = null,
+        // وضعیت بازار
+        string? MarketStatus = null, bool? AcceptsServiceRequests = null, bool? AcceptsAdListings = null,
+        bool? AcceptsNurseRecruitment = null, bool? ProvidesDispatchedServices = null,
+        bool? AdOnlyMarket = null, bool? ShowInPublicList = null,
+        // انتشار و ایندکس
+        string? PublishStatus = null, bool? IsNoIndex = null, bool? IsNoFollow = null,
+        // Hero
+        string? HeroTitle = null, string? HeroSubtitle = null, string? HeroDescription = null,
+        string? HeroPrimaryButtonText = null, string? HeroPrimaryButtonUrl = null,
+        string? HeroSecondaryButtonText = null, string? HeroSecondaryButtonUrl = null,
+        bool? ShowHeroPrimaryButton = null, bool? ShowHeroSecondaryButton = null, bool? ShowHeroStats = null,
+        bool? ShowCityServices = null, bool? ShowCityAds = null,
+        // JSON بخش‌ها
+        string? CtaButtonsJson = null, string? PageSectionsJson = null, string? SectionSettingsJson = null,
+        string? TrustSectionJson = null, string? GrowthSettingsJson = null,
+        // OG/Twitter
+        string? OgTitle = null, string? OgDescription = null, string? TwitterImageUrl = null, string? TwitterCardType = null,
+        // مناطق
+        List<CityAreaInputDto>? Areas = null);
 
     public record UpdateCityDto(
         string? Name = null, string? Slug = null,
@@ -1581,7 +2097,61 @@ public class AdminContentController : ControllerBase
         string? PrimaryKeyword = null, List<string>? SecondaryKeywords = null, string? CanonicalUrl = null,
         double? Latitude = null, double? Longitude = null,
         bool? IsActive = null, int? DisplayOrder = null, int? Population = null,
-        List<CityServiceInputDto>? Services = null);
+        List<CityServiceInputDto>? Services = null,
+        // وضعیت بازار
+        string? MarketStatus = null, bool? AcceptsServiceRequests = null, bool? AcceptsAdListings = null,
+        bool? AcceptsNurseRecruitment = null, bool? ProvidesDispatchedServices = null,
+        bool? AdOnlyMarket = null, bool? ShowInPublicList = null,
+        // انتشار و ایندکس
+        string? PublishStatus = null, bool? IsNoIndex = null, bool? IsNoFollow = null,
+        // Hero
+        string? HeroTitle = null, string? HeroSubtitle = null, string? HeroDescription = null,
+        string? HeroPrimaryButtonText = null, string? HeroPrimaryButtonUrl = null,
+        string? HeroSecondaryButtonText = null, string? HeroSecondaryButtonUrl = null,
+        bool? ShowHeroPrimaryButton = null, bool? ShowHeroSecondaryButton = null, bool? ShowHeroStats = null,
+        bool? ShowCityServices = null, bool? ShowCityAds = null,
+        // JSON بخش‌ها
+        string? CtaButtonsJson = null, string? PageSectionsJson = null, string? SectionSettingsJson = null,
+        string? TrustSectionJson = null, string? GrowthSettingsJson = null,
+        // OG/Twitter
+        string? OgTitle = null, string? OgDescription = null, string? TwitterImageUrl = null, string? TwitterCardType = null,
+        // مناطق
+        List<CityAreaInputDto>? Areas = null);
+
+    /// <summary>محاسبهٔ امتیاز آمادگی انتشار/ایندکس شهر (۰ تا ۱۰۰). امتیاز به‌تنهایی باعث انتشار خودکار نمی‌شود.</summary>
+    private static CityReadinessResult ComputeCityReadiness(CityReadinessInput input)
+    {
+        var checks = new List<(string Key, string Label, bool Passed)>
+        {
+            ("title", "عنوان مناسب سئو", !string.IsNullOrWhiteSpace(input.MetaTitle) && input.MetaTitle!.Length >= 15),
+            ("metaDescription", "توضیحات متا", !string.IsNullOrWhiteSpace(input.MetaDescription) && input.MetaDescription!.Length >= 50),
+            ("content", "محتوای اختصاصی", (!string.IsNullOrWhiteSpace(input.AboutRegion) && input.AboutRegion!.Length >= 150)
+                || (!string.IsNullOrWhiteSpace(input.ShortDescription) && input.ShortDescription!.Length >= 150)),
+            ("local", "اطلاعات محلی/مناطق", input.AreasCount > 0 || CityJsonList(input.CoveredAreas).Count > 0),
+            ("image", "تصویر اصلی", !string.IsNullOrWhiteSpace(input.CoverImageUrl)),
+            ("services", "خدمات واقعی فعال", input.ActiveServices > 0),
+            ("ads", "آگهی یا امکان ثبت آگهی", input.ActiveAds > 0 || input.AcceptsAds),
+            ("requests", "امکان ثبت درخواست", input.AcceptsRequests),
+            ("contact", "اطلاعات تماس معتبر", !string.IsNullOrWhiteSpace(input.PhoneNumber)),
+            ("internalLink", "لینک داخلی/Canonical", !string.IsNullOrWhiteSpace(input.CanonicalUrl)),
+            ("faq", "سوالات متداول", CityJsonFaqs(input.LocalFaqs).Count > 0),
+            ("market", "وضعیت بازار مشخص", true),
+        };
+
+        var passed = checks.Count(c => c.Passed);
+        var score = (int)Math.Round(passed * 100.0 / checks.Count);
+
+        var level = score switch
+        {
+            >= 85 => "Excellent",
+            >= 60 => "Good",
+            >= 35 => "Fair",
+            _ => "Weak"
+        };
+
+        var checklist = checks.Select(c => (object)new { c.Key, c.Label, c.Passed }).ToList();
+        return new CityReadinessResult(score, level, checklist);
+    }
 
     #endregion
 

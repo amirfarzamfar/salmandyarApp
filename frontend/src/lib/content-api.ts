@@ -8,6 +8,8 @@ import type {
   ContentTag,
   Disease,
   City,
+  CityAdsResponse,
+  CityProviderPublic,
   Guide,
   HealthTool,
   ServiceSeoProfile,
@@ -542,6 +544,23 @@ export async function getCityBySlug(slug: string): Promise<City | null> {
   const fallback = (mock.cities.find((c: any) => c.slug === slug) as City) || null;
   const city = await safeFetch<City | null>(`/cities/${slug}`, fallback);
   return city ? normalizeCity(city) : city;
+}
+
+/** آگهی‌های منتشرشدهٔ شهر؛ تفکیک‌شده به «خانواده‌های متقاضی» و «ارائه‌دهندگان». */
+export async function getCityAds(slug: string, countPerSection = 8): Promise<CityAdsResponse | null> {
+  const fallback: CityAdsResponse = {
+    cityId: 0, name: '', slug,
+    showAds: false, acceptsAdListings: false,
+    familySection: { total: 0, items: [] },
+    providerSection: { total: 0, items: [] },
+  };
+  return safeFetch<CityAdsResponse | null>(`/cities/${slug}/ads?countPerSection=${countPerSection}`, fallback);
+}
+
+/** ارائه‌دهندگان تأییدشدهٔ شهر (فقط اطلاعات عمومی مجاز). */
+export async function getCityProviders(slug: string, count = 12): Promise<CityProviderPublic[]> {
+  const providers = await safeFetch<CityProviderPublic[]>(`/cities/${slug}/providers?count=${count}`, []);
+  return Array.isArray(providers) ? providers : [];
 }
 
 export async function listGuides(params?: { page?: number; pageSize?: number }): Promise<PagedResponse<Guide>> {

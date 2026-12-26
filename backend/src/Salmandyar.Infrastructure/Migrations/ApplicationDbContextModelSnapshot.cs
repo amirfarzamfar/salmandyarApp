@@ -5188,6 +5188,18 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<string>("AboutRegion")
                         .HasColumnType("text");
 
+                    b.Property<bool>("AcceptsAdListings")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AcceptsNurseRecruitment")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AcceptsServiceRequests")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AdOnlyMarket")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("CanonicalUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -5202,6 +5214,9 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("CtaButtonsJson")
+                        .HasColumnType("text");
+
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("integer");
 
@@ -5209,7 +5224,44 @@ namespace Salmandyar.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("GrowthSettingsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("HeroDescription")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("HeroPrimaryButtonText")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("HeroPrimaryButtonUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("HeroSecondaryButtonText")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("HeroSecondaryButtonUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("HeroSubtitle")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("HeroTitle")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsNoFollow")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsNoIndex")
                         .HasColumnType("boolean");
 
                     b.Property<double?>("Latitude")
@@ -5220,6 +5272,10 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.Property<double?>("Longitude")
                         .HasColumnType("double precision");
+
+                    b.Property<string>("MarketStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("MetaDescription")
                         .HasMaxLength(500)
@@ -5234,9 +5290,20 @@ namespace Salmandyar.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("OgDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("OgImageUrl")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("OgTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PageSectionsJson")
+                        .HasColumnType("text");
 
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(20)
@@ -5249,21 +5316,63 @@ namespace Salmandyar.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<bool>("ProvidesDispatchedServices")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Province")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("PublishStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("SecondaryKeywordsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SectionSettingsJson")
                         .HasColumnType("text");
 
                     b.Property<string>("ShortDescription")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<bool>("ShowCityAds")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowCityServices")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowHeroPrimaryButton")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowHeroSecondaryButton")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowHeroStats")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowInPublicList")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("TrustSectionJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TwitterCardType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("TwitterImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -5273,6 +5382,8 @@ namespace Salmandyar.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PublishStatus");
+
                     b.HasIndex("Slug")
                         .IsUnique();
 
@@ -5281,7 +5392,7 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.ToTable("Cities", (string)null);
                 });
 
-            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.CityService", b =>
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.CityArea", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -5295,20 +5406,128 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsCovered")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Neighborhood")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ServicesJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("SupportsDispatch")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CityId", "Name");
+
+                    b.ToTable("CityAreas", (string)null);
+                });
+
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.CityService", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CityDescription")
+                        .HasColumnType("text");
+
+                    b.Property<int>("CityId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CityTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("CoveredAreaNamesJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
                     b.Property<int>("EstimatedResponseMinutes")
                         .HasColumnType("integer");
 
                     b.Property<bool>("Has24HourService")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("IconName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LandingUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal?>("MaxPrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("MinPrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("PriceSource")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PriceUnit")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("PriceUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PricingNotes")
                         .HasColumnType("text");
 
+                    b.Property<string>("RequestUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<int>("ServiceDefinitionId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("ServiceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("ShowPricePublicly")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal?>("StartingPrice")
                         .HasColumnType("numeric");
@@ -15807,6 +16026,17 @@ namespace Salmandyar.Infrastructure.Migrations
                     b.Navigation("ContentTag");
                 });
 
+            modelBuilder.Entity("Salmandyar.Domain.Entities.Content.CityArea", b =>
+                {
+                    b.HasOne("Salmandyar.Domain.Entities.Content.City", "City")
+                        .WithMany("Areas")
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("City");
+                });
+
             modelBuilder.Entity("Salmandyar.Domain.Entities.Content.CityService", b =>
                 {
                     b.HasOne("Salmandyar.Domain.Entities.Content.City", "City")
@@ -18010,6 +18240,8 @@ namespace Salmandyar.Infrastructure.Migrations
 
             modelBuilder.Entity("Salmandyar.Domain.Entities.Content.City", b =>
                 {
+                    b.Navigation("Areas");
+
                     b.Navigation("CityServices");
                 });
 
