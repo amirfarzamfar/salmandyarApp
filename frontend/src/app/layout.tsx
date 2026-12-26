@@ -9,6 +9,7 @@ import { ToastProvider } from "@/components/ui/toast-provider";
 import { RealtimeNotificationListener } from "@/components/notifications/RealtimeNotificationListener";
 import IncompleteProfileModal from "@/components/profile-wizard/IncompleteProfileModal";
 import { NavigationHistoryTracker } from "@/components/navigation/NavigationHistoryTracker";
+import MobileBottomNavigation from "@/components/navigation/MobileBottomNavigation";
 import { OrganizationSchema, WebSiteSchema } from "@/lib/seo/structured-data";
 import { PWAProvider } from "@/providers/pwa-provider";
 import { PWAInstallPrompt, OfflineBanner } from "@/components/pwa/PWAInstallPrompt";
@@ -164,6 +165,7 @@ export default function RootLayout({
                   <RealtimeNotificationListener />
                   <IncompleteProfileModal />
                   {children}
+                  <MobileBottomNavigation />
                   <PWAInstallPrompt />
                 </TenantProvider>
               </UserProvider>

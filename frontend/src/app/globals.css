@@ -994,3 +994,76 @@ table {
     animation-delay: 600ms;
   }
 }
+
+/* ==========================================================================
+   ناوبری پایین موبایل (MobileBottomNavigation)
+   - فقط در صفحات عمومی موبایل نمایش داده می‌شود؛ کنترل مسیر در کامپوننت کلاینت است.
+   - در صفحاتی که نوار اقدام اختصاصی پایین دارند با نشانگر پنهان می‌شود.
+   ========================================================================== */
+:root {
+  --mbn-height: 64px; /* ارتفاع نوار بدون ناحیهٔ امن — معادل کلاس h-16 */
+  --mbn-raise: 10px; /* مقدار بالاآمدگی دکمهٔ مرکزی درخواست فوری */
+}
+
+/* فضای رزروشده در انتهای محتوا تا نوار، انتهای صفحه را نپوشاند. */
+[data-mobile-bottom-nav-spacer] {
+  display: block;
+  height: calc(var(--mbn-height) + var(--mbn-raise) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  [data-mobile-bottom-nav-spacer] {
+    display: none;
+  }
+}
+
+/* انتقال نرم هنگام پنهان/آشکار شدن (مثلاً باز شدن کیبورد). */
+[data-mobile-bottom-nav] {
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+/* پنهان‌سازی موقت هنگام باز بودن کیبورد موبایل. */
+[data-mobile-bottom-nav][data-keyboard-open="true"] {
+  transform: translateY(140%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* پنهان‌سازی هنگام باز بودن مودال/دیالوگ (Radix با data-state="open"). */
+body:has([role="dialog"][data-state="open"]) [data-mobile-bottom-nav],
+body:has([role="dialog"][data-state="open"]) [data-mobile-bottom-nav-spacer] {
+  display: none;
+}
+
+/* پنهان‌سازی در صفحاتی که خودشان نوار اقدام/ناوبری چسبان پایین دارند. */
+body:has([data-hide-mobile-bottom-nav]) [data-mobile-bottom-nav],
+body:has([data-hide-mobile-bottom-nav]) [data-mobile-bottom-nav-spacer] {
+  display: none;
+}
+
+/* انیمیشن ورود شیت تماس (بدون وابستگی به پلاگین animate). */
+@keyframes mbn-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes mbn-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+[data-mobile-contact-sheet] {
+  animation: mbn-sheet-in 0.24s ease-out;
+}
+
+.mbn-sheet-overlay {
+  animation: mbn-fade-in 0.2s ease-out;
+}

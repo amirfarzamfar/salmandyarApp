@@ -709,6 +709,7 @@ export default function AdsPageClient({
       {/* ============================== MOBILE BOTTOM NAV ============================== */}
       <nav
         aria-label="ناوبری آگهی‌ها"
+        data-hide-mobile-bottom-nav
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >

@@ -238,7 +238,7 @@ export function AdMobileActionBar({ adListingId, adTitle, hasDirectContact }: Ad
     <>
       {/* بدون backdrop-blur: این ویژگی یک containing block می‌سازد و باعث می‌شد مودال‌های
           fixed داخل نوار (مثل مودال ثبت درخواست) به‌جای کل صفحه، داخل خودِ نوار بچسبند. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-slate-200 bg-white/95 p-3 lg:hidden">
+      <div data-hide-mobile-bottom-nav className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-slate-200 bg-white/95 p-3 lg:hidden">
         <button
           type="button"
           onClick={handleChat}

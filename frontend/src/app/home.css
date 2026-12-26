@@ -29,47 +29,6 @@ body .home-request-dialog {
 body .home-request-dialog :is(button, a) { min-height: 44px; min-width: 44px; }
 body .home-request-dialog :is(input, textarea, select, button) { font-size: 1rem; }
 
-/* ————— نوار اقدام چسبان پایین در موبایل ————— */
-.home-action-bar {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  background: #ffffff;
-  border-top: 1px solid #cbdedb;
-  box-shadow: 0 -6px 20px -12px rgba(15, 23, 42, 0.35);
-  padding: 0.5rem max(1rem, env(safe-area-inset-right, 0px))
-    calc(0.5rem + env(safe-area-inset-bottom, 0px))
-    max(1rem, env(safe-area-inset-left, 0px));
-}
-.home-action-bar a {
-  display: flex;
-  flex: 1 1 0%;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-width: 0;
-  padding-inline: 0.5rem;
-  border-radius: 0.875rem;
-  font-weight: 700;
-  font-size: 0.8125rem;
-  line-height: 1.25;
-}
-/* دکمهٔ اصلی (ثبت درخواست) پهن‌تر از دو دکمهٔ کوتاه کنارش باشد */
-.home-action-bar__primary { flex: 1.7 1 0%; }
-/* پنهان‌سازی نوار وقتی لایهٔ شناور دیگری بالای صفحه است */
-body:has([role="dialog"][data-state="open"]) .home-action-bar,
-.salmandyar-home:has(nav button[aria-expanded="true"]) .home-action-bar,
-.salmandyar-home:has(input:focus, textarea:focus, select:focus) .home-action-bar {
-  display: none;
-}
-/* در دسکتاپ/تبلت بزرگ هرگز نمایش داده نمی‌شود */
-@media (min-width: 768px) {
-  .home-action-bar { display: none; }
-}
-
 /* ————— چیدمان موبایل ————— */
 @media (max-width: 767px) {
   .salmandyar-home {
@@ -193,7 +152,9 @@ body:has([role="dialog"][data-state="open"]) .home-action-bar,
   .salmandyar-home #process .grid p { text-align: start; }
 
   /* ————— فوتر آکاردئونی ————— */
-  .salmandyar-home footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  /* فضای پایین نوار ناوبری موبایل به‌صورت سراسری توسط اسپیسر
+     [data-mobile-bottom-nav-spacer] در globals.css تأمین می‌شود؛ بنابراین
+     نیاز به padding-bottom اضافه روی فوتر (مربوط به نوار قدیمی) نیست. */
   .salmandyar-home footer li a { display: flex; align-items: center; }
 }
 
