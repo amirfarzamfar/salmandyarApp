@@ -4634,6 +4634,427 @@ public static class DbInitializer
         return string.IsNullOrEmpty(slug) ? "city" : slug;
     }
 
+    // ==================== محتوای نمونهٔ شهرهای شاخص (تهران و کرج) ====================
+
+    /// <summary>تصویر شاخص مرتبط برای شهر تهران (پرستار و مراقبت از سالمند در منزل) به‌صورت مسیر محلی معتبر.</summary>
+    private const string TehranShowcaseImage = "/images/content/content-city-tehran.jpg";
+
+    /// <summary>تصویر شاخص مرتبط برای شهر کرج (مراقب و سالمند در منزل) به‌صورت مسیر محلی معتبر.</summary>
+    private const string KarajShowcaseImage = "/images/content/content-city-karaj.jpg";
+
+    /// <summary>مناطق و محله‌های نمونهٔ تهران (۲۲ منطقهٔ شهرداری + محله‌های شناخته‌شده).</summary>
+    private static readonly string[] TehranShowcaseAreas =
+    {
+        "منطقه ۱", "منطقه ۲", "منطقه ۳", "منطقه ۴", "منطقه ۵", "منطقه ۶", "منطقه ۷", "منطقه ۸",
+        "منطقه ۹", "منطقه ۱۰", "منطقه ۱۱", "منطقه ۱۲", "منطقه ۱۳", "منطقه ۱۴", "منطقه ۱۵", "منطقه ۱۶",
+        "منطقه ۱۷", "منطقه ۱۸", "منطقه ۱۹", "منطقه ۲۰", "منطقه ۲۱", "منطقه ۲۲",
+        "نیاوران", "تجریش", "زعفرانیه", "ولنجک", "الهیه", "فرمانیه", "کامرانیه", "اقدسیه", "ازگل", "سوهانک",
+        "شهرک غرب", "شهرک قدس", "شهرک نفت", "شهرک پرواز", "شهرک امید", "شهرک شهید محلاتی",
+        "سعادت‌آباد", "پونک", "ونک", "جنت‌آباد", "پاسداران", "یوسف‌آباد", "میرداماد", "جردن", "امیرآباد",
+        "گیشا (کوی نصر)", "شهرآرا", "کریم‌خان زند", "ولیعصر", "هفت‌تیر", "فردوسی", "جمهوری", "قیطریه",
+        "بهارستان", "مولوی", "دروازه شمیران", "دروازه دولت", "نارمک", "هفت‌حوض", "تهران‌نو", "رسالت",
+        "هنگام", "افسریه", "جوادیه", "خزانه", "شهرزیبا", "شهران", "اکباتان", "آیت‌الله سعیدی",
+        "یافت‌آباد", "کن", "مهرآباد", "آذربایجان", "صادقیه", "تهرانسر", "بلوار فردوس", "حکیمیه", "لویزان",
+        "استاد معین", "دولت‌آباد", "شهرک دانشگاه", "شهرک اکباتان",
+    };
+
+    /// <summary>مناطق و محله‌های نمونهٔ کرج (مناطق شهرداری + محله‌های شناخته‌شده).</summary>
+    private static readonly string[] KarajShowcaseAreas =
+    {
+        "منطقه ۱", "منطقه ۲", "منطقه ۳", "منطقه ۴", "منطقه ۵", "منطقه ۶", "منطقه ۷", "منطقه ۸",
+        "منطقه ۹", "منطقه ۱۰",
+        "گوهردشت", "مهرشهر", "عظیمیه", "جهانشهر", "باغستان", "کیان‌مهر", "اسلام‌آباد", "هفت‌تیر",
+        "دهقان‌ویلا", "مصطفی‌آباد", "وحدت", "کلاک", "آق‌تپه", "شمس‌آباد", "شهرک خاتم", "شهرک بنفشه",
+        "رجایی‌شهر", "حصارک", "گلسار", "ماهدشت", "محمدشهر", "مشکین‌آباد", "خرمدشت", "سرحدآباد",
+        "شهرک ابریشم", "فردیس", "گرمدره", "هشتگرد", "نظرآباد", "کمال‌شهر",
+    };
+
+    /// <summary>
+    /// مشخصات خدمت شهری نمونه (برای اتصال خدمت پایه به شهر).
+    /// <c>Code</c> کد معنایی خدمت (در دیتابیس‌های جدید) و <c>Title</c> عنوان فارسی خدمت پایه است؛
+    /// اتصال ابتدا با کد و در صورت نبود، با عنوان انجام می‌شود تا با همهٔ نسخه‌های دیتابیس سازگار باشد.
+    /// </summary>
+    private sealed record ShowcaseServiceSpec(
+        string Code, string Title, string CityTitle, string CityDescription, string ServiceType,
+        decimal? MinPrice, string? PriceUnit, bool ShowPrice,
+        int ResponseMinutes, bool Has24h, bool Featured);
+
+    /// <summary>خدمات نمونهٔ شهر تهران.</summary>
+    private static readonly ShowcaseServiceSpec[] TehranShowcaseServices =
+    {
+        new("ELDER", "سالمندیار", "پرستار و مراقب سالمند در منزل تهران",
+            "مراقبت شبانه‌روزی و شیفتی از سالمند در منزل؛ کمک در فعالیت‌های روزمره، مدیریت دارو، پایش علائم حیاتی و همراهی بیمار در تمام مناطق تهران.",
+            "حضوری", 350000m, "shift", true, 45, true, true),
+        new("ICU", "پرستار ICU در منزل", "پرستار ICU در منزل تهران",
+            "مراقبت ویژه از بیماران بستری در منزل؛ ونتیلاتور، تراکئوستومی، PEG و پایش مداوم توسط پرستار متخصص ICU.",
+            "حضوری", 5500000m, "daily", true, 60, true, true),
+        new("WOUND", "پانسمان", "پانسمان تخصصی زخم در منزل تهران",
+            "پانسمان زخم بستر، زخم دیابتی و زخم جراحی با جدیدترین پوشش‌های پزشکی توسط پرستار متخصص زخم.",
+            "حضوری", 550000m, "session", true, 60, false, true),
+        new("INJECTION", "تزریقات", "تزریقات و سرم‌تراپی در منزل تهران",
+            "تزریق عضلانی و وریدی و سرم‌تراپی در منزل با رعایت کامل اصول استریل توسط پرستار.",
+            "حضوری", null, null, false, 45, true, false),
+        new("PHYSIO", "فیزیوتراپی", "فیزیوتراپی در منزل تهران",
+            "توانبخشی حرکتی و فیزیوتراپی در منزل برای سالمندان و بیماران پس از عمل با فیزیوتراپیست مجرب.",
+            "حضوری", null, null, false, 90, false, false),
+        new("CATHETER", "تعویض سوند", "تعویض سوند در منزل تهران",
+            "تعویض سوند ادراری در منزل به‌صورت ایمن و استریل توسط پرستار.",
+            "حضوری", null, null, false, 60, false, false),
+        new("DOCTOR", "ویزیت پزشک عمومی", "ویزیت پزشک عمومی در منزل تهران",
+            "ویزیت و معاینهٔ بیمار در منزل توسط پزشک عمومی با صدور نسخه و درخواست آزمایش.",
+            "حضوری", null, null, false, 120, false, false),
+        new("SUCTION", "ساکشن", "ساکشن در منزل تهران",
+            "ساکشن ترشحات تنفسی در منزل برای بیماران با نیاز تنفسی.",
+            "حضوری", null, null, false, 60, false, false),
+        new("", "حمام بیمار", "حمام و استحمام بیمار در منزل تهران",
+            "کمک در استحمام بیمار و سالمند کم‌تحرک در منزل توسط مراقب آموزش‌دیده با رعایت اصول بهداشت و ایمنی.",
+            "حضوری", null, null, false, 90, false, false),
+    };
+
+    /// <summary>خدمات نمونهٔ شهر کرج.</summary>
+    private static readonly ShowcaseServiceSpec[] KarajShowcaseServices =
+    {
+        new("ELDER", "سالمندیار", "پرستار و مراقب سالمند در منزل کرج",
+            "مراقبت شبانه‌روزی و شیفتی از سالمند در منزل؛ کمک در فعالیت‌های روزمره، مدیریت دارو و همراهی بیمار در مناطق و شهرک‌های کرج.",
+            "حضوری", 350000m, "shift", true, 45, true, true),
+        new("ICU", "پرستار ICU در منزل", "پرستار ICU در منزل کرج",
+            "مراقبت ویژه از بیماران بستری در منزل؛ ونتیلاتور، تراکئوستومی و پایش مداوم توسط پرستار متخصص ICU.",
+            "حضوری", 5500000m, "daily", true, 60, true, true),
+        new("WOUND", "پانسمان", "پانسمان تخصصی زخم در منزل کرج",
+            "پانسمان زخم بستر، زخم دیابتی و زخم جراحی با جدیدترین پوشش‌های پزشکی توسط پرستار متخصص زخم.",
+            "حضوری", 550000m, "session", true, 60, false, true),
+        new("INJECTION", "تزریقات", "تزریقات و سرم‌تراپی در منزل کرج",
+            "تزریق عضلانی و وریدی و سرم‌تراپی در منزل با رعایت کامل اصول استریل توسط پرستار.",
+            "حضوری", null, null, false, 45, true, false),
+        new("PHYSIO", "فیزیوتراپی", "فیزیوتراپی در منزل کرج",
+            "توانبخشی حرکتی و فیزیوتراپی در منزل برای سالمندان و بیماران پس از عمل با فیزیوتراپیست مجرب.",
+            "حضوری", null, null, false, 90, false, false),
+        new("CATHETER", "تعویض سوند", "تعویض سوند در منزل کرج",
+            "تعویض سوند ادراری در منزل به‌صورت ایمن و استریل توسط پرستار.",
+            "حضوری", null, null, false, 60, false, false),
+        new("DOCTOR", "ویزیت پزشک عمومی", "ویزیت پزشک عمومی در منزل کرج",
+            "ویزیت و معاینهٔ بیمار در منزل توسط پزشک عمومی با صدور نسخه و درخواست آزمایش.",
+            "حضوری", null, null, false, 120, false, false),
+        new("SUCTION", "ساکشن", "ساکشن در منزل کرج",
+            "ساکشن ترشحات تنفسی در منزل برای بیماران با نیاز تنفسی.",
+            "حضوری", null, null, false, 60, false, false),
+        new("", "حمام بیمار", "حمام و استحمام بیمار در منزل کرج",
+            "کمک در استحمام بیمار و سالمند کم‌تحرک در منزل توسط مراقب آموزش‌دیده با رعایت اصول بهداشت و ایمنی.",
+            "حضوری", null, null, false, 90, false, false),
+    };
+
+    /// <summary>
+    /// تکمیل idempotent محتوای غنی و سئو-محور شهرهای شاخص (تهران و کرج) به‌عنوان الگوی سایر شهرها.
+    /// محتوای متنی فقط در «نخستین اجرا» (وقتی HeroTitle خالی است) نوشته می‌شود تا ویرایش‌های بعدی
+    /// ادمین بازنویسی نشوند؛ اما مناطق و خدمات شهری همیشه به‌صورت idempotent تکمیل می‌شوند.
+    /// </summary>
+    private static async Task SeedShowcaseCitiesAsync(ApplicationDbContext context)
+    {
+        var jsonOptions = CreateContentJsonOptions();
+        var now = DateTime.UtcNow;
+
+        var definitions = await context.ServiceDefinitions.AsNoTracking().ToListAsync();
+
+        // تطبیق خدمات نمونه با تعریف‌های خدمت پایه؛ ابتدا با «کد» و در صورت نبود با «عنوان فارسی».
+        // این کار سامانه را با هر دو نوع دیتابیس (کدهای معنایی و کدهای قدیمی legacy) سازگار می‌کند.
+        var defByCode = new Dictionary<string, ServiceDefinition>(StringComparer.OrdinalIgnoreCase);
+        var defByTitle = new Dictionary<string, ServiceDefinition>(StringComparer.Ordinal);
+        foreach (var def in definitions)
+        {
+            if (!string.IsNullOrWhiteSpace(def.Code))
+                defByCode[def.Code.Trim()] = def;
+            var title = def.Title?.Trim();
+            if (!string.IsNullOrWhiteSpace(title) && !defByTitle.ContainsKey(title))
+                defByTitle[title] = def;
+        }
+
+        // نقشهٔ «شناسهٔ خدمت پایه → نامک لندینگ سئو» برای ساختن نشانی مقصد (LandingUrl) خدمات شهری.
+        var landingByDefId = new Dictionary<int, string>();
+        var landingProfiles = await context.ServiceSeoProfiles.AsNoTracking()
+            .Select(p => new { p.ServiceDefinitionId, p.Slug })
+            .ToListAsync();
+        foreach (var p in landingProfiles)
+        {
+            if (!string.IsNullOrWhiteSpace(p.Slug))
+                landingByDefId[p.ServiceDefinitionId] = p.Slug.Trim();
+        }
+
+        foreach (var slug in new[] { "tehran", "karaj" })
+        {
+            var city = await context.Cities
+                .Include(c => c.Areas)
+                .Include(c => c.CityServices)
+                .FirstOrDefaultAsync(c => c.Slug == slug);
+            if (city == null) continue;
+
+            if (string.IsNullOrWhiteSpace(city.HeroTitle))
+            {
+                if (slug == "tehran") ApplyTehranShowcaseContent(city, jsonOptions, now);
+                else ApplyKarajShowcaseContent(city, jsonOptions, now);
+            }
+
+            // اطمینان از درستی تصویر شاخص؛ اگر خالی یا آدرس تولید تصویر بیرونی (ناتوان) باشد، با مسیر محلی جایگزین می‌شود.
+            EnsureShowcaseImage(city, slug == "tehran" ? TehranShowcaseImage : KarajShowcaseImage);
+
+            EnsureShowcaseAreas(city, slug == "tehran" ? TehranShowcaseAreas : KarajShowcaseAreas, slug == "tehran", now);
+            EnsureShowcaseServices(
+                city,
+                slug == "tehran" ? TehranShowcaseServices : KarajShowcaseServices,
+                defByCode,
+                defByTitle,
+                landingByDefId,
+                now);
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>محتوای کامل و سئو-محور شهر تهران.</summary>
+    private static void ApplyTehranShowcaseContent(City city, JsonSerializerOptions json, DateTime now)
+    {
+        city.Province = "تهران";
+        city.ShortDescription =
+            "مرکز خدمات پرستاری و مراقبت از سالمند در منزل تهران؛ پوشش ۲۲ منطقه با پرستار متخصص، مراقب سالمند، تزریقات، پانسمان و فیزیوتراپی در منزل.";
+        city.AboutRegion =
+            "<p>تهران، پایتخت ایران و پرجمعیت‌ترین شهر کشور، بزرگ‌ترین بازار خدمات پرستاری و مراقبت از سالمند در منزل را دارد. در این کلان‌شهر، خانواده‌ها برای نگهداری از والدین سالمند خود بیش از هر جای دیگری به خدمات پرستاری در منزل نیاز پیدا می‌کنند. سالمندیار با شبکه‌ای از پرستاران و مراقبان تأییدشده، این خدمات را در تمام ۲۲ منطقهٔ شهرداری تهران و شهرهای پیرامون ارائه می‌دهد.</p>" +
+            "<h2>خدمات پرستاری و مراقبت از سالمند در تهران</h2>" +
+            "<p>خدمات سالمندیار در تهران شامل پرستار و مراقب سالمند، مراقبت شبانه‌روزی، پرستار بیمار و ICU در منزل، تزریقات و سرم‌تراپی، پانسمان تخصصی زخم، تعویض سوند، فیزیوتراپی و ویزیت پزشک در منزل است. تمام خدمات توسط نیروهای آموزش‌دیده و دارای مدارک معتبر و با رعایت اصول استریل و ایمنی ارائه می‌شوند.</p>" +
+            "<h2>پوشش مناطق تهران</h2>" +
+            "<p>تیم سالمندیار در مناطق شمالی از جمله نیاوران، تجریش، زعفرانیه، ولنجک، الهیه و شهرک غرب؛ در مناطق مرکزی مانند سعادت‌آباد، پونک، ونک، جنت‌آباد، پاسداران، یوسف‌آباد و میرداماد؛ و در مناطق جنوبی و شرقی مانند ری، جوادیه، خزانه، افسریه، تهران‌پارس و حکیمیه فعال است. فهرست کامل مناطق و محله‌های تحت پوشش در بخش «مناطق تحت پوشش» همین صفحه آمده است.</p>" +
+            "<h2>چرا سالمندیار را انتخاب کنیم؟</h2>" +
+            "<ul><li>نیروهای تأییدشده و دارای مدارک هویتی و حرفه‌ای</li><li>پاسخ‌گویی و اعزام سریع در سطح تهران</li><li>شفافیت در هزینه‌ها و مشاورهٔ رایگان پیش از انتخاب پرستار</li><li>پشتیبانی ۲۴ ساعته و امکان تغییر نیرو در صورت نارضایتی</li><li>امکان ثبت آگهی برای خانواده‌ها و ارائه‌دهندگان خدمات</li></ul>" +
+            "<h2>هزینهٔ پرستار و مراقب سالمند در تهران</h2>" +
+            "<p>هزینهٔ خدمات پرستاری در تهران به نوع خدمت، شیفت کاری (ساعتی، روزانه، شبانه و شبانه‌روزی) و سطح تخصص نیرو بستگی دارد. برای دریافت برآورد دقیق و شفاف، کافی است درخواست خود را ثبت کنید تا کارشناسان سالمندیار با شما تماس بگیرند.</p>" +
+            "<h2>ثبت درخواست خدمات در تهران</h2>" +
+            "<p>برای دریافت پرستار یا مراقب سالمند در تهران، فرم «ثبت درخواست خدمات» را تکمیل کنید یا با شمارهٔ تماس ما در ارتباط باشید. همچنین می‌توانید آگهی نیاز خود را ثبت کنید تا ارائه‌دهندگان فعال تهران آن را ببینند.</p>";
+        city.HeroTitle = "خدمات پرستاری و مراقبت از سالمند در تهران";
+        city.HeroSubtitle = "درخواست پرستار و مراقب سالمند، تزریقات و پانسمان در منزل به‌همراه مشاهدهٔ آگهی‌های مراقبتی در تمام مناطق تهران";
+        city.HeroDescription = "سالمندیار با تیمی از پرستاران و مراقبان تأییدشده، خدمات مراقبت از سالمند را در ۲۲ منطقهٔ شهرداری تهران و شهرهای پیرامون ارائه می‌دهد. کافی است درخواست خود را ثبت کنید تا کارشناسان ما در کوتاه‌ترین زمان با شما تماس بگیرند.";
+        city.HeroPrimaryButtonText = "ثبت درخواست خدمات";
+        city.HeroPrimaryButtonUrl = "/portal/home-care/request";
+        city.HeroSecondaryButtonText = "مشاهدهٔ آگهی‌های تهران";
+        city.HeroSecondaryButtonUrl = "/ads?prov=تهران";
+        city.ShowHeroPrimaryButton = true;
+        city.ShowHeroSecondaryButton = true;
+        city.ShowHeroStats = true;
+        city.ShowCityServices = true;
+        city.ShowCityAds = true;
+        city.MetaTitle = "پرستار و مراقب سالمند در منزل تهران | خدمات ۲۴ ساعتهٔ سالمندیار";
+        city.MetaDescription = "خدمات پرستاری و مراقبت از سالمند در منزل تهران؛ پوشش تمام ۲۲ منطقه با پرستار و مراقب سالمند، تزریقات، پانسمان و فیزیوتراپی. ثبت درخواست سریع و مشاهدهٔ آگهی‌های مراقبتی تهران.";
+        city.PrimaryKeyword = "پرستار در منزل تهران";
+        city.SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+        {
+            "مراقب سالمند در تهران", "پرستار سالمند تهران", "تزریقات در منزل تهران", "پانسمان در منزل تهران",
+            "فیزیوتراپی در منزل تهران", "استخدام پرستار در تهران", "خدمات پرستاری شبانه‌روزی تهران", "هزینه پرستار در منزل تهران"
+        }, json);
+        city.CanonicalUrl = "https://salmandyar.com/cities/tehran";
+        city.OgTitle = "پرستار و مراقب سالمند در منزل تهران | سالمندیار";
+        city.OgDescription = city.MetaDescription;
+        city.TwitterCardType = "summary_large_image";
+        city.CoverImageUrl = TehranShowcaseImage;
+        city.OgImageUrl = TehranShowcaseImage;
+        city.TwitterImageUrl = TehranShowcaseImage;
+        city.PhoneNumber = string.IsNullOrWhiteSpace(city.PhoneNumber) ? "021-91009000" : city.PhoneNumber;
+        city.CoveredAreas = JsonSerializer.Serialize(new[]
+        {
+            "تمام ۲۲ منطقهٔ شهرداری تهران", "شمال تهران: نیاوران، تجریش، زعفرانیه، ولنجک",
+            "مرکز تهران: سعادت‌آباد، ونک، پونک، یوسف‌آباد", "جنوب و شرق تهران: ری، جوادیه، افسریه، تهران‌پارس",
+            "شهرهای پیرامون: شهریار، اسلامشهر، پردیس"
+        }, json);
+        city.LocalFAQs = JsonSerializer.Serialize(new[]
+        {
+            new { q = "چگونه در تهران پرستار یا مراقب سالمند در منزل دریافت کنم؟", a = "کافی است فرم «ثبت درخواست خدمات» همین صفحه را پر کنید یا با شمارهٔ ۰۲۱-۹۱۰۰۹۰۰۰ تماس بگیرید؛ کارشناسان ما نوع خدمت، شیفت و منطقهٔ شما را ثبت و پرستار مناسب را معرفی می‌کنند." },
+            new { q = "سالمندیار در کدام مناطق تهران خدمات ارائه می‌دهد؟", a = "خدمات سالمندیار تمام ۲۲ منطقهٔ شهرداری تهران و بسیاری از محله‌های شمال، مرکز و جنوب شهر را پوشش می‌دهد. فهرست کامل مناطق در همین صفحه آمده است." },
+            new { q = "هزینهٔ پرستار و مراقب سالمند در تهران چقدر است؟", a = "هزینه بر اساس نوع خدمت و شیفت (ساعتی، روزانه، شبانه و شبانه‌روزی) متفاوت است. برای دریافت برآورد دقیق، درخواست خود را ثبت کنید تا کارشناسان ما قیمت شفاف اعلام کنند." },
+            new { q = "آیا خدمات شبانه‌روزی و ۲۴ ساعته در تهران دارید؟", a = "بله. بخشی از خدمات مانند مراقبت از سالمند و پرستار ICU به‌صورت ۲۴ ساعته و در تمام روزهای هفته از جمله تعطیلات ارائه می‌شود." },
+            new { q = "آیا می‌توانم پرستار یا مراقب را خودم انتخاب کنم؟", a = "در صورت وجود گزینه‌های متعدد در منطقهٔ شما، تیم پشتیبانی سالمندیار مشخصات چند پرستار یا مراقب تأییدشده را برای انتخاب شما ارائه می‌کند." },
+            new { q = "برای ثبت آگهی استخدام پرستار در تهران چه کنم؟", a = "از بخش «ثبت آگهی» می‌توانید آگهی نیاز خود به پرستار یا مراقب را رایگان ثبت کنید تا پرستاران فعال تهران آن را ببینند." }
+        }, json);
+        city.MarketStatus = CityMarketStatus.FullyOperational;
+        city.AcceptsServiceRequests = true;
+        city.AcceptsAdListings = true;
+        city.AcceptsNurseRecruitment = true;
+        city.ProvidesDispatchedServices = true;
+        city.AdOnlyMarket = false;
+        city.ShowInPublicList = true;
+        city.PublishStatus = CityPublishStatus.Published;
+        city.IsNoIndex = false;
+        city.IsNoFollow = false;
+        city.IsActive = true;
+        city.Latitude = 35.6892;
+        city.Longitude = 51.3890;
+        city.PublishedAt ??= now;
+        city.UpdatedAt = now;
+    }
+
+    /// <summary>محتوای کامل و سئو-محور شهر کرج.</summary>
+    private static void ApplyKarajShowcaseContent(City city, JsonSerializerOptions json, DateTime now)
+    {
+        city.Province = "البرز";
+        city.ShortDescription =
+            "خدمات پرستاری و مراقبت از سالمند در منزل کرج؛ پوشش مناطق، محله‌ها و شهرک‌ها با پرستار و مراقب سالمند، تزریقات، پانسمان و فیزیوتراپی در منزل.";
+        city.AboutRegion =
+            "<p>کرج، مرکز استان البرز، یکی از پرجمعیت‌ترین شهرهای ایران و از بازارهای مهم خدمات پرستاری و مراقبت از سالمند در منزل است. نزدیکی کرج به تهران و مهاجرت گسترده به این شهر، تقاضا برای مراقبت از سالمندان را در سال‌های اخیر افزایش داده است. سالمندیار با شبکه‌ای از پرستاران و مراقبان تأییدشده، خدمات مراقبتی را در مناطق، محله‌ها و شهرک‌های کرج و شهرهای پیرامون ارائه می‌دهد.</p>" +
+            "<h2>خدمات پرستاری و مراقبت از سالمند در کرج</h2>" +
+            "<p>خدمات سالمندیار در کرج شامل پرستار و مراقب سالمند، مراقبت شبانه‌روزی، پرستار بیمار و ICU در منزل، تزریقات و سرم‌تراپی، پانسمان تخصصی زخم، تعویض سوند، فیزیوتراپی و ویزیت پزشک در منزل است. خدمات توسط نیروهای آموزش‌دیده و دارای مدارک معتبر و با رعایت اصول ایمنی و استریل ارائه می‌شوند.</p>" +
+            "<h2>پوشش مناطق کرج</h2>" +
+            "<p>تیم سالمندیار در محله‌ها و شهرک‌های کرج از جمله گوهردشت، مهرشهر، عظیمیه، جهانشهر، باغستان، کیان‌مهر، هفت‌تیر، دهقان‌ویلا و همچنین شهرهای پیرامون مانند فردیس، گرمدره، ماهدشت، محمدشهر، هشتگرد و نظرآباد فعال است. فهرست کامل مناطق در بخش «مناطق تحت پوشش» همین صفحه آمده است.</p>" +
+            "<h2>چرا سالمندیار در کرج؟</h2>" +
+            "<ul><li>نیروهای تأییدشده و دارای مدارک هویتی و حرفه‌ای</li><li>پوشش مناطق و شهرک‌های مختلف کرج</li><li>شفافیت در هزینه‌ها و مشاورهٔ رایگان پیش از انتخاب پرستار</li><li>پشتیبانی ۲۴ ساعته و امکان تغییر نیرو در صورت نارضایتی</li><li>امکان ثبت آگهی برای خانواده‌ها و ارائه‌دهندگان خدمات</li></ul>" +
+            "<h2>هزینهٔ پرستار و مراقب سالمند در کرج</h2>" +
+            "<p>هزینهٔ خدمات پرستاری در کرج به نوع خدمت، شیفت کاری و سطح تخصص نیرو بستگی دارد. برای دریافت برآورد دقیق و شفاف، درخواست خود را ثبت کنید تا کارشناسان سالمندیار با شما تماس بگیرند.</p>" +
+            "<h2>ثبت درخواست خدمات در کرج</h2>" +
+            "<p>برای دریافت پرستار یا مراقب سالمند در کرج، فرم «ثبت درخواست خدمات» را تکمیل کنید یا با شمارهٔ تماس ما در ارتباط باشید. همچنین می‌توانید آگهی نیاز خود را ثبت کنید تا ارائه‌دهندگان فعال کرج آن را ببینند.</p>";
+        city.HeroTitle = "خدمات پرستاری و مراقبت از سالمند در کرج";
+        city.HeroSubtitle = "درخواست پرستار و مراقب سالمند، تزریقات و پانسمان در منزل به‌همراه مشاهدهٔ آگهی‌های مراقبتی در مناطق و شهرک‌های کرج";
+        city.HeroDescription = "سالمندیار با تیمی از پرستاران و مراقبان تأییدشده، خدمات مراقبت از سالمند را در مناطق و شهرک‌های کرج و شهرهای پیرامون ارائه می‌دهد. کافی است درخواست خود را ثبت کنید تا کارشناسان ما با شما تماس بگیرند.";
+        city.HeroPrimaryButtonText = "ثبت درخواست خدمات";
+        city.HeroPrimaryButtonUrl = "/portal/home-care/request";
+        city.HeroSecondaryButtonText = "مشاهدهٔ آگهی‌های کرج";
+        city.HeroSecondaryButtonUrl = "/ads?prov=البرز";
+        city.ShowHeroPrimaryButton = true;
+        city.ShowHeroSecondaryButton = true;
+        city.ShowHeroStats = true;
+        city.ShowCityServices = true;
+        city.ShowCityAds = true;
+        city.MetaTitle = "پرستار و مراقب سالمند در منزل کرج | خدمات ۲۴ ساعتهٔ سالمندیار";
+        city.MetaDescription = "خدمات پرستاری و مراقبت از سالمند در منزل کرج؛ پوشش مناطق و شهرک‌های کرج با پرستار و مراقب سالمند، تزریقات، پانسمان و فیزیوتراپی. ثبت درخواست سریع و مشاهدهٔ آگهی‌ها.";
+        city.PrimaryKeyword = "پرستار در منزل کرج";
+        city.SecondaryKeywordsJson = JsonSerializer.Serialize(new[]
+        {
+            "مراقب سالمند در کرج", "پرستار سالمند کرج", "تزریقات در منزل کرج", "پانسمان در منزل کرج",
+            "فیزیوتراپی در منزل کرج", "استخدام پرستار در کرج", "خدمات پرستاری شبانه‌روزی کرج", "هزینه پرستار در منزل کرج"
+        }, json);
+        city.CanonicalUrl = "https://salmandyar.com/cities/karaj";
+        city.OgTitle = "پرستار و مراقب سالمند در منزل کرج | سالمندیار";
+        city.OgDescription = city.MetaDescription;
+        city.TwitterCardType = "summary_large_image";
+        city.CoverImageUrl = KarajShowcaseImage;
+        city.OgImageUrl = KarajShowcaseImage;
+        city.TwitterImageUrl = KarajShowcaseImage;
+        city.PhoneNumber = string.IsNullOrWhiteSpace(city.PhoneNumber) ? "026-91009000" : city.PhoneNumber;
+        city.CoveredAreas = JsonSerializer.Serialize(new[]
+        {
+            "مناطق ۱ تا ۱۰ کرج", "گوهردشت، مهرشهر، عظیمیه، جهانشهر",
+            "باغستان، کیان‌مهر، هفت‌تیر، دهقان‌ویلا", "فردیس، گرمدره، ماهدشت، محمدشهر",
+            "هشتگرد، نظرآباد، کمال‌شهر"
+        }, json);
+        city.LocalFAQs = JsonSerializer.Serialize(new[]
+        {
+            new { q = "چگونه در کرج پرستار یا مراقب سالمند در منزل دریافت کنم؟", a = "فرم «ثبت درخواست خدمات» همین صفحه را پر کنید یا با شمارهٔ ۰۲۶-۹۱۰۰۹۰۰۰ تماس بگیرید؛ کارشناسان ما نوع خدمت، شیفت و منطقهٔ شما را ثبت و پرستار مناسب را معرفی می‌کنند." },
+            new { q = "سالمندیار در کدام مناطق کرج خدمات ارائه می‌دهد؟", a = "خدمات سالمندیار در مناطق و شهرک‌های مختلف کرج از جمله گوهردشت، مهرشهر، عظیمیه، جهانشهر، باغستان و کیان‌مهر و همچنین شهرهای پیرامون ارائه می‌شود. فهرست کامل در همین صفحه آمده است." },
+            new { q = "هزینهٔ پرستار و مراقب سالمند در کرج چقدر است؟", a = "هزینه بر اساس نوع خدمت و شیفت (ساعتی، روزانه، شبانه و شبانه‌روزی) متفاوت است. برای دریافت برآورد دقیق، درخواست خود را ثبت کنید تا کارشناسان ما قیمت شفاف اعلام کنند." },
+            new { q = "آیا خدمات شبانه‌روزی در کرج دارید؟", a = "بله. بخشی از خدمات مانند مراقبت از سالمند و پرستار ICU به‌صورت ۲۴ ساعته و در تمام روزهای هفته از جمله تعطیلات ارائه می‌شود." },
+            new { q = "برای ثبت آگهی استخدام پرستار در کرج چه کنم؟", a = "از بخش «ثبت آگهی» می‌توانید آگهی نیاز خود به پرستار یا مراقب را رایگان ثبت کنید تا پرستاران فعال کرج آن را ببینند." }
+        }, json);
+        city.MarketStatus = CityMarketStatus.FullyOperational;
+        city.AcceptsServiceRequests = true;
+        city.AcceptsAdListings = true;
+        city.AcceptsNurseRecruitment = true;
+        city.ProvidesDispatchedServices = true;
+        city.AdOnlyMarket = false;
+        city.ShowInPublicList = true;
+        city.PublishStatus = CityPublishStatus.Published;
+        city.IsNoIndex = false;
+        city.IsNoFollow = false;
+        city.IsActive = true;
+        city.Latitude = 35.8327;
+        city.Longitude = 50.9915;
+        city.PublishedAt ??= now;
+        city.UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// اطمینان از اینکه تصویر شاخص شهر به یک مسیر معتبر اشاره می‌کند.
+    /// اگر تصویر پوشش خالی باشد یا به آدرس تولید تصویر بیرونی (که دیگر پاسخ نمی‌دهد) اشاره کند،
+    /// با مسیر محلی صحیح جایگزین می‌شود؛ در غیر این صورت مقدار فعلی (ویرایش ادمین) دست‌نخورده می‌ماند.
+    /// </summary>
+    private static void EnsureShowcaseImage(City city, string image)
+    {
+        static bool IsBrokenOrEmpty(string? url) =>
+            string.IsNullOrWhiteSpace(url) || url.Contains("coresg-normal.trae.ai", StringComparison.OrdinalIgnoreCase);
+
+        if (IsBrokenOrEmpty(city.CoverImageUrl)) city.CoverImageUrl = image;
+        if (IsBrokenOrEmpty(city.OgImageUrl)) city.OgImageUrl = image;
+        if (IsBrokenOrEmpty(city.TwitterImageUrl)) city.TwitterImageUrl = image;
+    }
+
+    /// <summary>افزودن idempotent مناطق یک شهر (بدون ایجاد تکراری).</summary>
+    private static void EnsureShowcaseAreas(City city, string[] areaNames, bool supportsDispatch, DateTime now)
+    {
+        var existing = new HashSet<string>(city.Areas.Select(a => a.Name), StringComparer.Ordinal);
+        var order = city.Areas.Count == 0 ? 0 : city.Areas.Max(a => a.DisplayOrder);
+
+        foreach (var areaName in areaNames)
+        {
+            if (!existing.Add(areaName)) continue;
+            city.Areas.Add(new CityArea
+            {
+                Name = areaName,
+                IsCovered = true,
+                SupportsDispatch = supportsDispatch,
+                IsActive = true,
+                DisplayOrder = ++order,
+                CreatedAt = now
+            });
+        }
+    }
+
+    /// <summary>
+    /// افزودن idempotent خدمات یک شهر با اتصال به ServiceDefinition (بدون ایجاد خدمت تکراری).
+    /// اتصال ابتدا با <c>Code</c> و در صورت نبود با <c>Title</c> فارسی انجام می‌شود تا با دیتابیس‌های
+    /// قدیمی (کدهای SERVICE-N) هم سازگار باشد. نشانی مقصد از نامک لندینگ سئو ساخته می‌شود.
+    /// </summary>
+    private static void EnsureShowcaseServices(
+        City city,
+        ShowcaseServiceSpec[] specs,
+        Dictionary<string, ServiceDefinition> defByCode,
+        Dictionary<string, ServiceDefinition> defByTitle,
+        Dictionary<int, string> landingByDefId,
+        DateTime now)
+    {
+        var existingDefIds = new HashSet<int>(city.CityServices.Select(cs => cs.ServiceDefinitionId));
+        var order = city.CityServices.Count == 0 ? 0 : city.CityServices.Max(cs => cs.DisplayOrder);
+
+        foreach (var spec in specs)
+        {
+            ServiceDefinition? def = null;
+            if (!string.IsNullOrWhiteSpace(spec.Code))
+                defByCode.TryGetValue(spec.Code, out def);
+            if (def == null && !string.IsNullOrWhiteSpace(spec.Title))
+                defByTitle.TryGetValue(spec.Title, out def);
+            if (def == null) continue;
+            if (!existingDefIds.Add(def.Id)) continue;
+
+            // نشانی لندینگ فقط وقتی ساخته می‌شود که نامک واقعی (نه لندینگ جایگزین service-landing-*) داشته باشیم.
+            string? landingUrl = null;
+            if (landingByDefId.TryGetValue(def.Id, out var landingSlug) &&
+                !landingSlug.StartsWith("service-landing-", StringComparison.OrdinalIgnoreCase))
+            {
+                landingUrl = "/services/" + landingSlug;
+            }
+
+            city.CityServices.Add(new CityService
+            {
+                ServiceDefinitionId = def.Id,
+                IsActive = true,
+                CityTitle = spec.CityTitle,
+                CityDescription = spec.CityDescription,
+                ServiceType = spec.ServiceType,
+                MinPrice = spec.MinPrice,
+                PriceUnit = spec.PriceUnit,
+                ShowPricePublicly = spec.ShowPrice,
+                EstimatedResponseMinutes = spec.ResponseMinutes,
+                Has24HourService = spec.Has24h,
+                IsFeatured = spec.Featured,
+                RequestUrl = "/portal/home-care/request",
+                LandingUrl = landingUrl,
+                DisplayOrder = ++order,
+                CreatedAt = now
+            });
+        }
+    }
+
     private static async Task SeedContentPlatformAsync(ApplicationDbContext context, bool includeSampleContent = true)
     {
         var jsonOptions = CreateContentJsonOptions();
@@ -5361,6 +5782,11 @@ public static class DbInitializer
 
         // 13. منوی پیش‌فرض سایت (منوی اصلی هدر) به صورت ایدمپوتنت
         await SeedDefaultNavigationMenuAsync(context);
+
+        // 14. تکمیل محتوای غنی سئو-محور و مناطق تهران و کرج به‌عنوان الگوی نمونهٔ سایر شهرها (ایدِمپوتنت).
+        // متن‌ها فقط در نخستین اجرا (وقتی HeroTitle خالی است) نوشته می‌شوند تا ویرایش ادمین بازنویسی نشود؛
+        // مناطق و خدمات هر بار به‌صورت ایدِمپوتنت تکمیل می‌شوند.
+        await SeedShowcaseCitiesAsync(context);
     }
 
     /// <summary>

@@ -51,10 +51,19 @@ type Params = { params: Promise<{ slug: string }> };
 
 /** مسیرهای واقعی موجود برای اتصال دکمه‌های اقدام. */
 const REQUEST_URL = '/portal/home-care/request';
+/** فرم درخواست فوری (بدون ثبت‌نام) برای همهٔ خدمات، از جمله تزریقات. */
+const GUEST_REQUEST_URL = '/guest-request';
 const FAMILY_ADS_URL = '/portal/my-ads';
 const PROVIDER_ADS_URL = '/nurse-portal/my-ads';
 const COOPERATION_URL = '/cooperation';
 const ADS_BROWSE_URL = '/ads';
+
+/** مسیر ثبت درخواست خدمات: همهٔ خدمات (از جمله تزریقات) → فرم درخواست فوری عمومی. */
+function serviceRequestHref(service: CityServicePublic): string {
+  return service.serviceDefinitionId
+    ? `${GUEST_REQUEST_URL}?serviceDefinitionId=${service.serviceDefinitionId}`
+    : GUEST_REQUEST_URL;
+}
 
 const MARKET_STATUS_LABELS: Record<string, string> = {
   Planning: 'در حال برنامه‌ریزی',
@@ -184,7 +193,11 @@ function servicePriceText(service: CityServicePublic): { text: string; muted: bo
 function ServiceCard({ service, cityName }: { service: CityServicePublic; cityName: string }) {
   const price = servicePriceText(service);
   const href = service.landingUrl || (service.serviceSlug ? `/services/${service.serviceSlug}` : REQUEST_URL);
-  const requestHref = service.requestUrl || REQUEST_URL;
+  // ادمین می‌تواند مسیر اختصاصی تعیین کند؛ در غیر این صورت بر اساس نوع خدمت انتخاب می‌شود.
+  const requestHref =
+    service.requestUrl && service.requestUrl !== REQUEST_URL
+      ? service.requestUrl
+      : serviceRequestHref(service);
   return (
     <div className="group flex flex-col gap-4 p-5 rounded-2xl bg-white border border-gray-100 hover:border-teal-200 hover:shadow-md transition">
       <div className="flex items-start gap-4">
@@ -415,7 +428,7 @@ export default async function CityDetailPage({ params }: Params) {
     if (c.showHeroPrimaryButton !== false && c.heroPrimaryButtonText && c.heroPrimaryButtonUrl) {
       return { text: c.heroPrimaryButtonText, url: c.heroPrimaryButtonUrl };
     }
-    if (acceptsServiceRequests) return { text: `ثبت درخواست خدمات در ${c.name}`, url: REQUEST_URL };
+    if (acceptsServiceRequests) return { text: `ثبت درخواست خدمات در ${c.name}`, url: GUEST_REQUEST_URL };
     if (acceptsAdListings) return { text: `مشاهده آگهی‌های ${c.name}`, url: ADS_BROWSE_URL };
     return null;
   })();
@@ -440,7 +453,7 @@ export default async function CityDetailPage({ params }: Params) {
 
   // دکمه‌های اقدام سریع بر اساس وضعیت واقعی بازار
   const quickActions = [
-    acceptsServiceRequests && { text: 'ثبت درخواست خدمات', href: REQUEST_URL, icon: <ClipboardList size={16} />, primary: true },
+    acceptsServiceRequests && { text: 'ثبت درخواست خدمات', href: GUEST_REQUEST_URL, icon: <ClipboardList size={16} />, primary: true },
     acceptsAdListings && { text: `مشاهده آگهی‌های ${c.name}`, href: ADS_BROWSE_URL, icon: <Megaphone size={16} />, primary: false },
     acceptsAdListings && { text: 'ثبت آگهی استخدام', href: FAMILY_ADS_URL, icon: <FileText size={16} />, primary: false },
     acceptsNurseRecruitment && { text: 'ثبت‌نام به‌عنوان پرستار', href: COOPERATION_URL, icon: <UserCheck size={16} />, primary: false },
@@ -830,7 +843,7 @@ export default async function CityDetailPage({ params }: Params) {
                       </p>
                       <div className="flex flex-col sm:flex-row gap-3">
                         <Link
-                          href={REQUEST_URL}
+                          href={GUEST_REQUEST_URL}
                           className="inline-flex items-center justify-center gap-2 h-13 px-7 rounded-2xl bg-white text-teal-700 font-black hover:bg-gray-50 transition shadow-2xl py-3"
                         >
                           <ClipboardList size={18} />
@@ -919,7 +932,7 @@ export default async function CityDetailPage({ params }: Params) {
                   <div className="space-y-2.5">
                     {acceptsServiceRequests && (
                       <Link
-                        href={REQUEST_URL}
+                        href={GUEST_REQUEST_URL}
                         className="block w-full h-13 rounded-xl bg-gradient-to-l from-teal-500 to-blue-600 text-white font-black text-center leading-[3.25rem] hover:shadow-lg hover:shadow-teal-500/20 transition py-3"
                       >
                         ثبت درخواست خدمت
