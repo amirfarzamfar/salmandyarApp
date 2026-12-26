@@ -113,11 +113,12 @@ export function OfflineBanner() {
         اتصال اینترنت برقرار نیست — اطلاعات در حالت آفلاین به‌روز نمی‌باشند
       </span>
       <button
+        type="button"
         onClick={() => setHidden(true)}
-        className="mr-2 p-1 rounded-md hover:bg-amber-100 text-amber-600"
-        aria-label="بستن"
+        className="pointer-events-auto mr-2 grid h-7 w-7 shrink-0 place-items-center rounded-md text-amber-600 transition-colors hover:bg-amber-100"
+        aria-label="بستن اعلان"
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="w-4 h-4" />
       </button>
     </div>
   );

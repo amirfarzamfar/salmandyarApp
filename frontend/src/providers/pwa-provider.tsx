@@ -51,12 +51,18 @@ export function PWAProvider({ children }: { children: ReactNode }) {
       (window.navigator as any).standalone === true
     );
 
-    setIsOffline(!navigator.onLine);
+    // وضعیت آفلاین را از navigator.onLine می‌خوانیم. رویدادهای online/offline
+    // در همهٔ WebViewها (از جمله اندروید) به‌طور قابل اعتماد ارسال نمی‌شوند؛
+    // بنابراین علاوه بر آن‌ها، هنگام بازگشت به تب/پنجره و به‌صورت دوره‌ای نیز
+    // وضعیت را همگام می‌کنیم تا اعلان با وصل شدن اینترنت سریعاً محو شود.
+    const syncOffline = () => setIsOffline(!navigator.onLine);
+    syncOffline();
 
-    const handleOnline = () => setIsOffline(false);
-    const handleOffline = () => setIsOffline(true);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', syncOffline);
+    window.addEventListener('offline', syncOffline);
+    window.addEventListener('focus', syncOffline);
+    document.addEventListener('visibilitychange', syncOffline);
+    const offlinePollId = window.setInterval(syncOffline, 4000);
 
     const registerSW = async () => {
       if (!('serviceWorker' in navigator)) return;
@@ -121,8 +127,11 @@ export function PWAProvider({ children }: { children: ReactNode }) {
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', syncOffline);
+      window.removeEventListener('offline', syncOffline);
+      window.removeEventListener('focus', syncOffline);
+      document.removeEventListener('visibilitychange', syncOffline);
+      window.clearInterval(offlinePollId);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
