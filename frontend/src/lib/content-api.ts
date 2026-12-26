@@ -115,6 +115,68 @@ function normalizeTool<T extends { toolType?: unknown }>(tool: T): T {
   return { ...tool, toolType: normalizeToolType(tool.toolType) };
 }
 
+/**
+ * برخی فیلدهای متنی شهر در دیتابیس به‌صورت رشتهٔ JSON ذخیره می‌شوند
+ * (`CoveredAreas`, `LocalFAQs`, `SecondaryKeywordsJson`) و API هم آن‌ها را خام
+ * برمی‌گرداند. این تابع رشتهٔ JSON را به آرایه تبدیل می‌کند تا سمت نمایش
+ * (SSR کارت/صفحهٔ شهر/داده ساختاریافته) نوع دادهٔ درست دریافت کند.
+ */
+function parseJsonArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      /* رشتهٔ JSON نامعتبر؛ نادیده گرفته می‌شود */
+    }
+  }
+  return [];
+}
+
+/** خواندن سوالات متداول شهر؛ هم کلیدهای question/answer و هم q/a پشتیبانی می‌شوند. */
+function normalizeCityFaqs(value: unknown): FAQItem[] {
+  return parseJsonArray(value)
+    .map((item, index) => {
+      const raw = (item ?? {}) as Record<string, unknown>;
+      const question = raw.question ?? raw.q;
+      const answer = raw.answer ?? raw.a;
+      if (typeof question !== 'string' || !question.trim()) return null;
+      return {
+        id: typeof raw.id === 'number' ? raw.id : index + 1,
+        question,
+        answer: typeof answer === 'string' ? answer : '',
+        displayOrder: typeof raw.displayOrder === 'number' ? raw.displayOrder : index + 1,
+      } as FAQItem;
+    })
+    .filter((faq): faq is FAQItem => faq !== null);
+}
+
+const asTrimmedString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() ? value : undefined;
+
+/** خروجی API عمومی شهر را به شکل نوع `City` نرمال می‌کند (رشته‌های JSON ← آرایه). */
+function normalizeCity(input: unknown): City {
+  const city = (input ?? {}) as Record<string, unknown>;
+  const coveredAreas = parseJsonArray(city.coveredAreas)
+    .map((area) => (typeof area === 'string' ? area : (area as Record<string, unknown>)?.name))
+    .filter((area): area is string => typeof area === 'string' && area.trim().length > 0);
+
+  // سوالات متداول ویرایشگر شهر در `LocalFAQs` ذخیره می‌شوند؛ جدول FAQها به‌عنوان جایگزین بررسی می‌شود.
+  const faqs = normalizeCityFaqs(city.localFaqs);
+  const fallbackFaqs = faqs.length > 0 ? faqs : normalizeCityFaqs(city.faqs);
+
+  return {
+    ...city,
+    aboutRegion: asTrimmedString(city.aboutRegion) ?? asTrimmedString(city.summary),
+    coveredAreas,
+    faqs: fallbackFaqs,
+    secondaryKeywords: parseJsonArray(city.secondaryKeywordsJson).filter(
+      (k): k is string => typeof k === 'string',
+    ),
+  } as unknown as City;
+}
+
 async function requestJson(
   origin: string,
   path: string,
@@ -472,12 +534,14 @@ export async function getDiseaseBySlug(slug: string): Promise<Disease | null> {
 
 export async function listCities(): Promise<City[]> {
   const fallback = mock.cities as City[];
-  return safeFetch<City[]>('/cities', fallback);
+  const cities = await safeFetch<City[]>('/cities', fallback);
+  return Array.isArray(cities) ? cities.map(normalizeCity) : cities;
 }
 
 export async function getCityBySlug(slug: string): Promise<City | null> {
   const fallback = (mock.cities.find((c: any) => c.slug === slug) as City) || null;
-  return safeFetch<City | null>(`/cities/${slug}`, fallback);
+  const city = await safeFetch<City | null>(`/cities/${slug}`, fallback);
+  return city ? normalizeCity(city) : city;
 }
 
 export async function listGuides(params?: { page?: number; pageSize?: number }): Promise<PagedResponse<Guide>> {

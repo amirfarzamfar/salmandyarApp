@@ -11,7 +11,9 @@ import type {
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://salmandyarapp.ir';
 
 function toJsonLd(data: unknown): string {
-  return JSON.stringify(data);
+  // خنثی‌سازی کاراکتر `<` تا محتوای CMS (مثل پاسخ سوالات متداول) نتواند
+  // از تگ <script type="application/ld+json"> خارج شود و XSS ایجاد کند.
+  return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
 function formatDate(dateStr?: string) {

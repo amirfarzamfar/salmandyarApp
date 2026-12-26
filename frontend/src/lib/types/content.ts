@@ -242,6 +242,8 @@ export interface City {
   shortDescription?: string;
   aboutRegion?: string;
   coveredAreas?: string[];
+  faqs?: FAQItem[];
+  secondaryKeywords?: string[];
   phoneNumber?: string;
   coverImageUrl?: string;
   ogImageUrl?: string;

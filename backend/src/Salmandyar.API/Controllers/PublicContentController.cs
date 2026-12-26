@@ -513,7 +513,9 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
             .Select(c => new
             {
                 c.Id, c.Name, c.Slug, c.Province, c.DisplayOrder, c.Population,
-                c.Latitude, c.Longitude, c.CoverImageUrl, IsActive = c.IsActive
+                c.Latitude, c.Longitude, c.CoverImageUrl, IsActive = c.IsActive,
+                // فیلدهای لازم برای صفحهٔ فهرست عمومی شهرها (کارت هر شهر)
+                c.ShortDescription, AboutRegion = c.AboutRegion, c.CoveredAreas, c.PhoneNumber
             })
             .ToListAsync();
         return Ok(items);
@@ -558,10 +560,11 @@ public async Task<IActionResult> GetArticleBySlug(string slug)
         return Ok(new
         {
             city.Id, city.Name, city.Slug, city.Province, ShortDescription = city.ShortDescription,
-            Summary = city.AboutRegion, CoveredAreas = city.CoveredAreas, LocalFAQs = city.LocalFAQs,
+            AboutRegion = city.AboutRegion, Summary = city.AboutRegion,
+            CoveredAreas = city.CoveredAreas, LocalFAQs = city.LocalFAQs,
             city.Latitude, city.Longitude, city.PhoneNumber,
             city.Population,
-            city.CoverImageUrl,
+            city.CoverImageUrl, city.OgImageUrl,
             city.MetaTitle, city.MetaDescription, city.CanonicalUrl, city.PrimaryKeyword, city.SecondaryKeywordsJson,
             city.DisplayOrder, IsActive = city.IsActive, city.CreatedAt, city.UpdatedAt, city.ViewCount,
             FAQs = faqs,

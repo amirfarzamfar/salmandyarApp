@@ -1220,6 +1220,371 @@ public class AdminContentController : ControllerBase
 
     #endregion
 
+    #region Cities
+
+    [HttpGet("cities")]
+    public async Task<ActionResult<object>> GetCities(int page = 1, int pageSize = 20,
+        string? search = null, bool? isActive = null)
+    {
+        var q = _db.Cities.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+            q = q.Where(c => c.Name.Contains(search) ||
+                             c.Slug.Contains(search) ||
+                             (c.Province != null && c.Province.Contains(search)) ||
+                             (c.PhoneNumber != null && c.PhoneNumber.Contains(search)));
+        if (isActive.HasValue) q = q.Where(c => c.IsActive == isActive);
+
+        var total = await q.CountAsync();
+        var raw = await q
+            .OrderBy(c => c.DisplayOrder).ThenBy(c => c.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(c => new
+            {
+                c.Id, c.Name, c.Slug, c.Province, c.ShortDescription, c.CoverImageUrl,
+                c.PhoneNumber, c.Population, c.IsActive, c.DisplayOrder, c.ViewCount,
+                c.CoveredAreas, c.CreatedAt, c.UpdatedAt,
+                ServiceCount = c.CityServices.Count
+            })
+            .ToListAsync();
+
+        var items = raw.Select(c => new
+        {
+            c.Id, c.Name, c.Slug, c.Province, c.ShortDescription, c.CoverImageUrl,
+            c.PhoneNumber, c.Population, c.IsActive, c.DisplayOrder, c.ViewCount,
+            CoveredAreasCount = CityJsonList(c.CoveredAreas).Count,
+            c.CreatedAt, c.UpdatedAt, c.ServiceCount
+        }).ToList();
+
+        _logger.LogDebug(
+            "AdminCities.List page={Page} pageSize={PageSize} search={Search} isActive={IsActive} total={Total} returned={Returned}",
+            page, pageSize, search, isActive, total, items.Count);
+
+        return Ok(new { total, page, pageSize, items });
+    }
+
+    [HttpGet("cities/{id:int}")]
+    public async Task<ActionResult<object>> GetCity(int id)
+    {
+        var city = await _db.Cities.AsNoTracking()
+            .Include(c => c.CityServices)
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (city == null) return NotFound(new { message = "شهر یافت نشد" });
+
+        var services = city.CityServices
+            .OrderBy(s => s.Id)
+            .Select(s => new
+            {
+                s.Id, s.ServiceDefinitionId, s.IsActive, s.StartingPrice,
+                s.PricingNotes, s.EstimatedResponseMinutes, s.Has24HourService
+            })
+            .ToList();
+
+        return Ok(new
+        {
+            city.Id, city.Name, city.Slug, city.EnglishSlug, city.Province,
+            city.ShortDescription, city.AboutRegion,
+            CoveredAreas = CityJsonList(city.CoveredAreas),
+            LocalFAQs = CityJsonFaqs(city.LocalFAQs),
+            city.PhoneNumber, city.CoverImageUrl, city.OgImageUrl,
+            city.MetaTitle, city.MetaDescription, city.PrimaryKeyword,
+            SecondaryKeywords = CityJsonList(city.SecondaryKeywordsJson),
+            city.CanonicalUrl, city.Latitude, city.Longitude,
+            city.IsActive, city.DisplayOrder, city.Population, city.ViewCount,
+            city.CreatedAt, city.UpdatedAt,
+            Services = services
+        });
+    }
+
+    [HttpPost("cities")]
+    public async Task<IActionResult> CreateCity([FromBody] CreateCityDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Slug))
+            return BadRequest(new { message = "نام و نامک شهر الزامی است" });
+
+        // محافظ: مسیر پروژه/فایل نباید به‌عنوان نام شهر ذخیره شود
+        if (LooksLikeFilePath(dto.Name))
+            return BadRequest(new { message = "نام شهر نامعتبر است و شبیه مسیر فایل است." });
+
+        var slug = dto.Slug.Trim().ToLowerInvariant();
+        if (await _db.Cities.AnyAsync(c => c.Slug == slug))
+            return Conflict(new { message = "این نامک شهر قبلاً ثبت شده است" });
+
+        var city = new City
+        {
+            Name = dto.Name.Trim(),
+            Slug = slug,
+            EnglishSlug = Clean(dto.EnglishSlug),
+            Province = Clean(dto.Province),
+            ShortDescription = Clean(dto.ShortDescription),
+            AboutRegion = string.IsNullOrWhiteSpace(dto.AboutRegion) ? null : dto.AboutRegion,
+            CoveredAreas = SerializeCityJsonList(dto.CoveredAreas),
+            LocalFAQs = SerializeCityFaqs(dto.LocalFAQs),
+            PhoneNumber = Clean(dto.PhoneNumber),
+            CoverImageUrl = Clean(dto.CoverImageUrl),
+            OgImageUrl = Clean(dto.OgImageUrl),
+            MetaTitle = Clean(dto.MetaTitle),
+            MetaDescription = Clean(dto.MetaDescription),
+            PrimaryKeyword = Clean(dto.PrimaryKeyword),
+            SecondaryKeywordsJson = SerializeCityJsonList(dto.SecondaryKeywords),
+            CanonicalUrl = Clean(dto.CanonicalUrl),
+            Latitude = dto.Latitude,
+            Longitude = dto.Longitude,
+            IsActive = dto.IsActive,
+            DisplayOrder = dto.DisplayOrder,
+            Population = dto.Population,
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.Cities.Add(city);
+        await _db.SaveChangesAsync();
+
+        await SyncCityServices(city.Id, dto.Services);
+
+        _logger.LogInformation("AdminCities.Create id={Id} name={Name} slug={Slug}", city.Id, city.Name, city.Slug);
+        return Ok(new { message = "شهر با موفقیت ایجاد شد", id = city.Id, name = city.Name, slug = city.Slug });
+    }
+
+    [HttpPut("cities/{id:int}")]
+    public async Task<IActionResult> UpdateCity(int id, [FromBody] UpdateCityDto dto)
+    {
+        var city = await _db.Cities.FirstOrDefaultAsync(c => c.Id == id);
+        if (city == null) return NotFound(new { message = "شهر یافت نشد" });
+
+        if (!string.IsNullOrWhiteSpace(dto.Name))
+        {
+            if (LooksLikeFilePath(dto.Name))
+                return BadRequest(new { message = "نام شهر نامعتبر است و شبیه مسیر فایل است." });
+            city.Name = dto.Name.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Slug) && dto.Slug.Trim().ToLowerInvariant() != city.Slug)
+        {
+            var slug = dto.Slug.Trim().ToLowerInvariant();
+            if (await _db.Cities.AnyAsync(c => c.Slug == slug && c.Id != id))
+                return Conflict(new { message = "این نامک شهر قبلاً ثبت شده است" });
+            city.Slug = slug;
+        }
+
+        if (dto.EnglishSlug != null) city.EnglishSlug = Clean(dto.EnglishSlug);
+        if (dto.Province != null) city.Province = Clean(dto.Province);
+        if (dto.ShortDescription != null) city.ShortDescription = Clean(dto.ShortDescription);
+        if (dto.AboutRegion != null) city.AboutRegion = string.IsNullOrWhiteSpace(dto.AboutRegion) ? null : dto.AboutRegion;
+        if (dto.CoveredAreas != null) city.CoveredAreas = SerializeCityJsonList(dto.CoveredAreas);
+        if (dto.LocalFAQs != null) city.LocalFAQs = SerializeCityFaqs(dto.LocalFAQs);
+        if (dto.PhoneNumber != null) city.PhoneNumber = Clean(dto.PhoneNumber);
+        if (dto.MetaTitle != null) city.MetaTitle = Clean(dto.MetaTitle);
+        if (dto.MetaDescription != null) city.MetaDescription = Clean(dto.MetaDescription);
+        if (dto.PrimaryKeyword != null) city.PrimaryKeyword = Clean(dto.PrimaryKeyword);
+        if (dto.SecondaryKeywords != null) city.SecondaryKeywordsJson = SerializeCityJsonList(dto.SecondaryKeywords);
+        if (dto.CanonicalUrl != null) city.CanonicalUrl = Clean(dto.CanonicalUrl);
+        if (dto.Latitude.HasValue) city.Latitude = dto.Latitude;
+        if (dto.Longitude.HasValue) city.Longitude = dto.Longitude;
+        if (dto.IsActive.HasValue) city.IsActive = dto.IsActive.Value;
+        if (dto.DisplayOrder.HasValue) city.DisplayOrder = dto.DisplayOrder.Value;
+        if (dto.Population.HasValue) city.Population = dto.Population;
+
+        SyncImage(city.CoverImageUrl, dto.CoverImageUrl, url => city.CoverImageUrl = url);
+        SyncImage(city.OgImageUrl, dto.OgImageUrl, url => city.OgImageUrl = url);
+
+        city.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        await SyncCityServices(city.Id, dto.Services);
+
+        return Ok(new { message = "شهر با موفقیت به‌روزرسانی شد", id = city.Id, name = city.Name, slug = city.Slug });
+    }
+
+    [HttpDelete("cities/{id:int}")]
+    public async Task<IActionResult> DeleteCity(int id)
+    {
+        var city = await _db.Cities.FirstOrDefaultAsync(c => c.Id == id);
+        if (city == null) return NotFound(new { message = "شهر یافت نشد" });
+
+        // خدمات مرتبط با شهر باید حذف شوند تا کلید خارجی معتبر بماند.
+        var services = await _db.CityServices.Where(s => s.CityId == id).ToListAsync();
+        if (services.Count > 0) _db.CityServices.RemoveRange(services);
+
+        if (!string.IsNullOrWhiteSpace(city.CoverImageUrl))
+            _ = Task.Run(() => ContentImageStorage.TryDeleteImage(_env, city.CoverImageUrl));
+
+        _db.Cities.Remove(city);
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation("AdminCities.Delete id={Id} name={Name}", id, city.Name);
+        return Ok(new { message = "شهر با موفقیت حذف شد", id });
+    }
+
+    /// <summary>همگام‌سازی خدمات مرتبط شهر با فهرست ارسالی (افزودن/به‌روزرسانی/حذف).</summary>
+    private async Task SyncCityServices(int cityId, List<CityServiceInputDto>? services)
+    {
+        if (services == null) return;
+
+        var incoming = services.Where(s => s.ServiceDefinitionId > 0)
+            .GroupBy(s => s.ServiceDefinitionId)
+            .Select(g => g.First())
+            .ToList();
+
+        var validServiceIds = (await _db.ServiceDefinitions.Select(sd => sd.Id).ToListAsync()).ToHashSet();
+        incoming = incoming.Where(s => validServiceIds.Contains(s.ServiceDefinitionId)).ToList();
+
+        var existing = await _db.CityServices.Where(s => s.CityId == cityId).ToListAsync();
+        var incomingIds = incoming.Select(s => s.ServiceDefinitionId).ToHashSet();
+
+        var toRemove = existing.Where(e => !incomingIds.Contains(e.ServiceDefinitionId)).ToList();
+        if (toRemove.Count > 0) _db.CityServices.RemoveRange(toRemove);
+
+        foreach (var input in incoming)
+        {
+            var current = existing.FirstOrDefault(e => e.ServiceDefinitionId == input.ServiceDefinitionId);
+            if (current == null)
+            {
+                _db.CityServices.Add(new CityService
+                {
+                    CityId = cityId,
+                    ServiceDefinitionId = input.ServiceDefinitionId,
+                    IsActive = input.IsActive,
+                    StartingPrice = input.StartingPrice,
+                    PricingNotes = Clean(input.PricingNotes),
+                    EstimatedResponseMinutes = input.EstimatedResponseMinutes,
+                    Has24HourService = input.Has24HourService,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+            else
+            {
+                current.IsActive = input.IsActive;
+                current.StartingPrice = input.StartingPrice;
+                current.PricingNotes = Clean(input.PricingNotes);
+                current.EstimatedResponseMinutes = input.EstimatedResponseMinutes;
+                current.Has24HourService = input.Has24HourService;
+            }
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    private static readonly JsonSerializerOptions CityJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        // هم‌خوانی با داده‌های seed‌شده (DbInitializer.CreateContentJsonOptions) و خوانا ماندن JSON فارسی
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
+    /// <summary>تبدیل رشته‌ی JSON ذخیره‌شده به فهرست رشته‌ها؛ در صورت خرابی، فهرست خالی برمی‌گرداند.</summary>
+    private static List<string> CityJsonList(string? json)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrWhiteSpace(json)) return list;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return list;
+            foreach (var el in doc.RootElement.EnumerateArray())
+            {
+                if (el.ValueKind == JsonValueKind.String)
+                {
+                    var s = el.GetString();
+                    if (!string.IsNullOrWhiteSpace(s)) list.Add(s!);
+                }
+            }
+        }
+        catch { /* داده‌ی نامعتبر نادیده گرفته می‌شود */ }
+        return list;
+    }
+
+    private static string? SerializeCityJsonList(List<string>? values)
+    {
+        if (values == null) return null;
+        var cleaned = values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).ToList();
+        return cleaned.Count == 0 ? null : JsonSerializer.Serialize(cleaned, CityJsonOptions);
+    }
+
+    /// <summary>خواندن سوالات متداول شهر از JSON؛ هم کلیدهای question/answer و هم q/a پشتیبانی می‌شوند.</summary>
+    private static List<object> CityJsonFaqs(string? json)
+    {
+        var result = new List<object>();
+        if (string.IsNullOrWhiteSpace(json)) return result;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return result;
+            var idx = 0;
+            foreach (var el in doc.RootElement.EnumerateArray())
+            {
+                idx++;
+                string? question = null, answer = null;
+                var order = idx;
+                if (el.ValueKind == JsonValueKind.Object)
+                {
+                    question = ReadCityJsonString(el, "question") ?? ReadCityJsonString(el, "q");
+                    answer = ReadCityJsonString(el, "answer") ?? ReadCityJsonString(el, "a");
+                    if (el.TryGetProperty("displayOrder", out var dp) && dp.ValueKind == JsonValueKind.Number)
+                        order = dp.GetInt32();
+                }
+                else if (el.ValueKind == JsonValueKind.String)
+                {
+                    question = el.GetString();
+                }
+                result.Add(new { Question = question, Answer = answer, DisplayOrder = order });
+            }
+        }
+        catch { /* داده‌ی نامعتبر نادیده گرفته می‌شود */ }
+        return result;
+    }
+
+    private static string? ReadCityJsonString(JsonElement obj, string key) =>
+        obj.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private static string? SerializeCityFaqs(List<CityFaqDto>? faqs)
+    {
+        if (faqs == null) return null;
+        var cleaned = faqs
+            .Where(f => !string.IsNullOrWhiteSpace(f.Question))
+            .Select((f, i) => new
+            {
+                question = f.Question.Trim(),
+                answer = string.IsNullOrWhiteSpace(f.Answer) ? null : f.Answer!.Trim(),
+                displayOrder = f.DisplayOrder != 0 ? f.DisplayOrder : i + 1
+            })
+            .ToList();
+        return cleaned.Count == 0 ? null : JsonSerializer.Serialize(cleaned, CityJsonOptions);
+    }
+
+    public record CityServiceInputDto(
+        int ServiceDefinitionId,
+        bool IsActive = true,
+        decimal? StartingPrice = null,
+        string? PricingNotes = null,
+        int EstimatedResponseMinutes = 60,
+        bool Has24HourService = false);
+
+    public record CityFaqDto(string Question, string? Answer = null, int DisplayOrder = 0);
+
+    public record CreateCityDto(
+        string Name, string Slug,
+        string? EnglishSlug = null, string? Province = null,
+        string? ShortDescription = null, string? AboutRegion = null,
+        List<string>? CoveredAreas = null, List<CityFaqDto>? LocalFAQs = null,
+        string? PhoneNumber = null, string? CoverImageUrl = null, string? OgImageUrl = null,
+        string? MetaTitle = null, string? MetaDescription = null,
+        string? PrimaryKeyword = null, List<string>? SecondaryKeywords = null, string? CanonicalUrl = null,
+        double? Latitude = null, double? Longitude = null,
+        bool IsActive = true, int DisplayOrder = 0, int? Population = null,
+        List<CityServiceInputDto>? Services = null);
+
+    public record UpdateCityDto(
+        string? Name = null, string? Slug = null,
+        string? EnglishSlug = null, string? Province = null,
+        string? ShortDescription = null, string? AboutRegion = null,
+        List<string>? CoveredAreas = null, List<CityFaqDto>? LocalFAQs = null,
+        string? PhoneNumber = null, string? CoverImageUrl = null, string? OgImageUrl = null,
+        string? MetaTitle = null, string? MetaDescription = null,
+        string? PrimaryKeyword = null, List<string>? SecondaryKeywords = null, string? CanonicalUrl = null,
+        double? Latitude = null, double? Longitude = null,
+        bool? IsActive = null, int? DisplayOrder = null, int? Population = null,
+        List<CityServiceInputDto>? Services = null);
+
+    #endregion
+
     #region ServiceLanding
 
     [HttpGet("services")]

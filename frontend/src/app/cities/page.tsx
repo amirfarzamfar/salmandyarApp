@@ -6,6 +6,7 @@ import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
 import { ItemListSchema } from '@/lib/seo/structured-data';
 import { listCities, listServicesWithSeo } from '@/lib/content-api';
+import { stripHtml } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'شهرهای تحت پوشش | پرستار در منزل سراسر کشور | سالمندیار',
@@ -39,7 +40,7 @@ export default async function CitiesListPage() {
           .map(c => ({
             name: `سالمندیار ${c.name}`,
             url: `/cities/${c.slug}`,
-            description: c.shortDescription || c.aboutRegion,
+            description: c.shortDescription || stripHtml(c.aboutRegion),
           }))
           .filter(it => it.name)}
       />
@@ -113,7 +114,7 @@ export default async function CitiesListPage() {
                   <div className="p-6">
                     <Link href={`/cities/${city.slug}`} className="block">
                       <p className="text-sm text-gray-600 leading-relaxed mb-5 line-clamp-2 min-h-[48px]">
-                        {city.shortDescription || city.aboutRegion}
+                        {city.shortDescription || stripHtml(city.aboutRegion)}
                       </p>
                       <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
                         <div className="flex items-center gap-2 text-gray-600 p-3 rounded-xl bg-gray-50">

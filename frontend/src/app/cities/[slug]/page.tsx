@@ -16,8 +16,10 @@ import {
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
 import Breadcrumb from '@/components/seo/Breadcrumb';
+import ArticleRichContent from '@/components/content/ArticleRichContent';
 import { LocalBusinessSchema, FAQSchema } from '@/lib/seo/structured-data';
 import { listCities, getCityBySlug, listArticles, listServicesWithSeo } from '@/lib/content-api';
+import { stripHtml } from '@/lib/utils';
 import type { City, FAQItem } from '@/lib/types/content';
 
 type Params = { params: { slug: string } };
@@ -72,32 +74,38 @@ export default async function CityDetailPage({ params }: Params) {
   const articles = localArticles;
   const serviceSeoProfiles = localServices;
 
-  const localFAQs: FAQItem[] = [
-    {
-      id: 1,
-      question: `پرستار در منزل ${c.name} چقدر زمان نیاز دارد؟`,
-      answer: `معمولاً پس از ثبت درخواست، پرستار در کمتر از ۲ تا ۴ ساعت در ${c.name} به آدرس شما اعزام می‌شود. برای موارد اورژانسی، این زمان کمتر خواهد بود.`,
-      displayOrder: 1,
-    },
-    {
-      id: 2,
-      question: `هزینه پرستار در منزل ${c.name} چقدر است؟`,
-      answer: `هزینه پرستار در ${c.name} بسته به نوع خدمت، ساعات کاری و تجربه پرستار متفاوت است. برای اطلاع از قیمت دقیق با کارشناسان سالمندیار تماس بگیرید.`,
-      displayOrder: 2,
-    },
-    {
-      id: 3,
-      question: `آیا پرستاران در تمام مناطق ${c.name} خدمات ارائه می‌دهند؟`,
-      answer: `بله، تیم پرستاری سالمندیار در ${c.coveredAreas && c.coveredAreas.length > 0 ? c.coveredAreas.length + ' منطقه' : 'تمامی مناطق'} ${c.name} فعال است و خدمات ارائه می‌دهد.`,
-      displayOrder: 3,
-    },
-    {
-      id: 4,
-      question: `آیا امکان مشاهده مدارک پرستار قبل از آغاز کار وجود دارد؟`,
-      answer: `بله، تمام پرستاران دارای مدارک معتبر وزارت بهداشت هستند و پیش از شروع کار، مدارک آن‌ها به شما ارائه خواهد شد.`,
-      displayOrder: 4,
-    },
-  ];
+  const cmsFaqs = (c.faqs || []).filter(faq => (faq.question || '').trim().length > 0);
+
+  // سوالات متداول از CMS خوانده می‌شوند؛ اگر ویرایشگر شهری سوالی ثبت نکرده باشد
+  // از سوالات پیش‌فرض تولیدشده برای غنی‌ماندن صفحه و داده ساختاریافته استفاده می‌شود.
+  const localFAQs: FAQItem[] = cmsFaqs.length > 0
+    ? cmsFaqs
+    : [
+        {
+          id: 1,
+          question: `پرستار در منزل ${c.name} چقدر زمان نیاز دارد؟`,
+          answer: `معمولاً پس از ثبت درخواست، پرستار در کمتر از ۲ تا ۴ ساعت در ${c.name} به آدرس شما اعزام می‌شود. برای موارد اورژانسی، این زمان کمتر خواهد بود.`,
+          displayOrder: 1,
+        },
+        {
+          id: 2,
+          question: `هزینه پرستار در منزل ${c.name} چقدر است؟`,
+          answer: `هزینه پرستار در ${c.name} بسته به نوع خدمت، ساعات کاری و تجربه پرستار متفاوت است. برای اطلاع از قیمت دقیق با کارشناسان سالمندیار تماس بگیرید.`,
+          displayOrder: 2,
+        },
+        {
+          id: 3,
+          question: `آیا پرستاران در تمام مناطق ${c.name} خدمات ارائه می‌دهند؟`,
+          answer: `بله، تیم پرستاری سالمندیار در ${c.coveredAreas && c.coveredAreas.length > 0 ? c.coveredAreas.length + ' منطقه' : 'تمامی مناطق'} ${c.name} فعال است و خدمات ارائه می‌دهد.`,
+          displayOrder: 3,
+        },
+        {
+          id: 4,
+          question: `آیا امکان مشاهده مدارک پرستار قبل از آغاز کار وجود دارد؟`,
+          answer: `بله، تمام پرستاران دارای مدارک معتبر وزارت بهداشت هستند و پیش از شروع کار، مدارک آن‌ها به شما ارائه خواهد شد.`,
+          displayOrder: 4,
+        },
+      ];
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -143,7 +151,7 @@ export default async function CityDetailPage({ params }: Params) {
                     پرستار و سالمندیار در منزل <span className="text-yellow-300">{c.name}</span>
                   </h1>
                   <p className="text-lg sm:text-xl text-white/85 leading-relaxed mb-8 max-w-3xl">
-                    {c.shortDescription || c.aboutRegion || `ارائه کلیه خدمات پرستاری و مراقبت در منزل در تمام مناطق ${c.name} با کادر مجرب و دارای مجوز`}
+                    {c.shortDescription || stripHtml(c.aboutRegion) || `ارائه کلیه خدمات پرستاری و مراقبت در منزل در تمام مناطق ${c.name} با کادر مجرب و دارای مجوز`}
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Link
@@ -285,7 +293,7 @@ export default async function CityDetailPage({ params }: Params) {
                     </div>
                     <h2 className="text-2xl font-black text-gray-900">درباره {c.name}</h2>
                   </div>
-                  <p className="text-gray-700 leading-loose">{c.aboutRegion}</p>
+                  <ArticleRichContent html={c.aboutRegion} className="richtext-content max-w-none text-gray-700 leading-loose" />
                 </section>
               )}
 

@@ -15,6 +15,12 @@ export function isDefined<T>(value: T | null | undefined): value is T {
   return value !== null && value !== undefined;
 }
 
+/** حذف تگ‌های HTML برای نمایش متن غنی به‌صورت متن ساده (مثلاً در متای توصیف و خلاصه‌ها). */
+export function stripHtml(value?: string | null): string {
+  if (!value) return '';
+  return value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export function formatPersianNumber(n: number | string): string {
   const s = String(n);
   const map: Record<string, string> = {

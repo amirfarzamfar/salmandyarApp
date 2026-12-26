@@ -238,6 +238,108 @@ export interface CreateDiseasePayload {
 }
 export interface UpdateDiseasePayload extends Partial<CreateDiseasePayload> { }
 
+/* ============ City (شهرها) ============ */
+
+export interface CityFaqInput {
+  question: string;
+  answer?: string | null;
+  displayOrder?: number;
+}
+
+export interface CityServiceInput {
+  serviceDefinitionId: number;
+  isActive?: boolean;
+  startingPrice?: number | null;
+  pricingNotes?: string | null;
+  estimatedResponseMinutes?: number;
+  has24HourService?: boolean;
+}
+
+export interface CityListItem {
+  id: number;
+  name: string;
+  slug: string;
+  province: string | null;
+  shortDescription: string | null;
+  coverImageUrl: string | null;
+  phoneNumber: string | null;
+  population: number | null;
+  isActive: boolean;
+  displayOrder: number;
+  viewCount: number | null;
+  coveredAreasCount: number;
+  serviceCount: number;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface CityPagedResult { total: number; page: number; pageSize: number; items: CityListItem[]; }
+
+export interface CityServiceDetail {
+  id: number;
+  serviceDefinitionId: number;
+  isActive: boolean;
+  startingPrice: number | null;
+  pricingNotes: string | null;
+  estimatedResponseMinutes: number;
+  has24HourService: boolean;
+}
+
+export interface CityDetail {
+  id: number;
+  name: string;
+  slug: string;
+  englishSlug: string | null;
+  province: string | null;
+  shortDescription: string | null;
+  aboutRegion: string | null;
+  coveredAreas: string[];
+  localFAQs: CityFaqInput[];
+  phoneNumber: string | null;
+  coverImageUrl: string | null;
+  ogImageUrl: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  primaryKeyword: string | null;
+  secondaryKeywords: string[];
+  canonicalUrl: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  isActive: boolean;
+  displayOrder: number;
+  population: number | null;
+  viewCount: number | null;
+  createdAt: string;
+  updatedAt: string | null;
+  services: CityServiceDetail[];
+}
+
+export interface CreateCityPayload {
+  name: string;
+  slug: string;
+  englishSlug?: string | null;
+  province?: string | null;
+  shortDescription?: string | null;
+  aboutRegion?: string | null;
+  coveredAreas?: string[];
+  localFAQs?: CityFaqInput[];
+  phoneNumber?: string | null;
+  coverImageUrl?: string | null;
+  ogImageUrl?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  primaryKeyword?: string | null;
+  secondaryKeywords?: string[];
+  canonicalUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  isActive?: boolean;
+  displayOrder?: number;
+  population?: number | null;
+  services?: CityServiceInput[];
+}
+export interface UpdateCityPayload extends Partial<CreateCityPayload> { }
+
 export interface UploadImageResult {
   url: string;
   fullUrl: string;
@@ -763,6 +865,31 @@ export const adminContentApi = {
 
   deleteDisease: (id: number) =>
     api.delete(`/admin/content/diseases/${id}`).then(r => r.data),
+
+  /* ============ City (شهرها) ============ */
+  listCities: (params?: {
+    page?: number; pageSize?: number; search?: string; isActive?: boolean;
+  }): Promise<CityPagedResult> => {
+    const { page = 1, pageSize = DEFAULT_PAGE_SIZE, search, isActive } = params ?? {};
+    const qs = new URLSearchParams();
+    qs.set('page', String(page));
+    qs.set('pageSize', String(pageSize));
+    if (search) qs.set('search', search);
+    if (isActive != null) qs.set('isActive', String(isActive));
+    return api.get(`/admin/content/cities?${qs.toString()}`).then(r => r.data as CityPagedResult);
+  },
+
+  getCity: (id: number): Promise<CityDetail> =>
+    api.get(`/admin/content/cities/${id}`).then(r => r.data as CityDetail),
+
+  createCity: (payload: CreateCityPayload) =>
+    api.post('/admin/content/cities', payload).then(r => r.data),
+
+  updateCity: (id: number, payload: UpdateCityPayload) =>
+    api.put(`/admin/content/cities/${id}`, payload).then(r => r.data),
+
+  deleteCity: (id: number) =>
+    api.delete(`/admin/content/cities/${id}`).then(r => r.data),
 
   uploadImage: (file: File, use: 'featured' | 'inline' = 'featured'): Promise<UploadImageResult> => {
     const fd = new FormData();
