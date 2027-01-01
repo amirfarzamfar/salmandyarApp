@@ -122,17 +122,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#00773B" },
-    { media: "(prefers-color-scheme: dark)", color: "#00773B" },
-  ],
+  // رنگ نوار وضعیت/مرورگر توسط کامپوننت ThemeMetaSync مدیریت می‌شود (یک متای
+  // اختصاصی با نشانه data-theme-sync). عمداً `themeColor` اینجا تعریف نمی‌شود تا
+  // React/Next هیچ متای theme-color در <head> hoist نکند؛ در غیر این صورت حذف
+  // آن متاها توسط ThemeMetaSync باعث خطای
+  // «Cannot read properties of null (reading 'removeChild')» در فاز commit می‌شد.
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
   minimumScale: 1,
   userScalable: true,
   viewportFit: "cover",
-  colorScheme: "light",
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({
@@ -151,8 +152,9 @@ export default function RootLayout({
         <WebSiteSchema />
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          enableSystem={false}
+          defaultTheme="system"
+          enableSystem
+          enableColorScheme
           disableTransitionOnChange
         >
           <PWAProvider>

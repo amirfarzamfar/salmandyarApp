@@ -539,3 +539,115 @@
   .clinical-skeleton::after { animation: none; }
   .clinical-row { transition: none; }
 }
+
+/* ============================================================
+   Dark mode coverage for the portal + clinical layers
+   ------------------------------------------------------------
+   Only the token values and the bespoke portal/clinical classes
+   are re-pointed to dark-safe colours; layout, spacing and the
+   green identity are untouched. Images, logos and CMS content
+   are never recoloured.
+   ============================================================ */
+
+/* --- Clinical tokens (nurse portal workspace) --- */
+.dark {
+  --color-clinical-canvas: #0b1220;
+  --color-clinical-surface: #111a2b;
+  --color-clinical-surface-muted: #0f1727;
+  --color-clinical-line: #26324a;
+  --color-clinical-line-strong: #33415c;
+  --color-clinical-ink: #e6ebf2;
+  --color-clinical-muted: #9aa8bd;
+  --color-clinical-muted-soft: #6b7c94;
+
+  --color-clinical-normal: #34d399;
+  --color-clinical-normal-soft: rgba(52, 211, 153, 0.16);
+  --color-clinical-warning: #fbbf24;
+  --color-clinical-warning-soft: rgba(251, 191, 36, 0.16);
+  --color-clinical-critical: #f87171;
+  --color-clinical-critical-soft: rgba(248, 113, 113, 0.16);
+  --color-clinical-info: #60a5fa;
+  --color-clinical-info-soft: rgba(96, 165, 250, 0.16);
+}
+
+/* --- Patient-portal tokens --- */
+.dark .patient-portal {
+  --portal-background: #0b1220;
+  --portal-ink: #e6ebf2;
+  --portal-muted: #9aa8bd;
+  --portal-accent: #2dd4bf;
+  --portal-border: #26324a;
+  --portal-shadow: 0 4px 18px -10px rgb(0 0 0 / 45%);
+  /* پالت سبز پرتال در حالت تاریک */
+  --color-medical-50: #0f2b28;
+  --color-medical-100: #143a35;
+  --color-medical-200: #1c4f48;
+  --color-medical-400: #2dd4bf;
+  --color-medical-500: #2dd4bf;
+  --color-medical-600: #14b8a6;
+  --color-medical-700: #5eead4;
+  --color-medical-800: #99f6e4;
+  --color-medical-900: #ccfbf1;
+}
+
+.dark .patient-portal ::selection,
+.dark .portal-menu-sheet ::selection {
+  background: #1c4f48;
+  color: #ccfbf1;
+}
+
+.dark .patient-portal :is(input, textarea)::placeholder { color: #6b7c94; }
+.dark .patient-portal .glass-card { background: #111a2b; }
+.dark .patient-portal .portal-skip-link { background: #111a2b; color: #e6ebf2; }
+
+.dark .portal-button[data-portal-variant="primary"] { background: #14b8a6; color: #04231d; }
+.dark .portal-button[data-portal-variant="primary"]:hover:not(:disabled) { background: #2dd4bf; }
+.dark .portal-button[data-portal-variant="calm"] { background: rgba(45, 212, 191, 0.16); color: #7fe9d6; }
+
+/* --- Portal chrome (bottom nav / section nav / menu sheet) --- */
+.dark .portal-section-link { color: var(--portal-muted, #9aa8bd); }
+.dark .portal-section-link:hover { background: rgba(45, 212, 191, 0.12); color: #5eead4; }
+.dark .portal-section-link-active,
+.dark .portal-section-link-active:hover { background: #0f766e; color: #ffffff; }
+
+.dark .portal-bottom-nav {
+  background: #111a2b;
+  border-top-color: #26324a;
+  box-shadow: 0 -4px 20px -12px rgb(0 0 0 / 55%);
+}
+.dark .portal-bottom-link { color: #9aa8bd; }
+.dark .portal-bottom-link:hover { background: rgba(255, 255, 255, 0.05); }
+.dark .portal-bottom-link-active { color: #5eead4; }
+.dark .portal-bottom-link-active .portal-bottom-icon { background: rgba(45, 212, 191, 0.18); }
+
+.dark .portal-menu-overlay { background: rgb(0 0 0 / 62%); }
+.dark .portal-menu-sheet {
+  background: #111a2b;
+  color: #e6ebf2;
+  box-shadow: 0 -12px 48px -16px rgb(0 0 0 / 65%);
+  scrollbar-color: #3a4763 #0f1727;
+}
+.dark .portal-menu-close { border-color: #26324a; color: #9aa8bd; }
+.dark .portal-menu-link { color: #9aa8bd; }
+.dark .portal-menu-link:hover { background: rgba(45, 212, 191, 0.12); color: #5eead4; }
+.dark .portal-menu-link-active { background: rgba(45, 212, 191, 0.18); color: #5eead4; }
+
+.dark .portal-toggle { background: #33415c; }
+.dark .portal-toggle > span { background: #e6ebf2; }
+.dark .portal-toggle-on { background: #0f766e; }
+
+@media (min-width: 768px) {
+  .dark .portal-section-nav {
+    background: #111a2b;
+    border-left-color: #26324a;
+  }
+}
+
+/* --- Clinical workspace bespoke classes --- */
+.dark .clinical-count { background: rgba(51, 166, 255, 0.16); color: #93c5fd; }
+.dark .clinical-panel-header {
+  background: linear-gradient(180deg, #172133 0%, var(--color-clinical-surface) 100%);
+}
+.dark .clinical-skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+}

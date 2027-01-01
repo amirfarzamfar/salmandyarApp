@@ -31,7 +31,7 @@ import {
 } from "@/lib/network";
 import { CareLevel, Patient, PatientAllergy } from "@/types/patient";
 import { toast } from "react-hot-toast";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { VitalsManager } from "@/components/nurse-portal/vitals-manager";
 import { PatientReportsTab } from "@/components/nurse-portal/patient-reports-tab";
 import { ServiceTracker } from "@/components/nurse-portal/service-tracker";
@@ -233,7 +233,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <ThemeToggle />
+            <ThemeSwitcher />
           </div>
         </div>
 

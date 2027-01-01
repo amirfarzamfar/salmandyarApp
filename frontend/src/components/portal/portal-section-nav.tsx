@@ -4,11 +4,12 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Activity, Bell, BarChart3, ClipboardCheck, FileText, FlaskConical, HeartHandshake, Home, LogOut, Megaphone, Menu, MessagesSquare, MoreHorizontal, Pill, Smartphone, Store, User, X } from "lucide-react";
+import { Activity, Bell, BarChart3, ClipboardCheck, FileText, FlaskConical, HeartHandshake, Home, LogOut, Megaphone, Menu, MessagesSquare, MoreHorizontal, Pill, Smartphone, Store, SunMoon, User, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useElderMode } from "./elder-mode-context";
 import { useUser } from "@/components/auth/UserContext";
 import { useMarketplaceVisibility } from "@/components/marketplace/use-marketplace-visibility";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 
 export const portalNavItems = [
   { label: "خانه", href: "/portal", icon: Home },
@@ -88,6 +89,13 @@ function PortalNavigationDialog({ children }: { children: ReactNode }) {
             })}
           </nav>
           <div className="space-y-2 border-t border-slate-200 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <span className="flex items-center gap-3 text-sm font-bold text-slate-700">
+                <SunMoon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                حالت نمایش
+              </span>
+              <ThemeSwitcher variant="segmented" />
+            </div>
             <button type="button" aria-pressed={isElderMode}
               onClick={() => { toggleElderMode(); setOpen(false); }}
               className="portal-menu-link w-full justify-between">

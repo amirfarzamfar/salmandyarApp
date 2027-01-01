@@ -20,7 +20,7 @@ import { nursePortalService } from '@/services/nurse-portal.service';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { useUser } from '@/components/auth/UserContext';
 import { EditProfileModal } from '@/components/common/EditProfileModal';
 import DateObject from "react-date-object";
@@ -103,7 +103,7 @@ export default function NurseProfilePage() {
         <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-medical-50 to-transparent dark:from-medical-900/20 -z-10 rounded-b-[3rem]" />
         
         <div className="absolute top-4 left-6">
-          <ThemeToggle />
+          <ThemeSwitcher />
         </div>
 
         <div className="relative inline-block">

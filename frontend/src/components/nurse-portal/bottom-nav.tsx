@@ -28,7 +28,7 @@ export function NurseBottomNav() {
 
   return (
     <nav className="fixed inset-x-0 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 px-3 md:hidden">
-      <div className="mx-auto max-w-md rounded-[1.75rem] border border-white/50 bg-white/85 px-2 py-1.5 shadow-soft-lg backdrop-blur-2xl">
+      <div className="mx-auto max-w-md rounded-[1.75rem] border border-white/50 bg-white/85 px-2 py-1.5 shadow-soft-lg backdrop-blur-2xl dark:border-gray-700/60">
         <div className="grid grid-cols-5 gap-0.5">
           <NavItem icon={LayoutDashboard} label="داشبورد" href="/nurse-portal" active={isDashboard} />
           <NavItem icon={Activity} label="بیماران" href="/nurse-portal/patient-management" active={isMyPatients} />

@@ -1,0 +1,46 @@
+{
+  "system_dark": {
+    "html": "dark",
+    "ls": null,
+    "metas": [
+      {
+        "content": "#0b1220",
+        "media": null,
+        "sync": "true"
+      }
+    ]
+  },
+  "system_light": {
+    "html": "light",
+    "ls": null,
+    "metas": [
+      {
+        "content": "#ffffff",
+        "media": null,
+        "sync": "true"
+      }
+    ]
+  },
+  "manual_dark_os_light": {
+    "html": "dark",
+    "ls": "dark",
+    "metas": [
+      {
+        "content": "#0b1220",
+        "media": null,
+        "sync": "true"
+      }
+    ]
+  },
+  "manual_light_os_light": {
+    "html": "light",
+    "ls": "light",
+    "metas": [
+      {
+        "content": "#ffffff",
+        "media": null,
+        "sync": "true"
+      }
+    ]
+  }
+}

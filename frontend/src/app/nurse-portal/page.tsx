@@ -30,7 +30,7 @@ import {
 } from "@/lib/care-plan-format";
 import { safeFormatJalali } from "@/lib/assignment-status";
 import { NursingReport, PatientList } from "@/types/patient";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { UserProfileModal } from "@/components/common/UserProfileModal";
 import { PatientSelector } from "@/components/nurse-portal/PatientSelector";
 import { ReportWriter } from "@/components/nurse-portal/report-writer";
@@ -199,7 +199,7 @@ export default function NursePortalPage() {
               <p className="mt-1 text-xs font-bold text-white/80">امروز {jalaliToday}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <ThemeToggle />
+              <ThemeSwitcher />
               <button
                 type="button"
                 onClick={() => user && setIsProfileModalOpen(true)}

@@ -1,0 +1,14 @@
+{
+  "routes": {
+    "/": {
+      "total": 0,
+      "hydrationOrCrash": [],
+      "allErrors": []
+    },
+    "/login": {
+      "total": 0,
+      "hydrationOrCrash": [],
+      "allErrors": []
+    }
+  }
+}

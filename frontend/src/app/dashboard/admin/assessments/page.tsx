@@ -70,7 +70,7 @@ export default function AssessmentsListPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="text-2xl font-bold text-black flex items-center gap-2">
+        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <ClipboardList className="text-teal-400" />
           مدیریت آزمون‌ها
         </h1>

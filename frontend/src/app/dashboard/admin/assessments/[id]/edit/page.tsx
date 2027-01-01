@@ -38,7 +38,7 @@ export default function EditAssessmentPage({ params }: { params: Promise<{ id: s
     }
   };
 
-  if (isLoading) return <div className="p-10 text-center text-black">در حال بارگذاری...</div>;
+  if (isLoading) return <div className="p-10 text-center text-foreground">در حال بارگذاری...</div>;
   if (error || !form) return <div className="p-10 text-center text-red-400">خطا در دریافت اطلاعات آزمون</div>;
 
   // Transform backend DTO to Form DTO if needed (e.g. enum conversions)

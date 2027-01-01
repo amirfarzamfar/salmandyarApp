@@ -1,0 +1,88 @@
+{
+  "errors": [
+    {
+      "where": "exception",
+      "text": "TypeError: Cannot read properties of null (reading 'removeChild')\n    at commitDeletionEffectsOnFiber (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8052:173)\n    at recursivelyTraverseDeletionEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8039:53)\n    at commitDeletionEffectsOnFiber (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8101:17)\n    at recursivelyTraverseMutationEffects (http://localhost:3000/_next/static/chunks/node_modul"
+    }
+  ],
+  "softNav": [
+    {
+      "href": "/cooperation",
+      "ok": true,
+      "pathNow": "/",
+      "newErrors": []
+    },
+    {
+      "href": "/login",
+      "ok": true,
+      "pathNow": "/",
+      "newErrors": []
+    },
+    {
+      "href": "/ads",
+      "ok": true,
+      "pathNow": "/",
+      "newErrors": []
+    },
+    {
+      "href": "/register",
+      "ok": true,
+      "pathNow": "/",
+      "newErrors": []
+    },
+    {
+      "href": "/services/elderly-care-at-home",
+      "ok": true,
+      "pathNow": "/",
+      "newErrors": []
+    },
+    {
+      "href": "/services/home-nursing",
+      "ok": true,
+      "pathNow": "/",
+      "newErrors": []
+    },
+    {
+      "href": "/",
+      "ok": true,
+      "pathNow": "/",
+      "newErrors": [
+        {
+          "where": "exception",
+          "text": "TypeError: Cannot read properties of null (reading 'removeChild')\n    at commitDeletionEffectsOnFiber (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8052:173)\n    at recursivelyTraverseDeletionEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8039:53)\n    at commitDeletionEffectsOnFiber (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8101:17)\n    at recursivelyTraverseMutationEffects (http://localhost:3000/_next/static/chunks/node_modul"
+        }
+      ]
+    }
+  ],
+  "overlay": {
+    "hasPortal": true,
+    "bodySnippetHasError": false
+  },
+  "availableLinks": [
+    "/cooperation",
+    "/login",
+    "/ads",
+    "/register",
+    "/services/elderly-care-at-home",
+    "/services/home-nursing",
+    "/services/physiotherapy-at-home",
+    "/services/patient-companion",
+    "/services/24h-patient-monitoring",
+    "/services/icu-home-care-nursing",
+    "/services",
+    "/articles",
+    "/articles/stroke-home-care-recovery",
+    "/articles/early-signs-alzheimer-elderly",
+    "/services/home-nursing-elderly-care",
+    "/services/wound-care-dressing-at-home",
+    "/services/home-injection-service",
+    "/services/injection-at-home",
+    "/services/wound-dressing-at-home",
+    "/articles/category/ب",
+    "/articles/category/بیماری‌های-قلبی-عروقی",
+    "/articles/category/elderly-care",
+    "/articles/category/chronic-diseases",
+    "/articles/category/specialized-nursing",
+    "/articles/category/rehabilitation"
+  ]
+}

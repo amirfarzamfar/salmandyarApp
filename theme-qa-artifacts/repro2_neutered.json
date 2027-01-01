@@ -1,0 +1,70 @@
+{
+  "neuter": true,
+  "removeChildErrors": 0,
+  "hydrationErrors": 0,
+  "navs": [
+    {
+      "href": "/ads",
+      "clicked": false,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/services",
+      "clicked": true,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/articles",
+      "clicked": true,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/login",
+      "clicked": false,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/faq",
+      "clicked": true,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/about",
+      "clicked": true,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/contact",
+      "clicked": true,
+      "path": "/contact",
+      "removeChild": 0
+    },
+    {
+      "href": "/",
+      "clicked": true,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/ads",
+      "clicked": false,
+      "path": "/",
+      "removeChild": 0
+    },
+    {
+      "href": "/",
+      "clicked": true,
+      "path": "/",
+      "removeChild": 0
+    }
+  ],
+  "samples": [],
+  "neuterActive": true,
+  "metasPresent": []
+}

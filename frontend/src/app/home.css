@@ -162,3 +162,16 @@ body .home-request-dialog :is(input, textarea, select, button) { font-size: 1rem
 @media (min-width: 375px) and (max-width: 767px) {
   .salmandyar-home #services .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ————— پوشش حالت تاریک صفحهٔ اصلی —————
+   فقط رنگ سطوح اختصاصی همین صفحه (هدر موبایل، خط تایم‌لاین و رنگ فوکوس) با
+   توکن‌های تیره هماهنگ می‌شود؛ چیدمان، فاصله‌ها و اندازه‌ها دست‌نخورده می‌مانند. */
+@media (max-width: 767px) {
+  .dark .salmandyar-home nav { background: var(--navbar); }
+  .dark .salmandyar-home #process .grid > div:not(:last-child)::before { background: #2f5a54; }
+}
+
+.dark .salmandyar-home :focus-visible,
+.dark .home-demo-sheet :focus-visible {
+  outline-color: var(--ring);
+}

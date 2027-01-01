@@ -88,7 +88,7 @@ export default function MobileBottomNavigation() {
         data-mobile-bottom-nav
         data-keyboard-open={keyboardOpen ? 'true' : 'false'}
         aria-label="ناوبری اصلی"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 shadow-[0_-4px_18px_-10px_rgba(15,23,42,0.16)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 shadow-[0_-4px_18px_-10px_rgba(15,23,42,0.16)] backdrop-blur-md dark:border-gray-800 dark:shadow-[0_-4px_18px_-10px_rgba(0,0,0,0.6)] md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* ترتیب از راست به چپ: خانه، آگهی‌ها، درخواست فوری، خدمات، تماس */}
@@ -128,7 +128,9 @@ function BarItemContent({
       <span
         className={cn(
           'grid h-8 w-[52px] place-items-center rounded-full transition-colors duration-200',
-          active ? 'bg-[#E1F2E7] text-[#00773B]' : 'bg-transparent text-slate-500',
+          active
+            ? 'bg-[#E1F2E7] text-[#00773B] dark:bg-emerald-400/15 dark:text-emerald-300'
+            : 'bg-transparent text-slate-500',
         )}
       >
         <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
@@ -136,7 +138,9 @@ function BarItemContent({
       <span
         className={cn(
           'text-[11px] leading-none transition-colors',
-          active ? 'font-bold text-[#00773B]' : 'font-medium text-slate-500',
+          active
+            ? 'font-bold text-[#00773B] dark:text-emerald-300'
+            : 'font-medium text-slate-500',
         )}
       >
         {label}
@@ -175,10 +179,10 @@ function UrgentItem() {
       aria-label="ثبت درخواست فوری"
       className="group relative flex h-full flex-col items-center justify-between pb-2 transition-transform active:scale-[0.96]"
     >
-      <span className="-mt-2.5 grid h-[52px] w-[52px] place-items-center rounded-full bg-[#00773B] text-white shadow-[0_10px_22px_-8px_rgba(0,119,59,0.7)] ring-4 ring-white transition-transform duration-200 group-active:scale-95">
+      <span className="-mt-2.5 grid h-[52px] w-[52px] place-items-center rounded-full bg-[#00773B] text-white shadow-[0_10px_22px_-8px_rgba(0,119,59,0.7)] ring-4 ring-white transition-transform duration-200 group-active:scale-95 dark:ring-[#111a2b]">
         <Zap className="h-6 w-6" fill="currentColor" strokeWidth={0} />
       </span>
-      <span className="text-[11px] font-bold leading-none text-[#00773B]">درخواست فوری</span>
+      <span className="text-[11px] font-bold leading-none text-[#00773B] dark:text-emerald-300">درخواست فوری</span>
     </Link>
   );
 }
@@ -228,7 +232,7 @@ function ContactSheet({
           <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200" />
 
           <div className="flex items-start gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#E1F2E7] text-[#00773B]">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#E1F2E7] text-[#00773B] dark:bg-emerald-400/15 dark:text-emerald-300">
               <Phone className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -250,7 +254,7 @@ function ContactSheet({
           <div className="mt-4 space-y-2.5">
             <a
               href={`tel:${CONTACT_PHONE}`}
-              className="flex items-center gap-3 rounded-2xl border border-teal-100 bg-teal-50/60 px-4 py-3 transition hover:border-teal-200 hover:bg-teal-50"
+              className="flex items-center gap-3 rounded-2xl border border-teal-100 bg-teal-50/60 px-4 py-3 transition hover:border-teal-200 hover:bg-teal-50 dark:border-teal-900/40 dark:bg-teal-500/10 dark:hover:border-teal-800/60 dark:hover:bg-teal-500/15"
             >
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#00773B] text-white">
                 <Phone className="h-5 w-5" />

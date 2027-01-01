@@ -1,0 +1,1735 @@
+{
+  "meta": {
+    "chromeUserDataDir": "C:\\Users\\AMIRFA~1\\AppData\\Local\\Temp\\themeqa-profile-1798342020818",
+    "light_dark_pref": "Emulation.setEmulatedMedia prefers-color-scheme"
+  },
+  "consoleByRoute": {
+    "/|light": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 312ms"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 1115ms"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 373ms"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 388ms"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      }
+    ],
+    "/|dark": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 194ms"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      }
+    ],
+    "/ads|light": [
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 388ms"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 1942ms"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      }
+    ],
+    "/ads|dark": [
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 142ms"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "console",
+        "type": "error",
+        "cls": "hydrat",
+        "text": "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` wh"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 306ms"
+      }
+    ],
+    "/services|light": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 1184ms"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      }
+    ],
+    "/services|dark": [
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "exception",
+        "cls": "exception",
+        "text": "Error: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      }
+    ],
+    "/articles|light": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 672ms"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      }
+    ],
+    "/articles|dark": [
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      }
+    ],
+    "/login|light": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 911ms"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "verbose",
+        "cls": "other",
+        "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"username\"): (More info: https://goo.gl/9p2vKq) %o"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      }
+    ],
+    "/login|dark": [
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "verbose",
+        "cls": "other",
+        "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"username\"): (More info: https://goo.gl/9p2vKq) %o"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      }
+    ],
+    "/register|light": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 892ms"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "verbose",
+        "cls": "other",
+        "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"new-password\"): (More info: https://goo.gl/9p2vKq) %o"
+      },
+      {
+        "kind": "log",
+        "type": "verbose",
+        "cls": "other",
+        "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"new-password\"): (More info: https://goo.gl/9p2vKq) %o"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      }
+    ],
+    "/register|dark": [
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "verbose",
+        "cls": "other",
+        "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"new-password\"): (More info: https://goo.gl/9p2vKq) %o"
+      },
+      {
+        "kind": "log",
+        "type": "verbose",
+        "cls": "other",
+        "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"new-password\"): (More info: https://goo.gl/9p2vKq) %o"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      }
+    ],
+    "/marketplace|light": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 2480ms"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 219ms"
+      }
+    ],
+    "/marketplace|dark": [
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      }
+    ],
+    "/tools|light": [
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 868ms"
+      },
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] rebuilding"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[Fast Refresh] done in 140ms"
+      }
+    ],
+    "/tools|dark": [
+      {
+        "kind": "log",
+        "type": "error",
+        "cls": "other",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "kind": "log",
+        "type": "info",
+        "cls": "other",
+        "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+      },
+      {
+        "kind": "console",
+        "type": "info",
+        "cls": "other",
+        "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+      },
+      {
+        "kind": "console",
+        "type": "log",
+        "cls": "other",
+        "text": "[HMR] connected"
+      }
+    ]
+  },
+  "routes": [
+    {
+      "route": "/",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": null,
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 312ms"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 1115ms"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        }
+      ]
+    },
+    {
+      "route": "/",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": null,
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 194ms"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        }
+      ]
+    },
+    {
+      "route": "/ads",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": "light",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 388ms"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 1942ms"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        }
+      ]
+    },
+    {
+      "route": "/ads",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": "dark",
+      "consoleErrors": 1,
+      "consoleHydration": 1,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 142ms"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        }
+      ]
+    },
+    {
+      "route": "/services",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": "light",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 1184ms"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        }
+      ]
+    },
+    {
+      "route": "/services",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": "dark",
+      "consoleErrors": 1,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "exception",
+          "cls": "exception",
+          "text": "Error: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        }
+      ]
+    },
+    {
+      "route": "/articles",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": "light",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 672ms"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        }
+      ]
+    },
+    {
+      "route": "/articles",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": "dark",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        }
+      ]
+    },
+    {
+      "route": "/login",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": "light",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 911ms"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "log",
+          "type": "verbose",
+          "cls": "other",
+          "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"username\"): (More info: https://goo.gl/9p2vKq) %o"
+        }
+      ]
+    },
+    {
+      "route": "/login",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": "dark",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "verbose",
+          "cls": "other",
+          "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"username\"): (More info: https://goo.gl/9p2vKq) %o"
+        }
+      ]
+    },
+    {
+      "route": "/register",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": "light",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 892ms"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        }
+      ]
+    },
+    {
+      "route": "/register",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": "dark",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "verbose",
+          "cls": "other",
+          "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"new-password\"): (More info: https://goo.gl/9p2vKq) %o"
+        },
+        {
+          "kind": "log",
+          "type": "verbose",
+          "cls": "other",
+          "text": "[DOM] Input elements should have autocomplete attributes (suggested: \"new-password\"): (More info: https://goo.gl/9p2vKq) %o"
+        }
+      ]
+    },
+    {
+      "route": "/marketplace",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": "light",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 2480ms"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        }
+      ]
+    },
+    {
+      "route": "/marketplace",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": "dark",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        }
+      ]
+    },
+    {
+      "route": "/tools",
+      "mode": "light",
+      "status": null,
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "fouc_firstRaf": "light",
+      "fouc_dcl": "light",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] rebuilding"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[Fast Refresh] done in 868ms"
+        },
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        }
+      ]
+    },
+    {
+      "route": "/tools",
+      "mode": "dark",
+      "status": null,
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "fouc_firstRaf": "dark",
+      "fouc_dcl": "dark",
+      "consoleErrors": 0,
+      "consoleHydration": 0,
+      "consoleSample": [
+        {
+          "kind": "log",
+          "type": "error",
+          "cls": "other",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        },
+        {
+          "kind": "log",
+          "type": "info",
+          "cls": "other",
+          "text": "Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner."
+        },
+        {
+          "kind": "console",
+          "type": "info",
+          "cls": "other",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "kind": "console",
+          "type": "log",
+          "cls": "other",
+          "text": "[HMR] connected"
+        }
+      ]
+    }
+  ],
+  "themeModes": {
+    "system_light": {
+      "url": "/",
+      "title": "سالمندیار | پرستار و مراقبت از سالمند در منزل",
+      "lsTheme": "system",
+      "lsKeys": [
+        "theme"
+      ],
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "qa": {
+        "atFirstRaf": "light",
+        "atDCL": "light",
+        "t0": 10792.19999999972
+      }
+    },
+    "system_live_dark": {
+      "url": "/",
+      "title": "سالمندیار | پرستار و مراقبت از سالمند در منزل",
+      "lsTheme": "system",
+      "lsKeys": [
+        "theme"
+      ],
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "qa": {
+        "atFirstRaf": "light",
+        "atDCL": "light",
+        "t0": 10792.19999999972
+      }
+    },
+    "system_live_light": {
+      "url": "/",
+      "title": "سالمندیار | پرستار و مراقبت از سالمند در منزل",
+      "lsTheme": "system",
+      "lsKeys": [
+        "theme"
+      ],
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": false,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "qa": {
+        "atFirstRaf": "light",
+        "atDCL": "light",
+        "t0": 10792.19999999972
+      }
+    },
+    "manual_dark_os_light": {
+      "url": "/",
+      "title": "سالمندیار | پرستار و مراقبت از سالمند در منزل",
+      "lsTheme": "dark",
+      "lsKeys": [
+        "theme"
+      ],
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": false,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "qa": {
+        "atFirstRaf": "dark",
+        "atDCL": "dark",
+        "t0": 10877.299999999814
+      }
+    },
+    "manual_dark_os_live_dark": {
+      "url": "/",
+      "title": "سالمندیار | پرستار و مراقبت از سالمند در منزل",
+      "lsTheme": "dark",
+      "lsKeys": [
+        "theme"
+      ],
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": true,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "qa": {
+        "atFirstRaf": "dark",
+        "atDCL": "dark",
+        "t0": 10877.299999999814
+      }
+    },
+    "manual_dark_os_live_light": {
+      "url": "/",
+      "title": "سالمندیار | پرستار و مراقبت از سالمند در منزل",
+      "lsTheme": "dark",
+      "lsKeys": [
+        "theme"
+      ],
+      "htmlClass": "dark",
+      "htmlColorScheme": "dark",
+      "prefersDark": false,
+      "bodyBg": "rgb(17, 26, 43)",
+      "bodyColor": "rgb(230, 235, 242)",
+      "metaThemeColor": "#0b1220",
+      "qa": {
+        "atFirstRaf": "dark",
+        "atDCL": "dark",
+        "t0": 10877.299999999814
+      }
+    },
+    "manual_light_os_dark": {
+      "url": "/",
+      "title": "سالمندیار | پرستار و مراقبت از سالمند در منزل",
+      "lsTheme": "light",
+      "lsKeys": [
+        "theme"
+      ],
+      "htmlClass": "light",
+      "htmlColorScheme": "light",
+      "prefersDark": true,
+      "bodyBg": "rgb(255, 255, 255)",
+      "bodyColor": "rgb(15, 23, 42)",
+      "metaThemeColor": "#ffffff",
+      "qa": {
+        "atFirstRaf": "light",
+        "atDCL": "light",
+        "t0": 10873.100000000093
+      }
+    },
+    "persist_reload": {
+      "before": "dark",
+      "after": "",
+      "lsTheme": "dark"
+    }
+  },
+  "notes": [],
+  "protected": {
+    "/dashboard": {
+      "path": "/login",
+      "search": "?redirect=%2Fdashboard",
+      "title": "ورود به حساب کاربری | سالمندیار | سالمندیار"
+    },
+    "/nurse-portal": {
+      "path": "/login",
+      "search": "?redirect=%2Fnurse-portal",
+      "title": "ورود به حساب کاربری | سالمندیار | سالمندیار"
+    },
+    "/portal": {
+      "path": "/login",
+      "search": "?redirect=%2Fportal",
+      "title": "ورود به حساب کاربری | سالمندیار | سالمندیار"
+    },
+    "/dashboard/admin": {
+      "path": "/login",
+      "search": "?redirect=%2Fdashboard%2Fadmin",
+      "title": "ورود به حساب کاربری | سالمندیار | سالمندیار"
+    }
+  }
+}

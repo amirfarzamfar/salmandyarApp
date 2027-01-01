@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useHomeOverlay } from './useHomeOverlay';
 import { useUser } from '@/components/auth/UserContext';
 import { resolveRoleHomePath } from '@/utils/role-routing';
+import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 import {
   useSiteMenus,
   useDevice,
@@ -108,6 +109,7 @@ export default function Navbar({ home = false }: { home?: boolean }) {
 
           {/* اکشن‌های دسکتاپ */}
           <div className="hidden shrink-0 items-center gap-2 xl:flex">
+            <ThemeSwitcher />
             <a
               href="tel:09128718237"
               className="hidden min-[1440px]:flex shrink-0 items-center gap-2 whitespace-nowrap text-gray-700 hover:text-teal-600 transition px-3 py-1.5 rounded-lg hover:bg-gray-50"
@@ -192,6 +194,11 @@ export default function Navbar({ home = false }: { home?: boolean }) {
                 onNavigate={() => setIsOpen(false)}
               />
             ) : null}
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2.5">
+              <span className="text-sm font-bold text-gray-600">حالت نمایش</span>
+              <ThemeSwitcher variant="segmented" />
+            </div>
 
             <div className="pt-4 space-y-2">
               <Link href="/portal/home-care/request" className="block w-full" onClick={() => setIsOpen(false)}>

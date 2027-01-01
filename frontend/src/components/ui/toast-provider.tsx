@@ -8,27 +8,29 @@ export function ToastProvider() {
       position="top-center"
       reverseOrder={false}
       toastOptions={{
+        // رنگ‌ها از توکن‌های معنایی تم خوانده می‌شوند تا در حالت روشن و تاریک
+        // به‌صورت خودکار هماهنگ بمانند (react-hot-toast استایل را درون‌خطی اعمال می‌کند).
         style: {
-          background: '#fff',
-          color: '#333',
+          background: 'var(--surface-elevated)',
+          color: 'var(--foreground)',
           fontFamily: 'var(--font-vazirmatn)',
           borderRadius: '1rem',
-          boxShadow: '0 10px 30px -10px rgba(0,0,0,0.1)',
-          border: '1px solid #f3f4f6',
+          boxShadow: '0 10px 30px -10px rgba(0,0,0,0.35)',
+          border: '1px solid var(--border)',
           padding: '12px 16px',
           fontSize: '0.875rem',
           fontWeight: 600,
         },
         success: {
           iconTheme: {
-            primary: '#10b981',
-            secondary: '#fff',
+            primary: 'var(--success)',
+            secondary: 'var(--surface-elevated)',
           },
         },
         error: {
           iconTheme: {
-            primary: '#ef4444',
-            secondary: '#fff',
+            primary: 'var(--destructive)',
+            secondary: 'var(--surface-elevated)',
           },
         },
       }}

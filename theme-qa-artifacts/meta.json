@@ -1,0 +1,44 @@
+{
+  "initial": {
+    "metas": [
+      {
+        "content": "#ffffff",
+        "media": null,
+        "sync": "true"
+      }
+    ],
+    "html": "light"
+  },
+  "switcherPresent": true,
+  "afterDark": {
+    "metas": [
+      {
+        "content": "#ffffff",
+        "media": null,
+        "sync": "true"
+      }
+    ],
+    "html": "light"
+  },
+  "afterLight": {
+    "metas": [
+      {
+        "content": "#ffffff",
+        "media": null,
+        "sync": "true"
+      }
+    ],
+    "html": "light"
+  },
+  "afterSystem": {
+    "metas": [
+      {
+        "content": "#ffffff",
+        "media": null,
+        "sync": "true"
+      }
+    ],
+    "html": "light"
+  },
+  "metaCountAll": 1
+}

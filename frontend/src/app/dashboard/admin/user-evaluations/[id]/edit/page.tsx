@@ -33,7 +33,7 @@ export default function EditUserEvaluationPage({ params }: { params: Promise<{ i
     }
   };
 
-  if (isLoading) return <div className="p-10 text-center text-black">در حال بارگذاری...</div>;
+  if (isLoading) return <div className="p-10 text-center text-foreground">در حال بارگذاری...</div>;
   if (error || !form) return <div className="p-10 text-center text-red-400">خطا در دریافت اطلاعات فرم</div>;
   
   const initialData: CreateUserEvaluationFormDto = {

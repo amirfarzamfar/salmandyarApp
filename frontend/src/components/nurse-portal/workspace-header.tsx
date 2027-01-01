@@ -4,6 +4,7 @@ import Link from "next/link";
 import { UserCircle } from "lucide-react";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { PublicSiteLink } from "@/components/navigation/PublicSiteLink";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { useUser } from "@/components/auth/UserContext";
 import { useNurseDrawer } from "./drawer-context";
 
@@ -75,6 +76,7 @@ export function NurseWorkspaceHeader() {
         ) : null}
 
         <div className="ms-auto flex shrink-0 items-center gap-2">
+          <ThemeSwitcher />
           <PublicSiteLink />
           <NotificationCenter appearance="dashboard" />
           <Link
